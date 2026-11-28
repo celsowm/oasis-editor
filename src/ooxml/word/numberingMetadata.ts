@@ -18,6 +18,8 @@ export interface EditorListOoxmlNumberingMetadata {
   numStyleLink?: string;
   /** `w:abstractNum/w:styleLink/@w:val`. */
   styleLink?: string;
+  /** `w:abstractNum/w:multiLevelType/@w:val`. */
+  multiLevelType?: "singleLevel" | "multilevel" | "hybridMultilevel";
 }
 
 type EditorListWithOoxmlMetadata = EditorParagraphListStyle & {

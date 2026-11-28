@@ -236,7 +236,8 @@ export function needsLocaleNumberFormat(token: string | undefined): boolean {
 /**
  * Deterministic here means "same value and same token always render the same
  * label, without consulting a locale or an external oracle". Counting systems
- * are excluded until their rules are sourced from official documentation.
+ * qualify because their grammar is encoded in the formatter; textual formats
+ * (`ordinalText`, `cardinalText`, `chicago`) stay locale-dependent.
  */
 export function isDeterministicNumberFormat(
   token: string | undefined,
@@ -250,6 +251,7 @@ export function isDeterministicNumberFormat(
     kind === "hex" ||
     kind === "ideographic" ||
     kind === "alphabeticSequence" ||
+    kind === "countingSystem" ||
     kind === "counterless"
   );
 }

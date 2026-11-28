@@ -31,6 +31,7 @@ interface NumberingLevel {
   suffix?: EditorParagraphListStyle["suffix"];
   startAt?: number;
   levelText?: string;
+  nullText?: boolean;
   alignment?: EditorParagraphListStyle["alignment"];
   legal?: boolean;
   bulletGlyph?: string;
@@ -49,6 +50,22 @@ export interface NumberingMaps {
   abstractStyleLinks: Map<
     string,
     { numStyleLink?: string; styleLink?: string }
+  >;
+  /**
+   * `w:numStyleLink` indirection: the linked numbering style carries the real
+   * `w:numPr`, so an abstract definition may borrow another abstract's levels.
+   */
+  abstractAliases: Map<string, string>;
+  /**
+   * Paragraph style → numbering reference. Filled from `w:lvl/w:pStyle` and
+   * `w:abstractNum/w:styleLink`, so a paragraph that only names a style still
+   * receives the list Word would apply.
+   */
+  styleNumbering: Map<string, { numId: string; ilvl: number }>;
+  /** `w:abstractNum/w:multiLevelType/@w:val` per abstract definition. */
+  abstractMultiLevelType: Map<
+    string,
+    "singleLevel" | "multilevel" | "hybridMultilevel"
   >;
   /** Raw picture bullet definitions by `w:numPicBulletId`. */
   parsedPictureBullets: Map<string, ParsedPictureBullet>;
@@ -112,11 +129,12 @@ function parseLevel(level: XmlElement): NumberingLevel {
   if (startAt !== undefined) {
     result.startAt = startAt;
   }
-  result.levelText =
-    getAttributeValue(
-      getFirstChildByTagNameNS(level, WORD_NS, "lvlText"),
-      "val",
-    ) ?? undefined;
+  const levelTextElement = getFirstChildByTagNameNS(level, WORD_NS, "lvlText");
+  result.levelText = getAttributeValue(levelTextElement, "val") ?? undefined;
+  const nullAttribute = getAttributeValue(levelTextElement, "null");
+  if (nullAttribute != null && isXmlTrue(nullAttribute)) {
+    result.nullText = true;
+  }
   const alignment = getAttributeValue(
     getFirstChildByTagNameNS(level, WORD_NS, "lvlJc"),
     "val",
@@ -165,16 +183,85 @@ function parseLevel(level: XmlElement): NumberingLevel {
     if (left !== undefined || hanging !== undefined)
       result.indent = { left, hanging };
   }
+  if (!result.indent) {
+    // `w:legacy` carries the indentation used by pre-2007 documents when the
+    // modern `w:ind` is absent.
+    const legacy = getFirstChildByTagNameNS(level, WORD_NS, "legacy");
+    const legacyIndent = getAttributeValue(
+      getFirstChildByTagNameNS(legacy, WORD_NS, "legacyIndent"),
+      "val",
+    );
+    if (legacyIndent != null) {
+      result.indent = { left: twipsToPx(legacyIndent, 0) };
+    }
+  }
   return result;
 }
 
-export function parseNumbering(numberingXml: string | null): NumberingMaps {
+function parseStyleNumberingReferences(
+  stylesXml: string | null | undefined,
+): Map<string, { numId: string; ilvl: number }> {
+  const references = new Map<string, { numId: string; ilvl: number }>();
+  if (!stylesXml) return references;
+  const document = new DOMParser().parseFromString(
+    stylesXml,
+    "application/xml",
+  );
+  const root = document.documentElement;
+  if (!root) return references;
+  for (const style of getChildrenByTagNameNS(root, WORD_NS, "style")) {
+    const styleId = getAttributeValue(style, "styleId");
+    if (!styleId) continue;
+    const numPr = getFirstChildByTagNameNS(
+      getFirstChildByTagNameNS(style, WORD_NS, "pPr"),
+      WORD_NS,
+      "numPr",
+    );
+    const numId = getAttributeValue(
+      getFirstChildByTagNameNS(numPr, WORD_NS, "numId"),
+      "val",
+    );
+    if (!numId) continue;
+    const rawLevel = getAttributeValue(
+      getFirstChildByTagNameNS(numPr, WORD_NS, "ilvl"),
+      "val",
+    );
+    const parsedLevel = rawLevel ? Number.parseInt(rawLevel, 10) : 0;
+    references.set(styleId, {
+      numId,
+      ilvl: Number.isFinite(parsedLevel) ? Math.max(0, parsedLevel) : 0,
+    });
+  }
+  return references;
+}
+
+function smallestNumId(values: readonly string[]): string | undefined {
+  let best: string | undefined;
+  let bestValue = Number.POSITIVE_INFINITY;
+  for (const value of values) {
+    const numeric = Number.parseInt(value, 10);
+    const rank = Number.isFinite(numeric) ? numeric : Number.MAX_SAFE_INTEGER;
+    if (best === undefined || rank < bestValue) {
+      best = value;
+      bestValue = rank;
+    }
+  }
+  return best;
+}
+
+export function parseNumbering(
+  numberingXml: string | null,
+  stylesXml?: string | null,
+): NumberingMaps {
   const maps: NumberingMaps = {
     abstractLevels: new Map(),
     numOverrideLevels: new Map(),
     numStartOverrides: new Map(),
     numToAbstractId: new Map(),
     abstractStyleLinks: new Map(),
+    abstractAliases: new Map(),
+    styleNumbering: new Map(),
+    abstractMultiLevelType: new Map(),
     parsedPictureBullets: new Map(),
     pictureBullets: new Map(),
     seenInstances: new Set(),
@@ -196,6 +283,17 @@ export function parseNumbering(numberingXml: string | null): NumberingMaps {
   )) {
     const abstractId = getAttributeValue(abstractNum, "abstractNumId");
     if (!abstractId) continue;
+    const multiLevelType = getAttributeValue(
+      getFirstChildByTagNameNS(abstractNum, WORD_NS, "multiLevelType"),
+      "val",
+    );
+    if (
+      multiLevelType === "singleLevel" ||
+      multiLevelType === "multilevel" ||
+      multiLevelType === "hybridMultilevel"
+    ) {
+      maps.abstractMultiLevelType.set(abstractId, multiLevelType);
+    }
     const numStyleLink = getAttributeValue(
       getFirstChildByTagNameNS(abstractNum, WORD_NS, "numStyleLink"),
       "val",
@@ -247,7 +345,81 @@ export function parseNumbering(numberingXml: string | null): NumberingMaps {
       }
     }
   }
+
+  const styleReferences = parseStyleNumberingReferences(stylesXml);
+  const numIdsByAbstract = new Map<string, string[]>();
+  for (const [numId, abstractId] of maps.numToAbstractId) {
+    const list = numIdsByAbstract.get(abstractId) ?? [];
+    list.push(numId);
+    numIdsByAbstract.set(abstractId, list);
+  }
+
+  // `w:numStyleLink` borrows the linked numbering style's `w:numPr`; follow the
+  // chain so `effectiveLevel` can read the real abstract definition.
+  for (const [abstractId, links] of maps.abstractStyleLinks) {
+    if (!links.numStyleLink) continue;
+    const reference = styleReferences.get(links.numStyleLink);
+    const targetAbstract = reference
+      ? maps.numToAbstractId.get(reference.numId)
+      : undefined;
+    if (targetAbstract && targetAbstract !== abstractId) {
+      maps.abstractAliases.set(abstractId, targetAbstract);
+    }
+  }
+  // Collapse alias chains and break cycles.
+  for (const start of maps.abstractAliases.keys()) {
+    let current = maps.abstractAliases.get(start);
+    const seen = new Set<string>([start]);
+    while (current && maps.abstractAliases.has(current) && !seen.has(current)) {
+      seen.add(current);
+      current = maps.abstractAliases.get(current);
+    }
+    if (current && !seen.has(current)) {
+      maps.abstractAliases.set(start, current);
+    }
+  }
+
+  const resolveAbstract = (abstractId: string): string =>
+    maps.abstractAliases.get(abstractId) ?? abstractId;
+
+  // A level's `w:pStyle` makes that paragraph style a list item implicitly.
+  for (const [levelKey, level] of maps.abstractLevels) {
+    const separator = levelKey.lastIndexOf(":");
+    if (separator <= 0) continue;
+    const abstractId = levelKey.slice(0, separator);
+    const levelText = levelKey.slice(separator + 1);
+    const paragraphStyleId = level.paragraphStyleId;
+    if (!paragraphStyleId || maps.styleNumbering.has(paragraphStyleId))
+      continue;
+    const numId = smallestNumId(
+      numIdsByAbstract.get(resolveAbstract(abstractId)) ?? [],
+    );
+    if (!numId) continue;
+    const parsedLevel = Number.parseInt(levelText, 10);
+    maps.styleNumbering.set(paragraphStyleId, {
+      numId,
+      ilvl: Number.isFinite(parsedLevel) ? Math.max(0, parsedLevel) : 0,
+    });
+  }
+
+  // `w:styleLink` says this abstract definition is the numbering style X.
+  for (const [abstractId, links] of maps.abstractStyleLinks) {
+    if (!links.styleLink || maps.styleNumbering.has(links.styleLink)) continue;
+    const numId = smallestNumId(
+      numIdsByAbstract.get(resolveAbstract(abstractId)) ?? [],
+    );
+    if (!numId) continue;
+    maps.styleNumbering.set(links.styleLink, { numId, ilvl: 0 });
+  }
+
   return maps;
+}
+
+function resolveAbstractId(
+  numberingMaps: NumberingMaps,
+  abstractId: string,
+): string {
+  return numberingMaps.abstractAliases.get(abstractId) ?? abstractId;
 }
 
 function effectiveLevel(
@@ -255,7 +427,10 @@ function effectiveLevel(
   numId: string,
   ilvl: number,
 ): NumberingLevel {
-  const abstractId = numberingMaps.numToAbstractId.get(numId);
+  const originalAbstractId = numberingMaps.numToAbstractId.get(numId);
+  const abstractId = originalAbstractId
+    ? resolveAbstractId(numberingMaps, originalAbstractId)
+    : undefined;
   const base = abstractId
     ? numberingMaps.abstractLevels.get(`${abstractId}:${ilvl}`)
     : undefined;
@@ -280,28 +455,31 @@ export function parseParagraphNumberingRevision(
   };
 }
 
-export function parseParagraphList(
-  paragraphProperties: XmlElement | null,
+interface ListResolutionOptions {
+  /** Style definitions must not consume a real paragraph's start override. */
+  trackInstance?: boolean;
+  /** Disable `w:lvl/w:pStyle` lookup when parsing a style definition itself. */
+  implicitStyleNumbering?: boolean;
+}
+
+function buildListForNumbering(
+  numId: string,
+  safeLevel: number,
   numberingMaps: NumberingMaps,
-  options: { trackInstance?: boolean } = {},
+  options: ListResolutionOptions,
 ):
   | { list: EditorParagraphListStyle; indent?: NumberingLevel["indent"] }
   | undefined {
-  if (!paragraphProperties) return undefined;
-  const numPr = getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "numPr");
-  if (!numPr) return undefined;
-  const numId = getAttributeValue(
-    getFirstChildByTagNameNS(numPr, WORD_NS, "numId"),
-    "val",
-  );
-  if (!numId) return undefined;
-  const ilvlRaw =
-    getAttributeValue(
-      getFirstChildByTagNameNS(numPr, WORD_NS, "ilvl"),
-      "val",
-    ) ?? "0";
-  const level = Number.parseInt(ilvlRaw, 10);
-  const safeLevel = Number.isFinite(level) ? level : 0;
+  const originalAbstractId = numberingMaps.numToAbstractId.get(numId);
+  const resolvedAbstractId = originalAbstractId
+    ? resolveAbstractId(numberingMaps, originalAbstractId)
+    : undefined;
+  const multiLevelType = resolvedAbstractId
+    ? numberingMaps.abstractMultiLevelType.get(resolvedAbstractId)
+    : undefined;
+  // `singleLevel` definitions have one effective level; a stray deeper ilvl
+  // still renders with level 0 instead of an empty definition.
+  if (multiLevelType === "singleLevel") safeLevel = 0;
   const effective = effectiveLevel(numberingMaps, numId, safeLevel);
   const levelFormats: ListFormat[] = [];
   for (let index = 0; index <= safeLevel; index += 1) {
@@ -320,9 +498,8 @@ export function parseParagraphList(
     ? (numberingMaps.numStartOverrides.get(instanceKey) ?? effective.startAt)
     : undefined;
 
-  const abstractIdForPicture = numberingMaps.numToAbstractId.get(numId);
-  const abstractPictureId = abstractIdForPicture
-    ? numberingMaps.abstractLevels.get(`${abstractIdForPicture}:${safeLevel}`)
+  const abstractPictureId = resolvedAbstractId
+    ? numberingMaps.abstractLevels.get(`${resolvedAbstractId}:${safeLevel}`)
         ?.levelPictureId
     : undefined;
   const pictureId = effective.levelPictureId ?? abstractPictureId;
@@ -339,6 +516,7 @@ export function parseParagraphList(
     ...(effective.format ? { format: effective.format } : {}),
     ...(levelFormats.length ? { levelFormats } : {}),
     ...(effective.levelText ? { levelText: effective.levelText } : {}),
+    ...(effective.nullText ? { nullText: true } : {}),
     ...(effective.alignment ? { alignment: effective.alignment } : {}),
     ...(effective.legal !== undefined ? { legal: effective.legal } : {}),
     ...(startAt !== undefined && startAt !== 1 ? { startAt } : {}),
@@ -352,9 +530,8 @@ export function parseParagraphList(
     numberingMaps.numToAbstractId.get(numId),
     0,
   );
-  const abstractId = numberingMaps.numToAbstractId.get(numId);
-  const styleLinks = abstractId
-    ? numberingMaps.abstractStyleLinks.get(abstractId)
+  const styleLinks = originalAbstractId
+    ? numberingMaps.abstractStyleLinks.get(originalAbstractId)
     : undefined;
   if (
     sourceNumId !== undefined ||
@@ -362,7 +539,8 @@ export function parseParagraphList(
     effective.rawFormat ||
     effective.restartAfterLevel !== undefined ||
     effective.paragraphStyleId ||
-    styleLinks
+    styleLinks ||
+    multiLevelType
   ) {
     setEditorListOoxmlNumberingMetadata(list, {
       ...(sourceNumId !== undefined ? { sourceNumId } : {}),
@@ -378,6 +556,7 @@ export function parseParagraphList(
         ? { numStyleLink: styleLinks.numStyleLink }
         : {}),
       ...(styleLinks?.styleLink ? { styleLink: styleLinks.styleLink } : {}),
+      ...(multiLevelType ? { multiLevelType } : {}),
     });
   }
 
@@ -385,4 +564,59 @@ export function parseParagraphList(
     list,
     indent: effective.indent,
   };
+}
+
+/** Builds the list a paragraph style receives through `w:pStyle`/`w:styleLink`. */
+export function listForStyleNumbering(
+  styleId: string,
+  numberingMaps: NumberingMaps,
+):
+  | { list: EditorParagraphListStyle; indent?: NumberingLevel["indent"] }
+  | undefined {
+  const reference = numberingMaps.styleNumbering.get(styleId);
+  if (!reference) return undefined;
+  return buildListForNumbering(reference.numId, reference.ilvl, numberingMaps, {
+    trackInstance: false,
+  });
+}
+
+export function parseParagraphList(
+  paragraphProperties: XmlElement | null,
+  numberingMaps: NumberingMaps,
+  options: ListResolutionOptions = {},
+):
+  | { list: EditorParagraphListStyle; indent?: NumberingLevel["indent"] }
+  | undefined {
+  if (!paragraphProperties) return undefined;
+  const numPr = getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "numPr");
+  let numId: string | undefined;
+  let ilvlRaw = "0";
+  if (numPr) {
+    numId =
+      getAttributeValue(
+        getFirstChildByTagNameNS(numPr, WORD_NS, "numId"),
+        "val",
+      ) ?? undefined;
+    ilvlRaw =
+      getAttributeValue(
+        getFirstChildByTagNameNS(numPr, WORD_NS, "ilvl"),
+        "val",
+      ) ?? "0";
+  } else {
+    if (options.implicitStyleNumbering === false) return undefined;
+    const styleId = getAttributeValue(
+      getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "pStyle"),
+      "val",
+    );
+    const reference = styleId
+      ? numberingMaps.styleNumbering.get(styleId)
+      : undefined;
+    if (!reference) return undefined;
+    numId = reference.numId;
+    ilvlRaw = String(reference.ilvl);
+  }
+  if (!numId) return undefined;
+  const level = Number.parseInt(ilvlRaw, 10);
+  const safeLevel = Number.isFinite(level) ? Math.max(0, level) : 0;
+  return buildListForNumbering(numId, safeLevel, numberingMaps, options);
 }

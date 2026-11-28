@@ -186,6 +186,9 @@ export function buildNumberingContext(
         numId: claimNumId(
           canReuseSourceIdentity ? sourceMetadata.sourceNumId : undefined,
         ),
+        ...(sourceMetadata?.multiLevelType
+          ? { multiLevelType: sourceMetadata.multiLevelType }
+          : {}),
         levels: [],
       };
       definitionMap.set(key, definition);
@@ -202,6 +205,7 @@ export function buildNumberingContext(
         format: list.format,
         startAt: list.startAt,
         levelText: list.levelText,
+        nullText: list.nullText,
         suffix: list.suffix,
         alignment: list.alignment,
         legal: list.legal,
@@ -272,7 +276,7 @@ export function buildNumberingContext(
 
 export function buildNumberingXml(definitions: NumberingDefinition[]): string {
   const abstractNums = definitions
-    .map(({ abstractNumId, levels }): string => {
+    .map(({ abstractNumId, levels, multiLevelType }): string => {
       const levelsXml = levels
         .sort((a, b): number => a.level - b.level)
         .map(
@@ -282,6 +286,7 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
             format,
             startAt,
             levelText,
+            nullText,
             suffix,
             alignment,
             legal,
@@ -296,6 +301,9 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
             const effectiveLevelText =
               levelText ??
               (kind === "bullet" ? (bulletGlyph ?? "") : `%${level + 1}.`);
+            const levelTextXml = nullText
+              ? '<w:lvlText w:null="1"/>'
+              : `<w:lvlText w:val="${escapeXml(effectiveLevelText)}"/>`;
             const startVal = startAt ?? 1;
             const fontName =
               kind === "bullet" ? (bulletFont ?? "Symbol") : undefined;
@@ -313,7 +321,7 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
             const paragraphStyleXml = ooxml?.paragraphStyleId
               ? `<w:pStyle w:val="${escapeXml(ooxml.paragraphStyleId)}"/>`
               : "";
-            return `<w:lvl w:ilvl="${level}"><w:start w:val="${startVal}"/><w:numFmt w:val="${escapeXml(numFmtVal)}"/>${restartXml}${paragraphStyleXml}<w:lvlText w:val="${escapeXml(effectiveLevelText)}"/><w:lvlJc w:val="${alignment ?? "left"}"/>${suffixXml}${legalXml}${runFonts}</w:lvl>`;
+            return `<w:lvl w:ilvl="${level}"><w:start w:val="${startVal}"/><w:numFmt w:val="${escapeXml(numFmtVal)}"/>${restartXml}${paragraphStyleXml}${levelTextXml}<w:lvlJc w:val="${alignment ?? "left"}"/>${suffixXml}${legalXml}${runFonts}</w:lvl>`;
           },
         )
         .join("");
@@ -328,7 +336,7 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
           ? `<w:numStyleLink w:val="${escapeXml(firstLevelMetadata.numStyleLink)}"/>`
           : "",
       ].join("");
-      return `<w:abstractNum w:abstractNumId="${abstractNumId}">${linksXml}${levelsXml}</w:abstractNum>`;
+      return `<w:abstractNum w:abstractNumId="${abstractNumId}"${multiLevelType ? ` w:multiLevelType="${multiLevelType}"` : ""}>${linksXml}${levelsXml}</w:abstractNum>`;
     })
     .join("");
 

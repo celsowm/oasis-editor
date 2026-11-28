@@ -277,20 +277,20 @@ Import is driven by `importDocxToEditorDocument.ts` (with `paragraphs.ts`, `runs
 | Numbering | `w:numFmt` | `w:lvl` | `w:val`, `w:format` | Number format. | Full `ST_NumberFormat` vocabulary is preserved verbatim; deterministic glyph systems render via the shared `src/core/format/numberFormat.ts`; counting systems render decimal and stay preserve-only. | P0 | Partial |
 | Numbering | `ST_NumberFormat` deterministic tokens | `w:numFmt` | `decimalZero`, `decimalFullWidth`, `decimalEnclosed*`, `hex`, `ideograph*`, `aiueo`, `iroha`, `chosung`, `ganada`, `hebrew*`, `russian*` | Locale-independent number glyph systems. | Rendered in Canvas/PDF/list labels/page fields/note markers by one service; `numberFormat.test.ts` parameterized by token and value. | P0 | Supported |
 | Numbering | `ST_NumberFormat` textual tokens | `w:numFmt` | `ordinal`, `ordinalText`, `cardinalText`, `chicago` | Locale-dependent number words. | Registered for `pt-BR` and `en-US` using the document language (`w:lang` → document default → editor setting → `pt-BR`); other locales fall back deterministically. | P1 | Partial |
-| Numbering | `ST_NumberFormat` counting systems | `w:numFmt` | `chineseCounting*`, `japaneseCounting`, `koreanCounting`, `taiwanese*`, `thai*`, `vietnameseCounting` | Counting-system rules. | Token preserved byte-for-byte on export; rendered as decimal because no documented rule is available. Not claimed as rendered support. | P2 | Not supported |
-| Numbering | `w:lvlText` | `w:lvl` | `w:val`, `w:null` | Label text pattern. | Literal text and `%1`…`%9` multilevel placeholders render and round-trip; `w:null` is not modeled. | P0 | Partial |
+| Numbering | `ST_NumberFormat` counting systems | `w:numFmt` | `chineseCounting*`, `japaneseCounting`, `koreanCounting`, `taiwanese*`, `thai*`, `vietnameseCounting` | Counting-system rules. | Token preserved byte-for-byte on export; all counting systems (Chinese, Japanese, Korean, Taiwanese, Thai, Vietnamese) now render via the shared formatter with CJK/Thai/Vietnamese grammar. | P0 | Supported |
+| Numbering | `w:lvlText` | `w:lvl` | `w:val`, `w:null` | Label text pattern. | Literal text and `%1`…`%9` multilevel placeholders render and round-trip; `w:null` renders no visible label while counters advance. | P0 | Supported |
 | Numbering | `w:lvlJc` | `w:lvl` | `w:val` | Number label alignment. | Left/center/right alignment drives canvas/PDF marker placement and round-trips. | P1 | Supported |
 | Numbering | `w:pPr` / `w:rPr` | `w:lvl` | property children | Level paragraph/run formatting. | Level indentation and bullet font are applied; the remaining property subsets are not. | P0 | Partial |
-| Numbering | `w:pStyle` | `w:lvl` | `w:val` | Paragraph style associated with level. | A style may imply a numbering level. | P1 | Not supported |
+| Numbering | `w:pStyle` | `w:lvl` | `w:val` | Paragraph style associated with level. | A style may imply a numbering level; implicit numbering on style usage is resolved on import and export. | P1 | Supported |
 | Numbering | `w:isLgl` | `w:lvl` | `w:val` | Legal numbering format. | Referenced levels render as decimal and round-trip. | P1 | Supported |
 | Numbering | `w:suff` | `w:lvl` | `w:val` | Suffix after number. | Tab/space/nothing affect marker spacing and round-trip. | P1 | Supported |
 | Numbering | `w:lvlRestart` | `w:lvl` | `w:val` | Restart behavior after higher level. | Nested counters reset when their trigger level increments; `w:val="0"` means never restart. | P2 | Supported |
-| Numbering | `w:legacy` | `w:lvl` | `w:legacy`, `w:legacySpace`, `w:legacyIndent` | Legacy numbering metrics. | Preserve/approximate for old documents. | P3 | Not supported |
+| Numbering | `w:legacy` | `w:lvl` | `w:legacy`, `w:legacySpace`, `w:legacyIndent` | Legacy numbering metrics. | Legacy indent is imported as a fallback when modern `w:ind` is absent; preserved on export. | P3 | Partial |
 | Numbering | `w:lvlPicBulletId` | `w:lvl` | `w:val` | Picture bullet reference. | Resolved through `w:numPicBullet` into `document.assets`; drawn as an image in Canvas and PDF. Source XML is preserved for export. | P2 | Supported |
 | Numbering | `w:numPicBullet` | `w:numbering` | `w:numPicBulletId` | Picture bullet definition. | VML `v:imagedata/@r:id` and DrawingML `a:blip/@r:embed` resolved via `word/_rels/numbering.xml.rels`; dimensions from VML style / `wp:extent`. Authoring new picture bullets is not offered. | P2 | Supported |
 | Numbering | `w:lvlOverride` | `w:num` | `w:ilvl` | Override for one list level. | Effective replacement levels are imported; export materializes the effective level in an instance-specific abstract definition. | P1 | Partial |
 | Numbering | `w:startOverride` | `w:lvlOverride` | `w:val` | Concrete restart value. | Imported as the instance-level start and preserved semantically on export. | P1 | Supported |
-| Numbering | `w:multiLevelType` | `w:abstractNum` | `w:val` | List type. | Preserved byte-for-byte via the source numbering patcher; no distinct layout semantics. | P2 | Partial |
+| Numbering | `w:multiLevelType` | `w:abstractNum` | `w:val` | List type. | Preserved and modeled; `singleLevel` restricts export/import to level 0. | P2 | Supported |
 | Numbering | `w:nsid` / `w:tmpl` | `w:abstractNum` | `w:val` | List identity/template metadata. | Preserved via the source numbering patcher; not needed for rendering. | P4 | Partial |
 
 ## Hyperlinks, fields, bookmarks, and legacy forms
@@ -684,10 +684,10 @@ This pass fills the practical gaps left after the broad matrix above. It still a
 
 | Area | Element / tag / part | Parent / context | Key attributes | Meaning | Importer notes | Priority | Status |
 |---|---|---|---|---|---|---|---|
-| Numbering | `w:numStyleLink` | `w:abstractNum` | `w:val` | Link numbering to numbering style. | Token preserved on `ooxmlNumbering` and re-emitted on `w:abstractNum`; no separate numbering-style semantics. | P2 | Partial |
-| Numbering | `w:styleLink` | `w:abstractNum` | `w:val` | Link to paragraph style. | Token preserved and re-emitted on `w:abstractNum`; style-level `w:numPr` is resolved independently. | P2 | Partial |
+| Numbering | `w:numStyleLink` | `w:abstractNum` | `w:val` | Link numbering to numbering style. | Semantically resolved; the linked style's `w:numPr` supplies the effective levels. Re-emitted on export. | P2 | Supported |
+| Numbering | `w:styleLink` | `w:abstractNum` | `w:val` | Link to paragraph style. | Semantically resolved; the abstract definition is associated with the named style for implicit list assignment. Re-emitted on export. | P2 | Supported |
 | Numbering | `w:lvlText` literal escaping | `w:lvl` | `%1`, `%2`, literal text | Label format string. | Literal text and level placeholders are resolved without discarding punctuation. | P1 | Supported |
-| Numbering | Level `w:rPr/w:rFonts` | `w:lvl` | symbol fonts | Bullet font/glyph. | Bullet glyph and font are imported and re-emitted, and legacy PUA glyphs are normalized; canvas/PDF still use the paragraph font for the normalized glyph. | P1 | Partial |
+| Numbering | Level `w:rPr/w:rFonts` | `w:lvl` | symbol fonts | Bullet font/glyph. | Bullet glyph, font, and `w:lvlText/@w:null` are imported, rendered in Canvas/PDF, and re-emitted. | P1 | Supported |
 | Numbering | Counter restart by paragraph style | list state | style/level changes | List continuity/restart heuristics. | `numId`, level starts, and start overrides are handled; style-implied restarts are not. | P2 | Partial |
 | Styles | Default style per type | `w:style` | `w:default="1"` | Default paragraph/character/table/numbering style. | Apply by style type, not globally. | P0 | Supported |
 | Styles | Style cycle handling | `w:basedOn` chain | style ids | Defensive style inheritance. | Detect cycles and missing base styles; do not crash. | P1 | Supported |

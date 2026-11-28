@@ -144,6 +144,9 @@ export function buildListLabels(
     const metadata = getEditorListOoxmlNumberingMetadata(list);
     if (metadata?.restartAfterLevel !== undefined) {
       state.restartAfter.set(level, metadata.restartAfterLevel);
+    } else if (level > 0 && !state.restartAfter.has(level)) {
+      // OOXML default: a level restarts whenever a higher level is used.
+      state.restartAfter.set(level, level);
     }
     // Unseen parent levels start at 1, matching Word when a list begins at a
     // deeper level; they are not "zero" counters waiting to be incremented.
@@ -156,11 +159,7 @@ export function buildListLabels(
     // deeper counters) before this paragraph is counted. `w:val="0"` means
     // never restart.
     for (const [configuredLevel, afterLevel] of state.restartAfter) {
-      if (
-        afterLevel > 0 &&
-        afterLevel === level + 1 &&
-        configuredLevel > level
-      ) {
+      if (afterLevel > 0 && level < afterLevel && configuredLevel > level) {
         for (
           let index = configuredLevel;
           index < state.counters.length;
@@ -195,9 +194,9 @@ export function buildListLabels(
       state.startValues.set(level, list.startAt);
 
     const pattern = list.levelText ?? `%${level + 1}.`;
-    labels.set(
-      paragraph.id,
-      pattern.replace(/%([1-9])/g, (token, rawLevel: string): string => {
+    const label = pattern.replace(
+      /%([1-9])/g,
+      (token, rawLevel: string): string => {
         const referencedLevel = Number(rawLevel) - 1;
         const value = state.counters[referencedLevel];
         if (value === undefined) return token;
@@ -205,8 +204,11 @@ export function buildListLabels(
           ? "decimal"
           : (state.formats[referencedLevel] ?? "decimal");
         return formatNumberValue(value, format, effectiveLocale);
-      }),
+      },
     );
+    // `w:lvlText/@w:null` is a null character, which renders as no visible
+    // label while the counter still advances.
+    labels.set(paragraph.id, list.nullText ? "" : label);
   }
   return labels;
 }

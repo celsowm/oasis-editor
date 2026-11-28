@@ -15,7 +15,11 @@ import {
 } from "./xmlHelpers.js";
 import { type DocxImportTheme } from "./theme.js";
 import { parseRunStyle } from "./runStyle.js";
-import { parseParagraphList, type NumberingMaps } from "./numbering.js";
+import {
+  listForStyleNumbering,
+  parseParagraphList,
+  type NumberingMaps,
+} from "./numbering.js";
 import {
   parseParagraphStyle,
   withDocxImplicitSingleLineHeight,
@@ -135,8 +139,15 @@ export function parseImportedStyles(
       const pPr = getFirstChildByTagNameNS(styleElement, WORD_NS, "pPr");
       const listResult = parseParagraphList(pPr, numberingMaps, {
         trackInstance: false,
+        implicitStyleNumbering: false,
       });
       if (listResult) paragraphStyle.list = listResult.list;
+    }
+    // `w:lvl/w:pStyle` and `w:styleLink` make the style itself a list style
+    // even when it has no `w:numPr` of its own.
+    if (numberingMaps && type === "paragraph" && !paragraphStyle.list) {
+      const linked = listForStyleNumbering(id, numberingMaps);
+      if (linked) paragraphStyle.list = linked.list;
     }
 
     const textStyle = parseRunStyle(

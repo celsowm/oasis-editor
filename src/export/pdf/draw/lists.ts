@@ -44,8 +44,9 @@ export async function drawListPrefix(
     return;
   }
   const effectiveList = resolveParagraphList(paragraph, document.styles);
-  const picture =
-    effectiveList?.kind === "bullet" ? effectiveList.bulletPicture : undefined;
+  const isBullet = effectiveList?.kind === "bullet";
+  const bulletFontFamily = isBullet ? effectiveList?.bulletFont : undefined;
+  const picture = isBullet ? effectiveList.bulletPicture : undefined;
   if (picture) {
     const width = picture.widthPx ?? 16;
     const height = picture.heightPx ?? width;
@@ -79,7 +80,7 @@ export async function drawListPrefix(
     document.styles,
   );
   const fontFace = fontRegistry.resolveFontFace({
-    fontFamily: styles.fontFamily,
+    fontFamily: bulletFontFamily ?? styles.fontFamily,
     bold: styles.bold,
     italic: styles.italic,
   });

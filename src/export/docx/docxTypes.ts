@@ -19,6 +19,7 @@ export interface NumberingLevelDefinition {
   format?: NonNullable<EditorParagraphListStyle["format"]>;
   startAt?: number;
   levelText?: string;
+  nullText?: boolean;
   suffix?: EditorParagraphListStyle["suffix"];
   alignment?: EditorParagraphListStyle["alignment"];
   legal?: boolean;
@@ -30,6 +31,7 @@ export interface NumberingLevelDefinition {
 export interface NumberingDefinition {
   abstractNumId: number;
   numId: number;
+  multiLevelType?: "singleLevel" | "multilevel" | "hybridMultilevel";
   levels: NumberingLevelDefinition[];
 }
 

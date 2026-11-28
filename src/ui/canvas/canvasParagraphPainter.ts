@@ -288,8 +288,17 @@ export function drawParagraph(
         paragraph.style?.styleId,
         state.document.styles,
       );
+      const effectiveList = resolveParagraphList(
+        paragraph,
+        state.document.styles,
+      );
+      const isBullet = effectiveList?.kind === "bullet";
+      const bulletFontFamily = isBullet ? effectiveList?.bulletFont : undefined;
       const { font: prefixFont, fillStyle: prefixFillStyle } =
-        resolveCanvasRunPaintStyle(prefixStyles);
+        resolveCanvasRunPaintStyle({
+          ...prefixStyles,
+          ...(bulletFontFamily ? { fontFamily: bulletFontFamily } : {}),
+        });
       ctx.save();
       ctx.font = prefixFont;
       ctx.fillStyle = prefixFillStyle;
@@ -307,14 +316,7 @@ export function drawParagraph(
         first !== undefined && labelInset + labelWidth > first.left
           ? Math.max(0, first.left - gap)
           : alignedLeft;
-      const effectiveList = resolveParagraphList(
-        paragraph,
-        state.document.styles,
-      );
-      const picture =
-        effectiveList?.kind === "bullet"
-          ? effectiveList.bulletPicture
-          : undefined;
+      const picture = isBullet ? effectiveList.bulletPicture : undefined;
       const pictureSrc = picture
         ? resolveImageSrc(state.document, picture.src)
         : undefined;

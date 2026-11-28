@@ -6,7 +6,6 @@
  */
 import type { NumberFormatToken } from "@/ooxml/word/numberFormat.js";
 
-
 export type EditorUnderlineStyle =
   | "single"
   | "double"
@@ -111,6 +110,8 @@ export interface EditorParagraphListStyle {
   startAt?: number;
   /** Effective `w:lvlText` pattern, for example `%1.%2.`. */
   levelText?: string;
+  /** `w:lvlText/@w:null`: the level renders a null character, not text. */
+  nullText?: boolean;
   /** Effective formats for referenced levels in a multilevel label. */
   levelFormats?: NumberFormatToken[];
   /** `w:lvlJc`: alignment of the label inside its hanging-indent area. */

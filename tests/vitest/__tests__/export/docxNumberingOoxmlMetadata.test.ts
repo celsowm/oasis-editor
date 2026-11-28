@@ -53,7 +53,7 @@ describe("uncommon OOXML numbering metadata", () => {
     }
 
     expect(paragraph.list.kind).toBe("ordered");
-    expect(paragraph.list.format).toBeUndefined();
+    expect(paragraph.list.format).toBe("chineseCounting");
     expect(getEditorListOoxmlNumberingMetadata(paragraph.list)).toMatchObject({
       format: "chineseCounting",
       restartAfterLevel: 2,

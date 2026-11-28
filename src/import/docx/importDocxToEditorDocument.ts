@@ -77,15 +77,15 @@ export async function importDocxToEditorDocument(
     ?.async("string");
   const relsMap = parseRelationshipsXml(relsXml);
 
+  const stylesXml =
+    (await zip.file("word/styles.xml")?.async("string")) ?? null;
   const numberingXml =
     (await zip.file("word/numbering.xml")?.async("string")) ?? null;
-  const numberingMaps = parseNumbering(numberingXml);
+  const numberingMaps = parseNumbering(numberingXml, stylesXml);
   const settingsXml =
     (await zip.file("word/settings.xml")?.async("string")) ?? null;
   const docSettings = parseSettings(settingsXml);
   const documentVariables = readDocumentVariables(settingsXml);
-  const stylesXml =
-    (await zip.file("word/styles.xml")?.async("string")) ?? null;
   const fontTable = parseFontTable(
     (await zip.file("word/fontTable.xml")?.async("string")) ?? null,
   );
