@@ -154,6 +154,8 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
   );
 
   const transactions = useEditorTransactions({
+    reportContentControlDiagnostic: (diagnostic) =>
+      logger.warn(diagnostic.code, diagnostic),
     stateSnapshot: getStateSnapshot,
     commitState,
     cloneState,

@@ -35,6 +35,8 @@ import {
   previewMergeRecord,
 } from "@/core/commands/mailMerge.js";
 import { refreshVariableFieldCaches } from "@/core/document/variableFields.js";
+import { setContentControlValue } from "@/core/document/contentControlTransactions.js";
+import { mutateRepeatingSectionRow } from "@/core/document/repeatingSectionRows.js";
 import {
   setFormFieldValue,
   toggleFormCheckbox,
@@ -165,6 +167,12 @@ export function buildEssentialsFields(
     },
     setFormFieldValue: (name, value) =>
       mutateField((s) => setFormFieldValue(s, name, value)),
+    setContentControlValue: (groupId, value) =>
+      mutateField((s) => setContentControlValue(s, groupId, value)),
+    mutateRepeatingSectionRow: (sectionId, itemId, operation) =>
+      mutateField((s) =>
+        mutateRepeatingSectionRow(s, sectionId, itemId, operation),
+      ),
     toggleFormCheckbox: (name) =>
       mutateField((s) => toggleFormCheckbox(s, name)),
     insertDate: (): void => {

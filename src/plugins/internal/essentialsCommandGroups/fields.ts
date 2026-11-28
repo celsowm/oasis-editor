@@ -256,6 +256,50 @@ export function buildFieldsCommands({
         return fields.setFormFieldValue?.(v.name, v.value) ?? false;
       },
     ),
+    setContentControlValue: indexCommand(
+      "setContentControlValue",
+      () => !!fields.setContentControlValue,
+      (payload) => {
+        if (!payload || typeof payload !== "object") return false;
+        const value = payload as { groupId?: unknown; value?: unknown };
+        if (
+          typeof value.groupId !== "string" ||
+          typeof value.value !== "string"
+        )
+          return false;
+        return (
+          fields.setContentControlValue?.(value.groupId, value.value) ?? false
+        );
+      },
+    ),
+    mutateRepeatingSectionRow: indexCommand(
+      "mutateRepeatingSectionRow",
+      () => !!fields.mutateRepeatingSectionRow,
+      (payload) => {
+        if (!payload || typeof payload !== "object") return false;
+        const value = payload as {
+          sectionId?: unknown;
+          itemId?: unknown;
+          operation?: unknown;
+        };
+        if (
+          typeof value.sectionId !== "string" ||
+          typeof value.itemId !== "string" ||
+          (value.operation !== "insertAfter" &&
+            value.operation !== "remove" &&
+            value.operation !== "moveUp" &&
+            value.operation !== "moveDown")
+        )
+          return false;
+        return (
+          fields.mutateRepeatingSectionRow?.(
+            value.sectionId,
+            value.itemId,
+            value.operation,
+          ) ?? false
+        );
+      },
+    ),
     toggleFormCheckbox: indexCommand(
       "toggleFormCheckbox",
       () => !!fields.toggleFormCheckbox,

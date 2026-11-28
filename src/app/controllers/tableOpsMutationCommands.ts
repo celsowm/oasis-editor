@@ -1,4 +1,5 @@
 import { cloneBlock } from "@/core/cloneState.js";
+import { markContentControlProjection } from "@/core/document/contentControlTransactions.js";
 import { cloneParagraph } from "@/core/document/clone.js";
 import { createEditorDocument } from "@/core/editorState.js";
 import { transformBookmarksAcrossParagraphEdit } from "@/core/document/bookmarkAnchors.js";
@@ -285,12 +286,19 @@ function resolveParagraphSiblingRange(
   blocks: EditorBlockNode[],
   selection: EditorState["selection"],
 ): { start: number; end: number } | null {
-  const anchor = blocks.findIndex(block => block.type === "paragraph" && block.id === selection.anchor.paragraphId);
-  const focus = blocks.findIndex(block => block.type === "paragraph" && block.id === selection.focus.paragraphId);
+  const anchor = blocks.findIndex(
+    (block) =>
+      block.type === "paragraph" && block.id === selection.anchor.paragraphId,
+  );
+  const focus = blocks.findIndex(
+    (block) =>
+      block.type === "paragraph" && block.id === selection.focus.paragraphId,
+  );
   if (anchor < 0 || focus < 0) return null;
   let start = Math.min(anchor, focus);
   let end = Math.max(anchor, focus) + 1;
-  if (blocks.slice(start, end).some(block => block.type !== "paragraph")) return null;
+  if (blocks.slice(start, end).some((block) => block.type !== "paragraph"))
+    return null;
   while (start > 0 && blocks[start - 1]?.type === "paragraph") start--;
   while (end < blocks.length && blocks[end]?.type === "paragraph") end++;
   return { start, end };
@@ -304,12 +312,21 @@ export const applyTableAwareParagraphEdit = (
   ) => EditorBlockNode[],
   edit: (tempState: EditorState) => EditorState,
 ): EditorState => {
-  const focusLocation = findParagraphLocation(current.document, current.selection.focus.paragraphId);
-  const anchorLocation = findParagraphLocation(current.document, current.selection.anchor.paragraphId);
+  const focusLocation = findParagraphLocation(
+    current.document,
+    current.selection.focus.paragraphId,
+  );
+  const anchorLocation = findParagraphLocation(
+    current.document,
+    current.selection.anchor.paragraphId,
+  );
   if (!focusLocation || !anchorLocation) return edit(current);
-  if (focusLocation.zone !== anchorLocation.zone ||
-      focusLocation.sectionIndex !== anchorLocation.sectionIndex ||
-      focusLocation.footnoteId !== anchorLocation.footnoteId) return current;
+  if (
+    focusLocation.zone !== anchorLocation.zone ||
+    focusLocation.sectionIndex !== anchorLocation.sectionIndex ||
+    focusLocation.footnoteId !== anchorLocation.footnoteId
+  )
+    return current;
 
   const location = findParagraphTablePathLocation(
     current.document,
@@ -320,7 +337,11 @@ export const applyTableAwareParagraphEdit = (
   let targetBlocks: EditorBlockNode[];
   let siblingBlocks: EditorBlockNode[];
   if (location) {
-    const mutation = resolveTableParagraphEditMutation(current, getTargetBlocks, location);
+    const mutation = resolveTableParagraphEditMutation(
+      current,
+      getTargetBlocks,
+      location,
+    );
     if (!mutation) return current;
     targetBlocks = mutation.targetBlocks;
     siblingBlocks = mutation.targetCell.blocks;
@@ -328,9 +349,15 @@ export const applyTableAwareParagraphEdit = (
     const source = getTargetBlocks(current, zone);
     // Ordinary text-only stories keep their normal editing path, including
     // document-level effects and history, without a temporary document.
-    if (source.length && source.every(block => block.type === "paragraph") &&
-        source.some(block => block.id === current.selection.anchor.paragraphId) &&
-        source.some(block => block.id === current.selection.focus.paragraphId)) return edit(current);
+    if (
+      source.length &&
+      source.every((block) => block.type === "paragraph") &&
+      source.some(
+        (block) => block.id === current.selection.anchor.paragraphId,
+      ) &&
+      source.some((block) => block.id === current.selection.focus.paragraphId)
+    )
+      return edit(current);
     targetBlocks = [...source];
     siblingBlocks = targetBlocks;
   }
@@ -340,8 +367,11 @@ export const applyTableAwareParagraphEdit = (
   // dedicated structural selection command; refuse it symmetrically.
   if (!range) return current;
   const projected = createEditorDocument(
-    siblingBlocks.slice(range.start, range.end).map(block =>
-      block.type === "paragraph" ? cloneParagraph(block) : block),
+    siblingBlocks
+      .slice(range.start, range.end)
+      .map((block) =>
+        block.type === "paragraph" ? cloneParagraph(block) : block,
+      ),
     current.document.pageSettings,
     undefined,
     current.document.styles,
@@ -352,22 +382,31 @@ export const applyTableAwareParagraphEdit = (
     ...current,
     activeSectionIndex: 0,
     activeZone: "main",
-    document: {...projected, settings:current.document.settings},
+    document: { ...projected, settings: current.document.settings },
     selection: {
       anchor: { ...current.selection.anchor },
       focus: { ...current.selection.focus },
     },
   };
+  markContentControlProjection(tempState.document);
   const tempResult = edit(tempState);
   const replacementBlocks =
     getDocumentSectionsCanonical(tempResult.document)[0]?.blocks ?? [];
   // This port also supports callbacks that mutate their private projection
   // in place. Identity alone cannot distinguish them from a true no-op.
   // Restrict the structural comparison to that uncommon return path.
-  if (tempResult === tempState &&
-      JSON.stringify(replacementBlocks) === JSON.stringify(siblingBlocks.slice(range.start, range.end)) &&
-      JSON.stringify(tempResult.selection) === JSON.stringify(current.selection)) return current;
-  siblingBlocks.splice(range.start, range.end - range.start, ...replacementBlocks);
+  if (
+    tempResult === tempState &&
+    JSON.stringify(replacementBlocks) ===
+      JSON.stringify(siblingBlocks.slice(range.start, range.end)) &&
+    JSON.stringify(tempResult.selection) === JSON.stringify(current.selection)
+  )
+    return current;
+  siblingBlocks.splice(
+    range.start,
+    range.end - range.start,
+    ...replacementBlocks,
+  );
 
   const nextState = updateBlocksInCurrentSection(current, targetBlocks, zone);
   const before = getParagraphs(current);
@@ -378,8 +417,24 @@ export const applyTableAwareParagraphEdit = (
     ...nextState,
     document: {
       ...nextState.document,
-      ...(bookmarks ? { bookmarks: transformBookmarksAcrossParagraphEdit(bookmarks, before, after) } : {}),
-      ...(comments ? { comments: transformCommentsAcrossParagraphEdit(comments, before, after) } : {}),
+      ...(bookmarks
+        ? {
+            bookmarks: transformBookmarksAcrossParagraphEdit(
+              bookmarks,
+              before,
+              after,
+            ),
+          }
+        : {}),
+      ...(comments
+        ? {
+            comments: transformCommentsAcrossParagraphEdit(
+              comments,
+              before,
+              after,
+            ),
+          }
+        : {}),
     },
     selection: tempResult.selection,
   };

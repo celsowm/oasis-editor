@@ -17,6 +17,7 @@ import type { ImageBorderPatch } from "@/core/commands/image.js";
 import type { TextCaseMode } from "@/core/commands/text.js";
 import type { SpecialCharacterKind } from "@/core/commands/specialChar.js";
 import type { ReplaceAllPayload } from "@/core/commands/publicCommandTypes.js";
+import type { RepeatingRowOperation } from "@/core/document/repeatingSectionRows.js";
 import type {
   MarkupOptionsSnapshot,
   ShowMarkupPayload,
@@ -647,6 +648,12 @@ export interface EssentialsFieldsCapability {
   updateVariableFields?: () => boolean;
   /** Legacy form fields. */
   setFormFieldValue?: (name: string, value: string) => boolean;
+  setContentControlValue?: (groupId: string, value: string) => boolean;
+  mutateRepeatingSectionRow?: (
+    sectionId: string,
+    itemId: string,
+    operation: RepeatingRowOperation,
+  ) => boolean;
   toggleFormCheckbox?: (name: string) => boolean;
   /** Insert a DATE field at the active caret with the current date. */
   insertDate: () => void;

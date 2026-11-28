@@ -114,6 +114,34 @@ for displaying hostile HTML elsewhere. Treat external HTML as untrusted.
 
 ## Typed Built-In Commands
 
+For a supported checkbox, list, or date content control, use its `sdtWrappers`
+`groupId` from the document model and its stored value. Checkbox values are
+`"1"` and `"0"`; list values come from the control's `listItems`. Supported
+date controls accept ISO dates or timestamps, as well as supported numeric
+display values for text storage. A successful
+edit participates in undo and synchronizes supported bindings.
+
+```ts
+client.commands.execute("setContentControlValue", {
+  groupId: controlGroupId,
+  value: "1",
+});
+```
+
+For a supported repeating table row, pass the enclosing repeating section and
+item wrapper identities. Simple package-bound row sequences update their XML
+store in the same undoable edit. Supported row-local positional bindings are
+reindexed on insertion, removal, and reorder. Unsupported structures, unrelated bindings,
+and protected sections return `false`.
+
+```ts
+client.commands.execute("mutateRepeatingSectionRow", {
+  sectionId,
+  itemId,
+  operation: "insertAfter", // also "remove", "moveUp", or "moveDown"
+});
+```
+
 ```ts
 import { OASIS_TOOLBAR_ITEMS, type OasisCommandName } from "oasis-editor";
 

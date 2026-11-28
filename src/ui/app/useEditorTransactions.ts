@@ -1,3 +1,5 @@
+import { applyContentControlTransaction } from "@/core/document/contentControlTransactions.js";
+import type { EditorDocxDiagnostic } from "@/core/model/types/docxSourcePackage.js";
 import { createSignal } from "solid-js";
 import type { EditorState } from "@/core/model.js";
 import {
@@ -12,6 +14,7 @@ import type { LayoutInvalidation } from "@/app/controllers/useEditorLayout.js";
 import { perfTimer } from "@/utils/performanceMetrics.js";
 
 export interface EditorTransactionsContext {
+  reportContentControlDiagnostic?: (diagnostic: EditorDocxDiagnostic) => void;
   stateSnapshot: () => EditorState;
   commitState: (state: EditorState) => void;
   cloneState: (state: EditorState) => EditorState;
@@ -60,7 +63,14 @@ function useEditorTransactionsImpl(ctx: EditorTransactionsContext) {
     options?: EditorTransactionOptions,
   ): void => {
     const prev = ctx.stateSnapshot();
-    const next = perfTimer("txn:produce", (): EditorState => producer(prev), 0);
+    const next = perfTimer(
+      "txn:produce",
+      (): EditorState =>
+        applyContentControlTransaction(prev, producer(prev), (diagnostic) => {
+          ctx.reportContentControlDiagnostic?.(diagnostic);
+        }),
+      0,
+    );
     if (next === prev) {
       return;
     }
