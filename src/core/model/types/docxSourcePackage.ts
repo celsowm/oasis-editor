@@ -77,6 +77,10 @@ export interface EditorDocxSourcePackage {
   rootRelationships: EditorOpcRelationship[];
   parts: Record<string, EditorOpcPart>;
   diagnostics?: EditorDocxDiagnostic[];
+  /** Original displayed values, keyed by imported control group identity. */
+  contentControlBindingBaseline?: Record<string, string>;
+  /** Original semantic store values for typed controls, keyed by group identity. */
+  contentControlBindingSemanticBaseline?: Record<string, string | null>;
   /** Inventory of unsupported story objects; not part of the editable run model yet. */
   opaqueObjects?: EditorDocxOpaqueObject[];
   /**

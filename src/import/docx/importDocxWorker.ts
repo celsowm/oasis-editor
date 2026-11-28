@@ -3,7 +3,7 @@ import {
   type DocxImportStage,
 } from "./importDocxToEditorDocument.js";
 import {
-  attachDocxRebuiltPartBaseline,
+  attachCapturedDocxSourcePackage,
   captureDocxSourcePackage,
 } from "./opc/sourcePackage.js";
 import { prepareDocxForCurrentImporter } from "./opc/legacyCompatibilityPackage.js";
@@ -59,8 +59,7 @@ globalThis.addEventListener(
           post({ type: "progress", id: message.id, stage, progress });
         },
       });
-      await attachDocxRebuiltPartBaseline(document, sourcePackage);
-      document.sourcePackage = sourcePackage;
+      await attachCapturedDocxSourcePackage(document, sourcePackage);
       post({ type: "done", id: message.id, document });
     } catch (error) {
       post({

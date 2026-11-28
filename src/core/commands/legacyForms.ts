@@ -8,6 +8,7 @@ import type {
 } from "@/core/model.js";
 import { getActiveZone, getDocumentSections } from "@/core/model.js";
 import { buildFieldStoryGraph } from "@/core/document/fieldStoryGraph.js";
+import { applyLegacyFormFieldTransaction } from "@/core/document/contentControlTransactions.js";
 import type { EditorLegacyFormFieldData } from "@/core/model.js";
 
 export interface LegacyFormFieldDescriptor {
@@ -154,7 +155,7 @@ export function setFormFieldValue(
     const nextParagraph: EditorParagraphNode = { ...paragraph, runs };
     const blocks = [...section.blocks];
     blocks[index] = nextParagraph;
-    return {
+    const proposed: EditorState = {
       ...state,
       document: {
         ...state.document,
@@ -163,6 +164,7 @@ export function setFormFieldValue(
         ),
       },
     };
+    return applyLegacyFormFieldTransaction(state, proposed);
   }
   return state;
 }

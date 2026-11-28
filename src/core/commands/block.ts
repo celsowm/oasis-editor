@@ -1,4 +1,9 @@
-import { fieldSelectionProtected, fieldParagraphSplitProtected } from "@/core/document/fieldMutation.js";
+import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
+import {
+  fieldSelectionProtected,
+  fieldParagraphSplitProtected,
+} from "@/core/document/fieldMutation.js";
 import { splitForFieldAdjacentInsertion } from "@/core/document/paragraphRunEdit.js";
 import type {
   EditorBlockNode,
@@ -14,7 +19,6 @@ import type {
 import {
   getBlockParagraphs,
   getDocumentSections,
-  getParagraphLength,
   getParagraphs,
   paragraphOffsetToPosition,
   paragraphOffsetToFieldPosition,
@@ -48,6 +52,18 @@ export function moveBlockToPosition(
   blockId: string,
   targetPosition: EditorPosition,
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    moveBlockToPositionImpl(state, blockId, targetPosition),
+  );
+}
+
+function moveBlockToPositionImpl(
+  state: EditorState,
+  blockId: string,
+  targetPosition: EditorPosition,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   // 1. Find and remove the block from its current location
   let movedBlock: EditorBlockNode | undefined;
 
@@ -145,13 +161,24 @@ export function moveBlockToPosition(
 }
 
 export function splitBlockAtSelection(state: EditorState): EditorState {
-  if(fieldParagraphSplitProtected(state))return state;
+  return applyCoreContentControlEdit(state, splitBlockAtSelectionImpl(state));
+}
+
+function splitBlockAtSelectionImpl(state: EditorState): EditorState {
+  if (isDocumentReadOnly(state)) return state;
+  if (fieldParagraphSplitProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
     : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state)
+    return state;
   const { paragraph, index, offset } = getFocusParagraph(collapsedState);
-  if(fieldParagraphSplitProtected(collapsedState))return state;
-  const {beforeRuns,afterRuns:secondRuns}=splitForFieldAdjacentInsertion(paragraph,offset,collapsedState.selection.focus.fieldBoundaryAffinity);
+  if (fieldParagraphSplitProtected(collapsedState)) return state;
+  const { beforeRuns, afterRuns: secondRuns } = splitForFieldAdjacentInsertion(
+    paragraph,
+    offset,
+    collapsedState.selection.focus.fieldBoundaryAffinity,
+  );
   const firstParagraph = buildParagraphFromRuns(
     paragraph,
     beforeRuns,
@@ -159,7 +186,10 @@ export function splitBlockAtSelection(state: EditorState): EditorState {
   );
   const nextParagraph =
     secondRuns.length > 0
-      ? buildParagraphFromRuns(createParagraphFromRunsLike(paragraph,[]),secondRuns)
+      ? buildParagraphFromRuns(
+          createParagraphFromRunsLike(paragraph, []),
+          secondRuns,
+        )
       : ((): EditorParagraphNode => {
           const emptyParagraph = createEditorParagraph("");
           emptyParagraph.style = paragraph.style
@@ -181,18 +211,34 @@ export function splitBlockAtSelection(state: EditorState): EditorState {
   return cloneStateWithParagraphs(
     collapsedState,
     nextParagraphs,
-    withSelection(paragraphOffsetToFieldPosition(nextParagraph, 0, "before-markers")),
+    withSelection(
+      paragraphOffsetToFieldPosition(nextParagraph, 0, "before-markers"),
+    ),
   );
 }
 
 export function insertPageBreakAtSelection(state: EditorState): EditorState {
-  if(fieldParagraphSplitProtected(state))return state;
+  return applyCoreContentControlEdit(
+    state,
+    insertPageBreakAtSelectionImpl(state),
+  );
+}
+
+function insertPageBreakAtSelectionImpl(state: EditorState): EditorState {
+  if (isDocumentReadOnly(state)) return state;
+  if (fieldParagraphSplitProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
     : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state)
+    return state;
   const { paragraph, index, offset } = getFocusParagraph(collapsedState);
-  if(fieldParagraphSplitProtected(collapsedState))return state;
-  const {beforeRuns,afterRuns:secondRuns}=splitForFieldAdjacentInsertion(paragraph,offset,collapsedState.selection.focus.fieldBoundaryAffinity);
+  if (fieldParagraphSplitProtected(collapsedState)) return state;
+  const { beforeRuns, afterRuns: secondRuns } = splitForFieldAdjacentInsertion(
+    paragraph,
+    offset,
+    collapsedState.selection.focus.fieldBoundaryAffinity,
+  );
   const firstParagraph = buildParagraphFromRuns(
     paragraph,
     beforeRuns,
@@ -200,7 +246,10 @@ export function insertPageBreakAtSelection(state: EditorState): EditorState {
   );
   const nextParagraph =
     secondRuns.length > 0
-      ? buildParagraphFromRuns(createParagraphFromRunsLike(paragraph,[]),secondRuns)
+      ? buildParagraphFromRuns(
+          createParagraphFromRunsLike(paragraph, []),
+          secondRuns,
+        )
       : ((): EditorParagraphNode => {
           const emptyParagraph = createEditorParagraph("");
           emptyParagraph.style = paragraph.style
@@ -228,7 +277,9 @@ export function insertPageBreakAtSelection(state: EditorState): EditorState {
   return cloneStateWithParagraphs(
     collapsedState,
     nextParagraphs,
-    withSelection(paragraphOffsetToFieldPosition(nextParagraph, 0, "before-markers")),
+    withSelection(
+      paragraphOffsetToFieldPosition(nextParagraph, 0, "before-markers"),
+    ),
   );
 }
 
@@ -236,12 +287,25 @@ export function insertSectionBreakAtSelection(
   state: EditorState,
   breakType: EditorSectionBreakType,
 ): EditorState {
-  if(fieldSelectionProtected(state))return state;
+  return applyCoreContentControlEdit(
+    state,
+    insertSectionBreakAtSelectionImpl(state, breakType),
+  );
+}
+
+function insertSectionBreakAtSelectionImpl(
+  state: EditorState,
+  breakType: EditorSectionBreakType,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
+  if (fieldSelectionProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
     : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state)
+    return state;
   const { paragraph, offset } = getFocusParagraph(collapsedState);
-  if(fieldSelectionProtected(collapsedState))return state;
+  if (fieldSelectionProtected(collapsedState)) return state;
   const sections = getDocumentSections(collapsedState.document);
   const activeSectionIndex = getActiveSectionIndex(collapsedState);
   const zone = getActiveZone(collapsedState);
@@ -271,7 +335,10 @@ export function insertSectionBreakAtSelection(
   const afterBlocks = section.blocks.slice(blockIndex + 1);
 
   // Split the paragraph itself
-  const {beforeRuns,afterRuns:secondRuns}=splitForFieldAdjacentInsertion(paragraph,offset);
+  const { beforeRuns, afterRuns: secondRuns } = splitForFieldAdjacentInsertion(
+    paragraph,
+    offset,
+  );
   const firstParagraph = buildParagraphFromRuns(
     paragraph,
     beforeRuns,
@@ -279,7 +346,10 @@ export function insertSectionBreakAtSelection(
   );
   const secondParagraph =
     secondRuns.length > 0
-      ? buildParagraphFromRuns(createParagraphFromRunsLike(paragraph,[]),secondRuns)
+      ? buildParagraphFromRuns(
+          createParagraphFromRunsLike(paragraph, []),
+          secondRuns,
+        )
       : ((): EditorParagraphNode => {
           const emptyParagraph = createEditorParagraph("");
           emptyParagraph.style = paragraph.style
@@ -334,6 +404,20 @@ export function updateSectionSettings(
     pageSettings?: Partial<EditorPageSettings>;
   },
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    updateSectionSettingsImpl(state, sectionIndex, settings),
+  );
+}
+
+function updateSectionSettingsImpl(
+  state: EditorState,
+  sectionIndex: number,
+  settings: Omit<Partial<EditorSection>, "pageSettings"> & {
+    pageSettings?: Partial<EditorPageSettings>;
+  },
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const sections = getDocumentSections(state.document);
   if (sectionIndex < 0 || sectionIndex >= sections.length) {
     return state;
@@ -374,6 +458,18 @@ export function setParagraphStyle<K extends ValueParagraphStyleKey>(
   key: K,
   value: EditorParagraphStyle[K] | null,
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    setParagraphStyleImpl(state, key, value),
+  );
+}
+
+function setParagraphStyleImpl<K extends ValueParagraphStyleKey>(
+  state: EditorState,
+  key: K,
+  value: EditorParagraphStyle[K] | null,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
   const paragraphs = getParagraphs(state);
   const startIndex = normalized.startIndex;
@@ -403,5 +499,6 @@ export function setParagraphTabStops(
   state: EditorState,
   tabs: EditorTabStop[] | null,
 ): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   return setParagraphStyle(state, "tabs", tabs);
 }

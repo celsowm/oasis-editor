@@ -233,6 +233,8 @@ export interface EditorSdtPr {
   dataBinding?: EditorSdtDataBinding;
   /** Recognized content-control subtype element (`<w:text>`, `<w:dropDownList>`, …). */
   subtype?: EditorSdtSubtype;
+  /** Original typed subtype XML used to retain unmodeled attributes and children. */
+  subtypeSourceXml?: string;
   /**
    * Serialized XML of every `w:sdtPr` child the parser did not recognize, in
    * document order, so a future-proof round-trip re-emits extension/future-schema
@@ -299,6 +301,8 @@ export interface EditorSdtListItem {
 
 /** `<w:dataBinding>` — XPath binding into a custom-XML storage part. */
 export interface EditorSdtDataBinding {
+  /** Source XML containing binding extension metadata, when present. */
+  sourceXml?: string;
   /** `<w:prefixMappings w:val="…"/>` — namespace prefixes for the XPath. */
   prefixMappings?: string;
   /** `<w:xpath w:val="…"/>` — the XPath expression selecting the bound node. */

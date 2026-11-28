@@ -608,6 +608,8 @@ export async function importDocxToEditorDocument(
       doc.design = { ...(doc.design ?? {}), watermark: importedWatermark };
     }
     const settingsPatch: NonNullable<EditorDocument["settings"]> = {};
+    if (docSettings.documentProtection)
+      settingsPatch.documentProtection = docSettings.documentProtection;
     if (docSettings.defaultTabStop !== undefined)
       settingsPatch.defaultTabStop = docSettings.defaultTabStop;
     if (docSettings.allowSpaceOfSameStyleInTable)

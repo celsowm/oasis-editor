@@ -20,7 +20,12 @@ export function normalizeRuns(
   const merged: EditorTextRun[] = [];
 
   for (const run of runs) {
-    if (run.text.length === 0 && run.kind !== "fieldChar" && run.kind !== "fieldInstruction") {
+    if (
+      run.text.length === 0 &&
+      !run.sdtWrappers?.length &&
+      run.kind !== "fieldChar" &&
+      run.kind !== "fieldInstruction"
+    ) {
       continue;
     }
 
@@ -32,9 +37,12 @@ export function normalizeRuns(
       // Equal visual formatting is insufficient: joining tracked or wrapped
       // runs can absorb an insertion into unchanged text, or extend a revision
       // to text that was never changed. Keep these semantic boundaries intact.
-      !previous.revision && !run.revision &&
-      !previous.revisionRangeMarker && !run.revisionRangeMarker &&
-      !previous.sdtWrappers?.length && !run.sdtWrappers?.length &&
+      !previous.revision &&
+      !run.revision &&
+      !previous.revisionRangeMarker &&
+      !run.revisionRangeMarker &&
+      !previous.sdtWrappers?.length &&
+      !run.sdtWrappers?.length &&
       stylesEqual(previous.styles, run.styles)
     ) {
       previous.text += run.text;

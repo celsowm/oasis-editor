@@ -249,6 +249,8 @@ export const OASIS_BUILTIN_COMMANDS = [
   "mergeToNewDocuments",
   "updateVariableFields",
   "setFormFieldValue",
+  "setContentControlValue",
+  "mutateRepeatingSectionRow",
   "toggleFormCheckbox",
   "insertDateTime",
   "insertCrossReference",

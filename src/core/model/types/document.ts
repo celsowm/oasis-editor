@@ -231,6 +231,12 @@ export interface EditorDocument {
   sections?: EditorSection[];
   styles?: Record<string, EditorNamedStyle>;
   settings?: {
+    /** Imported Word protection mode and its original XML, including password metadata. */
+    documentProtection?: {
+      edit?: string;
+      enforcement: boolean;
+      sourceXml: string;
+    };
     defaultTabStop?: number;
     /** `w:allowSpaceOfSameStyleInTable`: contextual spacing applies in table cells. */
     allowSpaceOfSameStyleInTable?: boolean;
@@ -297,9 +303,12 @@ export interface EditorDocument {
    */
   fontTable?: EditorFontInfo[];
   /** Qualified plain-text document properties read from OPC core and custom parts. */
-  documentProperties?: {core?:Record<string,string>;custom?:Record<string,string>};
+  documentProperties?: {
+    core?: Record<string, string>;
+    custom?: Record<string, string>;
+  };
   /** Imported w:docVars plain-text values. */
-  documentVariables?: Record<string,string>;
+  documentVariables?: Record<string, string>;
   /** Actual document lifecycle timestamps, epoch milliseconds. Missing means unknown. */
   coreTimestamps?: { created?: number; saved?: number; printed?: number };
   metadata?: {

@@ -48,6 +48,7 @@ function serializeIfHasChildren(root: XmlElement): string | undefined {
 }
 
 const MODELED_SETTINGS_ROOT_NAMES = new Set([
+  "documentProtection",
   "defaultTabStop",
   "autoHyphenation",
   "consecutiveHyphenLimit",

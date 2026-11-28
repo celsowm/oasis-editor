@@ -109,10 +109,20 @@
             "edit",
             "export"
           ]
+        },
+        {
+          "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
+          "case": "updates both aliases and the backing store atomically through body edits, table paste, undo, redo and DOCX round-trip",
+          "dimensions": ["import", "edit", "export"]
+        },
+        {
+          "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
+          "case": "reports unresolved bindings and preserves XPath and custom XML through editing and export",
+          "dimensions": ["preserve"]
         }
       ],
       "limitations": [
-        "Single binding mutation; XPath and repeating-section breadth unverified."
+        "Live synchronization covers single-line plain-text controls using a package-local XPath subset; widget, repeating-section and Word open/save evidence remain pending."
       ],
       "missing": []
     },

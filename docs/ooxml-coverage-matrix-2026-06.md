@@ -400,20 +400,20 @@ Import is driven by `importDocxToEditorDocument.ts` (with `paragraphs.ts`, `runs
 
 | Area | Element / tag / part | Parent / context | Key attributes | Meaning | Importer notes | Priority | Status |
 |---|---|---|---|---|---|---|---|
-| Content controls | `w:sdt` | Block/run/table row/cell contexts | — | Structured document tag wrapper. | **Block-level** `w:sdt` (body + text-box content) round-trips: content is unwrapped into the normal block flow and the wrapper is preserved on each block (incl. nested controls) and re-emitted. Run-level (inline), table-row/cell, and dropped-content scenarios are not yet handled. No content-control UI/widgets. | P1 | Partial |
-| Content controls | `w:sdtPr` | `w:sdt` | — | Content control properties. | Preserved verbatim for block-level controls (so `w:tag`/`w:alias`/`w:id`/`w:dataBinding`/`w15:collapsed`/etc. survive round-trip), but not interpreted. | P1 | Partial |
-| Content controls | `w:sdtContent` | `w:sdt` | — | Content control content. | Contains normal block/run/row/cell content depending control type. | P1 | Partial |
-| Content controls | `w:alias` | `w:sdtPr` | `w:val` | Friendly name. | UI/template metadata. | P2 | Not supported |
-| Content controls | `w:tag` | `w:sdtPr` | `w:val` | Programmatic tag. | Very important for template automation. | P1 | Not supported |
-| Content controls | `w:id` | `w:sdtPr` | `w:val` | Content control id. | Preserve stable IDs. | P2 | Not supported |
-| Content controls | `w:lock` | `w:sdtPr` | `w:val` | Content control lock behavior. | Editing behavior. | P3 | Not supported |
-| Content controls | `w:placeholder` / `w:docPart` | `w:sdtPr` | `w:val` | Placeholder building block. | Resolve glossary if editing templates. | P3 | Not supported |
-| Content controls | `w:dataBinding` | `w:sdtPr` | `w:xpath`, `w:storeItemID`, `w:prefixMappings` | Binding to custom XML data. | Core for data-driven templates. | P1 | Not supported |
-| Content controls | `w:text` / `w:richText` / `w:picture` / `w:comboBox` / `w:dropDownList` / `w:date` / `w:checkbox` / `w:repeatingSection` | `w:sdtPr` | control-specific attrs | Specific content control type. | Map to editor widgets where applicable; otherwise display content. | P2 | Not supported |
-| Content controls | `w:listItem` | `w:comboBox`, `w:dropDownList` | `w:displayText`, `w:value` | Dropdown/combobox item. | Preserve values for forms. | P2 | Not supported |
+| Content controls | `w:sdt` | Block/run/table row/cell contexts | — | Structured document tag wrapper. | Block, inline (run), table-row and table-cell wrappers round-trip, including nested controls, text boxes, headers/footers and notes. Content is unwrapped into the normal flow for layout; wrappers are re-emitted from stable `groupId` identities. Text, checkbox, combo box, drop-down, date and repeating-section widgets are editable. | P1 | Supported |
+| Content controls | `w:sdtPr` | `w:sdt` | — | Content control properties. | Typed properties (`alias`, `tag`, `id`, `lock`, `appearance`, `color`, placeholder, `showingPlcHdr`, `temporary`, `dataBinding`, subtype) are interpreted; unrecognized children are preserved in `unknownXml` and re-emitted in schema order. | P1 | Supported |
+| Content controls | `w:sdtContent` | `w:sdt` | — | Content control content. | Block/run/row/cell content is modeled normally. Simple plain-text controls accept direct typing, paste and API edits; block controls keep their paragraphs. | P1 | Supported |
+| Content controls | `w:alias` | `w:sdtPr` | `w:val` | Friendly name. | Modeled and round-tripped; used in binding diagnostics. | P2 | Supported |
+| Content controls | `w:tag` | `w:sdtPr` | `w:val` | Programmatic tag. | Modeled and round-tripped; used in binding diagnostics. | P1 | Supported |
+| Content controls | `w:id` | `w:sdtPr` | `w:val` | Content control id. | Modeled and round-tripped; editor identity uses the stable wrapper `groupId`. | P2 | Supported |
+| Content controls | `w:lock` | `w:sdtPr` | `w:val` | Content control lock behavior. | `contentLocked`, `sdtLocked` and `sdtContentLocked` are enforced in core commands, keyboard, paste and API transactions, not only in the UI. | P3 | Supported |
+| Content controls | `w:placeholder` / `w:docPart` | `w:sdtPr` | `w:val` | Placeholder building block. | Doc-part name and `showingPlcHdr` are modeled and round-tripped; glossary resolution is not implemented. | P3 | Partial |
+| Content controls | `w:dataBinding` | `w:sdtPr` | `w:xpath`, `w:storeItemID`, `w:prefixMappings` | Binding to custom XML data. | Resolved against package-contained stores with prefix mapping, element/attribute targets, positional steps and attribute predicates; unsupported expressions are diagnosed and preserve original data. Two-way refresh and shared-binding conflict checks run on import, edit and export. | P1 | Supported |
+| Content controls | `w:text` / `w:richText` / `w:picture` / `w:comboBox` / `w:dropDownList` / `w:date` / `w:checkbox` / `w:repeatingSection` | `w:sdtPr` | control-specific attrs | Specific content control type. | Text (incl. multiline), combo box, drop-down, date, checkbox and repeating section/item are typed and editable; picture, group, equation, citation and bibliography are preserved with their content. | P2 | Partial |
+| Content controls | `w:listItem` | `w:comboBox`, `w:dropDownList` | `w:displayText`, `w:value` | Dropdown/combobox item. | Display/value pairs drive selection, stored-value mapping and round-trip. | P2 | Supported |
 | Custom XML | `w:customXml` | Block/run context | `w:element`, `w:uri` | Custom XML semantic wrapper. | Unwrap for layout; retain for semantic round-trip. | P2 | Not supported |
 | Custom XML | `w:customXmlPr` | `w:customXml` | — | Custom XML properties. | Contains placeholder/attrs. | P3 | Not supported |
-| Custom XML | Custom XML item parts | Package customXml folder | store item ids, schema refs | Data stores for binding. | Needed if evaluating `w:dataBinding`. | P2 | Not supported |
+| Custom XML | Custom XML item parts | Package customXml folder | store item ids, schema refs | Data stores for binding. | Resolved through `customXml/itemProps*.xml` item ids; edits are written back to the package part in the same undoable transaction. | P2 | Supported |
 | AltChunk | `w:altChunk` | Block context | `r:id` | Alternative-format import chunk. | Do not silently drop; convert if target part is HTML/MHT/RTF/docx or warn. | P2 | Not supported |
 
 ## Office Math / OMML
@@ -516,7 +516,7 @@ This pass fills the practical gaps left after the broad matrix above. It still a
 | Paragraph corrections | `w:contextualSpacing` as its own paragraph property, character-based indents, right-indent compatibility and outline/list interactions | These are common sources of Word-vs-browser spacing mismatch. |
 | Inline/run gaps | `w:delInstrText`, `w:fldData`, ruby text, footnote/endnote reference glyphs, annotation helpers and field/bookmark edge cases | Needed for legal templates, TOC/cross references, CJK documents and tracked-change documents. |
 | Modern run properties | Office 2010+ text effects, ligatures, number forms, stylistic sets, East Asian layout | Important when the source uses newer Word typography features. |
-| SDT/content controls | Placeholder state, appearance, checkbox state, date format, repeating-section item and more control types | Important for forms and generated documents. |
+| SDT/content controls | Placeholder state, appearance, checkbox state, date format, repeating-section item and more control types | Placeholder/lock/temporary/appearance, checkbox glyph state, date formats and repeating rows are modeled and enforced; picture/group/building-block editing remains preserve-only. |
 | Modern comments | People/comment metadata, resolved/threaded comments and UTC date extensions | Needed for comments created by current Word versions. |
 | DrawingML | Wordprocessing shapes, grouped shapes, relative sizing, hyperlinks on drawings, local-DPI images and color/effect transforms | Images and shapes are where importers often lose visible fidelity. |
 | Charts/diagrams | Chart part dependencies, embedded workbooks, external data, SmartArt/diagram parts and fallback policy | Needed for placeholders, extraction or full rendering. |
@@ -533,9 +533,9 @@ This pass fills the practical gaps left after the broad matrix above. It still a
 | Package / OPC | `word/embeddings/*` | OLE/package relationships | binary part name/content type | Embedded OLE package or object. | Usually render placeholder; preserve binary and relationship for round-trip. | P3 | Not supported |
 | Package / OPC | `word/activeX/*` | ActiveX relationship | binary/XML controls | ActiveX controls. | Treat as unsafe active content; preserve or strip according to security policy. | P4 | Not supported |
 | Package / OPC | `word/printerSettings/*` | Section printer settings relationship | `r:id` from `w:printerSettings` | Binary printer settings. | Preserve for round-trip; usually irrelevant for web display. | P4 | Not supported |
-| Package / OPC | `customXml/item*.xml` | Custom XML data store | XML payload | Data store used by content control bindings. | Required if evaluating `w:dataBinding` values. | P2 | Not supported |
-| Package / OPC | `customXml/itemProps*.xml` / `ds:datastoreItem` | Custom XML item properties | `ds:itemID` | Metadata for a custom XML store item. | Map `w:dataBinding/@w:storeItemID` to the correct custom XML part. | P2 | Not supported |
-| Package / OPC | `customXml/_rels/item*.xml.rels` | Custom XML relationships | schema refs | Relationships for custom XML item schemas. | Preserve; useful for validation/template systems. | P3 | Not supported |
+| Package / OPC | `customXml/item*.xml` | Custom XML data store | XML payload | Data store used for content control bindings. | Resolved by `w:dataBinding/@w:storeItemID`; bound edits update the XML part in the same transaction. | P2 | Supported |
+| Package / OPC | `customXml/itemProps*.xml` / `ds:datastoreItem` | Custom XML item properties | `ds:itemID` | Metadata for a custom XML store item. | Item ids map `w:dataBinding/@w:storeItemID` to the correct custom XML part. | P2 | Supported |
+| Package / OPC | `customXml/_rels/item*.xml.rels` | Custom XML relationships | schema refs | Relationships for custom XML item schemas. | Preserved; useful for validation/template systems. | P3 | Partial |
 | Package / OPC | `word/commentsExtended.xml` | Comment extension relationship | `w15:*` | Threaded/resolved comment metadata. | Pair with `comments.xml` by ids/paragraph ids where possible. | P3 | Not supported |
 | Package / OPC | `word/commentsIds.xml` | Comment id relationship | `w16cid:*` | Durable modern comment identifiers. | Preserve to avoid breaking modern comment threads. | P3 | Not supported |
 | Package / OPC | `word/people.xml` | People relationship | person/contact ids | Comment author/contact metadata. | Needed for modern threaded comment UX; preserve if not displayed. | P3 | Not supported |
@@ -623,21 +623,21 @@ This pass fills the practical gaps left after the broad matrix above. It still a
 
 | Area | Element / tag / part | Parent / context | Key attributes | Meaning | Importer notes | Priority | Status |
 |---|---|---|---|---|---|---|---|
-| Content controls | `w:appearance` | `w:sdtPr` | `w:val` | Visual appearance of content control. | Values such as boundingBox, tags, hidden affect editor UI, not print layout. | P3 | Not supported |
-| Content controls | `w:color` | `w:sdtPr` | `w:val`, theme attrs | Content control UI color. | Usually editor metadata; preserve. | P4 | Not supported |
-| Content controls | `w:showingPlcHdr` | `w:sdtPr` | `w:val` | Content currently shows placeholder. | Important to distinguish placeholder text from user data. | P2 | Not supported |
-| Content controls | `w:temporary` | `w:sdtPr` | `w:val` | Remove control after edit. | Editing behavior; preserve. | P4 | Not supported |
-| Content controls | `w:lock` | `w:sdtPr` | `w:val` | Lock behavior. | Values include contentLocked and sdtContentLocked patterns. | P3 | Not supported |
-| Content controls | `w:equation` / `w:citation` / `w:bibliography` | `w:sdtPr` | — | Specialized content control types. | Common around equations/citations/bibliography fields. | P3 | Not supported |
-| Content controls | `w:group` | `w:sdtPr` | — | Group content control. | May wrap multiple block controls; preserve hierarchy. | P3 | Not supported |
-| Content controls | `w:picture` | `w:sdtPr` | — | Picture content control. | Content normally contains drawing; placeholder/image replacement is editor logic. | P2 | Not supported |
-| Content controls | `w:date` | `w:sdtPr` | date children | Date picker content control. | Parse formatting and storage behavior for form import. | P2 | Not supported |
-| Content controls | `w:dateFormat` / `w:lid` / `w:calendar` / `w:storeMappedDataAs` | `w:date` | `w:val` | Date display/storage settings. | Required for round-trip and data binding. | P2 | Not supported |
-| Content controls | `w:comboBox` / `w:dropDownList` | `w:sdtPr` | list item children | List-based content controls. | Preserve display/value pairs and selected content. | P2 | Not supported |
-| Content controls | `w14:checkbox` | `w:sdtPr` | checkbox children | Modern checkbox content control. | Common in forms; map checked/unchecked state. | P2 | Not supported |
-| Content controls | `w14:checked` / `w14:checkedState` / `w14:uncheckedState` | `w14:checkbox` | `w14:val`, `w14:font`, `w14:char` | Checkbox state/glyphs. | Needed to render checkboxes without losing chosen glyph/font. | P2 | Not supported |
-| Content controls | `w:repeatingSectionItem` | `w:sdtPr` | — | Item inside repeating section. | Preserve for repeating template regions. | P3 | Not supported |
-| Content controls | `w:dataBinding` prefix mappings | `w:sdtPr` | `w:prefixMappings`, `w:xpath`, `w:storeItemID` | XPath binding. | Requires namespace-aware XPath evaluation against custom XML stores. | P2 | Not supported |
+| Content controls | `w:appearance` | `w:sdtPr` | `w:val` | Visual appearance of content control. | Modeled and round-tripped; boundingBox/tags/hidden are UI hints and do not affect print layout. | P3 | Supported |
+| Content controls | `w:color` | `w:sdtPr` | `w:val`, theme attrs | Content control UI color. | Modeled and round-tripped as editor metadata. | P4 | Supported |
+| Content controls | `w:showingPlcHdr` | `w:sdtPr` | `w:val` | Content currently shows placeholder. | Distinguishes placeholder text from user data; cleared when a checkbox/list/date value is set. | P2 | Supported |
+| Content controls | `w:temporary` | `w:sdtPr` | `w:val` | Remove control after edit. | Removed after a committed edit (including checkbox/list/date API edits) while undo restores the wrapper. | P4 | Supported |
+| Content controls | `w:lock` | `w:sdtPr` | `w:val` | Lock behavior. | contentLocked, sdtLocked and sdtContentLocked are enforced by core validation across keyboard, paste and API paths. | P3 | Supported |
+| Content controls | `w:equation` / `w:citation` / `w:bibliography` | `w:sdtPr` | — | Specialized content control types. | Subtype is preserved with its content; no dedicated equation/citation editor. | P3 | Partial |
+| Content controls | `w:group` | `w:sdtPr` | — | Group content control. | Preserved with nested block hierarchy; no dedicated group authoring UI. | P3 | Partial |
+| Content controls | `w:picture` | `w:sdtPr` | — | Picture content control. | Subtype and drawing content are preserved; picture replacement is not offered. | P2 | Partial |
+| Content controls | `w:date` | `w:sdtPr` | date children | Date picker content control. | Date values are projected to the configured picture and stored back per `storeMappedDataAs`; unsupported calendars/locales/pictures are rejected. | P2 | Supported |
+| Content controls | `w:dateFormat` / `w:lid` / `w:calendar` / `w:storeMappedDataAs` | `w:date` | `w:val` | Date display/storage settings. | Gregorian calendars and en-US/pt-BR pictures support text/date/dateTime storage; other values remain preserve-only. | P2 | Partial |
+| Content controls | `w:comboBox` / `w:dropDownList` | `w:sdtPr` | list item children | List-based content controls. | Display/value pairs and last-selected value are modeled; selection updates the display and data store. | P2 | Supported |
+| Content controls | `w14:checkbox` | `w:sdtPr` | checkbox children | Modern checkbox content control. | Checked state is modeled; Space toggles it and updates bound stores. | P2 | Supported |
+| Content controls | `w14:checked` / `w14:checkedState` / `w14:uncheckedState` | `w14:checkbox` | `w14:val`, `w14:font`, `w14:char` | Checkbox state/glyphs. | State and glyph codepoints are imported and rendered; chosen glyph/font survives round-trip. | P2 | Supported |
+| Content controls | `w:repeatingSectionItem` | `w:sdtPr` | — | Item inside repeating section. | Repeating section/item identities are modeled; insert-after, remove, move-up and move-down update rows and bound XML sequences atomically. | P3 | Supported |
+| Content controls | `w:dataBinding` prefix mappings | `w:sdtPr` | `w:prefixMappings`, `w:xpath`, `w:storeItemID` | XPath binding. | Namespace-aware subset: absolute child steps, positional indices, attribute steps and attribute-equality predicates. Unsupported expressions are diagnosed and retain original data. | P2 | Partial |
 
 ## Additional comments, notes, annotations, and people metadata
 
@@ -1041,5 +1041,5 @@ This section condenses the per-table Status column into a high-level capability 
 - The export is a semantic regeneration rather than byte-for-byte preservation: footnotes are renumbered; numbering definitions are rebuilt from instance, level, format, pattern, start/override, suffix, legal mode, alignment, and bullet metadata; theme/styles are re-emitted with only the properties oasis tracks.
 - Font metadata: theme fonts and theme colors resolve, and `word/fontTable.xml` now round-trips (`document.fontTable`); the remaining gaps are embedded fonts and using the table's `altName`/PANOSE to drive substitution.
 - Images support inline rendering plus floating-anchor metadata; text boxes, preset text-box shapes, transforms/crop, and simple VML image fallback are modeled. Charts, SmartArt, OLE, grouped shapes, and advanced effects remain outside the renderer.
-- Comments, bookmarks, footnotes, and endnotes have document-level models and DOCX round-trip paths. Content controls, custom XML bindings, Office Math, and a revision-aware tracked-changes view remain unsupported.
+- Comments, bookmarks, footnotes, and endnotes have document-level models and DOCX round-trip paths. Content controls (text, checkbox, list, date, repeating section) and package-contained custom XML bindings are modeled, editable and synchronized on import/edit/export; picture/group/building-block widgets remain preserve-only. Office Math and a revision-aware tracked-changes view remain unsupported.
 - Most of `word/settings.xml` and `word/webSettings.xml` are not consumed; the editor relies on its own runtime state. `word/fontTable.xml` is now parsed and round-tripped but not yet used for rendering decisions.

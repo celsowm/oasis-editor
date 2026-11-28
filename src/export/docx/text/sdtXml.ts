@@ -6,6 +6,7 @@ import type {
   EditorSdtSubtype,
 } from "@/core/model.js";
 import { escapeXml } from "../xmlUtils.js";
+import { mergeSdtSubtypeSource } from "./sdtSubtypeSource.js";
 
 const WORD15_NS = "http://schemas.microsoft.com/office/word/2012/wordml";
 const WORD15_XMLNS = `xmlns:w15="${WORD15_NS}"`;
@@ -53,9 +54,9 @@ export function serializeSdtPrXml(sdtPr: EditorSdtPr): string {
     inner += `<w:temporary w:val="${sdtPr.temporary ? "true" : "false"}"/>`;
   }
   if (sdtPr.subtype !== undefined) {
-    inner += serializeSdtSubtypeXml(
-      sdtPr.subtype,
-      sdtPr.repeatingSectionProperties,
+    inner += mergeSdtSubtypeSource(
+      serializeSdtSubtypeXml(sdtPr.subtype, sdtPr.repeatingSectionProperties),
+      sdtPr.subtypeSourceXml,
     );
   }
   if (sdtPr.appearance !== undefined) {
@@ -86,7 +87,11 @@ function serializeSdtDataBindingXml(dataBinding: EditorSdtDataBinding): string {
   if (dataBinding.storeItemID !== undefined) {
     attrs.push(`w:storeItemID="${escapeXml(dataBinding.storeItemID)}"`);
   }
-  return attrs.length > 0 ? `<w:dataBinding ${attrs.join(" ")}/>` : "";
+  const generated =
+    attrs.length > 0
+      ? `<w:dataBinding ${attrs.join(" ")}/>`
+      : "<w:dataBinding/>";
+  return mergeSdtSubtypeSource(generated, dataBinding.sourceXml);
 }
 
 function serializeSdtListItemXml(item: EditorSdtListItem): string {
@@ -122,7 +127,9 @@ function serializeSdtSubtypeXml(
 ): string {
   switch (subtype.kind) {
     case "text":
-      return "<w:text/>";
+      return subtype.multiline === undefined
+        ? "<w:text/>"
+        : `<w:text w:multiLine="${subtype.multiline ? "1" : "0"}"/>`;
     case "richText":
       return "<w:richText/>";
     case "picture":

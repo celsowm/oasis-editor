@@ -127,10 +127,8 @@ export function sliceRuns(
     0,
     Math.min(startOffset, getParagraphLength(paragraph)),
   );
-  const end = Math.max(
-    start,
-    Math.min(endOffset, getParagraphLength(paragraph)),
-  );
+  const length = getParagraphLength(paragraph);
+  const end = Math.max(start, Math.min(endOffset, length));
   const pieces: EditorTextRun[] = [];
 
   let consumed = 0;
@@ -140,7 +138,15 @@ export function sliceRuns(
     const overlapStart = Math.max(start, runStart);
     const overlapEnd = Math.min(end, runEnd);
 
-    if (overlapStart < overlapEnd) {
+    if (
+      runStart === runEnd &&
+      run.sdtWrappers?.length &&
+      start < end &&
+      start <= runStart &&
+      (runStart < end || end === length)
+    ) {
+      pieces.push(cloneRun(run));
+    } else if (overlapStart < overlapEnd) {
       // Deep-clone the source run, then give the slice its own id and (for plain
       // text/marker runs) the sliced text. Inline objects keep their \uFFFC text.
       const piece = cloneRun(run);

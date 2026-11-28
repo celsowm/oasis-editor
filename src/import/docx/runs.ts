@@ -529,6 +529,12 @@ export async function parseRunsContainer(
         inheritedLink,
         parseNestedBlocks,
       );
+      if (
+        !nestedRuns.length &&
+        (wrapper.sdtPr.dataBinding || wrapper.sdtPr.lock)
+      ) {
+        nestedRuns.push({ text: "" });
+      }
       for (const nestedRun of nestedRuns) {
         runs.push({
           ...nestedRun,

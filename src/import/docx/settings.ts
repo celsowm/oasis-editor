@@ -1,4 +1,8 @@
-import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
+import {
+  DOMParser,
+  XMLSerializer,
+  type Element as XmlElement,
+} from "@xmldom/xmldom";
 import {
   WORD_NS,
   getFirstChildByTagNameNS,
@@ -13,6 +17,11 @@ import type {
 } from "@/core/model.js";
 
 export interface DocxSettings {
+  documentProtection?: {
+    edit?: string;
+    enforcement: boolean;
+    sourceXml: string;
+  };
   adjustLineHeightInTable: boolean;
   allowSpaceOfSameStyleInTable?: boolean;
   defaultTabStop?: number;
@@ -83,13 +92,31 @@ export function parseSettings(xml: string | null): DocxSettings {
   }
 
   const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const protection = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "documentProtection",
+  );
+  if (protection) {
+    const enforcement = getAttributeValue(protection, "enforcement");
+    settings.documentProtection = {
+      edit: getAttributeValue(protection, "edit") ?? undefined,
+      enforcement:
+        enforcement === "1" || enforcement === "true" || enforcement === "on",
+      sourceXml: new XMLSerializer().serializeToString(protection),
+    };
+  }
   const defaultTabStop = twipsToPoints(
     getAttributeValue(
       getFirstChildByTagNameNS(doc.documentElement, WORD_NS, "defaultTabStop"),
       "val",
     ),
   );
-  if (defaultTabStop !== undefined && Number.isFinite(defaultTabStop) && defaultTabStop > 0) {
+  if (
+    defaultTabStop !== undefined &&
+    Number.isFinite(defaultTabStop) &&
+    defaultTabStop > 0
+  ) {
     settings.defaultTabStop = defaultTabStop;
   }
   // Hyphenation settings are direct children of `w:settings` (not `w:compat`).

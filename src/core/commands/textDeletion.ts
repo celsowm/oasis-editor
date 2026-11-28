@@ -1,4 +1,14 @@
-import { hasFieldMarkers, hasUnresolvedFieldStory, fieldParagraphJoinProtected, fieldParagraphJoinAffinity, fieldInlineRangeProtected, mapFieldAdjacentRuns } from "@/core/document/fieldMutation.js";
+import { replaceInlineContentControlText } from "@/core/document/inlineContentControlEdit.js";
+import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
+import {
+  hasFieldMarkers,
+  hasUnresolvedFieldStory,
+  fieldParagraphJoinProtected,
+  fieldParagraphJoinAffinity,
+  fieldInlineRangeProtected,
+  mapFieldAdjacentRuns,
+} from "@/core/document/fieldMutation.js";
 import { tryDeleteOpaqueObject } from "./opaqueDeletion.js";
 import type {
   EditorState,
@@ -37,6 +47,7 @@ export function deleteCharsBackwardRaw(
   state: EditorState,
   count: number,
 ): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   if (count <= 0) {
     return state;
   }
@@ -48,13 +59,19 @@ export function deleteCharsBackwardRaw(
 
   const paragraphs = getParagraphs(state);
   const start = offset - count;
-  if(fieldInlineRangeProtected(state,paragraph,start,offset))return state;
+  if (fieldInlineRangeProtected(state, paragraph, start, offset)) return state;
+  const controlEdit = replaceInlineContentControlText(state, "", {
+    range: [start, offset],
+  });
+  if (controlEdit) return controlEdit;
   const nextParagraph = buildParagraphFromRuns(
     paragraph,
-    hasFieldMarkers(paragraph)?mapFieldAdjacentRuns(paragraph,start,offset,()=>null):[
-      ...sliceRuns(paragraph, 0, start),
-      ...sliceRuns(paragraph, offset, getParagraphLength(paragraph)),
-    ],
+    hasFieldMarkers(paragraph)
+      ? mapFieldAdjacentRuns(paragraph, start, offset, () => null)
+      : [
+          ...sliceRuns(paragraph, 0, start),
+          ...sliceRuns(paragraph, offset, getParagraphLength(paragraph)),
+        ],
     getStyleAtOffset(paragraph, start),
   );
   const nextParagraphs = paragraphs.map(
@@ -70,6 +87,11 @@ export function deleteCharsBackwardRaw(
 }
 
 export function deleteBackward(state: EditorState): EditorState {
+  return applyCoreContentControlEdit(state, deleteBackwardImpl(state));
+}
+
+function deleteBackwardImpl(state: EditorState): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const opaqueDeletion = tryDeleteOpaqueObject(state, "backward");
   if (opaqueDeletion !== undefined) return opaqueDeletion;
   if (!isSelectionCollapsed(state.selection)) {
@@ -80,11 +102,25 @@ export function deleteBackward(state: EditorState): EditorState {
   const paragraphs = getParagraphs(state);
 
   if (offset > 0) {
-    if((state.trackChangesEnabled&&hasUnresolvedFieldStory(state))||fieldInlineRangeProtected(state,paragraph,offset - 1,offset))return state;
-    if(hasFieldMarkers(paragraph)){
+    if (
+      (state.trackChangesEnabled && hasUnresolvedFieldStory(state)) ||
+      fieldInlineRangeProtected(state, paragraph, offset - 1, offset)
+    )
+      return state;
+    const controlEdit = replaceInlineContentControlText(state, "", {
+      range: [offset - 1, offset],
+    });
+    if (controlEdit) return controlEdit;
+    if (hasFieldMarkers(paragraph)) {
       // Reuse selection deletion so tracked and ordinary adjacent edits
       // have exactly the same zero-width preservation policy.
-      const selected={...state,selection:{anchor:paragraphOffsetToPosition(paragraph,offset - 1),focus:paragraphOffsetToPosition(paragraph,offset)}};
+      const selected = {
+        ...state,
+        selection: {
+          anchor: paragraphOffsetToPosition(paragraph, offset - 1),
+          focus: paragraphOffsetToPosition(paragraph, offset),
+        },
+      };
       return deleteSelectionRange(selected);
     }
     if (state.trackChangesEnabled) {
@@ -180,7 +216,8 @@ export function deleteBackward(state: EditorState): EditorState {
   }
 
   const previousParagraph = paragraphs[index - 1];
-  if(fieldParagraphJoinProtected(state,previousParagraph,paragraph))return state;
+  if (fieldParagraphJoinProtected(state, previousParagraph, paragraph))
+    return state;
   const mergedParagraph = buildParagraphFromRuns(previousParagraph, [
     ...previousParagraph.runs.map(cloneRun),
     ...paragraph.runs.map(cloneRun),
@@ -198,13 +235,18 @@ export function deleteBackward(state: EditorState): EditorState {
       paragraphOffsetToFieldPosition(
         mergedParagraph,
         getParagraphLength(previousParagraph),
-        fieldParagraphJoinAffinity(previousParagraph,paragraph),
+        fieldParagraphJoinAffinity(previousParagraph, paragraph),
       ),
     ),
   );
 }
 
 export function deleteForward(state: EditorState): EditorState {
+  return applyCoreContentControlEdit(state, deleteForwardImpl(state));
+}
+
+function deleteForwardImpl(state: EditorState): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const opaqueDeletion = tryDeleteOpaqueObject(state, "forward");
   if (opaqueDeletion !== undefined) return opaqueDeletion;
   if (!isSelectionCollapsed(state.selection)) {
@@ -215,11 +257,25 @@ export function deleteForward(state: EditorState): EditorState {
   const paragraphs = getParagraphs(state);
 
   if (offset < getParagraphLength(paragraph)) {
-    if((state.trackChangesEnabled&&hasUnresolvedFieldStory(state))||fieldInlineRangeProtected(state,paragraph,offset,offset + 1))return state;
-    if(hasFieldMarkers(paragraph)){
+    if (
+      (state.trackChangesEnabled && hasUnresolvedFieldStory(state)) ||
+      fieldInlineRangeProtected(state, paragraph, offset, offset + 1)
+    )
+      return state;
+    const controlEdit = replaceInlineContentControlText(state, "", {
+      range: [offset, offset + 1],
+    });
+    if (controlEdit) return controlEdit;
+    if (hasFieldMarkers(paragraph)) {
       // Reuse selection deletion so tracked and ordinary adjacent edits
       // have exactly the same zero-width preservation policy.
-      const selected={...state,selection:{anchor:paragraphOffsetToPosition(paragraph,offset),focus:paragraphOffsetToPosition(paragraph,offset + 1)}};
+      const selected = {
+        ...state,
+        selection: {
+          anchor: paragraphOffsetToPosition(paragraph, offset),
+          focus: paragraphOffsetToPosition(paragraph, offset + 1),
+        },
+      };
       return deleteSelectionRange(selected);
     }
     if (state.trackChangesEnabled) {
@@ -315,7 +371,8 @@ export function deleteForward(state: EditorState): EditorState {
   }
 
   const nextParagraph = paragraphs[index + 1];
-  if(fieldParagraphJoinProtected(state,paragraph,nextParagraph))return state;
+  if (fieldParagraphJoinProtected(state, paragraph, nextParagraph))
+    return state;
   const mergedParagraph = buildParagraphFromRuns(paragraph, [
     ...paragraph.runs.map(cloneRun),
     ...nextParagraph.runs.map(cloneRun),
@@ -329,6 +386,12 @@ export function deleteForward(state: EditorState): EditorState {
   return cloneStateWithParagraphs(
     state,
     nextParagraphs,
-    withSelection(paragraphOffsetToFieldPosition(mergedParagraph, offset, fieldParagraphJoinAffinity(paragraph,nextParagraph))),
+    withSelection(
+      paragraphOffsetToFieldPosition(
+        mergedParagraph,
+        offset,
+        fieldParagraphJoinAffinity(paragraph, nextParagraph),
+      ),
+    ),
   );
 }

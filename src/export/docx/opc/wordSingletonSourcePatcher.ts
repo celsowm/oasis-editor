@@ -128,6 +128,7 @@ function mergeExtensionChildrenOnly(
 }
 
 const SETTINGS_MODELED_ROOT_NAMES = new Set([
+  "documentProtection",
   "defaultTabStop",
   "autoHyphenation",
   "consecutiveHyphenLimit",

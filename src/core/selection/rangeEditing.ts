@@ -1,4 +1,14 @@
-import { fieldSelectionProtected, fieldInlineSelectionProtected, fieldInlineRangeProtected, hasFieldMarkers, fieldRangeProtected, mapFieldAdjacentRuns } from "@/core/document/fieldMutation.js";
+import { replaceInlineContentControlText } from "@/core/document/inlineContentControlEdit.js";
+import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { validateContentControlLocks } from "@/core/document/contentControlTransactions.js";
+import {
+  fieldSelectionProtected,
+  fieldInlineSelectionProtected,
+  fieldInlineRangeProtected,
+  hasFieldMarkers,
+  fieldRangeProtected,
+  mapFieldAdjacentRuns,
+} from "@/core/document/fieldMutation.js";
 import type {
   EditorParagraphNode,
   EditorPosition,
@@ -53,11 +63,24 @@ export function getFocusParagraph(state: EditorState): {
 }
 
 export function deleteSelectionRange(state: EditorState): EditorState {
+  return validateContentControlLocks(state, deleteSelectionRangeImpl(state));
+}
+
+function deleteSelectionRangeImpl(state: EditorState): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const paragraphs = getParagraphs(state);
   const normalized = normalizeSelection(state, paragraphs);
-  if (normalized.isCollapsed || (state.trackChangesEnabled ? fieldSelectionProtected(state) : fieldInlineSelectionProtected(state))) {
+  if (
+    normalized.isCollapsed ||
+    (state.trackChangesEnabled
+      ? fieldSelectionProtected(state)
+      : fieldInlineSelectionProtected(state))
+  ) {
     return state;
   }
+
+  const controlEdit = replaceInlineContentControlText(state, "");
+  if (controlEdit) return controlEdit;
 
   if (state.trackChangesEnabled) {
     const revisionId = `rev:${Math.random().toString(36).slice(2, 9)}`;
@@ -108,11 +131,20 @@ export function deleteSelectionRange(state: EditorState): EditorState {
     normalized.start,
   );
   const endOffset = positionToParagraphOffset(endParagraph, normalized.end);
-  const mergedParagraph = buildParagraphFromRuns(startParagraph,
-    normalized.startIndex === normalized.endIndex && hasFieldMarkers(startParagraph)
-      ? mapFieldAdjacentRuns(startParagraph,startOffset,endOffset,()=>null)
-      : [...sliceRuns(startParagraph, 0, startOffset),
-         ...sliceRuns(endParagraph, endOffset, getParagraphLength(endParagraph))]);
+  const mergedParagraph = buildParagraphFromRuns(
+    startParagraph,
+    normalized.startIndex === normalized.endIndex &&
+      hasFieldMarkers(startParagraph)
+      ? mapFieldAdjacentRuns(startParagraph, startOffset, endOffset, () => null)
+      : [
+          ...sliceRuns(startParagraph, 0, startOffset),
+          ...sliceRuns(
+            endParagraph,
+            endOffset,
+            getParagraphLength(endParagraph),
+          ),
+        ],
+  );
 
   const nextParagraphs = [
     ...cloneParagraphs(paragraphs.slice(0, normalized.startIndex)),
@@ -133,9 +165,13 @@ export function mapRunsInRange(
   endOffset: number,
   mapper: (run: EditorTextRun) => EditorTextRun,
 ): EditorParagraphNode {
-  if(hasFieldMarkers(paragraph)) {
-    if(fieldRangeProtected(paragraph,startOffset,endOffset)) return paragraph;
-    return buildParagraphFromRuns(paragraph,mapFieldAdjacentRuns(paragraph,startOffset,endOffset,mapper));
+  if (hasFieldMarkers(paragraph)) {
+    if (fieldRangeProtected(paragraph, startOffset, endOffset))
+      return paragraph;
+    return buildParagraphFromRuns(
+      paragraph,
+      mapFieldAdjacentRuns(paragraph, startOffset, endOffset, mapper),
+    );
   }
   return buildParagraphFromRuns(paragraph, [
     ...sliceRuns(paragraph, 0, startOffset),
@@ -154,9 +190,13 @@ export function mapRunsInStoryRange(
   endOffset: number,
   mapper: (run: EditorTextRun) => EditorTextRun,
 ): EditorParagraphNode {
-  if (fieldInlineRangeProtected(state, paragraph, startOffset, endOffset)) return paragraph;
+  if (fieldInlineRangeProtected(state, paragraph, startOffset, endOffset))
+    return paragraph;
   return hasFieldMarkers(paragraph)
-    ? buildParagraphFromRuns(paragraph, mapFieldAdjacentRuns(paragraph, startOffset, endOffset, mapper))
+    ? buildParagraphFromRuns(
+        paragraph,
+        mapFieldAdjacentRuns(paragraph, startOffset, endOffset, mapper),
+      )
     : mapRunsInRange(paragraph, startOffset, endOffset, mapper);
 }
 

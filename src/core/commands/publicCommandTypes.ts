@@ -16,6 +16,7 @@ import type {
 } from "@/core/model.js";
 import type { DesignThemeId } from "./design.js";
 import type { ShowMarkupPayload } from "./reviewMarkup.js";
+import type { RepeatingRowOperation } from "@/core/document/repeatingSectionRows.js";
 
 /** Payload for the `insertTable` command. */
 export interface InsertTablePayload {
@@ -344,6 +345,13 @@ export interface OasisCommandPayloads {
   mergeToNewDocuments: { records: readonly Readonly<Record<string, string>>[] };
   updateVariableFields: undefined;
   setFormFieldValue: { name: string; value: string };
+  /** Set a checkbox or list control using its wrapper group identity and stored value. */
+  setContentControlValue: { groupId: string; value: string };
+  mutateRepeatingSectionRow: {
+    sectionId: string;
+    itemId: string;
+    operation: RepeatingRowOperation;
+  };
   toggleFormCheckbox: string;
   insertDateTime: { dateFormat?: string } | undefined;
   markIndexEntry: import("./indexEntries.js").MarkIndexEntryOptions;
@@ -479,6 +487,8 @@ export interface OasisCommandResults {
   insertTableOfFigures: boolean;
   updateTableOfFigures: boolean;
   setFormFieldValue: boolean;
+  setContentControlValue: boolean;
+  mutateRepeatingSectionRow: boolean;
   toggleFormCheckbox: boolean;
   documentStyles: unknown;
   [command: string]: unknown;

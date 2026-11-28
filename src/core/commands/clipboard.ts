@@ -1,3 +1,10 @@
+import {
+  replaceInlineContentControlText,
+  isMultilinePlainControlSelection,
+} from "@/core/document/inlineContentControlEdit.js";
+import { insertTextAtSelection } from "@/core/commands/textEditing.js";
+import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import { fieldSelectionProtected } from "@/core/document/fieldMutation.js";
 import { splitForFieldAdjacentInsertion } from "@/core/document/paragraphRunEdit.js";
 import type {
@@ -49,19 +56,23 @@ export interface EditorClipboardParagraphSpec {
  * Refuse the entire selection, including mixed text/object ranges, rather
  * than copying a replacement character and subsequently deleting real data. */
 export function selectionContainsOpaqueObject(state: EditorState): boolean {
-  const paragraphs=getParagraphs(state);
-  const selection=normalizeSelection(state,paragraphs);
-  if(selection.isCollapsed)return false;
-  for(let index=selection.startIndex;index<=selection.endIndex;index++){
-    const p=paragraphs[index];
-    if(!p)continue;
-    const start=index===selection.startIndex?selection.startParagraphOffset:0;
-    const end=index===selection.endIndex?selection.endParagraphOffset:getParagraphLength(p);
-    let offset=0;
-    for(const run of p.runs){
-      const next=offset+run.text.length;
-      if(run.kind==="opaque"&&offset<end&&next>start)return true;
-      offset=next;
+  const paragraphs = getParagraphs(state);
+  const selection = normalizeSelection(state, paragraphs);
+  if (selection.isCollapsed) return false;
+  for (let index = selection.startIndex; index <= selection.endIndex; index++) {
+    const p = paragraphs[index];
+    if (!p) continue;
+    const start =
+      index === selection.startIndex ? selection.startParagraphOffset : 0;
+    const end =
+      index === selection.endIndex
+        ? selection.endParagraphOffset
+        : getParagraphLength(p);
+    let offset = 0;
+    for (const run of p.runs) {
+      const next = offset + run.text.length;
+      if (run.kind === "opaque" && offset < end && next > start) return true;
+      offset = next;
     }
   }
   return false;
@@ -101,7 +112,11 @@ export function serializeEditorSelectionToHtml(state: EditorState): string {
         ? normalized.endParagraphOffset
         : getParagraphLength(paragraph);
     const runs = sliceRuns(paragraph, startOffset, endOffset);
-    const attrs = paragraphHtmlAttributes(paragraph, state.document, runs.map(run => run.text).join(""));
+    const attrs = paragraphHtmlAttributes(
+      paragraph,
+      state.document,
+      runs.map((run) => run.text).join(""),
+    );
     const paragraphHtml = serializeParagraphRunsToHtml(runs, state.document);
 
     if (paragraph.list?.kind) {
@@ -127,18 +142,45 @@ export function insertClipboardParagraphsAtSelection(
   state: EditorState,
   paragraphsSpec: EditorClipboardParagraphSpec[],
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    insertClipboardParagraphsAtSelectionImpl(state, paragraphsSpec),
+  );
+}
+
+function insertClipboardParagraphsAtSelectionImpl(
+  state: EditorState,
+  paragraphsSpec: EditorClipboardParagraphSpec[],
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   if (paragraphsSpec.length === 0 || fieldSelectionProtected(state)) {
     return state;
   }
 
+  const plainText = paragraphsSpec.every((paragraph) =>
+    paragraph.runs.every((run) => !run.image),
+  )
+    ? paragraphsSpec
+        .map((paragraph) => paragraph.runs.map((run) => run.text).join(""))
+        .join("\n")
+    : undefined;
+  if (plainText?.includes("\n") && isMultilinePlainControlSelection(state))
+    return insertTextAtSelection(state, plainText);
+  const controlEdit = replaceInlineContentControlText(state, plainText);
+  if (controlEdit) return controlEdit;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
     : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state)
+    return state;
   const { paragraph, index, offset } = getFocusParagraph(collapsedState);
   const paragraphs = getParagraphs(collapsedState);
   const emptyDestination = getParagraphLength(paragraph) === 0;
-  if(fieldSelectionProtected(collapsedState))return state;
-  const {beforeRuns,afterRuns}=splitForFieldAdjacentInsertion(paragraph,offset);
+  if (fieldSelectionProtected(collapsedState)) return state;
+  const { beforeRuns, afterRuns } = splitForFieldAdjacentInsertion(
+    paragraph,
+    offset,
+  );
   const pastedParagraphs = paragraphsSpec.map((spec): EditorParagraphNode => {
     const nextParagraph = createEditorParagraphFromRuns(
       spec.runs.map((run) => ({
@@ -168,9 +210,14 @@ export function insertClipboardParagraphsAtSelection(
       [...beforeRuns, ...source.runs.map(cloneRun), ...afterRuns],
       getStyleAtOffset(paragraph, offset),
     );
-    mergedParagraph.style = emptyDestination && source.style?.tabs !== undefined
-      ? { ...paragraph.style, tabs: source.style.tabs }
-      : paragraph.style ? { ...paragraph.style } : source.style ? { ...source.style } : undefined;
+    mergedParagraph.style =
+      emptyDestination && source.style?.tabs !== undefined
+        ? { ...paragraph.style, tabs: source.style.tabs }
+        : paragraph.style
+          ? { ...paragraph.style }
+          : source.style
+            ? { ...source.style }
+            : undefined;
     mergedParagraph.list = paragraph.list
       ? { ...paragraph.list }
       : source.list
@@ -200,9 +247,14 @@ export function insertClipboardParagraphsAtSelection(
       [...beforeRuns, ...firstSource.runs.map(cloneRun)],
       getStyleAtOffset(paragraph, offset),
     );
-    firstParagraph.style = emptyDestination && firstSource.style?.tabs !== undefined
-      ? { ...paragraph.style, tabs: firstSource.style.tabs }
-      : paragraph.style ? { ...paragraph.style } : firstSource.style ? { ...firstSource.style } : undefined;
+    firstParagraph.style =
+      emptyDestination && firstSource.style?.tabs !== undefined
+        ? { ...paragraph.style, tabs: firstSource.style.tabs }
+        : paragraph.style
+          ? { ...paragraph.style }
+          : firstSource.style
+            ? { ...firstSource.style }
+            : undefined;
     firstParagraph.list = paragraph.list
       ? { ...paragraph.list }
       : firstSource.list

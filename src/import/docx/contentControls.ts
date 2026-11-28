@@ -97,14 +97,14 @@ export function parseSdtPr(sdtPr: XmlElement | null): EditorSdtPr {
     "showingPlcHdr",
   );
   if (showingPlcHdrEl) {
-    result.showingPlcHdr = isWordTrue(
-      getAttributeValue(showingPlcHdrEl, "val"),
-    );
+    const value = getAttributeValue(showingPlcHdrEl, "val");
+    result.showingPlcHdr = value === null || isWordTrue(value);
   }
 
   const temporaryEl = getFirstChildByTagNameNS(sdtPr, WORD_NS, "temporary");
   if (temporaryEl) {
-    result.temporary = isWordTrue(getAttributeValue(temporaryEl, "val"));
+    const value = getAttributeValue(temporaryEl, "val");
+    result.temporary = value === null || isWordTrue(value);
   }
 
   const colorEl = getFirstChildByTagNameNS(sdtPr, WORD_NS, "color");
@@ -124,13 +124,28 @@ export function parseSdtPr(sdtPr: XmlElement | null): EditorSdtPr {
 
   const dataBindingEl = getFirstChildByTagNameNS(sdtPr, WORD_NS, "dataBinding");
   if (dataBindingEl) {
-    const dataBinding = parseSdtDataBinding(dataBindingEl);
-    if (dataBinding) result.dataBinding = dataBinding;
+    result.dataBinding = parseSdtDataBinding(dataBindingEl);
   }
 
   const subtype = parseSdtSubtype(sdtPr);
   if (subtype) {
     result.subtype = subtype;
+    for (let index = 0; index < sdtPr.childNodes.length; index += 1) {
+      const node = sdtPr.childNodes[index];
+      if (node?.nodeType !== node.ELEMENT_NODE) continue;
+      const element = node as XmlElement;
+      if (
+        element.localName === subtype.kind &&
+        (element.namespaceURI === WORD_NS ||
+          element.namespaceURI === WORD14_NS ||
+          element.namespaceURI === WORD15_NS)
+      ) {
+        result.subtypeSourceXml = new XMLSerializer().serializeToString(
+          element,
+        );
+        break;
+      }
+    }
     if (subtype.kind === "repeatingSection") {
       const repeating =
         getFirstW15Child(sdtPr, "repeatingSection") ??
@@ -169,8 +184,30 @@ export function parseSdtPr(sdtPr: XmlElement | null): EditorSdtPr {
  * w:storeItemID="…"/>`. The child-element fallback keeps files emitted by
  * older Oasis versions readable while canonical export uses attributes.
  */
-function parseSdtDataBinding(el: XmlElement): EditorSdtDataBinding | null {
+function parseSdtDataBinding(el: XmlElement): EditorSdtDataBinding {
   const dataBinding: EditorSdtDataBinding = {};
+  const knownAttributes = new Set(["prefixMappings", "xpath", "storeItemID"]);
+  const hasExtensionAttribute = Array.from(el.attributes).some((attribute) => {
+    if (
+      attribute.namespaceURI === "http://www.w3.org/2000/xmlns/" ||
+      attribute.name === "xmlns"
+    )
+      return false;
+    return (
+      !(!attribute.namespaceURI || attribute.namespaceURI === WORD_NS) ||
+      !knownAttributes.has(attribute.localName ?? attribute.name)
+    );
+  });
+  const hasExtensionChild = Array.from(el.childNodes).some((node) => {
+    if (node.nodeType !== node.ELEMENT_NODE) return false;
+    const child = node as XmlElement;
+    return (
+      child.namespaceURI !== WORD_NS ||
+      !knownAttributes.has(child.localName ?? "")
+    );
+  });
+  if (hasExtensionAttribute || hasExtensionChild)
+    dataBinding.sourceXml = new XMLSerializer().serializeToString(el);
 
   const prefixMappings = getAttributeValue(el, "prefixMappings");
   const xpath = getAttributeValue(el, "xpath");
@@ -196,11 +233,7 @@ function parseSdtDataBinding(el: XmlElement): EditorSdtDataBinding | null {
     if (value !== null) dataBinding.storeItemID = value;
   }
 
-  return dataBinding.prefixMappings === undefined &&
-    dataBinding.xpath === undefined &&
-    dataBinding.storeItemID === undefined
-    ? null
-    : dataBinding;
+  return dataBinding;
 }
 
 function parseSdtListItems(
@@ -285,7 +318,13 @@ function parseSdtSubtype(parent: XmlElement): EditorSdtSubtype | undefined {
   }
 
   const textEl = getFirstChildByTagNameNS(parent, WORD_NS, "text");
-  if (textEl) return { kind: "text" };
+  if (textEl) {
+    const multiline = getAttributeValue(textEl, "multiLine");
+    return {
+      kind: "text",
+      ...(multiline !== null ? { multiline: isWordTrue(multiline) } : {}),
+    };
+  }
 
   for (const kind of [
     "richText",
@@ -328,8 +367,9 @@ function parseSdtSubtype(parent: XmlElement): EditorSdtSubtype | undefined {
       WORD14_NS,
       "uncheckedState",
     );
+    const checkedValue = getAttributeValue(checkedEl, "val");
     const checked = checkedEl
-      ? isWordTrue(getAttributeValue(checkedEl, "val"))
+      ? checkedValue === null || isWordTrue(checkedValue)
       : undefined;
     return {
       kind: "checkbox",
@@ -370,7 +410,9 @@ function serializeUnknownSdtPrChildren(sdtPr: XmlElement): string {
       el.localName &&
       el.namespaceURI === WORD15_NS &&
       RECOGNIZED_WORD15_SDT_PR_CHILDREN.has(el.localName);
-    if (recognizedWord || recognizedWord15) continue;
+    const recognizedWord14 =
+      el.namespaceURI === WORD14_NS && el.localName === "checkbox";
+    if (recognizedWord || recognizedWord15 || recognizedWord14) continue;
     out += new XMLSerializer().serializeToString(el);
   }
   return out;

@@ -1,4 +1,16 @@
-import { fieldSelectionProtected, fieldParagraphSplitProtected, fieldInsertionProtected, hasFieldMarkers, fieldRangeProtected } from "@/core/document/fieldMutation.js";
+import {
+  replaceInlineContentControlText,
+  isMultilinePlainControlSelection,
+} from "@/core/document/inlineContentControlEdit.js";
+import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
+import {
+  fieldSelectionProtected,
+  fieldParagraphSplitProtected,
+  fieldInsertionProtected,
+  hasFieldMarkers,
+  fieldRangeProtected,
+} from "@/core/document/fieldMutation.js";
 import { splitForFieldAdjacentInsertion } from "@/core/document/paragraphRunEdit.js";
 import type {
   EditorParagraphNode,
@@ -242,6 +254,7 @@ export function moveOrCopySelectionToPosition(
   targetPosition: EditorPosition,
   options: { copy?: boolean } = {},
 ): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed) {
     return state;
@@ -249,35 +262,63 @@ export function moveOrCopySelectionToPosition(
   if (isTargetInsideSelection(state, targetPosition)) {
     return state;
   }
-  if(fieldSelectionProtected(state))return state;
-  const targetParagraph=getParagraphs(state).find(p=>p.id===targetPosition.paragraphId);
-  if(targetParagraph&&(hasFieldMarkers(targetParagraph)||fieldRangeProtected(targetParagraph,positionToParagraphOffset(targetParagraph,targetPosition),positionToParagraphOffset(targetParagraph,targetPosition))))return state;
+  if (fieldSelectionProtected(state)) return state;
+  const targetParagraph = getParagraphs(state).find(
+    (p) => p.id === targetPosition.paragraphId,
+  );
+  if (
+    targetParagraph &&
+    (hasFieldMarkers(targetParagraph) ||
+      fieldRangeProtected(
+        targetParagraph,
+        positionToParagraphOffset(targetParagraph, targetPosition),
+        positionToParagraphOffset(targetParagraph, targetPosition),
+      ))
+  )
+    return state;
   const fragments = collectSelectionFragments(state);
   if (fragments.length === 0) {
     return state;
   }
 
-  const selectedRuns = fragments.flatMap(fragment => fragment.runs);
-  if (selectedRuns.some(run => run.kind === "opaque")) {
+  const selectedRuns = fragments.flatMap((fragment) => fragment.runs);
+  if (selectedRuns.some((run) => run.kind === "opaque")) {
     // Same-story, untracked single-object move only. The existing paragraph
     // stream cannot authorize a cross-story relationship remap or duplicate.
-    if (options.copy || state.trackChangesEnabled || selectedRuns.length !== 1 ||
-        selectedRuns[0]!.kind !== "opaque" || selectedRuns[0]!.revision ||
-        selectedRuns[0]!.sdtWrappers?.length || fragments.length !== 1) return state;
+    if (
+      options.copy ||
+      state.trackChangesEnabled ||
+      selectedRuns.length !== 1 ||
+      selectedRuns[0]!.kind !== "opaque" ||
+      selectedRuns[0]!.revision ||
+      selectedRuns[0]!.sdtWrappers?.length ||
+      fragments.length !== 1
+    )
+      return state;
     const paragraphs = getParagraphs(state);
-    const targetIndex = paragraphs.findIndex(p => p.id === targetPosition.paragraphId);
+    const targetIndex = paragraphs.findIndex(
+      (p) => p.id === targetPosition.paragraphId,
+    );
     if (targetIndex < 0) return state;
     const target = paragraphs[targetIndex]!;
     const originalOffset = positionToParagraphOffset(target, targetPosition);
-    const removedLength = normalized.endParagraphOffset - normalized.startParagraphOffset;
-    const targetOffset = targetIndex === normalized.startIndex && originalOffset > normalized.endParagraphOffset
-      ? originalOffset - removedLength : originalOffset;
+    const removedLength =
+      normalized.endParagraphOffset - normalized.startParagraphOffset;
+    const targetOffset =
+      targetIndex === normalized.startIndex &&
+      originalOffset > normalized.endParagraphOffset
+        ? originalOffset - removedLength
+        : originalOffset;
     // Resolve target by stable paragraph identity plus logical offset AFTER
     // deletion. The old run IDs are invalidated by sliceRuns/normalization.
     const deleted = deleteSelectionRange(state);
-    const destination = getParagraphs(deleted).find(p => p.id === target.id);
+    const destination = getParagraphs(deleted).find((p) => p.id === target.id);
     if (!destination) return state;
-    return insertFragmentsAtPosition(deleted, paragraphOffsetToPosition(destination, targetOffset), fragments);
+    return insertFragmentsAtPosition(
+      deleted,
+      paragraphOffsetToPosition(destination, targetOffset),
+      fragments,
+    );
   }
   if (options.copy) {
     return insertFragmentsAtPosition(state, targetPosition, fragments);
@@ -293,18 +334,39 @@ export function insertTextAtSelection(
   text: string,
   styleOverride?: EditorTextStyle,
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    insertTextAtSelectionImpl(state, text, styleOverride),
+  );
+}
+
+function insertTextAtSelectionImpl(
+  state: EditorState,
+  text: string,
+  styleOverride?: EditorTextStyle,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   if (text.length === 0) {
     return state;
   }
 
   // Only a collapsed ordinary insertion is newly authorized. Replacement
   // can collapse onto an ambiguous field boundary; retain its previous gate.
-  if(isSelectionCollapsed(state.selection) && !state.trackChangesEnabled
-    ? fieldInsertionProtected(state)
-    : fieldSelectionProtected(state))return state;
+  if (
+    isSelectionCollapsed(state.selection) && !state.trackChangesEnabled
+      ? fieldInsertionProtected(state)
+      : fieldSelectionProtected(state)
+  )
+    return state;
+  const controlEdit = replaceInlineContentControlText(state, text, {
+    styles: styleOverride,
+  });
+  if (controlEdit) return controlEdit;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
     : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state)
+    return state;
   const { paragraph, index, offset } = getFocusParagraph(collapsedState);
   const styles = styleOverride
     ? { ...styleOverride }
@@ -326,9 +388,16 @@ export function insertTextAtSelection(
     };
   }
 
-  const affinity = !state.trackChangesEnabled && isSelectionCollapsed(state.selection)
-    ? state.selection.focus.fieldBoundaryAffinity : undefined;
-  const nextParagraph = insertRunsAtOffset(paragraph, offset, [insertedRun], affinity);
+  const affinity =
+    !state.trackChangesEnabled && isSelectionCollapsed(state.selection)
+      ? state.selection.focus.fieldBoundaryAffinity
+      : undefined;
+  const nextParagraph = insertRunsAtOffset(
+    paragraph,
+    offset,
+    [insertedRun],
+    affinity,
+  );
   const paragraphs = getParagraphs(collapsedState);
   const nextParagraphs = paragraphs.map(
     (candidate, candidateIndex): EditorParagraphNode =>
@@ -339,7 +408,11 @@ export function insertTextAtSelection(
     collapsedState,
     nextParagraphs,
     withSelection(
-      paragraphOffsetToFieldPosition(nextParagraph, offset + text.length, affinity),
+      paragraphOffsetToFieldPosition(
+        nextParagraph,
+        offset + text.length,
+        affinity,
+      ),
     ),
   );
 }
@@ -352,10 +425,13 @@ export function insertMathAtSelection(
   state: EditorState,
   expression: EditorMathExpression,
 ): EditorState {
-  if(fieldSelectionProtected(state))return state;
+  if (isDocumentReadOnly(state)) return state;
+  if (fieldSelectionProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
     : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state)
+    return state;
   const { paragraph, index, offset } = getFocusParagraph(collapsedState);
   const styles = getStyleAtOffset(paragraph, offset);
   const insertedRun: EditorTextRun = {
@@ -387,6 +463,7 @@ export function updateMathRun(
   runId: string,
   expression: EditorMathExpression,
 ): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   let changed = false;
   const paragraphs = getParagraphs(state).map(
     (paragraph): EditorParagraphNode => {
@@ -410,6 +487,18 @@ export function insertPlainTextAtSelection(
   text: string,
   styleOverride?: EditorTextStyle,
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    insertPlainTextAtSelectionImpl(state, text, styleOverride),
+  );
+}
+
+function insertPlainTextAtSelectionImpl(
+  state: EditorState,
+  text: string,
+  styleOverride?: EditorTextStyle,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   if (text.length === 0) {
     return state;
   }
@@ -419,17 +508,28 @@ export function insertPlainTextAtSelection(
     return insertTextAtSelection(state, normalizedText, styleOverride);
   }
 
-  if(fieldParagraphSplitProtected(state))return state;
+  if (isMultilinePlainControlSelection(state))
+    return insertTextAtSelection(state, normalizedText, styleOverride);
+
+  const controlEdit = replaceInlineContentControlText(state, undefined);
+  if (controlEdit) return controlEdit;
+  if (fieldParagraphSplitProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
     : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state)
+    return state;
   const { paragraph, index, offset } = getFocusParagraph(collapsedState);
-  if(fieldParagraphSplitProtected(collapsedState))return state;
+  if (fieldParagraphSplitProtected(collapsedState)) return state;
   const lines = normalizedText.split("\n");
   const insertionStyles = styleOverride
     ? { ...styleOverride }
     : getStyleAtOffset(paragraph, offset);
-  const {beforeRuns,afterRuns:tailRuns}=splitForFieldAdjacentInsertion(paragraph,offset,collapsedState.selection.focus.fieldBoundaryAffinity);
+  const { beforeRuns, afterRuns: tailRuns } = splitForFieldAdjacentInsertion(
+    paragraph,
+    offset,
+    collapsedState.selection.focus.fieldBoundaryAffinity,
+  );
   const firstParagraph = buildParagraphFromRuns(
     paragraph,
     [...beforeRuns, createEditorStyledRun(lines[0], insertionStyles)],
@@ -440,10 +540,16 @@ export function insertPlainTextAtSelection(
     .map((line): EditorParagraphNode =>
       createParagraphFromRuns([{ text: line, styles: insertionStyles }]),
     );
-  const lastParagraph = buildParagraphFromRuns(hasFieldMarkers(paragraph)?createParagraphFromRunsLike(paragraph,[]):createParagraphFromRuns([]),[
-    createEditorStyledRun(lines[lines.length - 1],insertionStyles),
-    ...tailRuns,
-  ],insertionStyles);
+  const lastParagraph = buildParagraphFromRuns(
+    hasFieldMarkers(paragraph)
+      ? createParagraphFromRunsLike(paragraph, [])
+      : createParagraphFromRuns([]),
+    [
+      createEditorStyledRun(lines[lines.length - 1], insertionStyles),
+      ...tailRuns,
+    ],
+    insertionStyles,
+  );
   const paragraphs = getParagraphs(collapsedState);
   const nextParagraphs = [
     ...paragraphs.slice(0, index),
@@ -457,7 +563,11 @@ export function insertPlainTextAtSelection(
     collapsedState,
     nextParagraphs,
     withSelection(
-      paragraphOffsetToFieldPosition(lastParagraph, lines[lines.length - 1].length, "before-markers"),
+      paragraphOffsetToFieldPosition(
+        lastParagraph,
+        lines[lines.length - 1].length,
+        "before-markers",
+      ),
     ),
   );
 }

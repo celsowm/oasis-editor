@@ -1,4 +1,4 @@
-import {serializeDocumentVariables} from "@/ooxml/word/documentVariables.js";
+import { serializeDocumentVariables } from "@/ooxml/word/documentVariables.js";
 import type { EditorFontInfo, EditorFootnoteSettings } from "@/core/model.js";
 import { imageContentTypeDefaults } from "@/utils/imageFormats.js";
 import type { DocContext, PartDefinition } from "./docxTypes.js";
@@ -211,11 +211,17 @@ export function buildSettingsXml(
   endnoteSettings?: EditorFootnoteSettings,
   allowSpaceOfSameStyleInTable?: boolean,
   hyphenation?: HyphenationSettingsXml,
-  documentVariables?: Readonly<Record<string,string>>,
+  documentVariables?: Readonly<Record<string, string>>,
+  documentProtectionXml?: string,
 ): string {
   const parts: string[] = [];
+  if (documentProtectionXml) parts.push(documentProtectionXml);
   const defaultTabStopTwips = pointsToTwips(defaultTabStop);
-  if (defaultTabStopTwips !== null && Number.isFinite(defaultTabStopTwips) && defaultTabStopTwips > 0) {
+  if (
+    defaultTabStopTwips !== null &&
+    Number.isFinite(defaultTabStopTwips) &&
+    defaultTabStopTwips > 0
+  ) {
     parts.push(`<w:defaultTabStop w:val="${defaultTabStopTwips}"/>`);
   }
   if (hyphenation?.autoHyphenation) {

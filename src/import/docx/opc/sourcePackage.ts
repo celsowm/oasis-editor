@@ -1,3 +1,10 @@
+import { collectBoundControlValues } from "@/export/docx/synchronizeBoundContentControls.js";
+import {
+  inspectContentControlBindings,
+  refreshContentControlsFromStore,
+} from "@/core/document/contentControlTransactions.js";
+import { contentControlStoredValue } from "@/core/document/contentControlValues.js";
+import { createEditorStateFromDocument } from "@/core/editorState.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
 import JSZip from "jszip";
 import type {
@@ -162,7 +169,8 @@ export async function captureDocxSourcePackage(
   };
   const opaque = inspectDocxOpaqueObjects(sourcePackage);
   if (opaque.objects.length) sourcePackage.opaqueObjects = opaque.objects;
-  if (opaque.diagnostics.length) sourcePackage.diagnostics = [...diagnostics, ...opaque.diagnostics];
+  if (opaque.diagnostics.length)
+    sourcePackage.diagnostics = [...diagnostics, ...opaque.diagnostics];
   return sourcePackage;
 }
 
@@ -170,9 +178,29 @@ export async function attachDocxRebuiltPartBaseline(
   document: EditorDocument,
   sourcePackage: EditorDocxSourcePackage,
 ): Promise<void> {
+  const controls = collectBoundControlValues(document);
+  if (controls.size)
+    sourcePackage.contentControlBindingBaseline = Object.fromEntries(
+      Array.from(controls, ([id, { value }]) => [id, value]),
+    );
+  if (controls.size)
+    sourcePackage.contentControlBindingSemanticBaseline = Object.fromEntries(
+      Array.from(controls, ([id, { wrapper, value }]) => [
+        id,
+        contentControlStoredValue(wrapper.sdtPr, value),
+      ]),
+    );
+  const bindingDiagnostics = inspectContentControlBindings({
+    ...document,
+    sourcePackage,
+  });
+  if (bindingDiagnostics.length)
+    (sourcePackage.diagnostics ??= []).push(...bindingDiagnostics);
   try {
-    sourcePackage.rebuiltPartHashes =
-      await captureRebuiltDocxPartHashes(document, sourcePackage);
+    sourcePackage.rebuiltPartHashes = await captureRebuiltDocxPartHashes(
+      document,
+      sourcePackage,
+    );
   } catch (error) {
     (sourcePackage.diagnostics ??= []).push({
       level: "warning",
@@ -189,7 +217,33 @@ export async function attachDocxSourcePackage(
   buffer: ArrayBuffer,
 ): Promise<EditorDocument> {
   const sourcePackage = await captureDocxSourcePackage(buffer);
+  return attachCapturedDocxSourcePackage(document, sourcePackage);
+}
+
+export async function attachCapturedDocxSourcePackage(
+  document: EditorDocument,
+  sourcePackage: EditorDocxSourcePackage,
+): Promise<EditorDocument> {
   await attachDocxRebuiltPartBaseline(document, sourcePackage);
   document.sourcePackage = sourcePackage;
+  const refreshed = refreshContentControlsFromStore(
+    createEditorStateFromDocument(document),
+    (diagnostic) => {
+      (sourcePackage.diagnostics ??= []).push(diagnostic);
+    },
+  );
+  Object.assign(document, refreshed.document);
+  const controls = collectBoundControlValues(document);
+  if (controls.size) {
+    sourcePackage.contentControlBindingBaseline = Object.fromEntries(
+      Array.from(controls, ([id, { value }]) => [id, value]),
+    );
+    sourcePackage.contentControlBindingSemanticBaseline = Object.fromEntries(
+      Array.from(controls, ([id, { wrapper, value }]) => [
+        id,
+        contentControlStoredValue(wrapper.sdtPr, value),
+      ]),
+    );
+  }
   return document;
 }

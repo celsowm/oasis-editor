@@ -377,6 +377,7 @@ async function buildDocx(
   );
   const hasDocumentSettings =
     hasEvenAndOddHeaders ||
+    document.settings?.documentProtection !== undefined ||
     document.settings?.defaultTabStop !== undefined ||
     document.settings?.allowSpaceOfSameStyleInTable !== undefined ||
     document.settings?.autoHyphenation !== undefined ||
@@ -525,6 +526,7 @@ async function buildDocx(
           doNotHyphenateCaps: document.settings?.doNotHyphenateCaps,
         },
         document.documentVariables,
+        document.settings?.documentProtection?.sourceXml,
       ),
     );
   }

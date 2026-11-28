@@ -3,6 +3,10 @@ import JSZip from "jszip";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import type { EditorParagraphNode } from "@/core/model.js";
+import { inspectContentControlBindings } from "@/core/document/contentControlTransactions.js";
+import { setContentControlValue } from "@/core/document/contentControlTransactions.js";
+import { createEditorStateFromDocument } from "@/core/editorState.js";
+import { DOMParser } from "@xmldom/xmldom";
 
 const SECT_PR = `<w:sectPr>
       <w:pgSz w:w="12240" w:h="15840"/>
@@ -33,6 +37,134 @@ function bodyBlocks(document: Awaited<ReturnType<typeof importBody>>) {
 }
 
 describe("DOCX block-level SDT (content control) round-trip", () => {
+  it("retains malformed binding extensions when the control content changes", async () => {
+    const document = await importBody(
+      `<w:sdt><w:sdtPr><w:dataBinding xmlns:x="urn:extension" x:token="keep" w:xpath="//unsupported"><x:future x:value="preserve"/></w:dataBinding><w:text/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Original</w:t></w:r></w:p></w:sdtContent></w:sdt>`,
+    );
+    const paragraph = bodyBlocks(document)[0] as EditorParagraphNode;
+    paragraph.runs[0]!.text = "Changed";
+    expect(inspectContentControlBindings(document)).toMatchObject([
+      { code: "sdt-binding-unresolved" },
+    ]);
+    const xml = await reexport(document);
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    const bindings = parsed.getElementsByTagNameNS(
+      "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "dataBinding",
+    );
+    expect(bindings.length).toBe(1);
+    expect(bindings.item(0)!.getAttributeNS("urn:extension", "token")).toBe(
+      "keep",
+    );
+    expect(
+      bindings
+        .item(0)!
+        .getAttributeNS(
+          "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+          "xpath",
+        ),
+    ).toBe("//unsupported");
+    expect(
+      bindings
+        .item(0)!
+        .getElementsByTagNameNS("urn:extension", "future")
+        .item(0)!
+        .getAttributeNS("urn:extension", "value"),
+    ).toBe("preserve");
+  });
+
+  it("retains checkbox extensions while changing its checked state", async () => {
+    const document = await importBody(
+      `<w:sdt><w:sdtPr><w14:checkbox xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:x="urn:extension" x:custom="keep"><w14:checked w14:val="0" x:flag="yes"/><x:future x:value="retain"/></w14:checkbox></w:sdtPr><w:sdtContent><w:p><w:r><w:t>☐</w:t></w:r></w:p></w:sdtContent></w:sdt>`,
+    );
+    const wrapper = bodyBlocks(document)[0]!.sdtWrappers![0]!;
+    const updated = setContentControlValue(
+      createEditorStateFromDocument(document),
+      wrapper.groupId,
+      "1",
+    );
+    const xml = await reexport(updated.document);
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    const checkboxes = parsed.getElementsByTagNameNS(
+      "http://schemas.microsoft.com/office/word/2010/wordml",
+      "checkbox",
+    );
+    expect(checkboxes.length).toBe(1);
+    expect(checkboxes.item(0)!.getAttributeNS("urn:extension", "custom")).toBe(
+      "keep",
+    );
+    expect(
+      checkboxes.item(0)!.getElementsByTagNameNS("urn:extension", "future")
+        .length,
+    ).toBe(1);
+    const checked = checkboxes
+      .item(0)!
+      .getElementsByTagNameNS(
+        "http://schemas.microsoft.com/office/word/2010/wordml",
+        "checked",
+      )
+      .item(0)!;
+    expect(
+      checked.getAttributeNS(
+        "http://schemas.microsoft.com/office/word/2010/wordml",
+        "val",
+      ),
+    ).toBe("1");
+    expect(checked.getAttributeNS("urn:extension", "flag")).toBe("yes");
+  });
+
+  it.each([
+    ["", true],
+    [' w:val="0"', false],
+  ])(
+    "parses on/off content-control elements with attributes %s",
+    async (attribute, expected) => {
+      const document = await importBody(
+        `<w:sdt><w:sdtPr><w:showingPlcHdr${attribute}/><w:temporary${attribute}/><w14:checkbox xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"><w14:checked${attribute}/></w14:checkbox></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Text</w:t></w:r></w:p></w:sdtContent></w:sdt>`,
+      );
+      const properties = bodyBlocks(document)[0]!.sdtWrappers![0]!.sdtPr;
+      expect(properties.showingPlcHdr).toBe(expected);
+      expect(properties.temporary).toBe(expected);
+      expect(properties.subtype).toMatchObject({
+        kind: "checkbox",
+        checked: expected,
+      });
+    },
+  );
+
+  it("retains and reports an empty malformed data binding", async () => {
+    const document = await importBody(
+      "<w:sdt><w:sdtPr><w:dataBinding/><w:text/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Text</w:t></w:r></w:p></w:sdtContent></w:sdt>",
+    );
+    expect(bodyBlocks(document)[0]!.sdtWrappers![0]!.sdtPr.dataBinding).toEqual(
+      {},
+    );
+    expect(inspectContentControlBindings(document)).toMatchObject([
+      { code: "sdt-binding-unresolved" },
+    ]);
+    expect(await reexport(document)).toContain("<w:dataBinding/>");
+  });
+
+  it.each([
+    ["1", true],
+    ["0", false],
+  ])("preserves plain-text multiLine=%s", async (value, expected) => {
+    const document = await importBody(
+      `<w:sdt><w:sdtPr><w:text w:multiLine="${value}"/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Text</w:t></w:r></w:p></w:sdtContent></w:sdt>`,
+    );
+    expect(bodyBlocks(document)[0]!.sdtWrappers![0]!.sdtPr.subtype).toEqual({
+      kind: "text",
+      multiline: expected,
+    });
+    const xml = await reexport(document);
+    expect(xml).toContain(`<w:text w:multiLine="${value}"/>`);
+    const reimported = await importBody(xml.match(/<w:sdt>.*?<\/w:sdt>/s)![0]);
+    expect(bodyBlocks(reimported)[0]!.sdtWrappers![0]!.sdtPr.subtype).toEqual({
+      kind: "text",
+      multiline: expected,
+    });
+  });
+
   const SINGLE_SDT = `
     <w:sdt>
       <w:sdtPr>
@@ -176,9 +308,13 @@ describe("DOCX block-level SDT (content control) round-trip", () => {
     expect(xml).toContain('<w:appearance w:val="tags"/>');
     expect(xml).toContain('<w:showingPlcHdr w:val="true"/>');
     expect(xml).toContain('<w:color w:val="FF0000"/>');
-    expect(xml.indexOf('w:lock ')).toBeLessThan(xml.indexOf("w:placeholder"));
-    expect(xml.indexOf("w:placeholder")).toBeLessThan(xml.indexOf("w:temporary"));
-    expect(xml.indexOf("w:temporary")).toBeLessThan(xml.indexOf("w:appearance"));
+    expect(xml.indexOf("w:lock ")).toBeLessThan(xml.indexOf("w:placeholder"));
+    expect(xml.indexOf("w:placeholder")).toBeLessThan(
+      xml.indexOf("w:temporary"),
+    );
+    expect(xml.indexOf("w:temporary")).toBeLessThan(
+      xml.indexOf("w:appearance"),
+    );
   });
 
   it("parses legacy child-form w:dataBinding and exports canonical attributes", async () => {
@@ -237,7 +373,9 @@ describe("DOCX block-level SDT (content control) round-trip", () => {
 
     const xml = await reexport(document);
     expect(xml).toContain("<w:dropDownList>");
-    expect(xml).toContain('<w:listItem w:displayText="United States" w:value="US"/>');
+    expect(xml).toContain(
+      '<w:listItem w:displayText="United States" w:value="US"/>',
+    );
     expect(xml).toContain('<w:listItem w:displayText="Brazil" w:value="BR"/>');
     expect(xml).toContain('<w:lastSelectedValue w:val="BR"/>');
     expect(xml).toContain('<w:alias w:val="Country"/>');
@@ -296,9 +434,14 @@ describe("DOCX block-level SDT (content control) round-trip", () => {
 
     const xml = await reexport(document);
     expect(xml).toContain("<w14:checkbox>");
+    expect(xml.match(/<w14:checkbox(?:\s|>)/g)).toHaveLength(1);
     expect(xml).toContain('<w14:checked w14:val="1"/>');
-    expect(xml).toContain('<w14:checkedState w14:font="MS Gothic" w14:char="2611"/>');
-    expect(xml).toContain('<w14:uncheckedState w14:font="MS Gothic" w14:char="2610"/>');
+    expect(xml).toContain(
+      '<w14:checkedState w14:font="MS Gothic" w14:char="2611"/>',
+    );
+    expect(xml).toContain(
+      '<w14:uncheckedState w14:font="MS Gothic" w14:char="2610"/>',
+    );
   });
 
   it("escapes special XML characters in alias values", async () => {

@@ -4,7 +4,7 @@ import {
   type DocxImportStage,
 } from "./importDocxToEditorDocument.js";
 import {
-  attachDocxRebuiltPartBaseline,
+  attachCapturedDocxSourcePackage,
   captureDocxSourcePackage,
 } from "./opc/sourcePackage.js";
 import { prepareDocxForCurrentImporter } from "./opc/legacyCompatibilityPackage.js";
@@ -48,8 +48,7 @@ export async function importDocxInWorker(
       sourcePackage,
     );
     const document = await importDocxToEditorDocument(importerBuffer, options);
-    await attachDocxRebuiltPartBaseline(document, sourcePackage);
-    document.sourcePackage = sourcePackage;
+    await attachCapturedDocxSourcePackage(document, sourcePackage);
     return document;
   }
 

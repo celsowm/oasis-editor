@@ -1,4 +1,6 @@
 import { fieldInlineSelectionProtected } from "@/core/document/fieldMutation.js";
+import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import type {
   EditorBorderStyle,
   EditorState,
@@ -55,6 +57,14 @@ export function toggleTextStyle(
   state: EditorState,
   key: ToggleableTextStyleKey,
 ): EditorState {
+  return applyCoreContentControlEdit(state, toggleTextStyleImpl(state, key));
+}
+
+function toggleTextStyleImpl(
+  state: EditorState,
+  key: ToggleableTextStyleKey,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -113,16 +123,22 @@ export function toggleTextStyle(
           ? normalized.endParagraphOffset
           : getParagraphLength(paragraph);
 
-      return mapRunsInStoryRange(state, paragraph, startOffset, endOffset, (run) => ({
-        ...run,
-        styles: setResolvedBooleanStyle(
-          state,
-          paragraph,
-          run.styles,
-          key,
-          shouldEnable,
-        ),
-      }));
+      return mapRunsInStoryRange(
+        state,
+        paragraph,
+        startOffset,
+        endOffset,
+        (run) => ({
+          ...run,
+          styles: setResolvedBooleanStyle(
+            state,
+            paragraph,
+            run.styles,
+            key,
+            shouldEnable,
+          ),
+        }),
+      );
     },
   );
 
@@ -138,6 +154,14 @@ export function toggleTextStyle(
  * text content, revisions, and links.
  */
 export function clearSelectedTextFormatting(state: EditorState): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    clearSelectedTextFormattingImpl(state),
+  );
+}
+
+function clearSelectedTextFormattingImpl(state: EditorState): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -162,12 +186,18 @@ export function clearSelectedTextFormatting(state: EditorState): EditorState {
           ? normalized.endParagraphOffset
           : getParagraphLength(paragraph);
 
-      return mapRunsInStoryRange(state, paragraph, startOffset, endOffset, (run) => {
-        const link = run.styles?.link;
-        const styles: EditorTextStyle =
-          link != null && link !== "" ? { link } : {};
-        return { ...run, styles };
-      });
+      return mapRunsInStoryRange(
+        state,
+        paragraph,
+        startOffset,
+        endOffset,
+        (run) => {
+          const link = run.styles?.link;
+          const styles: EditorTextStyle =
+            link != null && link !== "" ? { link } : {};
+          return { ...run, styles };
+        },
+      );
     },
   );
 
@@ -183,8 +213,20 @@ export function applyUnderlineStyle(
   state: EditorState,
   style: EditorUnderlineStyle | null,
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    applyUnderlineStyleImpl(state, style),
+  );
+}
+
+function applyUnderlineStyleImpl(
+  state: EditorState,
+  style: EditorUnderlineStyle | null,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
-  if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) return state;
+  if (normalized.isCollapsed || fieldInlineSelectionProtected(state))
+    return state;
   const paragraphs = getParagraphs(state);
   const nextParagraphs = paragraphs.map((paragraph, index) => {
     if (index < normalized.startIndex || index > normalized.endIndex)
@@ -232,6 +274,18 @@ export function setTextStyleValue<K extends ValueTextStyleKey>(
   key: K,
   value: EditorTextStyle[K] | null,
 ): EditorState {
+  return applyCoreContentControlEdit(
+    state,
+    setTextStyleValueImpl(state, key, value),
+  );
+}
+
+function setTextStyleValueImpl<K extends ValueTextStyleKey>(
+  state: EditorState,
+  key: K,
+  value: EditorTextStyle[K] | null,
+): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -256,10 +310,16 @@ export function setTextStyleValue<K extends ValueTextStyleKey>(
           ? normalized.endParagraphOffset
           : getParagraphLength(paragraph);
 
-      return mapRunsInStoryRange(state, paragraph, startOffset, endOffset, (run) => ({
-        ...run,
-        styles: setValueStyle(run.styles, key, value),
-      }));
+      return mapRunsInStoryRange(
+        state,
+        paragraph,
+        startOffset,
+        endOffset,
+        (run) => ({
+          ...run,
+          styles: setValueStyle(run.styles, key, value),
+        }),
+      );
     },
   );
 
@@ -281,6 +341,11 @@ export function nudgeFontSize(
   state: EditorState,
   deltaPt: number,
 ): EditorState {
+  return applyCoreContentControlEdit(state, nudgeFontSizeImpl(state, deltaPt));
+}
+
+function nudgeFontSizeImpl(state: EditorState, deltaPt: number): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -306,19 +371,25 @@ export function nudgeFontSize(
           ? normalized.endParagraphOffset
           : getParagraphLength(paragraph);
 
-      return mapRunsInStoryRange(state, paragraph, startOffset, endOffset, (run) => {
-        const currentPt =
-          (resolveEffectiveTextStyleForParagraph(
-            run.styles,
-            paragraph.style?.styleId,
-            docStyles,
-          ).fontSize ?? DEFAULT_FONT_SIZE_PX) * PT_PER_PX;
-        const nextPt = Math.max(1, Math.min(1638, currentPt + deltaPt));
-        return {
-          ...run,
-          styles: setValueStyle(run.styles, "fontSize", nextPt / PT_PER_PX),
-        };
-      });
+      return mapRunsInStoryRange(
+        state,
+        paragraph,
+        startOffset,
+        endOffset,
+        (run) => {
+          const currentPt =
+            (resolveEffectiveTextStyleForParagraph(
+              run.styles,
+              paragraph.style?.styleId,
+              docStyles,
+            ).fontSize ?? DEFAULT_FONT_SIZE_PX) * PT_PER_PX;
+          const nextPt = Math.max(1, Math.min(1638, currentPt + deltaPt));
+          return {
+            ...run,
+            styles: setValueStyle(run.styles, "fontSize", nextPt / PT_PER_PX),
+          };
+        },
+      );
     },
   );
 
@@ -336,6 +407,11 @@ export function nudgeFontSize(
  * run already has one, clear it. A no-op on a collapsed selection.
  */
 export function toggleCharacterBorder(state: EditorState): EditorState {
+  return applyCoreContentControlEdit(state, toggleCharacterBorderImpl(state));
+}
+
+function toggleCharacterBorderImpl(state: EditorState): EditorState {
+  if (isDocumentReadOnly(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -387,10 +463,16 @@ export function toggleCharacterBorder(state: EditorState): EditorState {
           ? normalized.endParagraphOffset
           : getParagraphLength(paragraph);
 
-      return mapRunsInStoryRange(state, paragraph, startOffset, endOffset, (run) => ({
-        ...run,
-        styles: toggleTextBorderStyle(run.styles, shouldEnable),
-      }));
+      return mapRunsInStoryRange(
+        state,
+        paragraph,
+        startOffset,
+        endOffset,
+        (run) => ({
+          ...run,
+          styles: toggleTextBorderStyle(run.styles, shouldEnable),
+        }),
+      );
     },
   );
 

@@ -59,6 +59,81 @@ function bindingWrapper(groupId: string): EditorSdtBlockWrapper {
 }
 
 describe("synchronizeBoundContentControls", () => {
+  it("writes the selected list value instead of its display label", () => {
+    const paragraph = createEditorParagraphFromRuns([{ text: "Brazil" }]);
+    const wrapper = bindingWrapper("sdt:list");
+    wrapper.sdtPr.subtype = {
+      kind: "dropDownList",
+      listItems: [{ displayText: "Brazil", value: "BR" }],
+      lastSelectedValue: "BR",
+    };
+    paragraph.sdtWrappers = [wrapper];
+    const document = createEditorDocument([paragraph]);
+    document.sourcePackage = buildSourcePackage();
+    expect(synchronizeBoundContentControls(document)).toBe(1);
+    expect(
+      resolveCustomXmlBinding(document.sourcePackage, wrapper.sdtPr.dataBinding)
+        ?.value,
+    ).toBe("BR");
+  });
+
+  it("detects a checkbox state change even if its displayed text is unchanged", () => {
+    const paragraph = createEditorParagraphFromRuns([{ text: "same glyph" }]);
+    const wrapper = bindingWrapper("sdt:checkbox");
+    wrapper.sdtPr.subtype = { kind: "checkbox", checked: true };
+    paragraph.sdtWrappers = [wrapper];
+    const document = createEditorDocument([paragraph]);
+    document.sourcePackage = buildSourcePackage();
+    document.sourcePackage.contentControlBindingBaseline = {
+      "sdt:checkbox": "same glyph",
+    };
+    document.sourcePackage.contentControlBindingSemanticBaseline = {
+      "sdt:checkbox": "0",
+    };
+    expect(synchronizeBoundContentControls(document)).toBe(1);
+    expect(
+      resolveCustomXmlBinding(document.sourcePackage, wrapper.sdtPr.dataBinding)
+        ?.value,
+    ).toBe("1");
+  });
+
+  it("preserves the store when a list label maps ambiguously", () => {
+    const paragraph = createEditorParagraphFromRuns([{ text: "Shared" }]);
+    const wrapper = bindingWrapper("sdt:list");
+    wrapper.sdtPr.subtype = {
+      kind: "dropDownList",
+      listItems: [
+        { displayText: "Shared", value: "a" },
+        { displayText: "Shared", value: "b" },
+      ],
+    };
+    paragraph.sdtWrappers = [wrapper];
+    const document = createEditorDocument([paragraph]);
+    document.sourcePackage = buildSourcePackage();
+    expect(synchronizeBoundContentControls(document)).toBe(0);
+    expect(
+      resolveCustomXmlBinding(document.sourcePackage, wrapper.sdtPr.dataBinding)
+        ?.value,
+    ).toBe("Alice");
+  });
+
+  it("never writes a checkbox glyph to a shared text binding", () => {
+    const text = createEditorParagraphFromRuns([{ text: "Bob" }]);
+    text.sdtWrappers = [bindingWrapper("sdt:text")];
+    const checkbox = createEditorParagraphFromRuns([{ text: "Bob" }]);
+    const wrapper = bindingWrapper("sdt:checkbox");
+    wrapper.sdtPr.subtype = { kind: "checkbox", checked: true };
+    checkbox.sdtWrappers = [wrapper];
+    const document = createEditorDocument([text, checkbox]);
+    document.sourcePackage = buildSourcePackage();
+
+    expect(synchronizeBoundContentControls(document)).toBe(0);
+    expect(
+      resolveCustomXmlBinding(document.sourcePackage, wrapper.sdtPr.dataBinding)
+        ?.value,
+    ).toBe("Alice");
+  });
+
   it("writes edited block SDT text into its bound custom XML leaf", () => {
     const paragraph = createEditorParagraphFromRuns([{ text: "Bob" }]);
     paragraph.sdtWrappers = [bindingWrapper("sdt:1")];
@@ -87,10 +162,8 @@ describe("synchronizeBoundContentControls", () => {
 
     expect(synchronizeBoundContentControls(document)).toBe(1);
     expect(
-      resolveCustomXmlBinding(
-        document.sourcePackage,
-        wrapper.sdtPr.dataBinding,
-      )?.value,
+      resolveCustomXmlBinding(document.sourcePackage, wrapper.sdtPr.dataBinding)
+        ?.value,
     ).toBe("Alicia");
   });
 

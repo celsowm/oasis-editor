@@ -124,7 +124,8 @@ function captureImportedParagraphSource(
   // positional source-run association is unsafe when an original w:r can
   // project into multiple runs (counts may accidentally match after skips).
   const runXml =
-    !importedRuns.some(run => run.opaque) && collectedRunXml.length === importedRuns.length
+    !importedRuns.some((run) => run.opaque) &&
+    collectedRunXml.length === importedRuns.length
       ? collectedRunXml
       : undefined;
 
@@ -272,7 +273,8 @@ function splitRunsAtPageBreaks(runs: ImportedRun[]): {
       run.fieldInstruction === undefined &&
       !run.bookmark &&
       !run.comment &&
-      !run.revisionRangeMarker
+      !run.revisionRangeMarker &&
+      !run.sdtWrappers?.length
     ) {
       return;
     }

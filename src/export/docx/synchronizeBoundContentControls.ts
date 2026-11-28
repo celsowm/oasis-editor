@@ -6,11 +6,13 @@ import type {
   EditorTableCellNode,
   EditorTableRowNode,
 } from "@/core/model.js";
+import { getParagraphText } from "@/core/model.js";
+import { traverseContentControlStories } from "@/core/document/contentControlTraversal.js";
+import { contentControlStoredValue } from "@/core/document/contentControlValues.js";
 import {
-  getDocumentSectionsCanonical,
-  getParagraphText,
-} from "@/core/model.js";
-import { writeCustomXmlBinding } from "@/ooxml/word/customXmlBinding.js";
+  resolveCustomXmlBinding,
+  writeCustomXmlBinding,
+} from "@/ooxml/word/customXmlBinding.js";
 
 interface BoundControlAccumulator {
   wrapper: EditorSdtBlockWrapper;
@@ -53,73 +55,105 @@ function collectInlineBoundControls(
     for (const wrapper of run.sdtWrappers ?? []) {
       appendBoundControlText(controls, wrapper, run.text, "");
     }
-    if (run.kind === "textBox") {
-      collectBoundControlsFromBlocks(run.textBox.blocks, controls);
-    }
   }
 }
 
-function collectTableBoundControls(
-  block: Extract<EditorBlockNode, { type: "table" }>,
-  controls: Map<string, BoundControlAccumulator>,
-): void {
-  for (const row of block.rows) {
-    const rowText = collectRowText(row);
-    for (const wrapper of row.sdtWrappers ?? []) {
-      appendBoundControlText(controls, wrapper, rowText, "\n");
-    }
-    for (const cell of row.cells) {
-      const cellText = collectCellText(cell);
-      for (const wrapper of cell.sdtWrappers ?? []) {
-        appendBoundControlText(controls, wrapper, cellText, "\n");
+export function collectBoundControlValues(
+  document: EditorDocument,
+): Map<string, BoundControlAccumulator> {
+  const controls = new Map<string, BoundControlAccumulator>();
+  traverseContentControlStories(document, {
+    block: (block) => {
+      for (const wrapper of block.sdtWrappers ?? []) {
+        appendBoundControlText(
+          controls,
+          wrapper,
+          collectBlockText(block),
+          "\n",
+        );
       }
-      collectBoundControlsFromBlocks(cell.blocks, controls);
-    }
-  }
-}
-
-function collectBoundControlsFromBlocks(
-  blocks: EditorBlockNode[] | undefined,
-  controls: Map<string, BoundControlAccumulator>,
-): void {
-  if (!blocks) return;
-  for (const block of blocks) {
-    const text = collectBlockText(block);
-    for (const wrapper of block.sdtWrappers ?? []) {
-      appendBoundControlText(controls, wrapper, text, "\n");
-    }
-
-    if (block.type === "paragraph") {
-      collectInlineBoundControls(block, controls);
-    } else {
-      collectTableBoundControls(block, controls);
-    }
-  }
+      if (block.type === "paragraph")
+        collectInlineBoundControls(block, controls);
+      return block;
+    },
+    row: (row) => {
+      for (const wrapper of row.sdtWrappers ?? []) {
+        appendBoundControlText(controls, wrapper, collectRowText(row), "\n");
+      }
+    },
+    cell: (cell) => {
+      for (const wrapper of cell.sdtWrappers ?? []) {
+        appendBoundControlText(controls, wrapper, collectCellText(cell), "\n");
+      }
+    },
+  });
+  return controls;
 }
 
 export function synchronizeBoundContentControls(
   document: EditorDocument,
 ): number {
   if (!document.sourcePackage) return 0;
-  const controls = new Map<string, BoundControlAccumulator>();
+  const controls = collectBoundControlValues(document);
+  const baseline = document.sourcePackage.contentControlBindingBaseline;
+  const semanticBaseline =
+    document.sourcePackage.contentControlBindingSemanticBaseline;
 
-  for (const section of getDocumentSectionsCanonical(document)) {
-    collectBoundControlsFromBlocks(section.blocks, controls);
-    collectBoundControlsFromBlocks(section.header, controls);
-    collectBoundControlsFromBlocks(section.firstPageHeader, controls);
-    collectBoundControlsFromBlocks(section.evenPageHeader, controls);
-    collectBoundControlsFromBlocks(section.footer, controls);
-    collectBoundControlsFromBlocks(section.firstPageFooter, controls);
-    collectBoundControlsFromBlocks(section.evenPageFooter, controls);
-  }
-
-  let synchronized = 0;
-  for (const { wrapper, value } of controls.values()) {
+  // Resolve all aliases before writing. Divergent cached values must not
+  // overwrite the backing store according to document traversal order.
+  const targets = new Map<
+    string,
+    {
+      binding: NonNullable<EditorSdtBlockWrapper["sdtPr"]["dataBinding"]>;
+      current: string;
+      values: Set<string>;
+      changed: boolean;
+      placeholder: boolean;
+      unsupported: boolean;
+    }
+  >();
+  for (const [id, { wrapper, value }] of controls) {
     const binding = wrapper.sdtPr.dataBinding;
     if (!binding) continue;
-    if (writeCustomXmlBinding(document.sourcePackage, binding, value)) {
+    const target = resolveCustomXmlBinding(document.sourcePackage, binding);
+    if (!target) continue;
+    const entry = targets.get(target.targetKey) ?? {
+      binding,
+      current: target.value,
+      values: new Set<string>(),
+      changed: false,
+      placeholder: false,
+      unsupported: false,
+    };
+    const storedValue = contentControlStoredValue(wrapper.sdtPr, value);
+    if (storedValue !== null) entry.values.add(storedValue);
+    entry.changed ||=
+      baseline?.[id] !== value ||
+      (semanticBaseline !== undefined && semanticBaseline[id] !== storedValue);
+    entry.placeholder ||= wrapper.sdtPr.showingPlcHdr === true;
+    entry.unsupported ||= storedValue === null;
+    targets.set(target.targetKey, entry);
+  }
+  let synchronized = 0;
+  for (const {
+    binding,
+    current,
+    values,
+    changed,
+    placeholder,
+    unsupported,
+  } of targets.values()) {
+    const value = values.values().next().value;
+    if (
+      changed &&
+      !placeholder &&
+      !unsupported &&
+      values.size === 1 &&
+      value !== undefined &&
+      current !== value &&
+      writeCustomXmlBinding(document.sourcePackage, binding, value)
+    )
       synchronized += 1;
-    }
   }
   return synchronized;
 }

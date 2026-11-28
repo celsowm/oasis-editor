@@ -106,6 +106,41 @@ describe("custom XML data bindings", () => {
     );
   });
 
+  it("resolves and updates the intended row using an attribute predicate", () => {
+    const source = sourcePackage();
+    source.parts["customXml/item1.xml"]!.data =
+      '<root xmlns="urn:test" xmlns:m="urn:meta"><customer m:id="a"><name>Alice</name></customer><customer m:id="b/2"><name>Bob</name></customer></root>';
+    const binding = {
+      storeItemID: "{A1B2-C3D4}",
+      prefixMappings: 'xmlns:t="urn:test" xmlns:m="urn:meta"',
+      xpath: "/t:root/t:customer[@m:id='b/2']/t:name",
+    };
+    expect(resolveCustomXmlBinding(source, binding)?.value).toBe("Bob");
+    expect(writeCustomXmlBinding(source, binding, "Bea")).toBe(true);
+    expect(source.parts["customXml/item1.xml"]!.data).toContain(">Alice<");
+    expect(resolveCustomXmlBinding(source, binding)?.value).toBe("Bea");
+  });
+
+  it("does not resolve malformed mappings or unsupported predicates", () => {
+    const source = sourcePackage();
+    const binding = {
+      storeItemID: "{A1B2-C3D4}",
+      prefixMappings: 'xmlns:t="urn:test" garbage',
+      xpath: "/t:root/t:customer/t:name",
+    };
+    const original = source.parts["customXml/item1.xml"]!.data;
+    expect(resolveCustomXmlBinding(source, binding)).toBeNull();
+    expect(writeCustomXmlBinding(source, binding, "wrong")).toBe(false);
+    expect(source.parts["customXml/item1.xml"]!.data).toBe(original);
+    expect(
+      resolveCustomXmlBinding(source, {
+        ...binding,
+        prefixMappings: 'xmlns:t="urn:test"',
+        xpath: "/t:root/t:customer[contains(@id,'x')]/t:name",
+      }),
+    ).toBeNull();
+  });
+
   it("returns null or false for unsupported or broken bindings", () => {
     expect(
       resolveCustomXmlBinding(sourcePackage(), {
