@@ -18,7 +18,6 @@
 import type {
   EditorBookmark,
   EditorFieldData,
-  EditorParagraphNode,
   EditorState,
   EditorTextRun,
 } from "@/core/model.js";
@@ -69,7 +68,7 @@ export function resolveBookmarkReferenceText(
 ): string {
   const context = createDocumentFieldContext({
     ...state.document,
-    bookmarks: {items:{[bookmark.id]:bookmark},order:[bookmark.id]},
+    bookmarks: { items: { [bookmark.id]: bookmark }, order: [bookmark.id] },
   });
   return context.bookmarkText(bookmark.name) ?? "Error! Bookmark not defined.";
 }
@@ -97,7 +96,10 @@ export function insertCrossReference(
   const caretStyle = getStyleAtOffset(paragraph, offset);
 
   const field: EditorFieldData = { type, bookmark: options.bookmark };
-  const referenceText = type === "REF" ? createDocumentFieldContext(state.document).bookmarkText(bookmark.name) : undefined;
+  const referenceText =
+    type === "REF"
+      ? createDocumentFieldContext(state.document).bookmarkText(bookmark.name)
+      : undefined;
   const fieldRun: EditorTextRun = {
     id: `run:${type.toLowerCase()}:${Math.random().toString(36).slice(2, 9)}`,
     // Keep a nonempty placeholder for empty/unresolved references until
