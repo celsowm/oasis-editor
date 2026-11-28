@@ -5,7 +5,9 @@ import { WORD_NS, OFFICE_REL_NS } from "@/export/docx/xmlUtils.js";
  * Do not interpret an ignored extension's id/type as a Word relationship.
  * The current semantic import and preservation paths target Transitional WML.
  */
-export function readHeaderFooterRelationshipId(element: XmlElement): string | undefined {
+export function readHeaderFooterRelationshipId(
+  element: XmlElement,
+): string | undefined {
   return element.getAttributeNS(OFFICE_REL_NS, "id") || undefined;
 }
 

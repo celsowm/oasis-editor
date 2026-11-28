@@ -301,7 +301,9 @@ function serializeTableCellProperties(
     );
   }
 
-  return parts.length > 0 ? `<w:tcPr>${orderedPropertyFragments(parts, TC_PR_CHILD_ORDER)}</w:tcPr>` : "";
+  return parts.length > 0
+    ? `<w:tcPr>${orderedPropertyFragments(parts, TC_PR_CHILD_ORDER)}</w:tcPr>`
+    : "";
 }
 
 export function serializeTableCellStyleXml(

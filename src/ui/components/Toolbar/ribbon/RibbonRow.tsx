@@ -14,7 +14,10 @@ export interface RibbonRowProps {
 
 export function RibbonRow(props: RibbonRowProps): JSX.Element {
   return (
-    <div class="oasis-editor-ribbon-row" data-ribbon-row-span={props.fullSpan ? "full" : undefined}>
+    <div
+      class="oasis-editor-ribbon-row"
+      data-ribbon-row-span={props.fullSpan ? "full" : undefined}
+    >
       <For each={props.items}>
         {(item): JSX.Element => (
           <ToolbarItemRenderer item={item} api={props.api} />

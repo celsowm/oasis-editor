@@ -1,4 +1,7 @@
-import { readHeaderFooterRelationshipId, readHeaderFooterReferenceType } from "./headerFooterReferenceNamespaces.js";
+import {
+  readHeaderFooterRelationshipId,
+  readHeaderFooterReferenceType,
+} from "./headerFooterReferenceNamespaces.js";
 import {
   DOMParser,
   type Element as XmlElement,

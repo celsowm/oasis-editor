@@ -508,8 +508,10 @@ export function ParagraphDialog(props: ParagraphDialogProps): JSX.Element {
         }}
         onApply={(newTabs, changes): void => {
           setTabs(newTabs);
-          setTabChanges(previous => [...previous, ...changes]);
-          for (const change of changes) if (typeof change.default === "number") setDefaultTabStop(change.default);
+          setTabChanges((previous) => [...previous, ...changes]);
+          for (const change of changes)
+            if (typeof change.default === "number")
+              setDefaultTabStop(change.default);
           if (props.initial.tabsOnly) handleApply();
         }}
       />

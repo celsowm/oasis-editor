@@ -553,21 +553,36 @@ export function resolveCanvasSurfaceHitAtPoint(
   const slot = paragraphHit.caretViewport;
   let affinity: EditorPosition["fieldBoundaryAffinity"];
   if (slot && clientX !== slot.left) {
-    const lines = paragraph.lines.filter(line =>
-      clientY >= line.top && clientY <= line.top + line.height &&
-      line.slots.some(s => s.offset === offset && s.left === slot.left && s.top === slot.top));
+    const lines = paragraph.lines.filter(
+      (line) =>
+        clientY >= line.top &&
+        clientY <= line.top + line.height &&
+        line.slots.some(
+          (s) =>
+            s.offset === offset && s.left === slot.left && s.top === slot.top,
+        ),
+    );
     if (lines.length === 1) {
       const slots = lines[0]!.slots;
-      const matching = slots.filter(s => s.offset === offset);
-      const left = slots.find(s => s.offset === offset - 1);
-      const right = slots.find(s => s.offset === offset + 1);
-      if (matching.length === 1 && left && right &&
-          left.left < slot.left && slot.left < right.left) {
+      const matching = slots.filter((s) => s.offset === offset);
+      const left = slots.find((s) => s.offset === offset - 1);
+      const right = slots.find((s) => s.offset === offset + 1);
+      if (
+        matching.length === 1 &&
+        left &&
+        right &&
+        left.left < slot.left &&
+        slot.left < right.left
+      ) {
         affinity = clientX < slot.left ? "before-markers" : "after-markers";
       }
     }
   }
-  const position = paragraphOffsetToFieldPosition(paragraph.paragraph, offset, affinity);
+  const position = paragraphOffsetToFieldPosition(
+    paragraph.paragraph,
+    offset,
+    affinity,
+  );
   return {
     zone,
     footnoteId: paragraph.footnoteId,
@@ -578,10 +593,15 @@ export function resolveCanvasSurfaceHitAtPoint(
     resolvedFromParagraph: true,
     tableCellAnchorPosition: paragraph.tableCell?.anchorPosition,
     caretViewport: paragraphHit.caretViewport,
-    insideTextLine: paragraph.lines.some(line=>{
-      if(clientY<line.top||clientY>line.top+line.height||line.slots.length<2)return false;
-      const xs=line.slots.map(s=>s.left);
-      return clientX>=Math.min(...xs)&&clientX<=Math.max(...xs);
+    insideTextLine: paragraph.lines.some((line) => {
+      if (
+        clientY < line.top ||
+        clientY > line.top + line.height ||
+        line.slots.length < 2
+      )
+        return false;
+      const xs = line.slots.map((s) => s.left);
+      return clientX >= Math.min(...xs) && clientX <= Math.max(...xs);
     }),
   };
 }

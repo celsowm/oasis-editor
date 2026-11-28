@@ -83,8 +83,10 @@ export function Menubar(props: MenubarProps): JSX.Element {
   useDismiss({
     refs: () => [rootRef],
     open: () => activeMenu() !== null,
-    onDismiss: reason => {
-      const trigger = rootRef?.querySelector<HTMLElement>('[aria-expanded="true"]');
+    onDismiss: (reason) => {
+      const trigger = rootRef?.querySelector<HTMLElement>(
+        '[aria-expanded="true"]',
+      );
       setActiveMenu(null);
       if (reason === "escape") trigger?.focus({ preventScroll: true });
     },

@@ -1,4 +1,7 @@
-import { isOpaqueChartClipboardType, readOpaqueChartToken } from "@/app/clipboard/opaqueChartClipboard.js";
+import {
+  isOpaqueChartClipboardType,
+  readOpaqueChartToken,
+} from "@/app/clipboard/opaqueChartClipboard.js";
 import { prepareOpaqueChartPaste } from "@/app/controllers/opaqueTransferTransaction.js";
 import { insertClipboardParagraphsAtSelection } from "@/core/commands/clipboard.js";
 import { insertPlainTextAtSelection } from "@/core/commands/text.js";
@@ -62,17 +65,26 @@ async function readClipboard(
   if (clipboard?.read) {
     try {
       const items = await clipboard.read();
-      const charts=items.flatMap(item=>item.types.filter(isOpaqueChartClipboardType).map(type=>({item,type})));
-      if(charts.length){
+      const charts = items.flatMap((item) =>
+        item.types
+          .filter(isOpaqueChartClipboardType)
+          .map((type) => ({ item, type })),
+      );
+      if (charts.length) {
         // Once recognized, never fall through to ordinary content even if
         // the token is invalid or reading its Blob fails.
-        if(charts.length!==1||mode!=="rich")return {kind:"unsupported"};
-        try{
-          const blob=await charts[0]!.item.getType(charts[0]!.type);
-          if(blob.size>128)return {kind:"unsupported"};
-          const token=await blob.text();
-          return token.length<=128?{kind:"chart",token}:{kind:"unsupported"};
-        }catch{return {kind:"unsupported"};}
+        if (charts.length !== 1 || mode !== "rich")
+          return { kind: "unsupported" };
+        try {
+          const blob = await charts[0]!.item.getType(charts[0]!.type);
+          if (blob.size > 128) return { kind: "unsupported" };
+          const token = await blob.text();
+          return token.length <= 128
+            ? { kind: "chart", token }
+            : { kind: "unsupported" };
+        } catch {
+          return { kind: "unsupported" };
+        }
       }
       let html = "";
       let text = "";
@@ -118,7 +130,7 @@ export async function pasteFromSystemClipboard(
     deps.onIssue?.("access-denied");
     return false;
   }
-  const snapshot = deps.stateSnapshot?.()??deps.state();
+  const snapshot = deps.stateSnapshot?.() ?? deps.state();
   const selection = {
     anchor: { ...snapshot.selection.anchor },
     focus: { ...snapshot.selection.focus },
@@ -136,29 +148,45 @@ export async function pasteFromSystemClipboard(
     deps.onIssue?.("document-changed");
     return false;
   }
-  if(content.kind==="chart"){
-    if(mode!=="rich"||!deps.stateSnapshot){deps.onIssue?.("unsupported");return false;}
-    const manifest=readOpaqueChartToken(content.token);
-    if(!manifest){deps.onIssue?.("unsupported");return false;}
-    if(deps.stateSnapshot()!==snapshot){deps.onIssue?.("document-changed");return false;}
-    let next:EditorState;
-    try{next=await prepareOpaqueChartPaste(snapshot,manifest);}
-    catch(error){
-      if(!deps.isReadOnly()){deps.onError?.(error);deps.onIssue?.("unsupported");}
+  if (content.kind === "chart") {
+    if (mode !== "rich" || !deps.stateSnapshot) {
+      deps.onIssue?.("unsupported");
       return false;
     }
-    if(deps.isReadOnly())return false;
-    if(deps.stateSnapshot()!==snapshot){deps.onIssue?.("document-changed");return false;}
-    let committed=false;
+    const manifest = readOpaqueChartToken(content.token);
+    if (!manifest) {
+      deps.onIssue?.("unsupported");
+      return false;
+    }
+    if (deps.stateSnapshot() !== snapshot) {
+      deps.onIssue?.("document-changed");
+      return false;
+    }
+    let next: EditorState;
+    try {
+      next = await prepareOpaqueChartPaste(snapshot, manifest);
+    } catch (error) {
+      if (!deps.isReadOnly()) {
+        deps.onError?.(error);
+        deps.onIssue?.("unsupported");
+      }
+      return false;
+    }
+    if (deps.isReadOnly()) return false;
+    if (deps.stateSnapshot() !== snapshot) {
+      deps.onIssue?.("document-changed");
+      return false;
+    }
+    let committed = false;
     deps.clearPreferredColumn();
     deps.resetTransactionGrouping();
-    deps.applyTransactionalState(current=>{
-      if(deps.isReadOnly()||current!==snapshot)return current;
-      committed=true;
+    deps.applyTransactionalState((current) => {
+      if (deps.isReadOnly() || current !== snapshot) return current;
+      committed = true;
       return next;
     });
-    if(committed)deps.focusInput();
-    else if(!deps.isReadOnly())deps.onIssue?.("document-changed");
+    if (committed) deps.focusInput();
+    else if (!deps.isReadOnly()) deps.onIssue?.("document-changed");
     return committed;
   }
   if (content.kind !== "content") {

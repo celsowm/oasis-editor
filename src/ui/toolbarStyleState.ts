@@ -520,7 +520,8 @@ export function getToolbarStyleState(state: EditorState): ToolbarStyleState {
     link: resolveUniformStyleValue(styles, "link"),
     snapToGrid: resolveUniformRunBoolean(styles, "snapToGrid"),
     styleId: resolveUniformParagraphStyleValue(paragraphStyles, "styleId"),
-    mixedParagraphStyles: new Set(paragraphStyles.map((item) => item.styleId ?? "")).size > 1,
+    mixedParagraphStyles:
+      new Set(paragraphStyles.map((item) => item.styleId ?? "")).size > 1,
     characterStyleId: resolveUniformStyleValue(styles, "styleId"),
     align: resolveUniformParagraphStyleValue(paragraphStyles, "align"),
     lineHeight: resolveUniformParagraphStyleValue(

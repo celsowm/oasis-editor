@@ -64,7 +64,11 @@ export interface EditorKeyboardDeps
     paragraphId: string,
     delta: -1 | 1,
   ) => EditorPosition | null;
-  resolveTableTabTarget?: (document: EditorDocument, paragraphId: string, delta: -1 | 1) => TableTabTarget;
+  resolveTableTabTarget?: (
+    document: EditorDocument,
+    paragraphId: string,
+    delta: -1 | 1,
+  ) => TableTabTarget;
   appendTableRowForTab?: (current: EditorState) => EditorState;
   applySelectionPreservingStructure: (
     selection: EditorState["selection"],

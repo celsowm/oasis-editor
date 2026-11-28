@@ -19,7 +19,11 @@ import type {
   EditorState,
   EditorTabStop,
 } from "@/core/model.js";
-import { getParagraphs, resolveDefaultParagraphStyleId, resolveNamedParagraphStyle } from "@/core/model.js";
+import {
+  getParagraphs,
+  resolveDefaultParagraphStyleId,
+  resolveNamedParagraphStyle,
+} from "@/core/model.js";
 import { cloneParagraph } from "@/core/document/clone.js";
 import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
 import { normalizeSelection } from "@/core/selection.js";
@@ -72,11 +76,28 @@ export function editParagraphTabStops(
   const paragraphs = getParagraphs(state);
   const styles = state.document.styles;
 
-  const validPosition = (position: number): boolean => Number.isFinite(position) && Math.abs(position) <= MAX_TAB_POSITION;
-  const validTypes = new Set(["left", "center", "right", "decimal", "bar", "clear"]);
-  const validLeaders = new Set(["none", "dot", "hyphen", "underscore", "heavy", "middleDot"]);
+  const validPosition = (position: number): boolean =>
+    Number.isFinite(position) && Math.abs(position) <= MAX_TAB_POSITION;
+  const validTypes = new Set([
+    "left",
+    "center",
+    "right",
+    "decimal",
+    "bar",
+    "clear",
+  ]);
+  const validLeaders = new Set([
+    "none",
+    "dot",
+    "hyphen",
+    "underscore",
+    "heavy",
+    "middleDot",
+  ]);
   const validStop = (stop: EditorTabStop): boolean =>
-    !!stop && validPosition(stop.position) && validTypes.has(stop.type) &&
+    !!stop &&
+    validPosition(stop.position) &&
+    validTypes.has(stop.type) &&
     (stop.leader === undefined || validLeaders.has(stop.leader));
   const setStops = (change.set ?? []).filter(validStop);
   const clearPositions = (change.clear ?? []).filter(validPosition);
@@ -100,7 +121,10 @@ export function editParagraphTabStops(
 
       // The stops the paragraph inherits from its named style chain.
       const inherited =
-        resolveNamedParagraphStyle(paragraph.style?.styleId ?? resolveDefaultParagraphStyleId(styles), styles).tabs ?? [];
+        resolveNamedParagraphStyle(
+          paragraph.style?.styleId ?? resolveDefaultParagraphStyleId(styles),
+          styles,
+        ).tabs ?? [];
 
       // The direct stops we start from: the replacement list when given,
       // otherwise the paragraph's current direct stops.
@@ -136,10 +160,15 @@ export function editParagraphTabStops(
       // Incremental ruler/dialog edits must never evict an unrelated existing
       // stop just because the new position sorts earlier in a full list.
       // Keep the legacy replacement-list cap for explicit API replacements.
-      if (!hasReplace && list.length > MAX_TAB_STOPS &&
-          list.length > (paragraph.style?.tabs?.length ?? 0)) return paragraph;
+      if (
+        !hasReplace &&
+        list.length > MAX_TAB_STOPS &&
+        list.length > (paragraph.style?.tabs?.length ?? 0)
+      )
+        return paragraph;
       if (hasReplace) list = list.slice(0, MAX_TAB_STOPS);
-      if (JSON.stringify(list) === JSON.stringify(paragraph.style?.tabs ?? [])) return paragraph;
+      if (JSON.stringify(list) === JSON.stringify(paragraph.style?.tabs ?? []))
+        return paragraph;
 
       const next = cloneParagraph(paragraph);
       const nextStyle: EditorParagraphStyle = {
@@ -155,8 +184,11 @@ export function editParagraphTabStops(
   // Default tab interval is a document-level setting, applied once regardless
   // of the selection.
   let changed = paragraphChanged;
-  const hasDefault = typeof change.default === "number" &&
-    Number.isFinite(change.default) && change.default >= 1 && change.default <= MAX_TAB_POSITION;
+  const hasDefault =
+    typeof change.default === "number" &&
+    Number.isFinite(change.default) &&
+    change.default >= 1 &&
+    change.default <= MAX_TAB_POSITION;
   const currentDefault = state.document.settings?.defaultTabStop;
   const nextDefault =
     hasDefault && change.default !== undefined && change.default !== null
@@ -176,11 +208,7 @@ export function editParagraphTabStops(
     return state;
   }
 
-  let next = cloneStateWithParagraphs(
-    state,
-    nextParagraphs,
-    state.selection,
-  );
+  let next = cloneStateWithParagraphs(state, nextParagraphs, state.selection);
 
   if (hasDefault || change.default === null) {
     const settings = { ...(state.document.settings ?? {}) };

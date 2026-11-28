@@ -64,7 +64,12 @@ export function measureParagraphMinContentWidthPx(
     const imageWidth = image && !image.floating ? image.width : 0;
     const textBoxWidth = textBox && !textBox.floating ? textBox.width : 0;
 
-    return Math.max(largest, imageWidth, textBoxWidth, run.kind === "opaque" ? run.opaque.width : 0);
+    return Math.max(
+      largest,
+      imageWidth,
+      textBoxWidth,
+      run.kind === "opaque" ? run.opaque.width : 0,
+    );
   }, 0);
 
   return Math.max(1, inset + largestUnbreakableToken, largestInlineObject);
@@ -87,7 +92,11 @@ export function composeMeasuredParagraphLines(
     ? undefined
     : options.hyphenation;
   const measuredChars = buildMeasuredChars(paragraph, fragments, styles);
-  const tabLayout = prepareTabLayout(effectiveParagraphStyle.tabs ?? [], defaultTabStop, measuredChars);
+  const tabLayout = prepareTabLayout(
+    effectiveParagraphStyle.tabs ?? [],
+    defaultTabStop,
+    measuredChars,
+  );
   const tokens = tokenizeMeasuredChars(measuredChars);
   const charByOffset = new Map<number, string>(
     measuredChars.map(
@@ -134,7 +143,9 @@ export function composeMeasuredParagraphLines(
         },
       ],
       fragments: [],
-      ...(tabLayout.barPositionsPx.length ? { barTabPositionsPx: tabLayout.barPositionsPx } : {}),
+      ...(tabLayout.barPositionsPx.length
+        ? { barTabPositionsPx: tabLayout.barPositionsPx }
+        : {}),
     };
 
     if (exclusions.length > 0) {
@@ -230,7 +241,8 @@ export function composeMeasuredParagraphLines(
     );
     const committedLine = lines[lines.length - 1]!;
     if (lineTabs) committedLine.resolvedTabs = lineTabs;
-    if (tabLayout.barPositionsPx.length) committedLine.barTabPositionsPx = tabLayout.barPositionsPx;
+    if (tabLayout.barPositionsPx.length)
+      committedLine.barTabPositionsPx = tabLayout.barPositionsPx;
     if (trailingHyphenWidth !== undefined) {
       const committed = lines[lines.length - 1]!;
       committed.trailingHyphen = true;
@@ -282,7 +294,10 @@ export function composeMeasuredParagraphLines(
   const appendChars = (chars: MeasuredChar[]): void => {
     for (const char of chars) {
       if (char.char === "\t") {
-        const resolved = tabLayout.resolve(lineStartInset + lineWidth, char.offset);
+        const resolved = tabLayout.resolve(
+          lineStartInset + lineWidth,
+          char.offset,
+        );
         (lineTabs ??= {})[char.offset] = resolved.stop;
         lineWidth += resolved.advancePx;
       } else {
@@ -305,7 +320,8 @@ export function composeMeasuredParagraphLines(
     for (const char of chars) {
       const charWidth =
         char.char === "\t"
-          ? tabLayout.resolve(lineStartInset + currentChunkWidth, char.offset).advancePx
+          ? tabLayout.resolve(lineStartInset + currentChunkWidth, char.offset)
+              .advancePx
           : char.width;
       if (
         currentChunk.length > 0 &&

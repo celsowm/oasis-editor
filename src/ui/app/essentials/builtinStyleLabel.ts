@@ -28,12 +28,21 @@ const labels: Record<BuiltinStyleId, TranslationKey> = {
 };
 
 /** Resolve display metadata, never rewrite the document's stored name. */
-export function builtinStyleLabel(style: EditorNamedStyle, allowLegacy = true): TranslationKey | undefined {
-  const key = semanticBuiltinStyle(style) ?? (allowLegacy ? legacyBuiltinStyle(style) : undefined);
+export function builtinStyleLabel(
+  style: EditorNamedStyle,
+  allowLegacy = true,
+): TranslationKey | undefined {
+  const key =
+    semanticBuiltinStyle(style) ??
+    (allowLegacy ? legacyBuiltinStyle(style) : undefined);
   return key ? labels[key] : undefined;
 }
 
-export function resolveStyleDisplayName(style: EditorNamedStyle, t: TranslateFn, allowLegacy = true): string {
+export function resolveStyleDisplayName(
+  style: EditorNamedStyle,
+  t: TranslateFn,
+  allowLegacy = true,
+): string {
   const key = builtinStyleLabel(style, allowLegacy);
   return key ? t(key) : style.name;
 }

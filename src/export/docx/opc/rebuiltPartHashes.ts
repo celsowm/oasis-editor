@@ -33,5 +33,7 @@ export async function captureRebuiltDocxPartHashes(
   document: EditorDocument,
   source: EditorDocxSourcePackage,
 ): Promise<Record<string, string>> {
-  return hashRebuiltDocxParts(await rebuildDocxForSourceOverlay(document, source));
+  return hashRebuiltDocxParts(
+    await rebuildDocxForSourceOverlay(document, source),
+  );
 }

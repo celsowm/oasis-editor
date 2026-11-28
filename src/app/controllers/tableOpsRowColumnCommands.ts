@@ -219,8 +219,11 @@ function createTableRowColumnOperationsImpl(
     if (!last || !last.cells.length) return current;
     // Use the last physical row as a template. Explicit merge continuations
     // become independent empty cells; the previous merge stays unchanged.
-    const cells = last.cells.map(cell => {
-      const blank = createEditorTableCell([createEditorParagraph("")], Math.max(1, cell.colSpan ?? 1));
+    const cells = last.cells.map((cell) => {
+      const blank = createEditorTableCell(
+        [createEditorParagraph("")],
+        Math.max(1, cell.colSpan ?? 1),
+      );
       if (cell.style) {
         const { revision: _revision, ...style } = cell.style;
         blank.style = style;
@@ -229,15 +232,26 @@ function createTableRowColumnOperationsImpl(
     });
     // Imported implicit row spans may omit continuation cells. Fill any
     // remaining grid width rather than extending the old vertical span.
-    const gridWidth = Math.max(tableBlock.gridCols?.length ?? 0, getTableVisualWidth(tableBlock));
-    const width = cells.reduce((sum, cell) => sum + Math.max(1, cell.colSpan ?? 1), 0);
+    const gridWidth = Math.max(
+      tableBlock.gridCols?.length ?? 0,
+      getTableVisualWidth(tableBlock),
+    );
+    const width = cells.reduce(
+      (sum, cell) => sum + Math.max(1, cell.colSpan ?? 1),
+      0,
+    );
     for (let col = width; col < gridWidth; col++) {
       cells.push(createEditorTableCell([createEditorParagraph("")]));
     }
     const blankRow = createEditorTableRow(cells);
     if (current.trackChangesEnabled) markTableRevision(blankRow, "insert");
     tableBlock.rows.push(blankRow);
-    return commitTableMutation(current, targetBlocks, location.zone, firstParagraphInCell(cells[0]));
+    return commitTableMutation(
+      current,
+      targetBlocks,
+      location.zone,
+      firstParagraphInCell(cells[0]),
+    );
   };
 
   const deleteSelectedTableRow = (current: EditorState): EditorState => {

@@ -1,7 +1,17 @@
-import { auditOpaqueObjectPreservation, inspectDocxOpaqueObjects, OpaqueObjectPreservationError } from "@/ooxml/word/opaqueObjects.js";
+import {
+  auditOpaqueObjectPreservation,
+  inspectDocxOpaqueObjects,
+  OpaqueObjectPreservationError,
+} from "@/ooxml/word/opaqueObjects.js";
 import { planOpaqueStoryRelocation } from "@/ooxml/word/opaqueStoryRelocation.js";
-import { applyOpaqueStoryRelocation, expectedOpaqueRelocation } from "./opc/applyOpaqueStoryRelocation.js";
-import { planOpaqueDependencyPruning, applyOpaqueDependencyPruning } from "./opc/opaqueDependencyPruning.js";
+import {
+  applyOpaqueStoryRelocation,
+  expectedOpaqueRelocation,
+} from "./opc/applyOpaqueStoryRelocation.js";
+import {
+  planOpaqueDependencyPruning,
+  applyOpaqueDependencyPruning,
+} from "./opc/opaqueDependencyPruning.js";
 import { applyPackageCoreTimestamps } from "@/ooxml/opc/coreProperties.js";
 import type { EditorDocument, EditorDocxSourcePackage } from "@/core/model.js";
 import {
@@ -71,7 +81,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
   // Recompute it from the captured part data before making any export decision.
   const source = cloneSourcePackage(document.sourcePackage);
   const inspected = inspectDocxOpaqueObjects(source);
-  const errors = inspected.diagnostics.filter(d => d.level === "error");
+  const errors = inspected.diagnostics.filter((d) => d.level === "error");
   if (errors.length) throw new OpaqueObjectPreservationError(errors);
   source.opaqueObjects = inspected.objects;
   const exportDocument: EditorDocument = { ...document, sourcePackage: source };
@@ -79,31 +89,51 @@ export async function exportEditorDocumentToDocxPreservingSource(
 
   const hasOpaqueObjects = inspected.objects.length > 0;
   const relocation = document.opaqueRelocationIntent;
-  const plan = relocation ? planOpaqueStoryRelocation(source, relocation, relocation.destinationOwner) : undefined;
+  const plan = relocation
+    ? planOpaqueStoryRelocation(source, relocation, relocation.destinationOwner)
+    : undefined;
   const rebuilt = await rebuildDocxForSourceOverlay(exportDocument, source);
   let output = await patchRebuiltDocxPreservingSource(exportDocument, rebuilt);
   if (plan) {
-    if (document.opaqueDeletionIntents?.length) throw new Error("Cannot combine opaque deletion and relocation");
+    if (document.opaqueDeletionIntents?.length)
+      throw new Error("Cannot combine opaque deletion and relocation");
     output = await applyOpaqueStoryRelocation(output, plan);
   }
-  if (hasOpaqueObjects || options.requireOpaquePreservation || plan || document.opaqueDeletionIntents?.length) {
-    const { captureDocxSourcePackage } = await import("@/import/docx/opc/sourcePackage.js");
+  if (
+    hasOpaqueObjects ||
+    options.requireOpaquePreservation ||
+    plan ||
+    document.opaqueDeletionIntents?.length
+  ) {
+    const { captureDocxSourcePackage } =
+      await import("@/import/docx/opc/sourcePackage.js");
     const outputPackage = await captureDocxSourcePackage(output);
-    const diagnostics = auditOpaqueObjectPreservation(source, outputPackage, document.opaqueDeletionIntents, plan ? expectedOpaqueRelocation(source, plan) : undefined);
-    if (diagnostics.length) throw new OpaqueObjectPreservationError(diagnostics);
+    const diagnostics = auditOpaqueObjectPreservation(
+      source,
+      outputPackage,
+      document.opaqueDeletionIntents,
+      plan ? expectedOpaqueRelocation(source, plan) : undefined,
+    );
+    if (diagnostics.length)
+      throw new OpaqueObjectPreservationError(diagnostics);
     const intents = document.opaqueDeletionIntents ?? [];
     if (intents.length && options.pruneDeletedOpaqueDependencies !== false) {
       const plan = planOpaqueDependencyPruning(source, outputPackage, intents);
       if (plan.removeEdges.length || plan.removeParts.length) {
         const pruned = await applyOpaqueDependencyPruning(output, plan);
         const afterPruning = await captureDocxSourcePackage(pruned);
-        const finalDiagnostics = auditOpaqueObjectPreservation(source, afterPruning, intents);
-        if (finalDiagnostics.length) throw new OpaqueObjectPreservationError(finalDiagnostics);
-        return applyPackageCoreTimestamps(pruned,document);
+        const finalDiagnostics = auditOpaqueObjectPreservation(
+          source,
+          afterPruning,
+          intents,
+        );
+        if (finalDiagnostics.length)
+          throw new OpaqueObjectPreservationError(finalDiagnostics);
+        return applyPackageCoreTimestamps(pruned, document);
       }
     }
   }
-  return applyPackageCoreTimestamps(output,document);
+  return applyPackageCoreTimestamps(output, document);
 }
 
 export async function exportEditorDocumentToDocxBlobPreservingSource(
@@ -113,7 +143,10 @@ export async function exportEditorDocumentToDocxBlobPreservingSource(
   if (!document.sourcePackage) {
     return exportEditorDocumentToDocxBlob(document);
   }
-  const buffer = await exportEditorDocumentToDocxPreservingSource(document, options);
+  const buffer = await exportEditorDocumentToDocxPreservingSource(
+    document,
+    options,
+  );
   return new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   });

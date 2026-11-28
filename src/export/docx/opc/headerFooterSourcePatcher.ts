@@ -1,5 +1,9 @@
 import { WORD_NS } from "@/export/docx/xmlUtils.js";
-import { readHeaderFooterRelationshipId, readHeaderFooterReferenceType, replaceHeaderFooterRelationshipId } from "./headerFooterReferenceNamespaces.js";
+import {
+  readHeaderFooterRelationshipId,
+  readHeaderFooterReferenceType,
+  replaceHeaderFooterRelationshipId,
+} from "./headerFooterReferenceNamespaces.js";
 import JSZip from "jszip";
 import {
   DOMParser,
@@ -144,7 +148,8 @@ function collectHeaderFooterReferences(
       const kind: HeaderFooterKind | undefined =
         child.namespaceURI === WORD_NS && child.localName === "headerReference"
           ? "header"
-          : child.namespaceURI === WORD_NS && child.localName === "footerReference"
+          : child.namespaceURI === WORD_NS &&
+              child.localName === "footerReference"
             ? "footer"
             : undefined;
       if (!kind) {

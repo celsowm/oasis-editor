@@ -528,7 +528,8 @@ function createEditorCommandsControllerImpl(
   };
 
   const openFontDialogCommand = (): void => deps.openFontDialog();
-  const openParagraphDialogCommand = (tabPosition?: number): void => deps.openParagraphDialog(tabPosition);
+  const openParagraphDialogCommand = (tabPosition?: number): void =>
+    deps.openParagraphDialog(tabPosition);
   const openStylesDialogCommand = (): void => {
     logger.warn("stylesDialog not yet implemented");
   };

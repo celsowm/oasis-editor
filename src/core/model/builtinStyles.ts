@@ -25,12 +25,22 @@ export const BUILTIN_STYLES: Record<BuiltinStyleId, BuiltinStyleDefinition> = {
   strong: { type: "character", names: ["Strong", "Forte"] },
   header: { type: "paragraph", names: ["Header", "Cabeçalho"] },
   footer: { type: "paragraph", names: ["Footer", "Rodapé"] },
-  footnoteText: { type: "paragraph", names: ["Footnote Text", "Texto de nota de rodapé"] },
-  footnoteReference: { type: "character", names: ["Footnote Reference", "Referência de nota de rodapé"] },
+  footnoteText: {
+    type: "paragraph",
+    names: ["Footnote Text", "Texto de nota de rodapé"],
+  },
+  footnoteReference: {
+    type: "character",
+    names: ["Footnote Reference", "Referência de nota de rodapé"],
+  },
 };
 
 const normalize = (value: string): string =>
-  value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[\s_-]+/g, "");
+  value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
 
 export function isBuiltinStyleId(value: unknown): value is BuiltinStyleId {
   return typeof value === "string" && Object.hasOwn(BUILTIN_STYLES, value);
@@ -47,12 +57,15 @@ export function identifyImportedBuiltinStyle(
     const entry = BUILTIN_STYLES[key];
     if (entry.type !== style.type) continue;
     const names = entry.names.map(normalize);
-    if ((id === normalize(key) || names.includes(id)) && names.includes(name)) return key;
+    if ((id === normalize(key) || names.includes(id)) && names.includes(name))
+      return key;
   }
   return undefined;
 }
 
-export function semanticBuiltinStyle(style: EditorNamedStyle): BuiltinStyleId | undefined {
+export function semanticBuiltinStyle(
+  style: EditorNamedStyle,
+): BuiltinStyleId | undefined {
   return style.customStyle !== true &&
     isBuiltinStyleId(style.builtinStyle) &&
     BUILTIN_STYLES[style.builtinStyle].type === style.type

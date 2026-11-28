@@ -234,14 +234,18 @@ export function collectSnapshotParagraph(
     startOffset: block.layout.startOffset ?? 0,
     endOffset: block.layout.displayOffsetMap
       ? getParagraphText(paragraphNode).length
-      : block.layout.endOffset ?? getParagraphText(paragraphNode).length,
+      : (block.layout.endOffset ?? getParagraphText(paragraphNode).length),
     textLength: getParagraphText(paragraphNode).length,
     left: blockContentLeft,
     top: cursorY,
     width: blockContentWidth,
     height: Math.max(0, block.estimatedHeight),
-    lines: toSnapshotLines(block.layout.lines, blockContentLeft, lineTopOffset,
-      block.layout.displayOffsetMap),
+    lines: toSnapshotLines(
+      block.layout.lines,
+      blockContentLeft,
+      lineTopOffset,
+      block.layout.displayOffsetMap,
+    ),
   });
   inlineImages.push(
     ...collectInlineImagesFromLines({

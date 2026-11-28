@@ -173,11 +173,18 @@ export function encodePdfUtf16Hex(codePoints: number[]): string {
 /** Sparse CID mapping. Glyph IDs remain the original TrueType IDs, so
  * composites, shaping, and already-emitted text operators are unchanged.
  * Only codes actually drawn get mappings; no synthetic U+0000 entries. */
-export function buildToUnicodeCMap(unicode: ReadonlyMap<number, readonly number[]>): string {
+export function buildToUnicodeCMap(
+  unicode: ReadonlyMap<number, readonly number[]>,
+): string {
   const entries = [...unicode]
-    .filter(([id, codePoints]) => id >= 0 && id <= 0xffff && codePoints.length > 0)
+    .filter(
+      ([id, codePoints]) => id >= 0 && id <= 0xffff && codePoints.length > 0,
+    )
     .sort(([a], [b]) => a - b)
-    .map(([id, codePoints]) => "<" + toHex16(id) + "> <" + encodePdfUtf16Hex([...codePoints]) + ">");
+    .map(
+      ([id, codePoints]) =>
+        "<" + toHex16(id) + "> <" + encodePdfUtf16Hex([...codePoints]) + ">",
+    );
   // PDF CMap operators permit at most 100 entries per block.
   const blocks: string[] = [];
   for (let start = 0; start < entries.length; start += 100) {

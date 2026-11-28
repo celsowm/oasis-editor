@@ -23,7 +23,9 @@ export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
       keepMounted
     >
       <div class="oasis-editor-command-menu-section">
-        <div class="oasis-editor-command-menu-heading">{t("section.orientation")}</div>
+        <div class="oasis-editor-command-menu-heading">
+          {t("section.orientation")}
+        </div>
         <Button
           icon="pagePortrait"
           label={t("section.portrait")}
@@ -59,7 +61,9 @@ export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
       </div>
 
       <div class="oasis-editor-command-menu-section">
-        <div class="oasis-editor-command-menu-heading">{t("section.breaksHeading")}</div>
+        <div class="oasis-editor-command-menu-heading">
+          {t("section.breaksHeading")}
+        </div>
         <Button
           icon="sectionBreakNext"
           label={t("section.secNext")}

@@ -238,7 +238,8 @@ function calculateTotalPages(
       existingPages: isContinuous ? [activePages[activePages.length - 1]] : [],
       measurer: context.measurer,
       defaultTabStop: context.defaultTabStop,
-      projectionContext: context.bodyProjectionContext ?? context.projectionContext,
+      projectionContext:
+        context.bodyProjectionContext ?? context.projectionContext,
     });
 
     if (isContinuous) {
@@ -301,7 +302,8 @@ function projectAllPages(
       measurer: context.measurer,
       reservedHeightByPageIndex,
       defaultTabStop: context.defaultTabStop,
-      projectionContext: context.bodyProjectionContext ?? context.projectionContext,
+      projectionContext:
+        context.bodyProjectionContext ?? context.projectionContext,
     });
 
     if (isContinuous) {

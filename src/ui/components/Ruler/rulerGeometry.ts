@@ -139,7 +139,10 @@ export function computeRulerTicks(
 }
 
 /** Inverse ruler transforms: tab positions are stored in pt, page geometry in px. */
-export function tabPositionToPageX(positionPt: number, originPx: number): number {
+export function tabPositionToPageX(
+  positionPt: number,
+  originPx: number,
+): number {
   return originPx + positionPt * PX_PER_POINT;
 }
 
@@ -156,5 +159,9 @@ export function rulerPointerToTabPosition(
   const relative = (clientX - pageClientLeft) / zoom - originPx;
   const step = unit === "in" ? PX_PER_INCH / 8 : PX_PER_CM / 10;
   const snapped = free ? relative : Math.round(relative / step) * step;
-  return Math.round(clamp(snapped, 0, Math.max(0, endPx - originPx)) / PX_PER_POINT * 20) / 20;
+  return (
+    Math.round(
+      (clamp(snapped, 0, Math.max(0, endPx - originPx)) / PX_PER_POINT) * 20,
+    ) / 20
+  );
 }

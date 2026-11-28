@@ -1,7 +1,14 @@
 import { getOwner, onCleanup } from "solid-js";
-import { isOpaqueChartClipboardType, readOpaqueChartToken, writeOpaqueChartToken } from "@/app/clipboard/opaqueChartClipboard.js";
+import {
+  isOpaqueChartClipboardType,
+  readOpaqueChartToken,
+  writeOpaqueChartToken,
+} from "@/app/clipboard/opaqueChartClipboard.js";
 import { prepareOpaqueChartPaste } from "./opaqueTransferTransaction.js";
-import type { ClipboardIssue, ClipboardPasteMode } from "@/ui/app/clipboardPaste.js";
+import type {
+  ClipboardIssue,
+  ClipboardPasteMode,
+} from "@/ui/app/clipboardPaste.js";
 import { mergeClipboardFormatting } from "@/core/commands/clipboardMergeFormatting.js";
 import {
   insertClipboardParagraphsAtSelection,
@@ -22,7 +29,10 @@ export interface EditorClipboardDeps {
   state: () => EditorState;
   /** Actual committed state, never the reactive facade. Required for async opaque paste. */
   stateSnapshot?: () => EditorState;
-  onNativeClipboardIssue?: (action:"copy"|"cut"|"paste",issue:ClipboardIssue) => void;
+  onNativeClipboardIssue?: (
+    action: "copy" | "cut" | "paste",
+    issue: ClipboardIssue,
+  ) => void;
   isReadOnly: () => boolean;
   forcePlainTextPaste: () => boolean;
   consumePasteMode?: () => ClipboardPasteMode | undefined;
@@ -59,8 +69,11 @@ export function createEditorClipboardController(
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function createEditorClipboardControllerImpl(deps: EditorClipboardDeps) {
-  let request=0;
-  if(getOwner())onCleanup(()=>{request++;});
+  let request = 0;
+  if (getOwner())
+    onCleanup(() => {
+      request++;
+    });
   const handleCopy = (
     event: ClipboardEvent & { currentTarget: HTMLTextAreaElement },
   ): void => {
@@ -68,9 +81,15 @@ function createEditorClipboardControllerImpl(deps: EditorClipboardDeps) {
     deps.onNativeClipboardStart?.();
     if (selectionContainsOpaqueObject(deps.state())) {
       event.preventDefault();
-      if(event.clipboardData&&writeOpaqueChartToken(deps.stateSnapshot?.()??deps.state(),event.clipboardData)){
+      if (
+        event.clipboardData &&
+        writeOpaqueChartToken(
+          deps.stateSnapshot?.() ?? deps.state(),
+          event.clipboardData,
+        )
+      ) {
         deps.onNativeClipboardSuccess?.();
-      }else deps.onNativeClipboardIssue?.("copy","unsupported");
+      } else deps.onNativeClipboardIssue?.("copy", "unsupported");
       return;
     }
     const text = getSelectedText(deps.state());
@@ -103,7 +122,7 @@ function createEditorClipboardControllerImpl(deps: EditorClipboardDeps) {
     }
     if (selectionContainsOpaqueObject(deps.state())) {
       event.preventDefault();
-      deps.onNativeClipboardIssue?.("cut","unsupported");
+      deps.onNativeClipboardIssue?.("cut", "unsupported");
       return;
     }
     const text = getSelectedText(deps.state());
@@ -136,55 +155,68 @@ function createEditorClipboardControllerImpl(deps: EditorClipboardDeps) {
   const handlePaste = (
     event: ClipboardEvent & { currentTarget: HTMLTextAreaElement },
   ): void | Promise<void> => {
-    const id=++request;
+    const id = ++request;
     if (deps.isReadOnly()) {
       event.preventDefault();
       return;
     }
     const fallbackMode = deps.consumePasteMode?.();
-    const generation=deps.clipboardRequestGeneration?.();
-    const superseded=():boolean=>id!==request||deps.clipboardRequestGeneration?.()!==generation;
+    const generation = deps.clipboardRequestGeneration?.();
+    const superseded = (): boolean =>
+      id !== request || deps.clipboardRequestGeneration?.() !== generation;
     // A recognized custom format is exclusive; malformed, expired or foreign
     // tokens never fall through into a lossy plain/HTML/image paste.
-    const chartTypes=Array.from(event.clipboardData?.types??[]).filter(isOpaqueChartClipboardType);
-    if(event.clipboardData&&chartTypes.length){
+    const chartTypes = Array.from(event.clipboardData?.types ?? []).filter(
+      isOpaqueChartClipboardType,
+    );
+    if (event.clipboardData && chartTypes.length) {
       event.preventDefault();
-      const plain=deps.forcePlainTextPaste();
+      const plain = deps.forcePlainTextPaste();
       deps.setForcePlainTextPaste(false);
-      const manifest=chartTypes.length===1?readOpaqueChartToken(event.clipboardData.getData(chartTypes[0]!)):undefined;
-      const snapshot=deps.stateSnapshot?.();
-      if(plain||(fallbackMode&&fallbackMode!=="rich")||!manifest||!snapshot){
-        deps.onNativeClipboardIssue?.("paste","unsupported");
+      const manifest =
+        chartTypes.length === 1
+          ? readOpaqueChartToken(event.clipboardData.getData(chartTypes[0]!))
+          : undefined;
+      const snapshot = deps.stateSnapshot?.();
+      if (
+        plain ||
+        (fallbackMode && fallbackMode !== "rich") ||
+        !manifest ||
+        !snapshot
+      ) {
+        deps.onNativeClipboardIssue?.("paste", "unsupported");
         return;
       }
-      event.currentTarget.value="";
+      event.currentTarget.value = "";
       // Keep a real committed snapshot across awaits. The public state facade
       // can be a live Proxy whose reference never changes as the user edits.
-      return (async()=>{
-        let next:EditorState;
-        try{
-          next=await prepareOpaqueChartPaste(snapshot,manifest);
-        }catch{
-          if(!superseded()&&!deps.isReadOnly())deps.onNativeClipboardIssue?.("paste","unsupported");
+      return (async () => {
+        let next: EditorState;
+        try {
+          next = await prepareOpaqueChartPaste(snapshot, manifest);
+        } catch {
+          if (!superseded() && !deps.isReadOnly())
+            deps.onNativeClipboardIssue?.("paste", "unsupported");
           return;
         }
-        if(superseded()||deps.isReadOnly())return;
-        if(deps.stateSnapshot?.()!==snapshot){
-          deps.onNativeClipboardIssue?.("paste","document-changed");
+        if (superseded() || deps.isReadOnly()) return;
+        if (deps.stateSnapshot?.() !== snapshot) {
+          deps.onNativeClipboardIssue?.("paste", "document-changed");
           return;
         }
-        let committed=false;
+        let committed = false;
         deps.clearPreferredColumn();
         deps.resetTransactionGrouping();
-        deps.applyTransactionalState(current=>{
-          if(superseded()||deps.isReadOnly()||current!==snapshot)return current;
-          committed=true;
+        deps.applyTransactionalState((current) => {
+          if (superseded() || deps.isReadOnly() || current !== snapshot)
+            return current;
+          committed = true;
           return next;
         });
-        if(committed){
+        if (committed) {
           deps.onNativeClipboardSuccess?.();
           deps.focusInput();
-        }else deps.onNativeClipboardIssue?.("paste","document-changed");
+        } else deps.onNativeClipboardIssue?.("paste", "document-changed");
       })();
     }
     if (deps.forcePlainTextPaste() || fallbackMode === "text") {

@@ -14,8 +14,12 @@ export const DEFAULT_TAB_INTERVAL_PT = 36;
 
 export function tabIntervalPx(state: EditorState): number {
   const configured = state.document.settings?.defaultTabStop;
-  const interval = typeof configured === "number" && Number.isFinite(configured) && configured > 0
-    ? configured : DEFAULT_TAB_INTERVAL_PT;
+  const interval =
+    typeof configured === "number" &&
+    Number.isFinite(configured) &&
+    configured > 0
+      ? configured
+      : DEFAULT_TAB_INTERVAL_PT;
   return interval * PX_PER_POINT;
 }
 
@@ -25,7 +29,10 @@ export function tabIntervalPx(state: EditorState): number {
  * keeps its own effective starting indent, and list levels saturate at 0–8.
  * Automatic first-line indentation is a separate policy.
  */
-export function stepTabParagraphIndent(state: EditorState, direction: -1 | 1): EditorState {
+export function stepTabParagraphIndent(
+  state: EditorState,
+  direction: -1 | 1,
+): EditorState {
   const paragraphs = getParagraphs(state);
   if (!paragraphs.length) return state;
   const range = normalizeSelection(state, paragraphs);
@@ -40,12 +47,16 @@ export function stepTabParagraphIndent(state: EditorState, direction: -1 | 1): E
       changed = true;
       return cloneParagraphWithListLevel(p, updated);
     }
-    const effective = resolveEffectiveParagraphStyle(p.style, state.document.styles);
+    const effective = resolveEffectiveParagraphStyle(
+      p.style,
+      state.document.styles,
+    );
     const before = effective.indentLeft ?? 0;
     // Preserve inherited indentation when changing by an interval; a direct
     // zero must override inherited values rather than deleting the property.
     if (direction < 0 && before <= 0) return p;
-    const after = direction < 0 ? Math.max(0, before - stepPx) : before + stepPx;
+    const after =
+      direction < 0 ? Math.max(0, before - stepPx) : before + stepPx;
     if (after === before || !Number.isFinite(after)) return p;
     changed = true;
     return { ...p, style: { ...p.style, indentLeft: after } };
@@ -56,7 +67,10 @@ export function stepTabParagraphIndent(state: EditorState, direction: -1 | 1): E
 }
 
 /** AutoFormat at a nonempty paragraph's first line, or its inverse. */
-export function stepFirstLineIndent(state: EditorState, direction: -1 | 1): EditorState {
+export function stepFirstLineIndent(
+  state: EditorState,
+  direction: -1 | 1,
+): EditorState {
   const paragraphs = getParagraphs(state);
   if (!paragraphs.length) return state;
   const range = normalizeSelection(state, paragraphs);
@@ -66,17 +80,27 @@ export function stepFirstLineIndent(state: EditorState, direction: -1 | 1): Edit
   const style = resolveEffectiveParagraphStyle(p.style, state.document.styles);
   const old = style.indentFirstLine ?? 0;
   const hanging = style.indentHanging ?? 0;
-  if (direction > 0 && (old !== 0 || hanging !== 0)) return stepTabParagraphIndent(state, 1);
+  if (direction > 0 && (old !== 0 || hanging !== 0))
+    return stepTabParagraphIndent(state, 1);
   if (direction < 0 && old <= 0) return state;
-  const nextValue = direction > 0 ? tabIntervalPx(state) : Math.max(0, old - tabIntervalPx(state));
+  const nextValue =
+    direction > 0
+      ? tabIntervalPx(state)
+      : Math.max(0, old - tabIntervalPx(state));
   const next = paragraphs.map((paragraph, index): EditorParagraphNode =>
     index === range.startIndex
-      ? { ...paragraph, style: { ...paragraph.style, indentFirstLine: nextValue, indentHanging: 0 } }
+      ? {
+          ...paragraph,
+          style: {
+            ...paragraph.style,
+            indentFirstLine: nextValue,
+            indentHanging: 0,
+          },
+        }
       : paragraph,
   );
   return cloneStateWithParagraphs(state, next, state.selection);
 }
-
 
 /**
  * Ordinary Backspace at a collapsed paragraph start reverses indentation
@@ -93,9 +117,16 @@ export function resolveParagraphBoundaryOutdent(
   if (!range.isCollapsed || range.startParagraphOffset !== 0) return null;
   const paragraph = paragraphs[range.startIndex];
   if (!paragraph || paragraph.list) return null;
-  const effective = resolveEffectiveParagraphStyle(paragraph.style, state.document.styles);
+  const effective = resolveEffectiveParagraphStyle(
+    paragraph.style,
+    state.document.styles,
+  );
   if ((effective.indentLeft ?? 0) > 0) return "paragraph";
-  if ((effective.indentFirstLine ?? 0) > 0 && (effective.indentHanging ?? 0) <= 0) return "firstLine";
+  if (
+    (effective.indentFirstLine ?? 0) > 0 &&
+    (effective.indentHanging ?? 0) <= 0
+  )
+    return "firstLine";
   return null;
 }
 

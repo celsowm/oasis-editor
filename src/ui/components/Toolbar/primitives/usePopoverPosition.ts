@@ -56,7 +56,8 @@ export function usePopoverPosition(
 
     const preferredLeft =
       options.placement === "bottom-end" ||
-      (options.placement === "bottom-auto" && rect.left + window.scrollX > maxLeft)
+      (options.placement === "bottom-auto" &&
+        rect.left + window.scrollX > maxLeft)
         ? rect.right + window.scrollX - panelWidth
         : rect.left + window.scrollX;
 

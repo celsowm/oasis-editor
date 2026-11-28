@@ -74,7 +74,9 @@ export function mergeParagraphStyles(
   if (Array.isArray(local?.tabs)) {
     const inherited = [...(resolved.tabs ?? [])];
     for (const stop of local.tabs) {
-      const index = inherited.findIndex(t => Math.abs(t.position - stop.position) < 1e-6);
+      const index = inherited.findIndex(
+        (t) => Math.abs(t.position - stop.position) < 1e-6,
+      );
       if (index >= 0) inherited.splice(index, 1);
       inherited.push(stop);
     }

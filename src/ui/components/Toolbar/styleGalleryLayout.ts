@@ -15,7 +15,10 @@ export function styleGallerySlots(width: number): number {
 
 /** Whole-card capacity shared by paragraph and table preview strips. */
 export function gallerySlots(width: number, cardWidth: number): number {
-  return Math.max(1, Math.floor((Number.isFinite(width) ? width : 0) / cardWidth));
+  return Math.max(
+    1,
+    Math.floor((Number.isFinite(width) ? width : 0) / cardWidth),
+  );
 }
 
 /** Follow the active style without changing the canonical quick-style order. */
@@ -31,6 +34,10 @@ export function visibleGalleryStyles(
     const start = Math.max(0, index - slots + 1);
     return quick.slice(start, start + slots);
   }
-  const active = all.find((style) => style.id === activeId && style.type !== "table");
-  return active ? [active, ...quick.slice(0, slots - 1)] : quick.slice(0, slots);
+  const active = all.find(
+    (style) => style.id === activeId && style.type !== "table",
+  );
+  return active
+    ? [active, ...quick.slice(0, slots - 1)]
+    : quick.slice(0, slots);
 }

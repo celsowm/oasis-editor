@@ -29,8 +29,13 @@ export interface FieldStorySpan {
 }
 
 export interface FieldStoryDiagnostic {
-  kind: "orphan-end" | "orphan-separator" | "orphan-instruction" |
-    "duplicate-separator" | "instruction-after-separator" | "unclosed-field";
+  kind:
+    | "orphan-end"
+    | "orphan-separator"
+    | "orphan-instruction"
+    | "duplicate-separator"
+    | "instruction-after-separator"
+    | "unclosed-field";
   point: FieldStoryPoint;
 }
 
@@ -46,21 +51,30 @@ export interface FieldStoryGraph {
  * Nested operands are represented in order, not flattened into outer text.
  * Time and storage are linear in the number of runs, even for deep nesting.
  */
-export function buildFieldStoryGraph(paragraphs: readonly EditorParagraphNode[]): FieldStoryGraph {
+export function buildFieldStoryGraph(
+  paragraphs: readonly EditorParagraphNode[],
+): FieldStoryGraph {
   const spans: FieldStorySpan[] = [];
   const diagnostics: FieldStoryDiagnostic[] = [];
   const stack: FieldStorySpan[] = [];
   const append = (span: FieldStorySpan, part: FieldStoryPart): void => {
     (span.separator ? span.result : span.code).push(part);
   };
-  const report = (kind: FieldStoryDiagnostic["kind"], point: FieldStoryPoint): void => {
+  const report = (
+    kind: FieldStoryDiagnostic["kind"],
+    point: FieldStoryPoint,
+  ): void => {
     diagnostics.push({ kind, point });
   };
   for (const [paragraphIndex, paragraph] of paragraphs.entries()) {
     let offset = 0;
     for (const [runIndex, run] of paragraph.runs.entries()) {
       const point: FieldStoryPoint = {
-        paragraphId: paragraph.id, paragraphIndex, runId: run.id, runIndex, offset,
+        paragraphId: paragraph.id,
+        paragraphIndex,
+        runId: run.id,
+        runIndex,
+        offset,
       };
       offset += run.text.length;
       const current = stack.at(-1);
@@ -68,10 +82,15 @@ export function buildFieldStoryGraph(paragraphs: readonly EditorParagraphNode[])
         switch (run.fieldChar.kind) {
           case "begin": {
             const span: FieldStorySpan = {
-              index: spans.length, parentIndex: current?.index ?? null,
-              begin: point, beginMarker: { ...run.fieldChar }, code: [], result: [],
+              index: spans.length,
+              parentIndex: current?.index ?? null,
+              begin: point,
+              beginMarker: { ...run.fieldChar },
+              code: [],
+              result: [],
             };
-            if (current) append(current, { kind: "nested", fieldIndex: span.index });
+            if (current)
+              append(current, { kind: "nested", fieldIndex: span.index });
             spans.push(span);
             stack.push(span);
             break;
@@ -93,7 +112,11 @@ export function buildFieldStoryGraph(paragraphs: readonly EditorParagraphNode[])
         if (!current) report("orphan-instruction", point);
         else {
           if (current.separator) report("instruction-after-separator", point);
-          append(current, { kind: "instruction", point, raw: run.fieldInstruction });
+          append(current, {
+            kind: "instruction",
+            point,
+            raw: run.fieldInstruction,
+          });
         }
       } else if (current) {
         append(current, { kind: "run", point });

@@ -54,55 +54,126 @@ export function SvgIcon(props: SvgIconProps): JSX.Element {
   );
 }
 
-function IndexGlyph(props:{mode:"mark"|"insert"|"update"}):JSX.Element{
-  return <SvgIcon stroke="currentColor" stroke-width={1.5} stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3.5" y="2.5" width="17" height="19" rx="1.2"/>
-    <path d="M6 9V6.5L7.5 4.8 9 6.5V9M6 7.4H9M6 12h7M8 15h5M6 18h7"/>
-    <path d="M16 6h2v3h-2l2-3M16 12h2M16 15h2M16 18h2"/>
-    <Show when={props.mode==="mark"}><path d="M11 5h4v6l-2-1.5-2 1.5z" fill="var(--oasis-accent, #1a73e8)" stroke="var(--oasis-accent, #1a73e8)"/></Show>
-    <Show when={props.mode==="insert"}><path d="M12 6h4M14 4v4" stroke="var(--oasis-accent, #1a73e8)" stroke-width={2}/></Show>
-    <Show when={props.mode==="update"}><rect x="12" y="11" width="11" height="11" rx="2" fill="var(--oasis-surface, white)" stroke="none"/><path d="M21 15a4 4 0 1 0 0 4M21 12v3h-3" stroke="var(--oasis-accent, #1a73e8)" stroke-width={1.8}/></Show>
-  </SvgIcon>;
+function IndexGlyph(props: {
+  mode: "mark" | "insert" | "update";
+}): JSX.Element {
+  return (
+    <SvgIcon
+      stroke="currentColor"
+      stroke-width={1.5}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <rect x="3.5" y="2.5" width="17" height="19" rx="1.2" />
+      <path d="M6 9V6.5L7.5 4.8 9 6.5V9M6 7.4H9M6 12h7M8 15h5M6 18h7" />
+      <path d="M16 6h2v3h-2l2-3M16 12h2M16 15h2M16 18h2" />
+      <Show when={props.mode === "mark"}>
+        <path
+          d="M11 5h4v6l-2-1.5-2 1.5z"
+          fill="var(--oasis-accent, #1a73e8)"
+          stroke="var(--oasis-accent, #1a73e8)"
+        />
+      </Show>
+      <Show when={props.mode === "insert"}>
+        <path
+          d="M12 6h4M14 4v4"
+          stroke="var(--oasis-accent, #1a73e8)"
+          stroke-width={2}
+        />
+      </Show>
+      <Show when={props.mode === "update"}>
+        <rect
+          x="12"
+          y="11"
+          width="11"
+          height="11"
+          rx="2"
+          fill="var(--oasis-surface, white)"
+          stroke="none"
+        />
+        <path
+          d="M21 15a4 4 0 1 0 0 4M21 12v3h-3"
+          stroke="var(--oasis-accent, #1a73e8)"
+          stroke-width={1.8}
+        />
+      </Show>
+    </SvgIcon>
+  );
 }
 
 /** Reference actions use editorial notation rather than generic file symbols.
  * All lettering and dots are vectors, legible without a system font. */
 function ContentsGlyph(props: { update?: boolean }): JSX.Element {
   return (
-    <SvgIcon stroke="currentColor" stroke-width={1.65}
-      stroke-linecap="round" stroke-linejoin="round">
+    <SvgIcon
+      stroke="currentColor"
+      stroke-width={1.65}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
       {/* A miniature contents page: heading, entries, dotted leaders, page numbers. */}
       <rect x="3.5" y="2.5" width="17" height="19" rx="1.2" />
-      <path d="M6.5 6h10.5" stroke="var(--oasis-accent, #1a73e8)" stroke-width={2} />
+      <path
+        d="M6.5 6h10.5"
+        stroke="var(--oasis-accent, #1a73e8)"
+        stroke-width={2}
+      />
       <path d="M6.5 10h4.5M8 13.5h3M6.5 17h4.5" />
-      <path d="M12.7 10h3.1M12.7 13.5h3.1M12.7 17h3.1"
-        stroke-dasharray=".1 1.45" stroke-width={1.35} />
-      <path d="M17.5 9h.8v2m-1 0h2M17.2 12.7h1.8v1l-1.8 1.1H19M17.2 16.2H19v2h-1.8"
-        stroke-width={1.15} />
+      <path
+        d="M12.7 10h3.1M12.7 13.5h3.1M12.7 17h3.1"
+        stroke-dasharray=".1 1.45"
+        stroke-width={1.35}
+      />
+      <path
+        d="M17.5 9h.8v2m-1 0h2M17.2 12.7h1.8v1l-1.8 1.1H19M17.2 16.2H19v2h-1.8"
+        stroke-width={1.15}
+      />
       <Show when={props.update}>
         {/* Same visual object with a local refresh mark, not a bare reload icon. */}
-        <rect x="11" y="10.5" width="12" height="12" rx="2"
-          fill="var(--oasis-ribbon-panel-bg, #fff)" stroke="none" />
-        <path d="M21.4 15.4a4.6 4.6 0 0 0-8-1.8l-.8 1.8m0-3.8v3.8h3.9
+        <rect
+          x="11"
+          y="10.5"
+          width="12"
+          height="12"
+          rx="2"
+          fill="var(--oasis-ribbon-panel-bg, #fff)"
+          stroke="none"
+        />
+        <path
+          d="M21.4 15.4a4.6 4.6 0 0 0-8-1.8l-.8 1.8m0-3.8v3.8h3.9
                  M12.6 18.1a4.6 4.6 0 0 0 8 1.8l.8-1.8m0 3.8v-3.8h-3.9"
-          stroke="var(--oasis-accent, #1a73e8)" stroke-width={1.7} />
+          stroke="var(--oasis-accent, #1a73e8)"
+          stroke-width={1.7}
+        />
       </Show>
     </SvgIcon>
   );
 }
 const TableOfContentsIcon: CustomIconRenderer = () => <ContentsGlyph />;
-const UpdateTableOfContentsIcon: CustomIconRenderer = () => <ContentsGlyph update />;
+const UpdateTableOfContentsIcon: CustomIconRenderer = () => (
+  <ContentsGlyph update />
+);
 
 /** Footnote: text anchor ab¹ and a separated note line, not another page icon. */
 const FootnoteIcon: CustomIconRenderer = (): JSX.Element => (
-  <SvgIcon stroke="currentColor" stroke-width={1.7}
-    stroke-linecap="round" stroke-linejoin="round">
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.7}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
     <path d="M9 9.5v5.8M9 11.1a3 3 0 1 0 0 2.8M12 5.5v9.8M12 11.1a3 3 0 1 1 0 2.8" />
-    <path d="M19 4.8l1.8-1.4v6.1m-1.8 0h3.6"
-      stroke="var(--oasis-accent, #1a73e8)" stroke-width={1.65} />
+    <path
+      d="M19 4.8l1.8-1.4v6.1m-1.8 0h3.6"
+      stroke="var(--oasis-accent, #1a73e8)"
+      stroke-width={1.65}
+    />
     <path d="M3 17.8h10" stroke-width={1.35} />
-    <path d="M4 20.1l1-.8v2.7m-1 0h2"
-      stroke="var(--oasis-accent, #1a73e8)" stroke-width={1.3} />
+    <path
+      d="M4 20.1l1-.8v2.7m-1 0h2"
+      stroke="var(--oasis-accent, #1a73e8)"
+      stroke-width={1.3}
+    />
     <path d="M8.5 20.6h12" stroke-width={1.5} />
   </SvgIcon>
 );
@@ -1293,107 +1364,204 @@ function ReviewActionIcon(props: {
   mark: string;
   tone: "info" | "positive" | "negative";
 }): JSX.Element {
-  const color = (): string => `var(--oasis-review-${props.tone}, ${props.tone === "positive" ? "#21834e" : props.tone === "negative" ? "#bd3d41" : "#347caf"})`;
+  const color = (): string =>
+    `var(--oasis-review-${props.tone}, ${props.tone === "positive" ? "#21834e" : props.tone === "negative" ? "#bd3d41" : "#347caf"})`;
   return (
-    <SvgIcon class="oasis-review-icon" stroke="currentColor" stroke-width={1.65}
-      stroke-linecap="round" stroke-linejoin="round">
+    <SvgIcon
+      class="oasis-review-icon"
+      stroke="currentColor"
+      stroke-width={1.65}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
       <Show when={props.family === "pages"}>
         <path d="M6 2h12l3 3v6" />
       </Show>
-      <Show when={props.family === "comment"} fallback={
-        <><path d="M3 3h10l4 4v14H3z M13 3v5h4" />
-          <path d="M6 11h7M6 14h4M6 17h3" opacity={0.75} /></>
-      }>
+      <Show
+        when={props.family === "comment"}
+        fallback={
+          <>
+            <path d="M3 3h10l4 4v14H3z M13 3v5h4" />
+            <path d="M6 11h7M6 14h4M6 17h3" opacity={0.75} />
+          </>
+        }
+      >
         <path d="M2 4h16v12H8l-4 4v-4H2z M5 8h9M5 11h6" />
       </Show>
-      <rect x="11" y="10" width="12" height="13" rx="2.2"
+      <rect
+        x="11"
+        y="10"
+        width="12"
+        height="13"
+        rx="2.2"
         fill="var(--oasis-review-icon-bg, var(--oasis-ribbon-panel-bg, #fff))"
-        stroke="none" />
+        stroke="none"
+      />
       <path d={props.mark} stroke={color()} stroke-width={1.9} />
     </SvgIcon>
   );
 }
 
 const reviewTrackChangesIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="page" mark="M13 20l1-4 5-5 3 3-5 5z M18 12l3 3" tone="info" />
+  <ReviewActionIcon
+    family="page"
+    mark="M13 20l1-4 5-5 3 3-5 5z M18 12l3 3"
+    tone="info"
+  />
 );
 const reviewMarkupIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="page" mark="M13 13h8 M13 16h5 M13 19h8 M13 15v2" tone="info" />
+  <ReviewActionIcon
+    family="page"
+    mark="M13 13h8 M13 16h5 M13 19h8 M13 15v2"
+    tone="info"
+  />
 );
 const reviewPaneIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="page" mark="M13 11h8v10h-8z M16 11v10 M18 14h1 M18 17h1" tone="info" />
+  <ReviewActionIcon
+    family="page"
+    mark="M13 11h8v10h-8z M16 11v10 M18 14h1 M18 17h1"
+    tone="info"
+  />
 );
 const reviewAcceptIcon: CustomIconRenderer = () => (
   <ReviewActionIcon family="page" mark="M13 17l3 3 6-7" tone="positive" />
 );
 const reviewRejectIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="page" mark="M14 13l7 7 M21 13l-7 7" tone="negative" />
+  <ReviewActionIcon
+    family="page"
+    mark="M14 13l7 7 M21 13l-7 7"
+    tone="negative"
+  />
 );
 const reviewAcceptAllIcon: CustomIconRenderer = () => (
   <ReviewActionIcon family="pages" mark="M13 17l3 3 6-7" tone="positive" />
 );
 const reviewRejectAllIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="pages" mark="M14 13l7 7 M21 13l-7 7" tone="negative" />
+  <ReviewActionIcon
+    family="pages"
+    mark="M14 13l7 7 M21 13l-7 7"
+    tone="negative"
+  />
 );
 const reviewPreviousIcon: CustomIconRenderer = () => (
   <ReviewActionIcon family="page" mark="M21 16h-8l3-3 M13 16l3 3" tone="info" />
 );
 const reviewNextIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="page" mark="M13 16h8l-3-3 M21 16l-3 3" tone="info" />
+  <ReviewActionIcon
+    family="page"
+    mark="M13 16h8l-3-3 M21 16l-3 3"
+    tone="info"
+  />
 );
 const commentNewIcon: CustomIconRenderer = () => (
   <ReviewActionIcon family="comment" mark="M13 16h8 M17 12v8" tone="positive" />
 );
 const commentReplyIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="comment" mark="M13 15l3-3 M13 15l3 3 M13 15h5a3 3 0 0 1 3 3v2" tone="info" />
+  <ReviewActionIcon
+    family="comment"
+    mark="M13 15l3-3 M13 15l3 3 M13 15h5a3 3 0 0 1 3 3v2"
+    tone="info"
+  />
 );
 const commentEditIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="comment" mark="M13 20l1-4 5-5 3 3-5 5z M18 12l3 3" tone="info" />
+  <ReviewActionIcon
+    family="comment"
+    mark="M13 20l1-4 5-5 3 3-5 5z M18 12l3 3"
+    tone="info"
+  />
 );
 const commentPreviousIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="comment" mark="M21 16h-8l3-3 M13 16l3 3" tone="info" />
+  <ReviewActionIcon
+    family="comment"
+    mark="M21 16h-8l3-3 M13 16l3 3"
+    tone="info"
+  />
 );
 const commentNextIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="comment" mark="M13 16h8l-3-3 M21 16l-3 3" tone="info" />
+  <ReviewActionIcon
+    family="comment"
+    mark="M13 16h8l-3-3 M21 16l-3 3"
+    tone="info"
+  />
 );
 const commentResolveIcon: CustomIconRenderer = () => (
   <ReviewActionIcon family="comment" mark="M13 17l3 3 6-7" tone="positive" />
 );
 const commentReopenIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="comment" mark="M14 12v4h4 M14 16a4 4 0 1 1 1 4" tone="info" />
+  <ReviewActionIcon
+    family="comment"
+    mark="M14 12v4h4 M14 16a4 4 0 1 1 1 4"
+    tone="info"
+  />
 );
 const commentDeleteIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="comment" mark="M14 13l7 7 M21 13l-7 7" tone="negative" />
+  <ReviewActionIcon
+    family="comment"
+    mark="M14 13l7 7 M21 13l-7 7"
+    tone="negative"
+  />
 );
 const reviewDisplayIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="page" mark="M12 16s2-4 5-4 5 4 5 4-2 4-5 4-5-4-5-4z M17 15v2" tone="info" />
+  <ReviewActionIcon
+    family="page"
+    mark="M12 16s2-4 5-4 5 4 5 4-2 4-5 4-5-4-5-4z M17 15v2"
+    tone="info"
+  />
 );
 const reviewMarkupFilterIcon: CustomIconRenderer = () => (
-  <ReviewActionIcon family="page" mark="M12 12h10l-4 5v4l-2-1v-3z" tone="info" />
+  <ReviewActionIcon
+    family="page"
+    mark="M12 12h10l-4 5v4l-2-1v-3z"
+    tone="info"
+  />
 );
 
 /** Paragraph flow and decoration: distinguish paragraph operations from pages. */
 const ParagraphPageBreakBeforeIcon: CustomIconRenderer = () => (
-  <SvgIcon stroke="currentColor" stroke-width={1.7}
-    stroke-linecap="round" stroke-linejoin="round">
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.7}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
     <path d="M4 4h16M4 7.5h11M4 16.5h16M4 20h11" />
-    <path d="M3 12h18" stroke="var(--oasis-accent, #1a73e8)" stroke-dasharray="2 2" />
+    <path
+      d="M3 12h18"
+      stroke="var(--oasis-accent, #1a73e8)"
+      stroke-dasharray="2 2"
+    />
     <path d="m17 8.5 3.5 3.5-3.5 3.5" stroke="var(--oasis-accent, #1a73e8)" />
   </SvgIcon>
 );
 const ParagraphKeepWithNextIcon: CustomIconRenderer = () => (
-  <SvgIcon stroke="currentColor" stroke-width={1.7}
-    stroke-linecap="round" stroke-linejoin="round">
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.7}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
     <path d="M3.5 4.5h12M3.5 8h8M3.5 16h12M3.5 19.5h8" />
-    <path d="M17.5 5.5h3v13h-3M20.5 12h-4"
-      stroke="var(--oasis-accent, #1a73e8)" />
+    <path
+      d="M17.5 5.5h3v13h-3M20.5 12h-4"
+      stroke="var(--oasis-accent, #1a73e8)"
+    />
   </SvgIcon>
 );
 const ParagraphBordersIcon: CustomIconRenderer = () => (
-  <SvgIcon stroke="currentColor" stroke-width={1.7}
-    stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="5" width="18" height="14" rx=".7"
-      stroke="var(--oasis-accent, #1a73e8)" />
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.7}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <rect
+      x="3"
+      y="5"
+      width="18"
+      height="14"
+      rx=".7"
+      stroke="var(--oasis-accent, #1a73e8)"
+    />
     <path d="M6 9h12M6 12h12M6 15h8" />
   </SvgIcon>
 );
@@ -1401,35 +1569,68 @@ const ParagraphBordersIcon: CustomIconRenderer = () => (
 /** Page setup: a page's proportions identify orientation, not a bare rectangle. */
 function PageOrientationChoice(props: { landscape?: boolean }): JSX.Element {
   return (
-    <SvgIcon stroke="currentColor" stroke-width={1.7}
-      stroke-linecap="round" stroke-linejoin="round">
-      <Show when={props.landscape} fallback={
-        <><rect x="5.5" y="2.5" width="13" height="19" rx="1" />
-          <path d="M8.5 7h7M8.5 10.5h7M8.5 14h7M8.5 17.5H13"
-            stroke="var(--oasis-accent, #1a73e8)" /></>
-      }>
+    <SvgIcon
+      stroke="currentColor"
+      stroke-width={1.7}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <Show
+        when={props.landscape}
+        fallback={
+          <>
+            <rect x="5.5" y="2.5" width="13" height="19" rx="1" />
+            <path
+              d="M8.5 7h7M8.5 10.5h7M8.5 14h7M8.5 17.5H13"
+              stroke="var(--oasis-accent, #1a73e8)"
+            />
+          </>
+        }
+      >
         <rect x="2.5" y="5.5" width="19" height="13" rx="1" />
-        <path d="M6 9h12M6 12h12M6 15h8"
-          stroke="var(--oasis-accent, #1a73e8)" />
+        <path
+          d="M6 9h12M6 12h12M6 15h8"
+          stroke="var(--oasis-accent, #1a73e8)"
+        />
       </Show>
     </SvgIcon>
   );
 }
 const PagePortraitIcon: CustomIconRenderer = () => <PageOrientationChoice />;
-const PageLandscapeIcon: CustomIconRenderer = () => <PageOrientationChoice landscape />;
+const PageLandscapeIcon: CustomIconRenderer = () => (
+  <PageOrientationChoice landscape />
+);
 const SectionBreakContinuousIcon: CustomIconRenderer = () => (
-  <SvgIcon stroke="currentColor" stroke-width={1.7}
-    stroke-linecap="round" stroke-linejoin="round">
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.7}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
     <rect x="4.5" y="2.5" width="15" height="19" rx="1" />
     <path d="M8 6h8M8 9h6M8 15h8M8 18h6" />
-    <path d="M6.8 11.5h10.4M6.8 13h10.4" stroke="var(--oasis-accent, #1a73e8)" stroke-width="1.2" stroke-dasharray="1.8 1.4" />
+    <path
+      d="M6.8 11.5h10.4M6.8 13h10.4"
+      stroke="var(--oasis-accent, #1a73e8)"
+      stroke-width="1.2"
+      stroke-dasharray="1.8 1.4"
+    />
   </SvgIcon>
 );
 const SectionBreakNextIcon: CustomIconRenderer = () => (
-  <SvgIcon stroke="currentColor" stroke-width={1.7}
-    stroke-linecap="round" stroke-linejoin="round">
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.7}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
     <path d="M5 9V3h11v6H5ZM8 15h11v6H8zM8 6h5M11 18h5" />
-    <path d="M4 11.5h16M4 13h16" stroke="var(--oasis-accent, #1a73e8)" stroke-width="1.2" stroke-dasharray="2 1.5" />
+    <path
+      d="M4 11.5h16M4 13h16"
+      stroke="var(--oasis-accent, #1a73e8)"
+      stroke-width="1.2"
+      stroke-dasharray="2 1.5"
+    />
   </SvgIcon>
 );
 
@@ -1461,9 +1662,9 @@ const CUSTOM_ICONS: Record<string, CustomIconRenderer> = {
   reviewDisplay: reviewDisplayIcon,
   reviewMarkupFilter: reviewMarkupFilterIcon,
   footnote: FootnoteIcon,
-  markIndexEntryGlyph: () => <IndexGlyph mode="mark"/>,
-  insertIndexGlyph: () => <IndexGlyph mode="insert"/>,
-  updateIndexGlyph: () => <IndexGlyph mode="update"/>,
+  markIndexEntryGlyph: () => <IndexGlyph mode="mark" />,
+  insertIndexGlyph: () => <IndexGlyph mode="insert" />,
+  updateIndexGlyph: () => <IndexGlyph mode="update" />,
   tableOfContents: TableOfContentsIcon,
   updateTableOfContents: UpdateTableOfContentsIcon,
   underlineGlyph: UnderlineGlyphIcon,

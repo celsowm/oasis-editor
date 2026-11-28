@@ -18,7 +18,7 @@ import { resolveWordSelection } from "@/core/wordBoundaries.js";
 import { setSelection } from "@/core/commands/selection.js";
 import { createSectionBoundaryParagraph } from "@/core/editorState.js";
 import type { SurfaceHit } from "@/ui/canvas/CanvasHitTestService.js";
-import {resolveTocLinkNavigation} from "@/core/document/tocLinkNavigation.js";
+import { resolveTocLinkNavigation } from "@/core/document/tocLinkNavigation.js";
 
 /**
  * A triple-click reuses the cached mouse-down hit test only when the click is
@@ -97,7 +97,7 @@ export interface UseEditorSurfaceEventsProps {
   /** Called after the final pointer selection has been committed to EditorState. */
   onSelectionFinalized?: () => void;
   clearPreferredColumn: () => void;
-  scrollToLinkedParagraph?: (paragraphId:string)=>void;
+  scrollToLinkedParagraph?: (paragraphId: string) => void;
   resetTransactionGrouping: () => void;
   focusInputAfterPointerSelection: () => void;
   /** Synchronous focus, required for touch to raise the on-screen keyboard. */
@@ -686,12 +686,25 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     }
     // Modifier-click follows only a qualified internal TOC target. No
     // document mutation or history transaction, and no external URL opening.
-    if(!isTouch(event)&&(event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey&&
-      hit.zone==="main"&&hit.resolvedFromParagraph&&hit.insideTextLine&&!hit.image&&!hit.textBox){
-      const next=resolveTocLinkNavigation(state,hit.paragraphId,hit.paragraphOffset);
-      if(next){
+    if (
+      !isTouch(event) &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      hit.zone === "main" &&
+      hit.resolvedFromParagraph &&
+      hit.insideTextLine &&
+      !hit.image &&
+      !hit.textBox
+    ) {
+      const next = resolveTocLinkNavigation(
+        state,
+        hit.paragraphId,
+        hit.paragraphOffset,
+      );
+      if (next) {
         stopDragging();
-        clickStreak=0;
+        clickStreak = 0;
         deps.applyState(next);
         deps.focusInputAfterPointerSelection();
         deps.scrollToLinkedParagraph?.(next.selection.focus.paragraphId);

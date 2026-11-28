@@ -63,9 +63,14 @@ export function resolvePdfRunText(
     ) {
       return run.text;
     }
-    return evaluateField({
-      type: run.field.type, format: run.field.format,
-    }, context, run.text).text;
+    return evaluateField(
+      {
+        type: run.field.type,
+        format: run.field.format,
+      },
+      context,
+      run.text,
+    ).text;
   }
   if (run.kind === "image") {
     return "";

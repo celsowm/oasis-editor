@@ -106,23 +106,23 @@ export function StyleGallery(props: StyleGalleryProps): JSX.Element {
     visibleGalleryStyles(styles(), allStyles(), activeId(), visibleSlots()),
   );
   const knownActive = () =>
-    allStyles().find((style) => style.id === activeId() && style.type !== "table");
+    allStyles().find(
+      (style) => style.id === activeId() && style.type !== "table",
+    );
   const labelFor = (style: ToolbarDocumentStyle): string =>
     style.labelKey ? props.api.t(style.labelKey) : style.name;
   const activeLabel = (): string => {
     const known = knownActive();
     if (known) return labelFor(known);
     if (activeId()) return props.api.t("toolbar.style.unknown", [activeId()]);
-    return props.api.t(styles().length ? "toolbar.style.unselected" : "toolbar.style.empty");
+    return props.api.t(
+      styles().length ? "toolbar.style.unselected" : "toolbar.style.empty",
+    );
   };
   // Keep the compact select readable when the active style is filtered out of
   // the quick-style list (otherwise the native select shows a blank value).
   const fallbackStyle = createMemo(() =>
-    compactStyleFallback(
-      activeId(),
-      styles(),
-      allStyles(),
-    ),
+    compactStyleFallback(activeId(), styles(), allStyles()),
   );
   const commandFor = (style: ToolbarDocumentStyle): CommandRef =>
     style.type === "character"
@@ -247,7 +247,9 @@ export function StyleGallery(props: StyleGalleryProps): JSX.Element {
       fitViewport
       observeSize
       panelClass="oasis-editor-style-gallery-panel"
-      panelStyle={{ width: `min(${Math.min(6, Math.max(1, styles().length)) * (STYLE_GALLERY_CARD_WIDTH + 8) + 2}px, 660px, calc(100vw - 16px))` }}
+      panelStyle={{
+        width: `min(${Math.min(6, Math.max(1, styles().length)) * (STYLE_GALLERY_CARD_WIDTH + 8) + 2}px, 660px, calc(100vw - 16px))`,
+      }}
       panelRole="listbox"
       panelTestId={panelTestId}
       trigger={(popover): JSX.Element => (
@@ -269,17 +271,29 @@ export function StyleGallery(props: StyleGalleryProps): JSX.Element {
             onChange={(event): void => {
               const style = allStyles().find(
                 (candidate): boolean =>
-                  candidate.id === event.currentTarget.value && candidate.type !== "table",
+                  candidate.id === event.currentTarget.value &&
+                  candidate.type !== "table",
               );
               if (style) apply(style);
             }}
           >
             <Show when={!activeId()}>
-              <option value="" disabled>{props.api.t(styles().length ? "toolbar.style.unselected" : "toolbar.style.empty")}</option>
+              <option value="" disabled>
+                {props.api.t(
+                  styles().length
+                    ? "toolbar.style.unselected"
+                    : "toolbar.style.empty",
+                )}
+              </option>
             </Show>
             <Show when={fallbackStyle()}>
               {(fallback): JSX.Element => (
-                <option value={fallback().id} disabled={!knownActive() || disabled(knownActive()!)}>{activeLabel()}</option>
+                <option
+                  value={fallback().id}
+                  disabled={!knownActive() || disabled(knownActive()!)}
+                >
+                  {activeLabel()}
+                </option>
               )}
             </Show>
             <For each={styles()}>
@@ -300,7 +314,10 @@ export function StyleGallery(props: StyleGalleryProps): JSX.Element {
               <Show
                 when={inlineStyles().length > 0}
                 fallback={
-                  <span class="oasis-editor-style-gallery-placeholder" title={activeLabel()}>
+                  <span
+                    class="oasis-editor-style-gallery-placeholder"
+                    title={activeLabel()}
+                  >
                     {activeLabel()}
                   </span>
                 }

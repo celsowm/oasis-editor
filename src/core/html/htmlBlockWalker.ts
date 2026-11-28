@@ -64,7 +64,8 @@ export function collectInlineRuns(
     const count = /(?:^|;)\s*mso-tab-count\s*:\s*(\d+)\s*(?:;|$)/i.exec(raw);
     if (count && /^\s*$/u.test(element.textContent ?? "")) {
       const n = Number(count[1]);
-      if (n > 0 && n <= 64) return [createEditorStyledRun("\t".repeat(n), nextStyle)];
+      if (n > 0 && n <= 64)
+        return [createEditorStyledRun("\t".repeat(n), nextStyle)];
     }
   }
   const childRuns: EditorTextRun[] = [];

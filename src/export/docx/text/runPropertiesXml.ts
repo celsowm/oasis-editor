@@ -467,5 +467,7 @@ export function serializeRunProperties(styles?: EditorTextStyle): string {
     parts.push(serializeRunPropertyRevision(styles.propertyRevision));
   }
 
-  return parts.length > 0 ? `<w:rPr>${orderedPropertyFragments(parts, R_PR_CHILD_ORDER)}</w:rPr>` : "";
+  return parts.length > 0
+    ? `<w:rPr>${orderedPropertyFragments(parts, R_PR_CHILD_ORDER)}</w:rPr>`
+    : "";
 }

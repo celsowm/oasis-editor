@@ -266,13 +266,20 @@ export function projectParagraphLayout(
         (run): EditorLayoutFragment => {
           let resolvedText = run.text;
           const field = getRunField(run);
-          if (!context.cachedPageFields && (field?.type === "PAGE" || field?.type === "NUMPAGES")) {
+          if (
+            !context.cachedPageFields &&
+            (field?.type === "PAGE" || field?.type === "NUMPAGES")
+          ) {
             // Keep existing decimal measurement semantics; rendered numeric
             // format and section-aware page labels are qualified separately.
-            resolvedText = evaluateField({ type: field.type }, {
-              pageNumber: pageIndex === undefined ? undefined : pageIndex + 1,
-              totalPages,
-            }, "1").text;
+            resolvedText = evaluateField(
+              { type: field.type },
+              {
+                pageNumber: pageIndex === undefined ? undefined : pageIndex + 1,
+                totalPages,
+              },
+              "1",
+            ).text;
           }
 
           const chars: EditorLayoutFragmentChar[] = Array.from(

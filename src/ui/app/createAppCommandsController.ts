@@ -100,7 +100,9 @@ function createAppCommandsControllerImpl(deps: AppCommandsControllerDeps) {
         initial: {
           ...createParagraphDialogInitialValues(deps.toolbarStyleState()),
           defaultTabStop: deps.state.document.settings?.defaultTabStop ?? 36,
-          ...(tabPosition !== undefined ? {tabsOnly:true, selectedTabPosition:tabPosition} : {}),
+          ...(tabPosition !== undefined
+            ? { tabsOnly: true, selectedTabPosition: tabPosition }
+            : {}),
         },
       });
     },

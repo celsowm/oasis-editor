@@ -3,10 +3,18 @@
  * by the renderer. Strictly downstream of the document model — nothing in
  * `types/document.ts` should ever import from here.
  */
-import type { EditorBlockNode, EditorTextBoxData, EditorOpaqueRunData } from "./nodes.js";
+import type {
+  EditorBlockNode,
+  EditorTextBoxData,
+  EditorOpaqueRunData,
+} from "./nodes.js";
 import type { EditorMathExpression } from "./math.js";
 import type { EditorPageSettings } from "./document.js";
-import type { EditorRevision, EditorImageRunData, EditorTabStop } from "./primitives.js";
+import type {
+  EditorRevision,
+  EditorImageRunData,
+  EditorTabStop,
+} from "./primitives.js";
 import type { EditorTextStyle } from "./styles.js";
 
 export interface EditorCaretSlot {

@@ -86,12 +86,19 @@ export function positionToParagraphOffset(
 }
 
 /** The visible offset of a group of zero-width OOXML field controls. */
-export function hasFieldBoundaryAtOffset(paragraph: EditorParagraphNode, offset: number): boolean {
+export function hasFieldBoundaryAtOffset(
+  paragraph: EditorParagraphNode,
+  offset: number,
+): boolean {
   let consumed = 0;
   for (const run of paragraph.runs) {
     if (consumed > offset) return false;
-    if (consumed === offset && run.text.length === 0 &&
-        (run.kind === "fieldChar" || run.kind === "fieldInstruction")) return true;
+    if (
+      consumed === offset &&
+      run.text.length === 0 &&
+      (run.kind === "fieldChar" || run.kind === "fieldInstruction")
+    )
+      return true;
     consumed += run.text.length;
   }
   return false;

@@ -88,7 +88,10 @@ export function projectDocumentLayout(
     projectBlocks: projectBlocksLayout,
     projectHeaderFooterBlocks,
     projectionContext,
-    bodyProjectionContext: options.cachedBodyPageFields !== false ? { ...projectionContext, cachedPageFields: true } : projectionContext,
+    bodyProjectionContext:
+      options.cachedBodyPageFields !== false
+        ? { ...projectionContext, cachedPageFields: true }
+        : projectionContext,
   };
 
   const projectedSections = projectDocumentSections(sectionContext);
@@ -98,7 +101,12 @@ export function projectDocumentLayout(
     !document.footnotes ||
     Object.keys(document.footnotes.items).length === 0
   ) {
-    return refreshProjectedFields(document, { pages }, measurer, projectionContext);
+    return refreshProjectedFields(
+      document,
+      { pages },
+      measurer,
+      projectionContext,
+    );
   }
 
   const footnoteContext = {
@@ -125,7 +133,12 @@ export function projectDocumentLayout(
     reservations = buildFootnoteReservations(pages, footnoteContext);
   }
 
-  return refreshProjectedFields(document, {
-    pages: applyFootnotesToPages(pages, footnoteContext),
-  }, measurer, projectionContext);
+  return refreshProjectedFields(
+    document,
+    {
+      pages: applyFootnotesToPages(pages, footnoteContext),
+    },
+    measurer,
+    projectionContext,
+  );
 }

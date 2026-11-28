@@ -1,5 +1,8 @@
 import { insertTextAtSelection } from "@/core/commands/text.js";
-import { stepFirstLineIndent, stepTabParagraphIndent } from "@/core/commands/paragraphTabIndent.js";
+import {
+  stepFirstLineIndent,
+  stepTabParagraphIndent,
+} from "@/core/commands/paragraphTabIndent.js";
 import {
   findParagraphLocation,
   findParagraphTablePathLocation,
@@ -37,15 +40,26 @@ export interface TabContext {
 /** Pure routing policy: table context and host modifiers take precedence. */
 export function resolveTabAction(context: TabContext): TabAction {
   if (context.alt || context.ctrl || context.meta) {
-    const literalChord = !context.meta && !context.shift &&
-      ((context.ctrl && !context.alt) || (context.isMac && context.alt && !context.ctrl));
+    const literalChord =
+      !context.meta &&
+      !context.shift &&
+      ((context.ctrl && !context.alt) ||
+        (context.isMac && context.alt && !context.ctrl));
     return context.inTable && literalChord ? "insertLiteralTab" : "passThrough";
   }
   if (context.inTable) return "navigateCell";
-  if (context.reverseFirstLineIndent || (!context.shift && context.autoIndentAtStart)) {
+  if (
+    context.reverseFirstLineIndent ||
+    (!context.shift && context.autoIndentAtStart)
+  ) {
     return "changeFirstLineIndent";
   }
-  if (context.shift || context.wholeParagraphs || context.atListStart || context.atWrappedLineStart) {
+  if (
+    context.shift ||
+    context.wholeParagraphs ||
+    context.atListStart ||
+    context.atWrappedLineStart
+  ) {
     return "changeParagraphIndent";
   }
   return "insertLiteralTab";
@@ -59,19 +73,30 @@ export function handleDocumentTab(
   const paragraphId = state.selection.focus.paragraphId;
   const location = findParagraphLocation(state.document, paragraphId);
   const inTable = location
-    ? Boolean(findParagraphTablePathLocation(state.document, paragraphId, location.sectionIndex))
+    ? Boolean(
+        findParagraphTablePathLocation(
+          state.document,
+          paragraphId,
+          location.sectionIndex,
+        ),
+      )
     : false;
   const paragraphs = getParagraphs(state);
   if (!paragraphs.length) return;
   const range = normalizeSelection(state, paragraphs);
   const paragraph = paragraphs[range.startIndex];
   if (!paragraph) return;
-  const wholeParagraphs = !range.isCollapsed &&
+  const wholeParagraphs =
+    !range.isCollapsed &&
     (range.startIndex !== range.endIndex ||
       (range.startParagraphOffset === 0 &&
         range.endParagraphOffset === getParagraphLength(paragraph)));
-  const style = resolveEffectiveParagraphStyle(paragraph.style, state.document.styles);
-  const atStart = range.isCollapsed && range.startParagraphOffset === 0 && !paragraph.list;
+  const style = resolveEffectiveParagraphStyle(
+    paragraph.style,
+    state.document.styles,
+  );
+  const atStart =
+    range.isCollapsed && range.startParagraphOffset === 0 && !paragraph.list;
   const autoFormat = deps.autoTabIndentEnabled?.() ?? true;
   const action = resolveTabAction({
     inTable,
@@ -80,14 +105,29 @@ export function handleDocumentTab(
     meta: event.metaKey,
     alt: event.altKey,
     isMac: deps.isMacPlatform?.() ?? false,
-    atWrappedLineStart: autoFormat && range.isCollapsed && range.startParagraphOffset > 0 &&
-      !inTable && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
+    atWrappedLineStart:
+      autoFormat &&
+      range.isCollapsed &&
+      range.startParagraphOffset > 0 &&
+      !inTable &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
       (deps.isCaretAtWrappedLineStart?.() ?? false),
     wholeParagraphs,
-    atListStart: Boolean(paragraph.list) && range.isCollapsed && range.startParagraphOffset === 0,
-    autoIndentAtStart: autoFormat && atStart && getParagraphText(paragraph).length > 0,
-    reverseFirstLineIndent: event.shiftKey && autoFormat && atStart &&
-      (style.indentLeft ?? 0) <= 0 && (style.indentFirstLine ?? 0) > 0,
+    atListStart:
+      Boolean(paragraph.list) &&
+      range.isCollapsed &&
+      range.startParagraphOffset === 0,
+    autoIndentAtStart:
+      autoFormat && atStart && getParagraphText(paragraph).length > 0,
+    reverseFirstLineIndent:
+      event.shiftKey &&
+      autoFormat &&
+      atStart &&
+      (style.indentLeft ?? 0) <= 0 &&
+      (style.indentFirstLine ?? 0) > 0,
   });
   if (action === "passThrough") return;
 
@@ -106,15 +146,28 @@ export function handleDocumentTab(
     }
     case "navigateCell": {
       const direction = event.shiftKey ? -1 : 1;
-      const target = deps.resolveTableTabTarget?.(state.document, paragraphId, direction);
+      const target = deps.resolveTableTabTarget?.(
+        state.document,
+        paragraphId,
+        direction,
+      );
       if (target?.kind === "adjacent") {
         deps.applySelectionPreservingStructure(target.selection);
-      } else if (target?.kind === "afterLast" && direction === 1 &&
-                 deps.appendTableRowForTab && deps.canExecuteCommand?.("tableInsertRowAfter") !== false) {
+      } else if (
+        target?.kind === "afterLast" &&
+        direction === 1 &&
+        deps.appendTableRowForTab &&
+        deps.canExecuteCommand?.("tableInsertRowAfter") !== false
+      ) {
         deps.applyTransactionalState(deps.appendTableRowForTab);
       } else if (!target) {
-        const next = deps.resolveAdjacentTableCellPosition(state.document, paragraphId, direction);
-        if (next) deps.applySelectionPreservingStructure({ anchor: next, focus: next });
+        const next = deps.resolveAdjacentTableCellPosition(
+          state.document,
+          paragraphId,
+          direction,
+        );
+        if (next)
+          deps.applySelectionPreservingStructure({ anchor: next, focus: next });
       }
       break;
     }

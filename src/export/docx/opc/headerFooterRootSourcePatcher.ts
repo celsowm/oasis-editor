@@ -1,4 +1,7 @@
-import { readHeaderFooterRelationshipId, readHeaderFooterReferenceType } from "./headerFooterReferenceNamespaces.js";
+import {
+  readHeaderFooterRelationshipId,
+  readHeaderFooterReferenceType,
+} from "./headerFooterReferenceNamespaces.js";
 import JSZip from "jszip";
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import type {

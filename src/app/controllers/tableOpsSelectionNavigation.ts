@@ -159,11 +159,13 @@ export const resolveTableTabTarget = (
   );
   if (!table) return { kind: "blocked" };
 
-  const cells = table.rows.filter(row => !row.style?.hidden).flatMap((row): EditorTableCellNode[] =>
-    row.cells.filter(
-      (cell): boolean => cell.vMerge !== "continue" && cell.blocks.length > 0,
-    ),
-  );
+  const cells = table.rows
+    .filter((row) => !row.style?.hidden)
+    .flatMap((row): EditorTableCellNode[] =>
+      row.cells.filter(
+        (cell): boolean => cell.vMerge !== "continue" && cell.blocks.length > 0,
+      ),
+    );
   const currentCellIndex = cells.findIndex((cell): boolean =>
     cellContainsParagraph(cell, paragraphId),
   );
@@ -174,10 +176,13 @@ export const resolveTableTabTarget = (
   const target = cells[targetIndex]!;
   // Do not create a destructive range spanning nested-table boundaries.
   // Plain cells can safely select all their paragraphs.
-  const plain = target.blocks.every(block => block.type === "paragraph");
+  const plain = target.blocks.every((block) => block.type === "paragraph");
   const paragraphs = target.blocks.flatMap(getBlockParagraphs);
-  const first = plain ? paragraphs[0] :
-    target.blocks.find((block): block is EditorParagraphNode => block.type === "paragraph") ?? paragraphs[0];
+  const first = plain
+    ? paragraphs[0]
+    : (target.blocks.find(
+        (block): block is EditorParagraphNode => block.type === "paragraph",
+      ) ?? paragraphs[0]);
   if (!first) return { kind: "blocked" };
   const last = plain ? paragraphs[paragraphs.length - 1]! : first;
   return {

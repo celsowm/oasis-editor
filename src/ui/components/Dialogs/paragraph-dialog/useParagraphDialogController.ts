@@ -49,7 +49,9 @@ export function useParagraphDialogController(props: ParagraphDialogProps) {
   const [keepLinesTogether, setKeepLinesTogether] = createSignal(false);
   const [widowControl, setWidowControl] = createSignal(true);
   const [tabs, setTabs] = createSignal<EditorTabStop[]>([]);
-  const [tabChanges, setTabChanges] = createSignal<import("@/core/commands/paragraphTabs.js").ParagraphTabStopsChange[]>([]);
+  const [tabChanges, setTabChanges] = createSignal<
+    import("@/core/commands/paragraphTabs.js").ParagraphTabStopsChange[]
+  >([]);
   const [defaultTabStop, setDefaultTabStop] = createSignal(36);
 
   createEffect((): void => {
@@ -218,7 +220,7 @@ export function useParagraphDialogController(props: ParagraphDialogProps) {
       keepLinesTogether: keepLinesTogether(),
       widowControl: widowControl(),
       tabs: tabs(),
-      ...(tabChanges().length ? {tabChanges: tabChanges()} : {}),
+      ...(tabChanges().length ? { tabChanges: tabChanges() } : {}),
     };
   };
 

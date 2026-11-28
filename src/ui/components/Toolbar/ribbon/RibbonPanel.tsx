@@ -59,22 +59,38 @@ export function RibbonPanel(props: RibbonPanelProps): JSX.Element {
     const measured = measurement();
     const available = availableWidth();
     const widths = measured?.groups === current ? measured.widths : {};
-    const ready = available !== null && current.every(group => {
-      const width = widths[group.id];
-      return !!width && width.full > 0 && width.compact > 0 && width.collapsed > 0;
-    }) && measured?.groups === current;
-    const overflow = ready &&
+    const ready =
+      available !== null &&
+      current.every((group) => {
+        const width = widths[group.id];
+        return (
+          !!width && width.full > 0 && width.compact > 0 && width.collapsed > 0
+        );
+      }) &&
+      measured?.groups === current;
+    const overflow =
+      ready &&
       resolveResponsiveRibbonGroups(current, 0, widths).reduce(
-        (sum, group) => sum + (group.measuredWidth ?? 0), 0,
+        (sum, group) => sum + (group.measuredWidth ?? 0),
+        0,
       ) > (available ?? 0);
     const resolved = ready
       ? resolveResponsiveRibbonGroups(
-          current, Math.max(0, (available ?? 0) - (overflow ? 56 : 0)), widths,
+          current,
+          Math.max(0, (available ?? 0) - (overflow ? 56 : 0)),
+          widths,
         )
-      // Unmeasured groups render their intrinsic full layout for this frame,
-      // but do not advertise estimates as a committed allocation.
-      : current.map(group => ({ ...group, resizeState: "full" as const }));
-    return { ready, overflow, widths, byGroup: new Map(current.map((group, index) => [group, resolved[index]!])) };
+      : // Unmeasured groups render their intrinsic full layout for this frame,
+        // but do not advertise estimates as a committed allocation.
+        current.map((group) => ({ ...group, resizeState: "full" as const }));
+    return {
+      ready,
+      overflow,
+      widths,
+      byGroup: new Map(
+        current.map((group, index) => [group, resolved[index]!]),
+      ),
+    };
   });
   const overflow = (): boolean => layout().overflow;
   const measure = (): void => {
@@ -84,25 +100,35 @@ export function RibbonPanel(props: RibbonPanelProps): JSX.Element {
     const current = groups();
     // Never associate DOM from a retiring tab with the next composition.
     const sections = Array.from(panel.children).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.ribbonGroup,
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && !!el.dataset.ribbonGroup,
     );
-    if (sections.length !== current.length ||
-        sections.some((el, index) => el.dataset.ribbonGroup !== current[index]?.id) ||
-        panel.id !== `oasis-editor-ribbon-panel-${props.activeTab()}`) {
+    if (
+      sections.length !== current.length ||
+      sections.some(
+        (el, index) => el.dataset.ribbonGroup !== current[index]?.id,
+      ) ||
+      panel.id !== `oasis-editor-ribbon-panel-${props.activeTab()}`
+    ) {
       scheduleMeasure();
       return;
     }
     const next = measureRibbonGroups(panel, current);
     const previous = measurement();
     const style = getComputedStyle(panel);
-    const available = Math.max(0, frameRef!.clientWidth -
-      parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    const available = Math.max(
+      0,
+      frameRef!.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight),
+    );
     // Widths and budget belong to one atomic layout snapshot.
     batch(() => {
       if (
         previous?.groups !== current ||
         JSON.stringify(previous.widths) !== JSON.stringify(next)
-      ) setMeasurement({ groups: current, widths: next });
+      )
+        setMeasurement({ groups: current, widths: next });
       setAvailableWidth(available);
     });
   };
@@ -178,9 +204,15 @@ export function RibbonPanel(props: RibbonPanelProps): JSX.Element {
         <For each={groups()}>
           {(group): JSX.Element => (
             <RibbonGroup
-              group={layout().byGroup.get(group) ?? { ...group, resizeState: "full" }}
+              group={
+                layout().byGroup.get(group) ?? { ...group, resizeState: "full" }
+              }
               api={props.api}
-              measurements={layout().byGroup.has(group) && layout().ready ? layout().widths[group.id] : undefined}
+              measurements={
+                layout().byGroup.has(group) && layout().ready
+                  ? layout().widths[group.id]
+                  : undefined
+              }
             />
           )}
         </For>

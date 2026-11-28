@@ -12,7 +12,11 @@ import { Popover } from "./primitives/Popover.js";
 import { DropdownChevron } from "./primitives/DropdownChevron.js";
 import { SurfaceButton } from "@/ui/public/SurfaceButton.js";
 import { Text } from "@/ui/public/Text.js";
-import { gallerySlots, TABLE_STYLE_GALLERY_CARD_WIDTH, visibleGalleryStyles } from "./styleGalleryLayout.js";
+import {
+  gallerySlots,
+  TABLE_STYLE_GALLERY_CARD_WIDTH,
+  visibleGalleryStyles,
+} from "./styleGalleryLayout.js";
 
 export interface TableStyleGalleryProps {
   api: ToolbarActionApi;
@@ -41,7 +45,12 @@ export function TableStyleGallery(props: TableStyleGalleryProps): JSX.Element {
     const element = strip();
     if (!element) return;
     const measure = (): void => {
-      setSlots(gallerySlots(element.getBoundingClientRect().width || element.clientWidth, TABLE_STYLE_GALLERY_CARD_WIDTH));
+      setSlots(
+        gallerySlots(
+          element.getBoundingClientRect().width || element.clientWidth,
+          TABLE_STYLE_GALLERY_CARD_WIDTH,
+        ),
+      );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -54,7 +63,9 @@ export function TableStyleGallery(props: TableStyleGalleryProps): JSX.Element {
   const styles = createMemo(() => tableStyles(props.styles));
   const activeId = (): string =>
     String(props.api.commands.state("setTableStyle").value ?? "");
-  const inlineStyles = createMemo(() => visibleGalleryStyles(styles(), styles(), activeId(), slots()));
+  const inlineStyles = createMemo(() =>
+    visibleGalleryStyles(styles(), styles(), activeId(), slots()),
+  );
   const isActive = (style: ToolbarDocumentStyle): boolean =>
     style.id === activeId();
   const apply = (style: ToolbarDocumentStyle): void => {
@@ -68,8 +79,14 @@ export function TableStyleGallery(props: TableStyleGalleryProps): JSX.Element {
     if (!open()) return;
     queueMicrotask((): void => {
       if (!open()) return;
-      (panelRef?.querySelector<HTMLButtonElement>(".oasis-editor-table-style-card-active") ??
-        panelRef?.querySelector<HTMLButtonElement>(".oasis-editor-table-style-card"))?.focus();
+      (
+        panelRef?.querySelector<HTMLButtonElement>(
+          ".oasis-editor-table-style-card-active",
+        ) ??
+        panelRef?.querySelector<HTMLButtonElement>(
+          ".oasis-editor-table-style-card",
+        )
+      )?.focus();
     });
   });
 
@@ -168,8 +185,19 @@ export function TableStyleGallery(props: TableStyleGalleryProps): JSX.Element {
         panelRole="listbox"
         panelTestId={panelTestId()}
         trigger={(popover): JSX.Element => (
-          <div ref={popover.ref} class="oasis-editor-table-style-gallery" style={{ "--oasis-table-style-card-width": `${TABLE_STYLE_GALLERY_CARD_WIDTH}px` }}>
-            <div ref={setStrip} class="oasis-editor-table-style-strip" role="listbox" aria-label={props.api.t("table.tableStyle")}>
+          <div
+            ref={popover.ref}
+            class="oasis-editor-table-style-gallery"
+            style={{
+              "--oasis-table-style-card-width": `${TABLE_STYLE_GALLERY_CARD_WIDTH}px`,
+            }}
+          >
+            <div
+              ref={setStrip}
+              class="oasis-editor-table-style-strip"
+              role="listbox"
+              aria-label={props.api.t("table.tableStyle")}
+            >
               {cards(inlineStyles())}
             </div>
             <SurfaceButton
@@ -186,7 +214,11 @@ export function TableStyleGallery(props: TableStyleGalleryProps): JSX.Element {
           </div>
         )}
       >
-        <div ref={panelRef} class="oasis-editor-table-style-grid" onKeyDown={onPanelKeyDown}>
+        <div
+          ref={panelRef}
+          class="oasis-editor-table-style-grid"
+          onKeyDown={onPanelKeyDown}
+        >
           {cards(styles())}
         </div>
       </Popover>

@@ -128,7 +128,9 @@ export function createParagraphDialogBridge(
     deps.clearPreferredColumn();
     deps.resetTransactionGrouping();
     if (original.tabsOnly) {
-      deps.applyTransactionalState(current => (values.tabChanges ?? []).reduce(editParagraphTabStops, current));
+      deps.applyTransactionalState((current) =>
+        (values.tabChanges ?? []).reduce(editParagraphTabStops, current),
+      );
       deps.focusInput();
       return;
     }

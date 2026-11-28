@@ -227,7 +227,7 @@ export function ToolbarOverflowManager(props: {
   useDismiss({
     refs: () => [moreButtonRef, overflowMenuRef],
     open: menuOpen,
-    onDismiss: reason => {
+    onDismiss: (reason) => {
       setMenuOpen(false);
       if (reason === "escape") moreButtonRef?.focus({ preventScroll: true });
     },
@@ -359,9 +359,12 @@ export function ToolbarOverflowManager(props: {
         onClick={(e): void => {
           // Close when a tool button is clicked (but not nested dropdowns)
           const button = (e.target as Element).closest("button");
-          if (button && !button.hasAttribute("aria-haspopup") &&
-              !button.matches(".oasis-editor-tool-button-dropdown") &&
-              !button.closest(".oasis-editor-toolbar-list-options")) {
+          if (
+            button &&
+            !button.hasAttribute("aria-haspopup") &&
+            !button.matches(".oasis-editor-tool-button-dropdown") &&
+            !button.closest(".oasis-editor-toolbar-list-options")
+          ) {
             setMenuOpen(false);
           }
         }}

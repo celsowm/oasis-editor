@@ -31,4 +31,7 @@ export {
   changeSelectedTextCase,
 } from "./textCase.js";
 
-export { relocateSelectedOpaqueObject, type OpaqueRelocationDestination } from "./opaqueRelocation.js";
+export {
+  relocateSelectedOpaqueObject,
+  type OpaqueRelocationDestination,
+} from "./opaqueRelocation.js";

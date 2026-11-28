@@ -53,12 +53,20 @@ export function serializeRun(
   }
 
   if (run.kind === "opaque") {
-    const trusted = context.authorizedOpaqueFragments?.get(run.opaque.fragmentXml);
-    if (!trusted || run.text !== "\uFFFC" ||
-        trusted.signature !== run.opaque.signature ||
-        trusted.kind !== run.opaque.objectKind ||
-        JSON.stringify(trusted.relationshipIds) !== JSON.stringify(run.opaque.relationshipIds)) {
-      throw new Error("Opaque DOCX objects require source-backed export with an unchanged, authorized source fragment.");
+    const trusted = context.authorizedOpaqueFragments?.get(
+      run.opaque.fragmentXml,
+    );
+    if (
+      !trusted ||
+      run.text !== "\uFFFC" ||
+      trusted.signature !== run.opaque.signature ||
+      trusted.kind !== run.opaque.objectKind ||
+      JSON.stringify(trusted.relationshipIds) !==
+        JSON.stringify(run.opaque.relationshipIds)
+    ) {
+      throw new Error(
+        "Opaque DOCX objects require source-backed export with an unchanged, authorized source fragment.",
+      );
     }
     return `<w:r>${serializeRunProperties(run.styles)}${run.opaque.fragmentXml}</w:r>`;
   }
@@ -90,12 +98,7 @@ export function serializeRun(
     fieldChar: (r): string => serializeFieldCharRun(r.fieldChar!, runProps()),
     fieldInstruction: (r): string =>
       serializeInstrTextRun(r.fieldInstruction!, runProps()),
-    field: (r): string =>
-      serializeFieldRun(
-        r.field!,
-        runProps(),
-        r.text,
-      ),
+    field: (r): string => serializeFieldRun(r.field!, runProps(), r.text),
     textBox: (r): string =>
       serializeTextBoxRun(
         r,
@@ -118,7 +121,9 @@ export function serializeRun(
     sym: (r): string =>
       `<w:r>${runProps()}<w:sym w:font="${escapeXml(r.sym!.font)}" w:char="${r.sym!.char}"/></w:r>`,
     math: (r): string => serializeMathExpression(r.math!),
-    opaque: (): string => { throw new Error("Unexpected opaque serializer dispatch"); },
+    opaque: (): string => {
+      throw new Error("Unexpected opaque serializer dispatch");
+    },
     text: (): string => asText(),
   });
 

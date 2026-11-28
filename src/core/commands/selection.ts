@@ -79,9 +79,16 @@ export function moveSelectionLeft(state: EditorState): EditorState {
 
   const { paragraph, index, offset } = getFocusParagraph(state);
   const paragraphs = getParagraphs(state);
-  if (hasFieldBoundaryAtOffset(paragraph, offset) &&
-      state.selection.focus.fieldBoundaryAffinity !== "before-markers") {
-    return { ...state, selection: withSelection(paragraphOffsetToFieldPosition(paragraph, offset, "before-markers")) };
+  if (
+    hasFieldBoundaryAtOffset(paragraph, offset) &&
+    state.selection.focus.fieldBoundaryAffinity !== "before-markers"
+  ) {
+    return {
+      ...state,
+      selection: withSelection(
+        paragraphOffsetToFieldPosition(paragraph, offset, "before-markers"),
+      ),
+    };
   }
   if (offset > 0) {
     return {
@@ -117,9 +124,16 @@ export function moveSelectionRight(state: EditorState): EditorState {
   const { paragraph, index, offset } = getFocusParagraph(state);
   const paragraphs = getParagraphs(state);
   const paragraphLength = getParagraphLength(paragraph);
-  if (hasFieldBoundaryAtOffset(paragraph, offset) &&
-      state.selection.focus.fieldBoundaryAffinity !== "after-markers") {
-    return { ...state, selection: withSelection(paragraphOffsetToFieldPosition(paragraph, offset, "after-markers")) };
+  if (
+    hasFieldBoundaryAtOffset(paragraph, offset) &&
+    state.selection.focus.fieldBoundaryAffinity !== "after-markers"
+  ) {
+    return {
+      ...state,
+      selection: withSelection(
+        paragraphOffsetToFieldPosition(paragraph, offset, "after-markers"),
+      ),
+    };
   }
   if (offset < paragraphLength) {
     return {
@@ -137,7 +151,9 @@ export function moveSelectionRight(state: EditorState): EditorState {
   const nextParagraph = paragraphs[index + 1];
   return {
     ...state,
-    selection: withSelection(paragraphOffsetToFieldPosition(nextParagraph, 0, "before-markers")),
+    selection: withSelection(
+      paragraphOffsetToFieldPosition(nextParagraph, 0, "before-markers"),
+    ),
   };
 }
 

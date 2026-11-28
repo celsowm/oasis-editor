@@ -140,7 +140,9 @@ export function Popover(props: PopoverProps): JSX.Element {
         queueMicrotask(() => {
           const button = anchorRef?.matches("button")
             ? anchorRef
-            : anchorRef?.querySelector<HTMLElement>('button[aria-expanded], button[aria-haspopup]') ?? anchorRef?.querySelector<HTMLElement>("button");
+            : (anchorRef?.querySelector<HTMLElement>(
+                "button[aria-expanded], button[aria-haspopup]",
+              ) ?? anchorRef?.querySelector<HTMLElement>("button"));
           button?.focus({ preventScroll: true });
         });
     },
@@ -236,7 +238,9 @@ export function Popover(props: PopoverProps): JSX.Element {
         ref: (el): HTMLElement => (anchorRef = el),
         // Keep the trigger DOM stable while exposing reactive state to it.
         // Reading props.open here eagerly remounted the trigger on toggle.
-        get open(): boolean { return props.open; },
+        get open(): boolean {
+          return props.open;
+        },
         setOpen: (next): void => {
           if (!next || !props.disabled) props.onOpenChange(next);
         },
