@@ -3,9 +3,12 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { expect } from "@playwright/test";
-import { createSuite, writeVerification } from "./lib/ribbon-suite.mjs";
+import { createSuite, openGroup, waitForRibbonSettled, writeVerification } from "./lib/ribbon-suite.mjs";
 import { waitForRibbonReference } from "./ribbon-reference-ready.mjs";
 
+const galleryClass = "oasis-editor-style-gallery-ribbon";
+const activeStyle = '[data-style-id="GalleryRegressionHeading"]';
+const expandTestId = "editor-toolbar-style-expand";
 const { base, engine, output, records, browser, sha } = await createSuite("style-gallery");
 try {
   for (const theme of ["light", "dark"]) {
@@ -38,10 +41,13 @@ try {
           client.selection.set({ anchor: pos, focus: pos });
           await document.fonts.ready;
         });
-        const gallery = page.locator(".oasis-editor-style-gallery-ribbon:visible").first();
+        await waitForRibbonSettled(page);
+        const gallery = page.locator(
+          `[data-testid="editor-ribbon-panel"] > [data-ribbon-group="styles"] .oasis-editor-ribbon-group-content .${galleryClass}:visible`,
+        );
         await expect(gallery).toBeVisible();
         const strip = gallery.locator(".oasis-editor-style-gallery-strip");
-        const active = strip.locator('[data-style-id="GalleryRegressionHeading"]');
+        const active = strip.locator(activeStyle);
         const originalWidth = await gallery.evaluate((el) => el.style.width);
         for (const width of [131, 131.5, 132, 105, 86, 212, 238]) {
           await gallery.evaluate((el, width) => { el.style.width = `${width}px`; }, width);
@@ -92,20 +98,28 @@ try {
         }
         await gallery.evaluate((el, width) => { el.style.width = width; }, originalWidth);
         // Reduce the actual embedded editor width without shrinking the browser viewport.
+        const host = page.locator("#ribbon-reference-root");
+        const groupMenu = page.locator(".oasis-editor-ribbon-collapsed-menu:visible");
         for (const width of [1200, 1050, 900, 750]) {
-          await page.locator("#ribbon-reference-root").evaluate((el, width) => { el.style.width = `${width}px`; }, width);
-          await page.waitForTimeout(150);
-          if (await gallery.isVisible()) {
-            await expect(active.locator(".oasis-editor-style-gallery-sample")).toBeVisible();
-            await expect(strip.locator(".oasis-editor-style-gallery-placeholder")).toHaveCount(0);
+          await host.evaluate((el, width) => { el.style.width = `${width}px`; }, width);
+          const expand = await openGroup(page, "styles", expandTestId);
+          const preview = expand.locator("..").locator(".oasis-editor-style-gallery-strip");
+          const selected = preview.locator(activeStyle);
+          await expect(selected.locator(".oasis-editor-style-gallery-sample")).toBeVisible();
+          await expect(selected).toHaveAttribute("aria-selected", "true");
+          await expect(preview.locator(".oasis-editor-style-gallery-placeholder")).toHaveCount(0);
+          if (await groupMenu.count()) {
+            await page.keyboard.press("Escape");
+            await expect(groupMenu).toHaveCount(0);
           }
         }
-        await page.locator("#ribbon-reference-root").evaluate((el) => { el.style.width = "100%"; });
+        await host.evaluate((el) => { el.style.width = "100%"; });
+        await waitForRibbonSettled(page);
         await expect(gallery).toBeVisible();
-        await gallery.getByTestId("editor-toolbar-style-expand").click();
+        await gallery.getByTestId(expandTestId).click();
         const panel = page.getByTestId("editor-toolbar-style-panel");
         await expect(panel).toBeVisible();
-        await expect(panel.locator('[data-style-id="GalleryRegressionHeading"]')).toHaveAttribute("aria-selected", "true");
+        await expect(panel.locator(activeStyle)).toHaveAttribute("aria-selected", "true");
         await expect.poll(async () => {
           const rect = await panel.boundingBox();
           return !!rect && rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= 1440.5 && rect.y + rect.height <= 900.5;
