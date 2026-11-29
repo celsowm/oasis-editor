@@ -117,7 +117,13 @@ marks only already-typed paths as editable. Three exact Vitest cases and seed
 rows (`drawing`, `grpSp`, `cxnSp`) evidence the static inventory; render/edit/
 export remain `missing`. The rest of OX-020–024 and OX-031/032 stays blocked
 on licensed Word measurements; OX-030 slice B now provides the runner that
-must produce them, with explicit skip when Word is absent.
+must produce them, with explicit skip when Word is absent. OX-032 slice A
+(non-fidelity foundation) landed: `src/core/text/graphemeNavigation.ts` uses
+`Intl.Segmenter` (with a code-point fallback) to keep caret movement out of
+surrogate pairs, combining marks and emoji ZWJ clusters;
+`moveFocusHorizontally` now uses it. Four Vitest cases cover boundaries and
+real editor caret movement. Bidi shaping, CJK kinsoku and font-driven PDF
+metrics still require the oracle.
 
 ## Cross-cutting rules
 

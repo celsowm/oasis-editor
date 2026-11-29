@@ -1,5 +1,10 @@
 import type { EditorSelection, EditorState } from "@/core/model.js";
-import { getParagraphLength, paragraphOffsetToPosition } from "@/core/model.js";
+import {
+  getParagraphLength,
+  getParagraphText,
+  paragraphOffsetToPosition,
+} from "@/core/model.js";
+import { nextGraphemeOffset } from "@/core/text/graphemeNavigation.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
 import {
   collapseToBoundary,
@@ -53,17 +58,17 @@ export function moveFocusHorizontally(
   } = getFocusParagraph(state);
   const paragraphLength = getParagraphLength(paragraph);
 
-  if (delta < 0 && paragraphOffset > 0) {
+  // Grapheme boundaries keep a caret out of surrogate pairs, combining
+  // sequences and emoji ZWJ groups while preserving code-unit offsets.
+  const grapheme = nextGraphemeOffset(
+    getParagraphText(paragraph),
+    paragraphOffset,
+    delta,
+  );
+  if (grapheme !== undefined && grapheme >= 0 && grapheme <= paragraphLength) {
     return setStateSelection(state, {
       anchor: state.selection.anchor,
-      focus: paragraphOffsetToPosition(paragraph, paragraphOffset - 1),
-    });
-  }
-
-  if (delta > 0 && paragraphOffset < paragraphLength) {
-    return setStateSelection(state, {
-      anchor: state.selection.anchor,
-      focus: paragraphOffsetToPosition(paragraph, paragraphOffset + 1),
+      focus: paragraphOffsetToPosition(paragraph, grapheme),
     });
   }
 
