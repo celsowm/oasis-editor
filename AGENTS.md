@@ -53,7 +53,8 @@ form matches the codebase.
   for the current `main` head to finish. Publish may push a release commit and
   tag after publishing to npm; racing that push can leave the published tag
   detached from `main` and fail the workflow.
-- `.tsx`/Solid UI tests can't run in this harness (pre-existing
-  `@solid-refresh` failures); CI is the authority.
+- `.tsx`/Solid UI tests run in this harness via `npx vitest run --project ui`
+  (86 files / 457 tests in the jsdom project). If that project is unavailable,
+  CI's `npm test` is the authority.
 - Long locale line keys must be prettier-wrapped (`eslint --fix` on locale
   files).
