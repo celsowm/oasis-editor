@@ -39,7 +39,9 @@ export function collectRegisteredCommands() {
       if (
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
-        ["command", "actionCommand", "valueCommand"].includes(node.expression.text)
+        ["command", "actionCommand", "valueCommand", "indexCommand"].includes(
+          node.expression.text,
+        )
       ) {
         const id = getString(node.arguments[0]);
         if (id) registered.add(id);

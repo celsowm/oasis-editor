@@ -68,6 +68,8 @@ try {
     await run("scripts/verify-ribbon-popup-dismissal.mjs");
   } else if (suite === "style-gallery") {
     await run("scripts/verify-ribbon-style-gallery.mjs");
+  } else if (suite === "content-control") {
+    await run("scripts/verify-ribbon-content-control.mjs");
   } else {
     // Qualify the new INDEX workflow before the older resize matrix.
     await run("scripts/verify-ribbon-index.mjs");

@@ -70,8 +70,29 @@ machinery for imported SDTs already existed. This slice adds the missing
   proves both peers and the backing store converge on the first edited value,
   with undo restoring both; the existing fail-closed case still rejects.
 
+## Slice A (UI) — Ribbon authoring surface (2026-11-29)
+
+- `ContentControlPanel` is an in-ribbon payload picker for
+  `insertContentControl`: subtype (including picture/group/equation/list/date),
+  alias, tag, comma-separated list items and checked state. It validates the
+  payload with the same shape rules as the command group before dispatch.
+- The `insert` tab's `controls` group uses a split tile: the main button inserts
+  a default text control, the chevron opens the typed picker. Placement and the
+  catalog rows for seven content-control kinds are registered; the ribbon and
+  icon inventories are refreshed in the same commit.
+- `scripts/verify-ribbon-content-control.mjs` qualifies insert, panel-authored
+  combo box, lock refusal and DOCX round-trip across light/dark layouts. It is
+  dispatched by `RIBBON_SUITE=content-control` in `verify-ribbon-ci.mjs` and run
+  by `.github/workflows/content-control-browser.yml` on chromium/firefox/webkit.
+
+### Evidence
+
+- Local run: `RIBBON_BROWSER=chromium RIBBON_SUITE=content-control npm run
+  test:ribbon:ci` → `Verified content-control authoring in 2 Ribbon layouts.`
+- `render` remains `missing` in the capability seed: browser checks prove UI
+  behavior, not licensed Word visual fidelity.
+
 ### Remaining in OX-012
 
-- Authoring UI surface (Ribbon/menu tile) and browser qualification.
 - Editable picture/group/building-block widgets; glossary resolution.
 - Word open/save evidence for binding policy and custom-XML wrappers.

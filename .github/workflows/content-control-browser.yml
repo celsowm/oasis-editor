@@ -1,0 +1,52 @@
+name: Content Control Browser Qualification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/core/commands/contentControlInsertion.ts'
+      - 'src/ui/components/Toolbar/**'
+      - 'src/i18n/**'
+      - 'scripts/verify-ribbon-content-control.mjs'
+      - 'scripts/verify-ribbon-ci.mjs'
+      - 'scripts/lib/ribbon-suite.mjs'
+      - 'tests/browser/ribbon/**'
+      - '.github/workflows/content-control-browser.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  content-control:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install browser and system dependencies
+        id: browser-install
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps ${{ matrix.browser }}; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
+          done
+          exit 1
+      - run: npm run test:ribbon:ci
+        env:
+          RIBBON_BROWSER: ${{ matrix.browser }}
+          RIBBON_SUITE: content-control
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.browser-install.outcome == 'success'
+        with:
+          name: content-control-${{ matrix.browser }}
+          path: test-results/ribbon/content-control

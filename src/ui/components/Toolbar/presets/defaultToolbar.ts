@@ -1,5 +1,6 @@
 import { IndexEntryPanel } from "@/ui/components/Toolbar/controls/IndexEntryPanel.js";
 import { FieldFamilyPanel } from "@/ui/components/Toolbar/controls/FieldFamilyPanel.js";
+import { ContentControlPanel } from "@/ui/components/Toolbar/controls/ContentControlPanel.js";
 import type { FieldFamilyMode } from "@/ui/components/Toolbar/controls/FieldFamilyPanel.js";
 import type { TranslationKey } from "@/i18n/index.js";
 import type { TranslateFn } from "@/i18n/index.js";
@@ -1105,6 +1106,26 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
       },
     });
   }
+
+  // OX-012 slice A: typed content-control authoring surface.
+  items.push({
+    type: "split",
+    id: "editor-toolbar-insert-content-control",
+    testId: "editor-toolbar-insert-content-control",
+    tab: "insert",
+    group: "controls",
+    row: 3,
+    ribbonSize: "normal",
+    iconName: "markIndexEntryGlyph",
+    labelKey: "ribbon.insertContentControl",
+    tooltipKey: "ribbon.insertContentControl",
+    command: "insertContentControl",
+    isDisabled: (api) => !api.commands.state("insertContentControl").isEnabled,
+    menu: {
+      kind: "custom",
+      render: (api) => ContentControlPanel({ api }),
+    },
+  });
 
   // --- Review: reuse existing tracked-revision commands ---
   items.push({

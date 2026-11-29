@@ -447,14 +447,14 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `readMode.columnWidth` | `view.readColumnWidth` | — | — | missing | missing | missing | unverified |
 | `readMode.pageColor` | `view.readPageColor` | — | — | missing | missing | missing | unverified |
 | `readMode.layout` | `view.readLayout` | — | — | missing | missing | missing | unverified |
-| `developer.richTextControl` | `developer.richText` | — | — | missing | missing | missing | unverified |
-| `developer.plainTextControl` | `developer.plainText` | — | — | missing | missing | missing | unverified |
-| `developer.pictureControl` | `developer.picture` | — | — | missing | missing | missing | unverified |
+| `developer.richTextControl` | `developer.richText` | `insertContentControl` | `insert/controls` | partial | partial | partial | unverified |
+| `developer.plainTextControl` | `developer.plainText` | `insertContentControl` | `insert/controls` | partial | partial | partial | unverified |
+| `developer.pictureControl` | `developer.picture` | `insertContentControl` | `insert/controls` | partial | partial | partial | unverified |
 | `developer.buildingBlockControl` | `developer.buildingBlock` | — | — | missing | missing | missing | unverified |
-| `developer.checkboxControl` | `developer.checkBox` | — | — | missing | missing | missing | unverified |
-| `developer.comboBoxControl` | `developer.comboBox` | — | — | missing | missing | missing | unverified |
-| `developer.dropDownControl` | `developer.dropDown` | — | — | missing | missing | missing | unverified |
-| `developer.datePickerControl` | `developer.datePicker` | — | — | missing | missing | missing | unverified |
+| `developer.checkboxControl` | `developer.checkBox` | `insertContentControl` | `insert/controls` | partial | partial | partial | unverified |
+| `developer.comboBoxControl` | `developer.comboBox` | `insertContentControl` | `insert/controls` | partial | partial | partial | unverified |
+| `developer.dropDownControl` | `developer.dropDown` | `insertContentControl` | `insert/controls` | partial | partial | partial | unverified |
+| `developer.datePickerControl` | `developer.datePicker` | `insertContentControl` | `insert/controls` | partial | partial | partial | unverified |
 | `developer.repeatingSectionControl` | `developer.repeatingSection` | — | — | missing | missing | missing | unverified |
 | `developer.propertiesPane` | `developer.properties` | — | — | missing | missing | missing | unverified |
 | `developer.designMode` | `developer.designMode` | — | — | missing | missing | missing | unverified |
@@ -1001,14 +1001,14 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 434. **readMode.columnWidth:** Column Width: No Read Mode exists, so no column-width setting for its reading surface is exposed.
 435. **readMode.pageColor:** Page Color: The document Design page-color control is unrelated to a Read Mode-specific page color; no reading-mode view or control exists.
 436. **readMode.layout:** Layout: No Read Mode layout selector or alternate reading surface exists.
-437. **developer.richTextControl:** Rich Text Content Control: No Developer tab or user-facing content-control insertion/editing workflow is exposed.
-438. **developer.plainTextControl:** Plain Text Content Control: No Developer tab or user-facing content-control insertion/editing workflow is exposed.
-439. **developer.pictureControl:** Picture Content Control: No Developer tab or user-facing content-control insertion/editing workflow is exposed.
+437. **developer.richTextControl:** Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.
+438. **developer.plainTextControl:** Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.
+439. **developer.pictureControl:** Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.
 440. **developer.buildingBlockControl:** Building Block Gallery Content Control: No Developer tab, building-block gallery or content-control workflow is exposed.
-441. **developer.checkboxControl:** Check Box Content Control: No Developer tab or user-facing checkbox content-control workflow is exposed.
-442. **developer.comboBoxControl:** Combo Box Content Control: No Developer tab or user-facing combo-box content-control workflow is exposed.
-443. **developer.dropDownControl:** Drop-Down List Content Control: No Developer tab or user-facing dropdown content-control workflow is exposed.
-444. **developer.datePickerControl:** Date Picker Content Control: Date fields are supported, but no interactive date-picker content control or Developer workflow is exposed.
+441. **developer.checkboxControl:** Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.
+442. **developer.comboBoxControl:** Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.
+443. **developer.dropDownControl:** Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.
+444. **developer.datePickerControl:** Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.
 445. **developer.repeatingSectionControl:** Repeating Section Content Control: No Developer tab or repeating-section content-control model and workflow are exposed.
 446. **developer.propertiesPane:** Properties: No content-control properties dialog or Developer properties workflow is exposed.
 447. **developer.designMode:** Design Mode: No content-control design mode or Developer editing state is exposed.

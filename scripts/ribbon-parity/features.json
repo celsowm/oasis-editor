@@ -5108,29 +5108,41 @@
     {
       "id": "developer.richTextControl",
       "wordcraftCommand": "developer.richText",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Rich Text Content Control: No Developer tab or user-facing content-control insertion/editing workflow is exposed."
+      "notes": "Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.",
+      "oasisCommand": "insertContentControl",
+      "ribbonId": "editor-toolbar-insert-content-control",
+      "tab": "insert",
+      "group": "controls"
     },
     {
       "id": "developer.plainTextControl",
       "wordcraftCommand": "developer.plainText",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Plain Text Content Control: No Developer tab or user-facing content-control insertion/editing workflow is exposed."
+      "notes": "Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.",
+      "oasisCommand": "insertContentControl",
+      "ribbonId": "editor-toolbar-insert-content-control",
+      "tab": "insert",
+      "group": "controls"
     },
     {
       "id": "developer.pictureControl",
       "wordcraftCommand": "developer.picture",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Picture Content Control: No Developer tab or user-facing content-control insertion/editing workflow is exposed."
+      "notes": "Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.",
+      "oasisCommand": "insertContentControl",
+      "ribbonId": "editor-toolbar-insert-content-control",
+      "tab": "insert",
+      "group": "controls"
     },
     {
       "id": "developer.buildingBlockControl",
@@ -5144,38 +5156,54 @@
     {
       "id": "developer.checkboxControl",
       "wordcraftCommand": "developer.checkBox",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Check Box Content Control: No Developer tab or user-facing checkbox content-control workflow is exposed."
+      "notes": "Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.",
+      "oasisCommand": "insertContentControl",
+      "ribbonId": "editor-toolbar-insert-content-control",
+      "tab": "insert",
+      "group": "controls"
     },
     {
       "id": "developer.comboBoxControl",
       "wordcraftCommand": "developer.comboBox",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Combo Box Content Control: No Developer tab or user-facing combo-box content-control workflow is exposed."
+      "notes": "Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.",
+      "oasisCommand": "insertContentControl",
+      "ribbonId": "editor-toolbar-insert-content-control",
+      "tab": "insert",
+      "group": "controls"
     },
     {
       "id": "developer.dropDownControl",
       "wordcraftCommand": "developer.dropDown",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Drop-Down List Content Control: No Developer tab or user-facing dropdown content-control workflow is exposed."
+      "notes": "Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.",
+      "oasisCommand": "insertContentControl",
+      "ribbonId": "editor-toolbar-insert-content-control",
+      "tab": "insert",
+      "group": "controls"
     },
     {
       "id": "developer.datePickerControl",
       "wordcraftCommand": "developer.datePicker",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Date Picker Content Control: Date fields are supported, but no interactive date-picker content control or Developer workflow is exposed."
+      "notes": "Typed insertContentControl command and ribbon subtype picker are exposed; browser insert/edit/lock qualification is pending. Word Developer-tab UI and open/save fidelity remain unverified.",
+      "oasisCommand": "insertContentControl",
+      "ribbonId": "editor-toolbar-insert-content-control",
+      "tab": "insert",
+      "group": "controls"
     },
     {
       "id": "developer.repeatingSectionControl",

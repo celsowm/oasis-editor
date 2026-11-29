@@ -23,6 +23,11 @@ const RIBBON_GRIDS: Partial<
 };
 
 const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
+  "editor-toolbar-insert-content-control": {
+    tab: "insert",
+    group: "controls",
+    row: 3,
+  },
   "editor-toolbar-design-themes": {
     tab: "design",
     group: "documentFormatting",
