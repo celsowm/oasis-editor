@@ -1,5 +1,9 @@
 import { createSignal } from "solid-js";
-import type { EditorState, EditorReviewActivityKind } from "@/core/model.js";
+import type {
+  EditorBlockNode,
+  EditorState,
+  EditorReviewActivityKind,
+} from "@/core/model.js";
 import { createEditorNodeId } from "@/core/editorState.js";
 import { appendReviewChange } from "@/core/commands/reviewActivity.js";
 import {
@@ -17,7 +21,14 @@ import {
   insertCommentAtSelection,
   replyToComment,
   editCommentText,
+  replaceCommentBody,
 } from "@/core/commands/commentAuthoring.js";
+import {
+  getCommentBlocksText,
+  serializeCommentBlocksToHtml,
+} from "@/core/commentBodies.js";
+import { escapeHtml } from "@/core/html/htmlEscape.js";
+import { importHtmlToEditorDocument } from "@/import/html/importHtmlToEditorDocument.js";
 
 export interface CommentComposerDraft {
   mode: "new" | "reply" | "edit";
@@ -29,6 +40,10 @@ export interface CommentComposerDraft {
   commentId?: string;
   commentAuthor?: string;
   commentText?: string;
+  /** Rich body state, only when the imported body is flat paragraph content. */
+  rich?: boolean;
+  richBodyHtml?: string;
+  commentBlocks?: readonly EditorBlockNode[];
 }
 
 export interface CommentComposerDeps {
@@ -39,6 +54,20 @@ export interface CommentComposerDeps {
   ) => void;
   focusInput: () => void;
   access?: () => OasisReviewAccess | undefined;
+}
+
+/** Parse the contenteditable HTML into the same block model used by DOCX bodies. */
+function blocksFromRichHtml(html: string): EditorBlockNode[] | undefined {
+  const imported = importHtmlToEditorDocument(html);
+  const blocks = imported.sections?.[0]?.blocks;
+  if (
+    !blocks ||
+    blocks.length === 0 ||
+    blocks.some((block) => block.type !== "paragraph")
+  ) {
+    return undefined;
+  }
+  return getCommentBlocksText(blocks).trim() ? blocks : undefined;
 }
 
 /**
@@ -158,12 +187,34 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
     const snapshot = deps.state();
     const comment = snapshot.document.comments?.items[commentId];
     if (!comment) return false;
+    const richBodyHtml = serializeCommentBlocksToHtml(comment.blocks);
     setDraft({
       mode: "edit",
       snapshot,
       commentId,
       commentAuthor: comment.author,
       commentText: comment.text,
+      ...(richBodyHtml !== undefined
+        ? { rich: true, richBodyHtml, commentBlocks: comment.blocks }
+        : {}),
+    });
+    return true;
+  };
+
+  /** Switch the dialog between plain text and the block-aware editor. */
+  const setRichMode = (enabled: boolean): boolean => {
+    const pending = draft();
+    if (!pending || pending.rich === enabled) return false;
+    if (!enabled) {
+      setDraft({ ...pending, rich: false });
+      return true;
+    }
+    setDraft({
+      ...pending,
+      rich: true,
+      richBodyHtml:
+        pending.richBodyHtml ??
+        `<p>${escapeHtml(pending.commentText ?? "")}</p>`,
     });
     return true;
   };
@@ -179,7 +230,7 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
     deps.focusInput();
   };
 
-  const submit = (author: string, text: string): boolean => {
+  const submit = (author: string, text: string, richHtml?: string): boolean => {
     const pending = draft();
     if (!pending || deps.isReadOnly()) return false;
     if (pending.mode === "edit" && !canEditId(pending.commentId!)) return false;
@@ -188,11 +239,16 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
       pending.mode === "edit"
         ? (pending.commentAuthor?.trim() ?? "")
         : (actor()?.displayName ?? author.trim());
-    const body = text.trim();
+    const blocks =
+      richHtml !== undefined ? blocksFromRichHtml(richHtml) : undefined;
+    if (richHtml !== undefined && !blocks) return false;
+    const body = blocks ? getCommentBlocksText(blocks).trim() : text.trim();
     if (!name || !body || deps.state().document !== pending.snapshot.document) {
       return false;
     }
-    if (pending.mode === "edit" && pending.commentText === body) {
+    // A plain-text no-op still closes; a rich edit can change formatting while
+    // keeping the same text projection, so it must go through the transaction.
+    if (pending.mode === "edit" && !blocks && pending.commentText === body) {
       close();
       return true;
     }
@@ -206,6 +262,8 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
             text: body,
             date: Date.now(),
           };
+    const commentId =
+      pending.mode === "edit" ? pending.commentId! : content!.id;
     let succeeded = false;
     // `applyTransactionalState` runs its producer synchronously (see
     // useEditorTransactions), so `succeeded` is valid immediately after the
@@ -226,10 +284,14 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
         return current;
       }
       if (pending.mode !== "edit" && !mayWrite()) return current;
-      const next =
-        pending.mode === "edit"
-          ? editCommentText(current, pending.commentId!, body)
-          : pending.mode === "reply"
+      let next: EditorState;
+      if (pending.mode === "edit") {
+        next = blocks
+          ? replaceCommentBody(current, pending.commentId!, blocks)
+          : editCommentText(current, pending.commentId!, body);
+      } else {
+        const created =
+          pending.mode === "reply"
             ? replyToComment(current, pending.parentId!, content!)
             : insertCommentAtSelection(
                 {
@@ -241,6 +303,11 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
                 },
                 content!,
               );
+        next =
+          blocks && created.document !== current.document
+            ? replaceCommentBody(created, commentId, blocks)
+            : created;
+      }
       succeeded = next.document !== current.document;
       if (!succeeded) return next;
       return recordChange(
@@ -251,7 +318,7 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
           : pending.mode === "reply"
             ? "comment-replied"
             : "comment-edited",
-        pending.mode === "edit" ? pending.commentId! : content!.id,
+        commentId,
         name,
         pending.mode === "reply" ? pending.parentId : undefined,
       );
@@ -342,6 +409,7 @@ export function createEditorCommentComposer(deps: CommentComposerDeps) {
     openReplyToId,
     openEdit,
     openEditToId,
+    setRichMode,
     close,
     submit,
   };

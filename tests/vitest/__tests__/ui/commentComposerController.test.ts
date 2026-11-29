@@ -38,6 +38,7 @@ function harness(initialAccess?: OasisReviewAccess) {
     composer,
     focusInput,
     get state() { return state; },
+    setState: (next: EditorState) => { state = next; },
     get transactions() { return transactions; },
     select: (start: number, end: number) => {
       state = {
@@ -59,6 +60,92 @@ function harness(initialAccess?: OasisReviewAccess) {
 }
 
 describe("per-editor comment composer", () => {
+  it("authors and edits a formatted comment body through the same transaction", () => {
+    createRoot((dispose) => {
+      const app = harness();
+      expect(app.composer.openNew()).toBe(true);
+      expect(
+        app.composer.submit(
+          "Alice",
+          "Bold note",
+          "<p><strong>Bold</strong> note</p>",
+        ),
+      ).toBe(true);
+      const id = app.state.document.comments!.order[0]!;
+      const created = app.state.document.comments!.items[id]!;
+      expect(created.text).toBe("Bold note");
+      expect(created.blocks).toHaveLength(1);
+      expect(created.blocks![0]!.type).toBe("paragraph");
+      expect(
+        (created.blocks![0] as { runs: Array<{ styles?: { bold?: boolean } }> })
+          .runs[0]?.styles?.bold,
+      ).toBe(true);
+
+      expect(app.composer.openEditToId(id)).toBe(true);
+      expect(app.composer.draft()?.rich).toBe(true);
+      expect(app.composer.draft()?.richBodyHtml).toContain("<strong>");
+      expect(
+        app.composer.submit(
+          "Alice",
+          "Edited note",
+          "<p><em>Edited</em> note</p>",
+        ),
+      ).toBe(true);
+      const edited = app.state.document.comments!.items[id]!;
+      expect(edited.text).toBe("Edited note");
+      expect(
+        (edited.blocks![0] as { runs: Array<{ styles?: { italic?: boolean } }> })
+          .runs[0]?.styles?.italic,
+      ).toBe(true);
+      expect(app.transactions).toBe(2);
+      dispose();
+    });
+  });
+
+  it("keeps a table body read-only instead of flattening it", () => {
+    createRoot((dispose) => {
+      const app = harness();
+      app.composer.openNew();
+      app.composer.submit("Alice", "Plain");
+      const id = app.state.document.comments!.order[0]!;
+      const table = {
+        id: "ctable",
+        type: "table" as const,
+        rows: [
+          {
+            id: "crow",
+            cells: [
+              {
+                id: "ccell",
+                blocks: [createEditorParagraph("cell")],
+              },
+            ],
+          },
+        ],
+      };
+      app.setState({
+        ...app.state,
+        document: {
+          ...app.state.document,
+          comments: {
+            ...app.state.document.comments!,
+            items: {
+              ...app.state.document.comments!.items,
+              [id]: {
+                ...app.state.document.comments!.items[id]!,
+                text: "cell",
+                blocks: [table],
+              },
+            },
+          },
+        },
+      });
+      expect(app.composer.openEditToId(id)).toBe(true);
+      expect(app.composer.draft()?.rich).toBeUndefined();
+      dispose();
+    });
+  });
+
   it("captures the selection before modal focus and submits one undoable change", () => {
     createRoot((dispose) => {
       const app = harness();

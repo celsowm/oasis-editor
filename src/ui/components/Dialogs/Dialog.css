@@ -541,6 +541,20 @@
   border-radius: 4px;
 }
 .oasis-editor-comment-composer-parent p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.oasis-editor-comment-rich-label { font-weight: 600; }
+.oasis-editor-comment-rich-toolbar { display: flex; gap: 6px; }
+.oasis-editor-comment-composer-rich {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 124px;
+  padding: 8px 10px;
+  border: 1px solid var(--oasis-ribbon-border, #bbb);
+  border-radius: 4px;
+  background: var(--oasis-ribbon-panel-bg, #fff);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.oasis-editor-comment-composer-rich p { margin: 0 0 6px; }
 
 .oasis-editor-word-tabs-fields {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px;
