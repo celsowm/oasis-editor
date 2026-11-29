@@ -561,6 +561,56 @@
         "render",
         "edit"
       ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "sdt",
+      "context": "p",
+      "domain": "forms",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+          "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+          "dimensions": [
+            "import"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+          "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+          "dimensions": [
+            "export"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+          "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+          "dimensions": [
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+          "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+          "dimensions": [
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+          "case": "content control insertion round-trips an inserted control through DOCX export and import",
+          "dimensions": [
+            "export"
+          ]
+        }
+      ],
+      "limitations": [
+        "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+      ],
+      "missing": [
+        "render"
+      ]
     }
   ]
 }

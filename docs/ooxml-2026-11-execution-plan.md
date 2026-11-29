@@ -326,6 +326,8 @@ L1–L6 chart clipboard milestone qualified within the bounded scope; [evidence 
   the approved evidence scope recorded in
   [ooxml-ox14-qualification.md](./ooxml-ox14-qualification.md).
 
+- OX-012 slice A: see [content controls execution](./ooxml-content-controls-execution.md). Added a typed `insertContentControl` command, command/capability/public-API wiring, lock-safe insertion and DOCX round-trip evidence. A new `w:sdt` capability row carries import/export/preserve/edit evidence; rendering remains unevidenced. Gates green; CI pending.
+
 ### OX-013 approved residual limitations
 
 **Closed on 2026-11-29 under the decisions recorded in
