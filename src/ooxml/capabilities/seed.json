@@ -113,12 +113,18 @@
         {
           "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
           "case": "updates both aliases and the backing store atomically through body edits, table paste, undo, redo and DOCX round-trip",
-          "dimensions": ["import", "edit", "export"]
+          "dimensions": [
+            "import",
+            "edit",
+            "export"
+          ]
         },
         {
           "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
           "case": "reports unresolved bindings and preserves XPath and custom XML through editing and export",
-          "dimensions": ["preserve"]
+          "dimensions": [
+            "preserve"
+          ]
         }
       ],
       "limitations": [
@@ -200,6 +206,148 @@
         "Static audit: no typed diagram model found; preservation unverified."
       ],
       "evidence": []
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "comment",
+      "context": "comments.xml/comment",
+      "domain": "comments",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+          "case": "DOCX rich comment bodies imports comment paragraphs through the normal block/run pipeline",
+          "dimensions": [
+            "import",
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+          "case": "DOCX rich comment bodies exports rich paragraphs with comments-part relationships and reimports them",
+          "dimensions": [
+            "export",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+          "case": "DOCX rich comment bodies anchors a rich comment in a header story and round-trips it",
+          "dimensions": [
+            "import",
+            "export"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ui/commentComposerController.test.ts",
+          "case": "per-editor comment composer authors and edits a formatted comment body through the same transaction",
+          "dimensions": [
+            "edit"
+          ]
+        }
+      ],
+      "limitations": [
+        "Flat paragraph bodies only; table/complex bodies stay read-only. Panel renders the text projection, not rich body markup. Approved gate: SDK/OPC validator corpus plus the pinned WordCraft catalog; no Word visual oracle."
+      ],
+      "missing": [
+        "render"
+      ]
+    },
+    {
+      "profile": "extension",
+      "namespace": "http://schemas.microsoft.com/office/word/2016/wordml/cid",
+      "element": "commentsIds",
+      "context": "word/commentsIds.xml",
+      "domain": "comments",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts discovers parts by relationship type and re-emits them canonically",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts keeps original metadata parts and paths on source-backed export",
+          "dimensions": [
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Raw XML is preserved verbatim; identities are never fabricated or edited. Ambiguous, external, unsafe and wrong-root parts fail closed."
+      ],
+      "missing": [
+        "render",
+        "edit"
+      ]
+    },
+    {
+      "profile": "extension",
+      "namespace": "http://schemas.microsoft.com/office/word/2012/wordml",
+      "element": "people",
+      "context": "word/people.xml",
+      "domain": "comments",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts discovers parts by relationship type and re-emits them canonically",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts ignores ambiguous, external and wrong-root relationships",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Preserved verbatim; not modeled or displayed. Word author identity remains presentation data, never proof of local identity."
+      ],
+      "missing": [
+        "render",
+        "edit"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "ins",
+      "context": "r nested in w:del",
+      "domain": "revisions",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+          "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+          "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+          "dimensions": [
+            "edit"
+          ]
+        }
+      ],
+      "limitations": [
+        "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+      ],
+      "missing": [
+        "render"
+      ]
     }
   ]
 }
