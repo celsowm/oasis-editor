@@ -77,6 +77,36 @@ describe("DOCX run tracked changes", () => {
     );
   });
 
+  it("preserves nested revision wrappers in source while modeling the innermost change", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "word/document.xml",
+      `<w:document xmlns:w="${WORD_NS}"><w:body><w:p><w:ins w:id="1" w:author="Alice"><w:del w:id="2" w:author="Bob"><w:r><w:delText>X</w:delText></w:r></w:del></w:ins></w:p><w:sectPr/></w:body></w:document>`,
+    );
+    const document = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const paragraph = document.sections![0]!.blocks[0] as EditorParagraphNode;
+    // The typed model has one revision slot per run; nested wrappers are not
+    // flattened into two simultaneous semantic revisions. The outer wrapper is
+    // retained verbatim in the paragraph's source fragment instead.
+    expect(paragraph.runs[0]!.revision).toMatchObject({
+      id: "2",
+      type: "delete",
+      author: "Bob",
+    });
+    const sourceXml = (
+      paragraph as EditorParagraphNode & { ooxmlSource?: { xml?: string } }
+    ).ooxmlSource?.xml;
+    expect(sourceXml).toContain('<w:ins w:id="1"');
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const output = await JSZip.loadAsync(exported);
+    const xml = (await output.file("word/document.xml")?.async("string")) ?? "";
+    expect(xml).toContain('<w:ins w:id="1"');
+    expect(xml).toContain('<w:del w:id="2"');
+  });
+
   it("rebuilds edited revisions with canonical wrappers and deletion text", async () => {
     const document = await importRevisionDocument();
     const paragraph = document.sections![0]!.blocks[0] as EditorParagraphNode;
