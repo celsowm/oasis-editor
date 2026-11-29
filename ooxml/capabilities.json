@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "c36f1cdf82385bf5cd68e4a0182e30d4a4577667",
+  "sourceRef": "60d2382906f71f6b08d7d350041ce4ed3dfa3d28",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -250,7 +250,7 @@
         }
       ],
       "limitations": [
-        "Tall delimiters use deterministic Unicode bracket assembly with a scaled-glyph fallback; no font MATH table assembly or Word visual comparison."
+        "Tall delimiters use deterministic Unicode bracket assembly with a scaled-glyph fallback; non-schema dPr properties (minSz/maxSz/loc/align) remain in the model and are preserved by source-backed export but are not emitted. No Word visual comparison."
       ],
       "missing": [
         "edit"
@@ -286,10 +286,20 @@
             "render"
           ],
           "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.omml.test.ts",
+          "case": "OMML round-trips equation array columns, numbering and math properties",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
         }
       ],
       "limitations": [
-        "Equation arrays stack rows on a shared left/center/right alignment; column splits at &, equation numbering and greedy display wrapping are not implemented."
+        "Equation arrays stack rows with shared alignment, & column splits and # numbering; per-column justification and numeric maxDist are stored in the model but not emitted into schema-valid OMML (source-backed export preserves them). No Word visual oracle."
       ],
       "missing": [
         "edit"
@@ -299,7 +309,7 @@
         "render": "partial",
         "edit": "missing",
         "export": "partial",
-        "preserve": "unknown"
+        "preserve": "partial"
       }
     },
     {
