@@ -176,7 +176,7 @@
 						return r;
 					}
 					function o(e, t, n, o, a, u) {
-						var d, p, f = e.file, h = e.compression, m = u !== s.utf8encode, g = i.transformTo("string", u(f.name)), w = i.transformTo("string", s.utf8encode(f.name)), b = f.comment, v = i.transformTo("string", u(b)), y = i.transformTo("string", s.utf8encode(b)), x = w.length !== f.name.length, N = y.length !== b.length, S = "", k = "", E = "", I = f.dir, T = f.date, _ = {
+						var d, p, f = e.file, h = e.compression, m = u !== s.utf8encode, g = i.transformTo("string", u(f.name)), w = i.transformTo("string", s.utf8encode(f.name)), b = f.comment, v = i.transformTo("string", u(b)), y = i.transformTo("string", s.utf8encode(b)), x = w.length !== f.name.length, N = y.length !== b.length, k = "", S = "", E = "", I = f.dir, T = f.date, _ = {
 							crc32: 0,
 							compressedSize: 0,
 							uncompressedSize: 0
@@ -190,11 +190,11 @@
 							return e || (n = t ? 16893 : 33204), (65535 & n) << 16;
 						}(f.unixPermissions, I)) : (R = 20, A |= function(e) {
 							return 63 & (e || 0);
-						}(f.dosPermissions)), d = T.getUTCHours(), d <<= 6, d |= T.getUTCMinutes(), d <<= 5, d |= T.getUTCSeconds() / 2, p = T.getUTCFullYear() - 1980, p <<= 4, p |= T.getUTCMonth() + 1, p <<= 5, p |= T.getUTCDate(), x && (k = r(1, 1) + r(l(g), 4) + w, S += "up" + r(k.length, 2) + k), N && (E = r(1, 1) + r(l(v), 4) + y, S += "uc" + r(E.length, 2) + E);
+						}(f.dosPermissions)), d = T.getUTCHours(), d <<= 6, d |= T.getUTCMinutes(), d <<= 5, d |= T.getUTCSeconds() / 2, p = T.getUTCFullYear() - 1980, p <<= 4, p |= T.getUTCMonth() + 1, p <<= 5, p |= T.getUTCDate(), x && (S = r(1, 1) + r(l(g), 4) + w, k += "up" + r(S.length, 2) + S), N && (E = r(1, 1) + r(l(v), 4) + y, k += "uc" + r(E.length, 2) + E);
 						var $ = "";
-						return $ += "\n\0", $ += r(C, 2), $ += h.magic, $ += r(d, 2), $ += r(p, 2), $ += r(_.crc32, 4), $ += r(_.compressedSize, 4), $ += r(_.uncompressedSize, 4), $ += r(g.length, 2), $ += r(S.length, 2), {
-							fileRecord: c.LOCAL_FILE_HEADER + $ + g + S,
-							dirRecord: c.CENTRAL_FILE_HEADER + r(R, 2) + $ + r(v.length, 2) + "\0\0\0\0" + r(A, 4) + r(o, 4) + g + S + v
+						return $ += "\n\0", $ += r(C, 2), $ += h.magic, $ += r(d, 2), $ += r(p, 2), $ += r(_.crc32, 4), $ += r(_.compressedSize, 4), $ += r(_.uncompressedSize, 4), $ += r(g.length, 2), $ += r(k.length, 2), {
+							fileRecord: c.LOCAL_FILE_HEADER + $ + g + k,
+							dirRecord: c.CENTRAL_FILE_HEADER + r(R, 2) + $ + r(v.length, 2) + "\0\0\0\0" + r(A, 4) + r(o, 4) + g + k + v
 						};
 					}
 					var i = e("../utils"), a = e("../stream/GenericWorker"), s = e("../utf8"), l = e("../crc32"), c = e("../signature");
@@ -1919,7 +1919,7 @@ while (c[++i] === c[++n] && c[++i] === c[++n] && c[++i] === c[++n] && c[++i] ===
 						}
 						return e.insert = e.strstart < 2 ? e.strstart : 2, 4 === t ? (w(e, !0), 0 === e.strm.avail_out ? 3 : 4) : e.last_lit && (w(e, !1), 0 === e.strm.avail_out) ? 1 : 2;
 					}
-					function S(e, t) {
+					function k(e, t) {
 						for (var n, r, o;;) {
 							if (e.lookahead < d) {
 								if (x(e), e.lookahead < d && 0 === t) return 1;
@@ -1934,7 +1934,7 @@ while (c[++i] === c[++n] && c[++i] === c[++n] && c[++i] === c[++n] && c[++i] ===
 						}
 						return e.match_available && (r = i._tr_tally(e, 0, e.window[e.strstart - 1]), e.match_available = 0), e.insert = e.strstart < 2 ? e.strstart : 2, 4 === t ? (w(e, !0), 0 === e.strm.avail_out ? 3 : 4) : e.last_lit && (w(e, !1), 0 === e.strm.avail_out) ? 1 : 2;
 					}
-					function k(e, t, n, r, o) {
+					function S(e, t, n, r, o) {
 						this.good_length = e, this.max_lazy = t, this.nice_length = n, this.max_chain = r, this.func = o;
 					}
 					function E() {
@@ -1959,7 +1959,7 @@ while (c[++i] === c[++n] && c[++i] === c[++n] && c[++i] === c[++n] && c[++i] ===
 						return (e.state = l).strm = e, l.wrap = s, l.gzhead = null, l.w_bits = r, l.w_size = 1 << l.w_bits, l.w_mask = l.w_size - 1, l.hash_bits = i + 7, l.hash_size = 1 << l.hash_bits, l.hash_mask = l.hash_size - 1, l.hash_shift = ~~((l.hash_bits + 3 - 1) / 3), l.window = new o.Buf8(2 * l.w_size), l.head = new o.Buf16(l.hash_size), l.prev = new o.Buf16(l.w_size), l.lit_bufsize = 1 << i + 6, l.pending_buf_size = 4 * l.lit_bufsize, l.pending_buf = new o.Buf8(l.pending_buf_size), l.d_buf = 1 * l.lit_bufsize, l.l_buf = 3 * l.lit_bufsize, l.level = t, l.strategy = a, l.method = n, T(e);
 					}
 					r = [
-						new k(0, 0, 0, 0, function(e, t) {
+						new S(0, 0, 0, 0, function(e, t) {
 							var n = 65535;
 							for (n > e.pending_buf_size - 5 && (n = e.pending_buf_size - 5);;) {
 								if (e.lookahead <= 1) {
@@ -1973,15 +1973,15 @@ while (c[++i] === c[++n] && c[++i] === c[++n] && c[++i] === c[++n] && c[++i] ===
 							}
 							return e.insert = 0, 4 === t ? (w(e, !0), 0 === e.strm.avail_out ? 3 : 4) : (e.strstart > e.block_start && (w(e, !1), e.strm.avail_out), 1);
 						}),
-						new k(4, 4, 8, 4, N),
-						new k(4, 5, 16, 8, N),
-						new k(4, 6, 32, 32, N),
-						new k(4, 4, 16, 16, S),
-						new k(8, 16, 32, 32, S),
-						new k(8, 16, 128, 128, S),
-						new k(8, 32, 128, 256, S),
-						new k(32, 128, 258, 1024, S),
-						new k(32, 258, 258, 4096, S)
+						new S(4, 4, 8, 4, N),
+						new S(4, 5, 16, 8, N),
+						new S(4, 6, 32, 32, N),
+						new S(4, 4, 16, 16, k),
+						new S(8, 16, 32, 32, k),
+						new S(8, 16, 128, 128, k),
+						new S(8, 32, 128, 256, k),
+						new S(32, 128, 258, 1024, k),
+						new S(32, 258, 258, 4096, k)
 					], n.deflateInit = function(e, t) {
 						return _(e, t, 8, 15, 8, 0);
 					}, n.deflateInit2 = _, n.deflateReset = T, n.deflateResetKeep = I, n.deflateSetHeader = function(e, t) {
@@ -2084,12 +2084,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				48: [function(e, t, n) {
 					"use strict";
 					t.exports = function(e, t) {
-						var n, r, o, i, a, s, l, c, u, d, p, f, h, m, g, w, b, v, y, x, N, S, k = e.state, E = e.next_in, I = e.input;
-						n = E + (e.avail_in - 5), r = e.next_out, S = e.output, o = r - (t - e.avail_out), i = r + (e.avail_out - 257), a = k.dmax, s = k.wsize, l = k.whave, c = k.wnext, u = k.window, d = k.hold, p = k.bits, f = k.lencode, h = k.distcode, m = (1 << k.lenbits) - 1, g = (1 << k.distbits) - 1;
+						var n, r, o, i, a, s, l, c, u, d, p, f, h, m, g, w, b, v, y, x, N, k, S = e.state, E = e.next_in, I = e.input;
+						n = E + (e.avail_in - 5), r = e.next_out, k = e.output, o = r - (t - e.avail_out), i = r + (e.avail_out - 257), a = S.dmax, s = S.wsize, l = S.whave, c = S.wnext, u = S.window, d = S.hold, p = S.bits, f = S.lencode, h = S.distcode, m = (1 << S.lenbits) - 1, g = (1 << S.distbits) - 1;
 						e: do {
 							p < 15 && (d += I[E++] << p, p += 8, d += I[E++] << p, p += 8), w = f[d & m];
 							t: for (;;) {
-								if (d >>>= b = w >>> 24, p -= b, 0 == (b = w >>> 16 & 255)) S[r++] = 65535 & w;
+								if (d >>>= b = w >>> 24, p -= b, 0 == (b = w >>> 16 & 255)) k[r++] = 65535 & w;
 								else {
 									if (!(16 & b)) {
 										if (!(64 & b)) {
@@ -2097,10 +2097,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 											continue t;
 										}
 										if (32 & b) {
-											k.mode = 12;
+											S.mode = 12;
 											break e;
 										}
-										e.msg = "invalid literal/length code", k.mode = 30;
+										e.msg = "invalid literal/length code", S.mode = 30;
 										break e;
 									}
 									v = 65535 & w, (b &= 15) && (p < b && (d += I[E++] << p, p += 8), v += d & (1 << b) - 1, d >>>= b, p -= b), p < 15 && (d += I[E++] << p, p += 8, d += I[E++] << p, p += 8), w = h[d & g];
@@ -2110,40 +2110,40 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 												w = h[(65535 & w) + (d & (1 << b) - 1)];
 												continue n;
 											}
-											e.msg = "invalid distance code", k.mode = 30;
+											e.msg = "invalid distance code", S.mode = 30;
 											break e;
 										}
 										if (y = 65535 & w, p < (b &= 15) && (d += I[E++] << p, (p += 8) < b && (d += I[E++] << p, p += 8)), a < (y += d & (1 << b) - 1)) {
-											e.msg = "invalid distance too far back", k.mode = 30;
+											e.msg = "invalid distance too far back", S.mode = 30;
 											break e;
 										}
 										if (d >>>= b, p -= b, (b = r - o) < y) {
-											if (l < (b = y - b) && k.sane) {
-												e.msg = "invalid distance too far back", k.mode = 30;
+											if (l < (b = y - b) && S.sane) {
+												e.msg = "invalid distance too far back", S.mode = 30;
 												break e;
 											}
 											if (N = u, (x = 0) === c) {
 												if (x += s - b, b < v) {
-													for (v -= b; S[r++] = u[x++], --b;);
-													x = r - y, N = S;
+													for (v -= b; k[r++] = u[x++], --b;);
+													x = r - y, N = k;
 												}
 											} else if (c < b) {
 												if (x += s + c - b, (b -= c) < v) {
-													for (v -= b; S[r++] = u[x++], --b;);
+													for (v -= b; k[r++] = u[x++], --b;);
 													if (x = 0, c < v) {
-														for (v -= b = c; S[r++] = u[x++], --b;);
-														x = r - y, N = S;
+														for (v -= b = c; k[r++] = u[x++], --b;);
+														x = r - y, N = k;
 													}
 												}
 											} else if (x += c - b, b < v) {
-												for (v -= b; S[r++] = u[x++], --b;);
-												x = r - y, N = S;
+												for (v -= b; k[r++] = u[x++], --b;);
+												x = r - y, N = k;
 											}
-											for (; 2 < v;) S[r++] = N[x++], S[r++] = N[x++], S[r++] = N[x++], v -= 3;
-											v && (S[r++] = N[x++], 1 < v && (S[r++] = N[x++]));
+											for (; 2 < v;) k[r++] = N[x++], k[r++] = N[x++], k[r++] = N[x++], v -= 3;
+											v && (k[r++] = N[x++], 1 < v && (k[r++] = N[x++]));
 										} else {
-											for (x = r - y; S[r++] = S[x++], S[r++] = S[x++], S[r++] = S[x++], 2 < (v -= 3););
-											v && (S[r++] = S[x++], 1 < v && (S[r++] = S[x++]));
+											for (x = r - y; k[r++] = k[x++], k[r++] = k[x++], k[r++] = k[x++], 2 < (v -= 3););
+											v && (k[r++] = k[x++], 1 < v && (k[r++] = k[x++]));
 										}
 										break;
 									}
@@ -2151,7 +2151,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 								break;
 							}
 						} while (E < n && r < i);
-						E -= v = p >> 3, d &= (1 << (p -= v << 3)) - 1, e.next_in = E, e.next_out = r, e.avail_in = E < n ? n - E + 5 : 5 - (E - n), e.avail_out = r < i ? i - r + 257 : 257 - (r - i), k.hold = d, k.bits = p;
+						E -= v = p >> 3, d &= (1 << (p -= v << 3)) - 1, e.next_in = E, e.next_out = r, e.avail_in = E < n ? n - E + 5 : 5 - (E - n), e.avail_out = r < i ? i - r + 257 : 257 - (r - i), S.hold = d, S.bits = p;
 					};
 				}, {}],
 				49: [function(e, t, n) {
@@ -2199,7 +2199,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					n.inflateReset = p, n.inflateReset2 = f, n.inflateResetKeep = d, n.inflateInit = function(e) {
 						return h(e, 15);
 					}, n.inflateInit2 = h, n.inflate = function(e, t) {
-						var n, u, d, p, f, h, m, g, w, y, x, N, S, k, E, I, T, _, C, A, R, $, P, D, M = 0, L = new r.Buf8(4), O = [
+						var n, u, d, p, f, h, m, g, w, y, x, N, k, S, E, I, T, _, C, A, R, $, P, D, M = 0, L = new r.Buf8(4), O = [
 							16,
 							17,
 							18,
@@ -2522,9 +2522,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 										e.msg = "invalid distance too far back", n.mode = 30;
 										break;
 									}
-									S = N > n.wnext ? (N -= n.wnext, n.wsize - N) : n.wnext - N, N > n.length && (N = n.length), k = n.window;
-								} else k = d, S = f - n.offset, N = n.length;
-								for (m < N && (N = m), m -= N, n.length -= N; d[f++] = k[S++], --N;);
+									k = N > n.wnext ? (N -= n.wnext, n.wsize - N) : n.wnext - N, N > n.length && (N = n.length), S = n.window;
+								} else S = d, k = f - n.offset, N = n.length;
+								for (m < N && (N = m), m -= N, n.length -= N; d[f++] = S[k++], --N;);
 								0 === n.length && (n.mode = 21);
 								break;
 							case 26:
@@ -2719,31 +2719,31 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						64
 					];
 					t.exports = function(e, t, n, l, c, u, d, p) {
-						var f, h, m, g, w, b, v, y, x, N = p.bits, S = 0, k = 0, E = 0, I = 0, T = 0, _ = 0, C = 0, A = 0, R = 0, $ = 0, P = null, D = 0, M = new r.Buf16(16), L = new r.Buf16(16), O = null, F = 0;
-						for (S = 0; S <= 15; S++) M[S] = 0;
-						for (k = 0; k < l; k++) M[t[n + k]]++;
+						var f, h, m, g, w, b, v, y, x, N = p.bits, k = 0, S = 0, E = 0, I = 0, T = 0, _ = 0, C = 0, A = 0, R = 0, $ = 0, P = null, D = 0, M = new r.Buf16(16), L = new r.Buf16(16), O = null, F = 0;
+						for (k = 0; k <= 15; k++) M[k] = 0;
+						for (S = 0; S < l; S++) M[t[n + S]]++;
 						for (T = N, I = 15; 1 <= I && 0 === M[I]; I--);
 						if (I < T && (T = I), 0 === I) return c[u++] = 20971520, c[u++] = 20971520, p.bits = 1, 0;
 						for (E = 1; E < I && 0 === M[E]; E++);
-						for (T < E && (T = E), S = A = 1; S <= 15; S++) if (A <<= 1, (A -= M[S]) < 0) return -1;
+						for (T < E && (T = E), k = A = 1; k <= 15; k++) if (A <<= 1, (A -= M[k]) < 0) return -1;
 						if (0 < A && (0 === e || 1 !== I)) return -1;
-						for (L[1] = 0, S = 1; S < 15; S++) L[S + 1] = L[S] + M[S];
-						for (k = 0; k < l; k++) 0 !== t[n + k] && (d[L[t[n + k]]++] = k);
-						if (b = 0 === e ? (P = O = d, 19) : 1 === e ? (P = o, D -= 257, O = i, F -= 257, 256) : (P = a, O = s, -1), S = E, w = u, C = k = $ = 0, m = -1, g = (R = 1 << (_ = T)) - 1, 1 === e && 852 < R || 2 === e && 592 < R) return 1;
+						for (L[1] = 0, k = 1; k < 15; k++) L[k + 1] = L[k] + M[k];
+						for (S = 0; S < l; S++) 0 !== t[n + S] && (d[L[t[n + S]]++] = S);
+						if (b = 0 === e ? (P = O = d, 19) : 1 === e ? (P = o, D -= 257, O = i, F -= 257, 256) : (P = a, O = s, -1), k = E, w = u, C = S = $ = 0, m = -1, g = (R = 1 << (_ = T)) - 1, 1 === e && 852 < R || 2 === e && 592 < R) return 1;
 						for (;;) {
-							for (v = S - C, x = d[k] < b ? (y = 0, d[k]) : d[k] > b ? (y = O[F + d[k]], P[D + d[k]]) : (y = 96, 0), f = 1 << S - C, E = h = 1 << _; c[w + ($ >> C) + (h -= f)] = v << 24 | y << 16 | x, 0 !== h;);
-							for (f = 1 << S - 1; $ & f;) f >>= 1;
-							if (0 !== f ? ($ &= f - 1, $ += f) : $ = 0, k++, 0 == --M[S]) {
-								if (S === I) break;
-								S = t[n + d[k]];
+							for (v = k - C, x = d[S] < b ? (y = 0, d[S]) : d[S] > b ? (y = O[F + d[S]], P[D + d[S]]) : (y = 96, 0), f = 1 << k - C, E = h = 1 << _; c[w + ($ >> C) + (h -= f)] = v << 24 | y << 16 | x, 0 !== h;);
+							for (f = 1 << k - 1; $ & f;) f >>= 1;
+							if (0 !== f ? ($ &= f - 1, $ += f) : $ = 0, S++, 0 == --M[k]) {
+								if (k === I) break;
+								k = t[n + d[S]];
 							}
-							if (T < S && ($ & g) !== m) {
-								for (0 === C && (C = T), w += E, A = 1 << (_ = S - C); _ + C < I && !((A -= M[_ + C]) <= 0);) _++, A <<= 1;
+							if (T < k && ($ & g) !== m) {
+								for (0 === C && (C = T), w += E, A = 1 << (_ = k - C); _ + C < I && !((A -= M[_ + C]) <= 0);) _++, A <<= 1;
 								if (R += 1 << _, 1 === e && 852 < R || 2 === e && 592 < R) return 1;
 								c[m = $ & g] = T << 24 | _ << 16 | w - u;
 							}
 						}
-						return 0 !== $ && (c[w + $] = S - C << 24 | 4194304), p.bits = T, 0;
+						return 0 !== $ && (c[w + $] = k - C << 24 | 4194304), p.bits = T, 0;
 					};
 				}, { "../utils/common": 41 }],
 				51: [function(e, t, n) {
@@ -2881,10 +2881,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					function N(e, t, n, r, o) {
 						this.static_tree = e, this.extra_bits = t, this.extra_base = n, this.elems = r, this.max_length = o, this.has_stree = e && e.length;
 					}
-					function S(e, t) {
+					function k(e, t) {
 						this.dyn_tree = e, this.max_code = 0, this.stat_desc = t;
 					}
-					function k(e) {
+					function S(e) {
 						return e < 256 ? m[e] : m[256 + (e >>> 7)];
 					}
 					function E(e, t) {
@@ -2927,7 +2927,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					}
 					function D(e, t, n) {
 						var r, o, a, s, l = 0;
-						if (0 !== e.last_lit) for (; r = e.pending_buf[e.d_buf + 2 * l] << 8 | e.pending_buf[e.d_buf + 2 * l + 1], o = e.pending_buf[e.l_buf + l], l++, 0 === r ? T(e, o, t) : (T(e, (a = g[o]) + i + 1, t), 0 !== (s = c[a]) && I(e, o -= w[a], s), T(e, a = k(--r), n), 0 !== (s = u[a]) && I(e, r -= x[a], s)), l < e.last_lit;);
+						if (0 !== e.last_lit) for (; r = e.pending_buf[e.d_buf + 2 * l] << 8 | e.pending_buf[e.d_buf + 2 * l + 1], o = e.pending_buf[e.l_buf + l], l++, 0 === r ? T(e, o, t) : (T(e, (a = g[o]) + i + 1, t), 0 !== (s = c[a]) && I(e, o -= w[a], s), T(e, a = S(--r), n), 0 !== (s = u[a]) && I(e, r -= x[a], s)), l < e.last_lit;);
 						T(e, 256, t);
 					}
 					function M(e, t) {
@@ -2981,7 +2981,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 							for (; e <= 287;) f[2 * e + 1] = 8, e++, i[8]++;
 							for (C(f, 287, i), e = 0; e < s; e++) h[2 * e + 1] = 5, h[2 * e] = _(e, 5);
 							b = new N(f, c, 257, a, l), v = new N(h, u, 0, s, l), y = new N(new Array(0), d, 0, 19, 7);
-						}(), F = !0), e.l_desc = new S(e.dyn_ltree, b), e.d_desc = new S(e.dyn_dtree, v), e.bl_desc = new S(e.bl_tree, y), e.bi_buf = 0, e.bi_valid = 0, A(e);
+						}(), F = !0), e.l_desc = new k(e.dyn_ltree, b), e.d_desc = new k(e.dyn_dtree, v), e.bl_desc = new k(e.bl_tree, y), e.bi_buf = 0, e.bi_valid = 0, A(e);
 					}, n._tr_stored_block = B, n._tr_flush_block = function(e, t, n, r) {
 						var o, a, s = 0;
 						0 < e.level ? (2 === e.strm.data_type && (e.strm.data_type = function(e) {
@@ -3000,7 +3000,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 							O(e, e.dyn_ltree, t - 1), O(e, e.dyn_dtree, n - 1);
 						}(e, e.l_desc.max_code + 1, e.d_desc.max_code + 1, s + 1), D(e, e.dyn_ltree, e.dyn_dtree)), A(e), r && R(e);
 					}, n._tr_tally = function(e, t, n) {
-						return e.pending_buf[e.d_buf + 2 * e.last_lit] = t >>> 8 & 255, e.pending_buf[e.d_buf + 2 * e.last_lit + 1] = 255 & t, e.pending_buf[e.l_buf + e.last_lit] = 255 & n, e.last_lit++, 0 === t ? e.dyn_ltree[2 * n]++ : (e.matches++, t--, e.dyn_ltree[2 * (g[n] + i + 1)]++, e.dyn_dtree[2 * k(t)]++), e.last_lit === e.lit_bufsize - 1;
+						return e.pending_buf[e.d_buf + 2 * e.last_lit] = t >>> 8 & 255, e.pending_buf[e.d_buf + 2 * e.last_lit + 1] = 255 & t, e.pending_buf[e.l_buf + e.last_lit] = 255 & n, e.last_lit++, 0 === t ? e.dyn_ltree[2 * n]++ : (e.matches++, t--, e.dyn_ltree[2 * (g[n] + i + 1)]++, e.dyn_dtree[2 * S(t)]++), e.last_lit === e.lit_bufsize - 1;
 					}, n._tr_align = function(e) {
 						I(e, 2, 3), T(e, 256, f), function(e) {
 							16 === e.bi_valid ? (E(e, e.bi_buf), e.bi_buf = 0, e.bi_valid = 0) : 8 <= e.bi_valid && (e.pending_buf[e.pending++] = 255 & e.bi_buf, e.bi_buf >>= 8, e.bi_valid -= 8);
@@ -3325,8 +3325,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		n && (s = i("[", r(s), "\\u{10000}-\\u{10FFFF}", "]"));
 		var l = new RegExp("[^" + r(s) + "]", n ? "u" : ""), c = /[\x20\x09\x0D\x0A]/, u = r(c), d = i(c, "+"), p = i(c, "*"), f = /[:_a-zA-Z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]/;
 		n && (f = i("[", r(f), "\\u{10000}-\\u{10FFFF}", "]"));
-		var h = i("[", r(f), r(/[-.0-9\xB7]/), r(/[\u0300-\u036F\u203F-\u2040]/), "]"), m = i(f, h, "*"), g = i("^", m, "$"), w = i(h, "+"), b = a(i("&", m, ";"), "|", a(/&#[0-9]+;|&#x[0-9a-fA-F]+;/)), v = i("%", m, ";"), y = a(i("\"", a(/[^%&"]/, "|", v, "|", b), "*", "\""), "|", i("'", a(/[^%&']/, "|", v, "|", b), "*", "'")), x = a("\"", a(/[^<&"]/, "|", b), "*", "\"", "|", "'", a(/[^<&']/, "|", b), "*", "'"), N = i(o(f, ":"), o(h, ":"), "*"), S = i("^", N, "$"), k = i(N, a(":", N), "?"), E = i("^", k, "$"), I = i("(", k, ")"), T = a(/"[^"]*"|'[^']*'/), _ = i(/^<\?/, "(", m, ")", a(d, "(?!", c, ")(", s, "*?)"), "?", /\?>/), C = /[\x20\x0D\x0Aa-zA-Z0-9-'()+,./:=?;!*#@$_%]/, A = a("\"", C, "*\"", "|", "'", o(C, "'"), "*'"), R = "<!--", $ = i(R, a(o(s, "-"), "|", i("-", o(s, "-"))), "*", "-->"), P = "#PCDATA", D = a("EMPTY", "|", "ANY", "|", a(i(/\(/, p, P, a(p, /\|/, p, k), "*", p, /\)\*/), "|", i(/\(/, p, P, p, /\)/)), "|", i(/\([^>]+\)/, /[?*+]?/)), M = i("<!ELEMENT", d, a(k, "|", v), d, a(D, "|", v), p, ">"), L = i("<!ATTLIST", d, m, a(d, m, d, a(/CDATA|ID|IDREF|IDREFS|ENTITY|ENTITIES|NMTOKEN|NMTOKENS/, "|", a(i("NOTATION", d, /\(/, p, m, a(p, /\|/, p, m), "*", p, /\)/), "|", i(/\(/, p, w, a(p, /\|/, p, w), "*", p, /\)/))), d, a(/#REQUIRED|#IMPLIED/, "|", a(a("#FIXED", d), "?", x))), "*", p, ">"), O = "about:legacy-compat", F = a("\"" + O + "\"", "|", "'" + O + "'"), B = "SYSTEM", U = "PUBLIC", z = a(a(B, d, T), "|", a(U, d, A, d, T)), H = i("^", a(a(B, d, "(?<SystemLiteralOnly>", T, ")"), "|", a(U, d, "(?<PubidLiteral>", A, ")", d, "(?<SystemLiteral>", T, ")"))), j = i("^", A, "$"), q = i("^", T, "$"), W = a(y, "|", a(z, a(d, "NDATA", d, m), "?")), X = "<!ENTITY", V = a(i(X, d, m, d, W, p, ">"), "|", i(X, d, "%", d, m, d, a(y, "|", z), p, ">")), G = i("<!NOTATION", d, m, d, a(z, "|", i(U, d, A)), p, ">"), Z = i(p, "=", p), Y = /1[.]\d+/, Q = i(d, "version", Z, a("'", Y, "'", "|", "\"", Y, "\"")), K = /[A-Za-z][-A-Za-z0-9._]*/, J = i(/^<\?xml/, Q, a(d, "encoding", Z, a("\"", K, "\"", "|", "'", K, "'")), "?", a(d, "standalone", Z, a("'", a("yes", "|", "no"), "'", "|", "\"", a("yes", "|", "no"), "\"")), "?", p, /\?>/), ee = i(/<!\[CDATA\[/, i(s, "*?", /\]\]>/));
-		e.chars = r, e.chars_without = o, e.detectUnicodeSupport = t, e.reg = i, e.regg = a, e.ABOUT_LEGACY_COMPAT = O, e.ABOUT_LEGACY_COMPAT_SystemLiteral = F, e.AttlistDecl = L, e.CDATA_START = "<![CDATA[", e.CDATA_END = "]]>", e.CDSect = ee, e.Char = s, e.Comment = $, e.COMMENT_START = R, e.COMMENT_END = "-->", e.DOCTYPE_DECL_START = "<!DOCTYPE", e.elementdecl = M, e.EntityDecl = V, e.EntityValue = y, e.ExternalID = z, e.ExternalID_match = H, e.Name = m, e.Name_exact = g, e.NCName_exact = S, e.NotationDecl = G, e.Reference = b, e.PEReference = v, e.PI = _, e.PUBLIC = U, e.PubidLiteral = A, e.PubidLiteral_match = j, e.QName = k, e.QName_exact = E, e.QName_group = I, e.S = d, e.SChar_s = u, e.S_OPT = p, e.SYSTEM = B, e.SystemLiteral = T, e.SystemLiteral_match = q, e.InvalidChar = l, e.UNICODE_REPLACEMENT_CHARACTER = "�", e.UNICODE_SUPPORT = n, e.XMLDecl = J;
+		var h = i("[", r(f), r(/[-.0-9\xB7]/), r(/[\u0300-\u036F\u203F-\u2040]/), "]"), m = i(f, h, "*"), g = i("^", m, "$"), w = i(h, "+"), b = a(i("&", m, ";"), "|", a(/&#[0-9]+;|&#x[0-9a-fA-F]+;/)), v = i("%", m, ";"), y = a(i("\"", a(/[^%&"]/, "|", v, "|", b), "*", "\""), "|", i("'", a(/[^%&']/, "|", v, "|", b), "*", "'")), x = a("\"", a(/[^<&"]/, "|", b), "*", "\"", "|", "'", a(/[^<&']/, "|", b), "*", "'"), N = i(o(f, ":"), o(h, ":"), "*"), k = i("^", N, "$"), S = i(N, a(":", N), "?"), E = i("^", S, "$"), I = i("(", S, ")"), T = a(/"[^"]*"|'[^']*'/), _ = i(/^<\?/, "(", m, ")", a(d, "(?!", c, ")(", s, "*?)"), "?", /\?>/), C = /[\x20\x0D\x0Aa-zA-Z0-9-'()+,./:=?;!*#@$_%]/, A = a("\"", C, "*\"", "|", "'", o(C, "'"), "*'"), R = "<!--", $ = i(R, a(o(s, "-"), "|", i("-", o(s, "-"))), "*", "-->"), P = "#PCDATA", D = a("EMPTY", "|", "ANY", "|", a(i(/\(/, p, P, a(p, /\|/, p, S), "*", p, /\)\*/), "|", i(/\(/, p, P, p, /\)/)), "|", i(/\([^>]+\)/, /[?*+]?/)), M = i("<!ELEMENT", d, a(S, "|", v), d, a(D, "|", v), p, ">"), L = i("<!ATTLIST", d, m, a(d, m, d, a(/CDATA|ID|IDREF|IDREFS|ENTITY|ENTITIES|NMTOKEN|NMTOKENS/, "|", a(i("NOTATION", d, /\(/, p, m, a(p, /\|/, p, m), "*", p, /\)/), "|", i(/\(/, p, w, a(p, /\|/, p, w), "*", p, /\)/))), d, a(/#REQUIRED|#IMPLIED/, "|", a(a("#FIXED", d), "?", x))), "*", p, ">"), O = "about:legacy-compat", F = a("\"" + O + "\"", "|", "'" + O + "'"), B = "SYSTEM", U = "PUBLIC", z = a(a(B, d, T), "|", a(U, d, A, d, T)), H = i("^", a(a(B, d, "(?<SystemLiteralOnly>", T, ")"), "|", a(U, d, "(?<PubidLiteral>", A, ")", d, "(?<SystemLiteral>", T, ")"))), j = i("^", A, "$"), q = i("^", T, "$"), W = a(y, "|", a(z, a(d, "NDATA", d, m), "?")), X = "<!ENTITY", V = a(i(X, d, m, d, W, p, ">"), "|", i(X, d, "%", d, m, d, a(y, "|", z), p, ">")), G = i("<!NOTATION", d, m, d, a(z, "|", i(U, d, A)), p, ">"), Z = i(p, "=", p), Y = /1[.]\d+/, Q = i(d, "version", Z, a("'", Y, "'", "|", "\"", Y, "\"")), K = /[A-Za-z][-A-Za-z0-9._]*/, J = i(/^<\?xml/, Q, a(d, "encoding", Z, a("\"", K, "\"", "|", "'", K, "'")), "?", a(d, "standalone", Z, a("'", a("yes", "|", "no"), "'", "|", "\"", a("yes", "|", "no"), "\"")), "?", p, /\?>/), ee = i(/<!\[CDATA\[/, i(s, "*?", /\]\]>/));
+		e.chars = r, e.chars_without = o, e.detectUnicodeSupport = t, e.reg = i, e.regg = a, e.ABOUT_LEGACY_COMPAT = O, e.ABOUT_LEGACY_COMPAT_SystemLiteral = F, e.AttlistDecl = L, e.CDATA_START = "<![CDATA[", e.CDATA_END = "]]>", e.CDSect = ee, e.Char = s, e.Comment = $, e.COMMENT_START = R, e.COMMENT_END = "-->", e.DOCTYPE_DECL_START = "<!DOCTYPE", e.elementdecl = M, e.EntityDecl = V, e.EntityValue = y, e.ExternalID = z, e.ExternalID_match = H, e.Name = m, e.Name_exact = g, e.NCName_exact = k, e.NotationDecl = G, e.Reference = b, e.PEReference = v, e.PI = _, e.PUBLIC = U, e.PubidLiteral = A, e.PubidLiteral_match = j, e.QName = S, e.QName_exact = E, e.QName_group = I, e.S = d, e.SChar_s = u, e.S_OPT = p, e.SYSTEM = B, e.SystemLiteral = T, e.SystemLiteral_match = q, e.InvalidChar = l, e.UNICODE_REPLACEMENT_CHARACTER = "�", e.UNICODE_SUPPORT = n, e.XMLDecl = J;
 	}), p = a((e) => {
 		var t = c(), n = t.find, r = t.hasDefaultHTMLNamespace, o = t.hasOwn, i = t.isHTMLMimeType, a = t.isHTMLRawTextElement, s = t.isHTMLVoidElement, l = t.MIME_TYPE, p = t.NAMESPACE, f = Symbol(), h = u(), m = h.DOMException, g = h.DOMExceptionName, w = d();
 		function b(e) {
@@ -3348,7 +3348,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		function N(e) {
 			if (!w.QName_exact.test(e)) throw new m(m.INVALID_CHARACTER_ERR, "invalid character in qualified name \"" + e + "\"");
 		}
-		function S(e, n) {
+		function k(e, n) {
 			N(n), e = e || null;
 			var r = null, o = n;
 			if (n.indexOf(":") >= 0) {
@@ -3365,14 +3365,14 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				o
 			];
 		}
-		function k(e, t) {
+		function S(e, t) {
 			for (var n in e) o(e, n) && (t[n] = e[n]);
 		}
 		function E(e, t) {
 			var n = e.prototype;
 			if (!(n instanceof t)) {
 				function r() {}
-				r.prototype = t.prototype, k(n, r = new r()), e.prototype = n = r;
+				r.prototype = t.prototype, S(n, r = new r()), e.prototype = n = r;
 			}
 			n.constructor != e && ("function" != typeof e && console.error("unknown Class:" + e), n.constructor = e);
 		}
@@ -3405,7 +3405,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			if (e._inc !== t) {
 				var n = e._refresh(e._node);
 				if ($e(e, "length", n.length), !e.$$length || n.length < e.$$length) for (var r = n.length; r in e; r++) o(e, r) && delete e[r];
-				k(n, e), e._inc = t;
+				S(n, e), e._inc = t;
 			}
 		}
 		function W() {
@@ -3610,10 +3610,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		function Ne(e) {
 			b(e);
 		}
-		function Se(e) {
+		function ke(e) {
 			b(e);
 		}
-		function ke(e) {
+		function Se(e) {
 			b(e);
 		}
 		function Ee(e) {
@@ -3689,18 +3689,18 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 							}
 							if (i && !w.QName_exact.test(b)) throw new m("The element name \"" + b + "\" is not a valid XML QName", g.InvalidStateError);
 							t.push("<", b);
-							for (var S = u.slice(), k = 0; k < f; k++) "xmlns" == (E = d.item(k)).prefix ? S.push({
+							for (var k = u.slice(), S = 0; S < f; S++) "xmlns" == (E = d.item(S)).prefix ? k.push({
 								prefix: E.localName,
 								namespace: E.value
-							}) : "xmlns" == E.nodeName && S.push({
+							}) : "xmlns" == E.nodeName && k.push({
 								prefix: "",
 								namespace: E.value
 							});
-							for (k = 0; k < f; k++) {
+							for (S = 0; S < f; S++) {
 								var E;
-								if (_e(E = d.item(k), 0, S)) {
+								if (_e(E = d.item(S), 0, k)) {
 									var I = E.prefix || "", $ = E.namespaceURI;
-									Ce(t, I ? "xmlns:" + I : "xmlns", $, i), S.push({
+									Ce(t, I ? "xmlns:" + I : "xmlns", $, i), k.push({
 										prefix: I,
 										namespace: $
 									});
@@ -3708,10 +3708,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 								var F = o ? o(E) : E;
 								F && ("string" == typeof F ? t.push(F) : Ce(t, F.name, F.value, i));
 							}
-							if (h === b && _e(e, 0, S)) {
+							if (h === b && _e(e, 0, k)) {
 								var B = e.prefix || "";
 								$ = e.namespaceURI;
-								Ce(t, B ? "xmlns:" + B : "xmlns", $, i), S.push({
+								Ce(t, B ? "xmlns:" + B : "xmlns", $, i), k.push({
 									prefix: B,
 									namespace: $
 								});
@@ -3719,11 +3719,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 							var U = !e.firstChild;
 							if (U && (c || e.namespaceURI === p.HTML) && (U = s(h)), U) return t.push("/>"), null;
 							if (t.push(">"), c && a(h)) {
-								for (var z = e.firstChild; z;) z.data ? t.push(z.data) : Ae(z, t, S.slice(), r), z = z.nextSibling;
+								for (var z = e.firstChild; z;) z.data ? t.push(z.data) : Ae(z, t, k.slice(), r), z = z.nextSibling;
 								return t.push("</", b, ">"), null;
 							}
 							return {
-								ns: S,
+								ns: k,
 								tag: b
 							};
 						case M:
@@ -4103,7 +4103,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				}
 				return 0;
 			}
-		}, k(I, Q), k(I, Q.prototype), k(B, Q), k(B, Q.prototype), ee.STOP = Symbol("walkDOM.STOP"), ee.ENTER = 0, ee.EXIT = 1, te.prototype = {
+		}, S(I, Q), S(I, Q.prototype), S(B, Q), S(B, Q.prototype), ee.STOP = Symbol("walkDOM.STOP"), ee.ENTER = 0, ee.EXIT = 1, te.prototype = {
 			implementation: null,
 			nodeName: "#document",
 			nodeType: M,
@@ -4147,7 +4147,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				return t.ownerDocument = this, "html" === this.type && (e = e.toLowerCase()), r(this.contentType) && (t.namespaceURI = p.HTML), t.nodeName = e, t.tagName = e, t.localName = e, t.childNodes = new H(), (t.attributes = new W())._ownerElement = t, t;
 			},
 			createDocumentFragment: function() {
-				var e = new ke(f);
+				var e = new Se(f);
 				return e.ownerDocument = this, e.childNodes = new H(), e;
 			},
 			createTextNode: function(e) {
@@ -4178,15 +4178,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			createEntityReference: function(e) {
 				if (!w.Name_exact.test(e)) throw new m(m.INVALID_CHARACTER_ERR, "not a valid xml name \"" + e + "\"");
 				if ("html" === this.type) throw new m("document is an html document", g.NotSupportedError);
-				var t = new Se(f);
+				var t = new ke(f);
 				return t.ownerDocument = this, t.childNodes = new H(), t.nodeName = e, t;
 			},
 			createElementNS: function(e, t) {
-				var n = S(e, t), r = new he(f), o = r.attributes = new W();
+				var n = k(e, t), r = new he(f), o = r.attributes = new W();
 				return r.childNodes = new H(), r.ownerDocument = this, r.nodeName = t, r.tagName = t, r.namespaceURI = n[0], r.prefix = n[1], r.localName = n[2], o._ownerElement = r, r;
 			},
 			createAttributeNS: function(e, t) {
-				var n = S(e, t), r = new me(f);
+				var n = k(e, t), r = new me(f);
 				return r.ownerDocument = this, r.childNodes = new H(), r.nodeName = t, r.name = t, r.specified = !0, r.namespaceURI = n[0], r.prefix = n[1], r.localName = n[2], r;
 			}
 		}, E(te, Q), he.prototype = {
@@ -4241,7 +4241,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				return n ? n.value : null;
 			},
 			setAttributeNS: function(e, t, n) {
-				var r = S(e, t)[2], o = this.getAttributeNodeNS(e, r);
+				var r = k(e, t)[2], o = this.getAttributeNodeNS(e, r);
 				o ? o.value = o.nodeValue = "" + n : ((o = this.ownerDocument.createAttributeNS(e, t)).value = o.nodeValue = "" + n, this.setAttributeNode(o));
 			},
 			getAttributeNodeNS: function(e, t) {
@@ -4318,7 +4318,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}, E(be, ge), ve.prototype = {
 			nodeName: "#cdata-section",
 			nodeType: A
-		}, E(ve, we), ye.prototype.nodeType = L, E(ye, Q), xe.prototype.nodeType = F, E(xe, Q), Ne.prototype.nodeType = $, E(Ne, Q), Se.prototype.nodeType = R, E(Se, Q), ke.prototype.nodeName = "#document-fragment", ke.prototype.nodeType = O, E(ke, Q), Ee.prototype.nodeType = P, E(Ee, ge), Ie.prototype.serializeToString = function(e, t) {
+		}, E(ve, we), ye.prototype.nodeType = L, E(ye, Q), xe.prototype.nodeType = F, E(xe, Q), Ne.prototype.nodeType = $, E(Ne, Q), ke.prototype.nodeType = R, E(ke, Q), Se.prototype.nodeName = "#document-fragment", Se.prototype.nodeType = O, E(Se, Q), Ee.prototype.nodeType = P, E(Ee, ge), Ie.prototype.serializeToString = function(e, t) {
 			return Te.call(e, t);
 		}, Q.prototype.toString = Te;
 		try {
@@ -4364,13 +4364,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				return new j(this, Pe);
 			} }), Object.defineProperty(te.prototype, "children", { get: function() {
 				return new j(this, Pe);
-			} }), Object.defineProperty(ke.prototype, "children", { get: function() {
+			} }), Object.defineProperty(Se.prototype, "children", { get: function() {
 				return new j(this, Pe);
 			} }), $e = function(e, t, n) {
 				e["$$" + t] = n;
 			});
 		} catch (De) {}
-		e._updateLiveList = q, e.Attr = me, e.CDATASection = ve, e.CharacterData = ge, e.Comment = be, e.Document = te, e.DocumentFragment = ke, e.DocumentType = ye, e.DOMImplementation = Y, e.Element = he, e.Entity = Ne, e.EntityReference = Se, e.LiveNodeList = j, e.NamedNodeMap = W, e.Node = Q, e.NodeList = H, e.Notation = xe, e.Text = we, e.ProcessingInstruction = Ee, e.walkDOM = ee, e.XMLSerializer = Ie;
+		e._updateLiveList = q, e.Attr = me, e.CDATASection = ve, e.CharacterData = ge, e.Comment = be, e.Document = te, e.DocumentFragment = Se, e.DocumentType = ye, e.DOMImplementation = Y, e.Element = he, e.Entity = Ne, e.EntityReference = ke, e.LiveNodeList = j, e.NamedNodeMap = W, e.Node = Q, e.NodeList = H, e.Notation = xe, e.Text = we, e.ProcessingInstruction = Ee, e.walkDOM = ee, e.XMLSerializer = Ie;
 	}), f = a((e) => {
 		var t = c().freeze;
 		e.XML_ENTITIES = t({
@@ -6537,9 +6537,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						I && T(A), a.characters(n, 0, t - A), A = t;
 					}
 				}
-				var y = 0, k = 0, E = /\r\n?|\n|$/g, I = a.locator;
+				var y = 0, S = 0, E = /\r\n?|\n|$/g, I = a.locator;
 				function T(t, n) {
-					for (; t >= k && (n = E.exec(e));) y = k, k = n.index + n[0].length, I.lineNumber++;
+					for (; t >= S && (n = E.exec(e));) y = S, S = n.index + n[0].length, I.lineNumber++;
 					I.columnNumber = t - y + 1;
 				}
 				var _ = [{ currentNSMap: r }], C = [], A = 0;
@@ -6592,7 +6592,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 								break;
 							default:
 								I && T(R);
-								var W = new S(), X = _[_.length - 1].currentNSMap, V = (M = w(e, R, W, X, d, l, c), W.length);
+								var W = new k(), X = _[_.length - 1].currentNSMap, V = (M = w(e, R, W, X, d, l, c), W.length);
 								if (W.closed || (c && t.isHTMLVoidElement(W.tagName) ? W.closed = !0 : C.push(W.tagName)), I && V) {
 									for (var G = g(I, {}), Z = 0; Z < V; Z++) {
 										var Y = W[Z];
@@ -6842,10 +6842,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 			return r.processingInstruction(i[1], i[2]), t + i[0].length;
 		}
-		function S() {
+		function k() {
 			this.attributeNames = Object.create(null);
 		}
-		S.prototype = {
+		k.prototype = {
 			setTagName: function(e) {
 				if (!n.QName_exact.test(e)) throw new Error("invalid tagName:" + e);
 				this.tagName = e;
@@ -6891,10 +6891,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		function N(e, t) {
 			t.lineNumber = e.lineNumber, t.columnNumber = e.columnNumber;
 		}
-		function S(e, t, n) {
+		function k(e, t, n) {
 			return "string" == typeof e ? e.substr(t, n) : e.length >= t + n || t ? new java.lang.String(e, t, n) + "" : e;
 		}
-		function k(e, t) {
+		function S(e, t) {
 			e.currentElement ? e.currentElement.appendChild(t) : e.doc.appendChild(t);
 		}
 		y.prototype.parseFromString = function(e, n) {
@@ -6916,7 +6916,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			},
 			startElement: function(e, t, n, r) {
 				var o = this.doc, i = o.createElementNS(e, n || t), a = r.length;
-				k(this, i), this.currentElement = i, this.locator && N(this.locator, i);
+				S(this, i), this.currentElement = i, this.locator && N(this.locator, i);
 				for (var s = 0; s < a; s++) {
 					e = r.getURI(s);
 					var l = r.getValue(s), c = (n = r.getQName(s), o.createAttributeNS(e, n));
@@ -6930,11 +6930,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			endPrefixMapping: function(e) {},
 			processingInstruction: function(e, t) {
 				var n = this.doc.createProcessingInstruction(e, t);
-				this.locator && N(this.locator, n), k(this, n);
+				this.locator && N(this.locator, n), S(this, n);
 			},
 			ignorableWhitespace: function(e, t, n) {},
 			characters: function(e, t, n) {
-				if (e = S.apply(this, arguments)) {
+				if (e = k.apply(this, arguments)) {
 					if (this.cdata) var r = this.doc.createCDATASection(e);
 					else r = this.doc.createTextNode(e);
 					this.currentElement ? this.currentElement.appendChild(r) : /^\s*$/.test(e) && this.doc.appendChild(r), this.locator && N(this.locator, r);
@@ -6948,9 +6948,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				e && (e.lineNumber = 0), this.locator = e;
 			},
 			comment: function(e, t, n) {
-				e = S.apply(this, arguments);
+				e = k.apply(this, arguments);
 				var r = this.doc.createComment(e);
-				this.locator && N(this.locator, r), k(this, r);
+				this.locator && N(this.locator, r), S(this, r);
 			},
 			startCDATA: function() {
 				this.cdata = !0;
@@ -6962,7 +6962,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				var o = this.doc.implementation;
 				if (o && o.createDocumentType) {
 					var i = o.createDocumentType(e, t, n, r);
-					this.locator && N(this.locator, i), k(this, i), this.doc.doctype = i;
+					this.locator && N(this.locator, i), S(this, i), this.doc.doctype = i;
 				}
 			},
 			reportError: function(e, t) {
@@ -7019,12 +7019,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return i.join("/");
 	}
-	function S(e) {
+	function k(e) {
 		if ("_rels/.rels" === e) return null;
 		const t = e.lastIndexOf("/_rels/");
 		return t >= 0 && e.endsWith(".rels") ? `${e.slice(0, t)}/${e.slice(t + 7).slice(0, -5)}` : e.startsWith("_rels/") && e.endsWith(".rels") ? e.slice(6, -5) : void 0;
 	}
-	function k(e) {
+	function S(e) {
 		if (!e) return [];
 		const t = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
 		if (!t) return [];
@@ -7147,7 +7147,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const t = e.filter((e) => "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" === e.type);
 			if (1 === t.length && "External" !== t[0].targetMode) return t[0].resolvedTarget;
 		}(await async function(e) {
-			return I(null, k(await e.file(v)?.async("string")));
+			return I(null, S(await e.file(v)?.async("string")));
 		}(e));
 		if (!t) return;
 		const n = await e.file(t)?.async("string");
@@ -7266,7 +7266,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 	}
 	async function X(e) {
 		const t = await async function(e) {
-			return I(null, k(await e.file(v)?.async("string")));
+			return I(null, S(await e.file(v)?.async("string")));
 		}(e), n = W(t, "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"), r = W(t, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties"), [o, i] = await Promise.all([n ? e.file(n)?.async("string") : void 0, r ? e.file(r)?.async("string") : void 0]), a = o ? function(e) {
 			const t = H(e, L, "coreProperties")?.root;
 			if (!t) return;
@@ -7785,11 +7785,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 	function Ne(e) {
 		return e.runs.map((e) => e.text).join("");
 	}
-	function Se(e) {
+	function ke(e) {
 		return e.runs.reduce((e, t) => e + t.text.length, 0);
 	}
-	function ke(e, t) {
-		const n = Math.max(0, Math.min(t, Se(e)));
+	function Se(e, t) {
+		const n = Math.max(0, Math.min(t, ke(e)));
 		let r = 0;
 		for (const i of e.runs) {
 			const t = r + i.text.length;
@@ -8369,7 +8369,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"veintisiete",
 		"veintiocho",
 		"veintinueve"
-	], St = [
+	], kt = [
 		"",
 		"",
 		"",
@@ -8380,7 +8380,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"setenta",
 		"ochenta",
 		"noventa"
-	], kt = [
+	], St = [
 		"cero",
 		"primero",
 		"segundo",
@@ -8409,7 +8409,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		if (e < 30) return Nt[e - 21];
 		if (e < 100) {
 			const t = Math.floor(e / 10), n = e % 10;
-			return 0 === n ? St[t] : `${St[t]} y ${xt[n]}`;
+			return 0 === n ? kt[t] : `${kt[t]} y ${xt[n]}`;
 		}
 		if (100 === e) return "cien";
 		const t = Math.floor(e / 100), n = e % 100, r = 1 === t ? "ciento" : `${xt[t]}cientos`;
@@ -8516,12 +8516,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 	}), lt("es-ES", {
 		ordinal: (e) => `${e}º`,
 		cardinal: Et,
-		ordinalText: (e) => e >= 1 && e <= 20 ? kt[e] : null,
+		ordinalText: (e) => e >= 1 && e <= 20 ? St[e] : null,
 		chicago: (e) => e >= 1 && e <= 10 ? Et(e) : String(e)
 	}), lt("es", {
 		ordinal: (e) => `${e}º`,
 		cardinal: Et,
-		ordinalText: (e) => e >= 1 && e <= 20 ? kt[e] : null,
+		ordinalText: (e) => e >= 1 && e <= 20 ? St[e] : null,
 		chicago: (e) => e >= 1 && e <= 10 ? Et(e) : String(e)
 	}), lt("fr-FR", {
 		ordinal: (e) => 1 === e ? "1er" : `${e}e`,
@@ -8950,13 +8950,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return o;
 	}
-	function Sn(e, t) {
+	function kn(e, t) {
 		const n = t.indexOf(":");
 		if (n < 1 || n === t.length - 1) return;
 		const r = t.slice(0, n), o = t.slice(n + 1), i = yn(e, r);
 		return i ? `${i}\0${o}` : void 0;
 	}
-	function kn(e, t) {
+	function Sn(e, t) {
 		const n = e.getAttribute("Requires")?.trim();
 		return !!n && n.split(/\s+/).every((n) => {
 			const r = yn(e, n);
@@ -8966,7 +8966,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 	function En(e, t) {
 		let n;
 		for (const r of bn(e)) if ("http://schemas.openxmlformats.org/markup-compatibility/2006" === r.namespaceURI) {
-			if ("Choice" === r.localName && kn(r, t)) return r;
+			if ("Choice" === r.localName && Sn(r, t)) return r;
 			"Fallback" === r.localName && (n = r);
 		}
 		return n;
@@ -8982,7 +8982,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}(e), o = function(e) {
 			const t = /* @__PURE__ */ new Set();
 			for (const n of Nn(e, "ProcessContent")) {
-				const e = Sn(n.element, n.token);
+				const e = kn(n.element, n.token);
 				e && t.add(e);
 			}
 			return t;
@@ -9461,16 +9461,16 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		yellow: "FFFF00",
 		yellowgreen: "9ACD32"
 	}, Nr = /^[0-9a-fA-F]{6}$/;
-	function Sr(e) {
+	function kr(e) {
 		return e.trim().replace(/^#/, "");
 	}
-	function kr(e) {
+	function Sr(e) {
 		if (!e) return null;
-		const t = Sr(e);
+		const t = kr(e);
 		return Nr.test(t) ? t.toUpperCase() : null;
 	}
 	function Er(e) {
-		const t = kr(e);
+		const t = Sr(e);
 		if (t) return t;
 		const n = e?.trim();
 		if (!n) return null;
@@ -10119,10 +10119,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		void 0 !== x && (n.shadow = x);
 		const N = Hn(e, "emboss");
 		void 0 !== N && (n.emboss = N);
-		const S = Hn(e, "imprint");
-		void 0 !== S && (n.imprint = S);
-		const k = Fn(Mn(e, Tn, "em"), "val");
-		"dot" !== k && "comma" !== k && "circle" !== k && "underDot" !== k && "none" !== k || (n.emphasisMark = k);
+		const k = Hn(e, "imprint");
+		void 0 !== k && (n.imprint = k);
+		const S = Fn(Mn(e, Tn, "em"), "val");
+		"dot" !== S && "comma" !== S && "circle" !== S && "underDot" !== S && "none" !== S || (n.emphasisMark = S);
 		const E = Fn(Mn(e, Tn, "fitText"), "val");
 		if (E) {
 			const e = ur(E);
@@ -10464,12 +10464,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		const t = Fn(Mn(e, Tn, "gridSpan"), "val"), n = t ? Number(t) : 1;
 		return Number.isFinite(n) && n > 1 ? Math.floor(n) : 1;
 	}
-	function So(e) {
+	function ko(e) {
 		if (!e) return;
 		const t = Mn(e, Tn, "vMerge");
 		return t ? "restart" === Fn(t, "val") ? "restart" : "continue" : void 0;
 	}
-	function ko(e) {
+	function So(e) {
 		if (!e) return;
 		const t = Mn(e, Tn, "hMerge");
 		return t ? "restart" === Fn(t, "val") ? "restart" : "continue" : void 0;
@@ -10645,11 +10645,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		void 0 !== x && (n.keepLinesTogether = x);
 		const N = Hn(e, "widowControl");
 		void 0 !== N && (n.widowControl = N);
-		const S = Hn(e, "mirrorIndents");
-		void 0 !== S && (n.mirrorIndents = S);
-		const k = Mn(e, Tn, "pBdr");
-		if (k) {
-			const { borderTop: e, borderRight: t, borderBottom: r, borderLeft: o, borderBetween: i, borderBar: a } = no(k);
+		const k = Hn(e, "mirrorIndents");
+		void 0 !== k && (n.mirrorIndents = k);
+		const S = Mn(e, Tn, "pBdr");
+		if (S) {
+			const { borderTop: e, borderRight: t, borderBottom: r, borderLeft: o, borderBetween: i, borderBar: a } = no(S);
 			e && (n.borderTop = e), t && (n.borderRight = t), r && (n.borderBottom = r), o && (n.borderLeft = o), i && (n.borderBetween = i), a && (n.borderBar = a);
 		}
 		const E = ao(Mn(e, Tn, "shd"), t);
@@ -10784,7 +10784,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				...o ? { chapterSeparator: o } : {}
 			});
 		}
-		const x = Fn(Mn(e, Tn, "vAlign"), "val"), N = "center" === x || "both" === x || "bottom" === x ? x : void 0, S = Hn(e, "bidi"), k = Mn(e, Tn, "sectPrChange"), E = Ur(k), I = Mn(k, Tn, "sectPr"), T = E && I ? {
+		const x = Fn(Mn(e, Tn, "vAlign"), "val"), N = "center" === x || "both" === x || "bottom" === x ? x : void 0, k = Hn(e, "bidi"), S = Mn(e, Tn, "sectPrChange"), E = Ur(S), I = Mn(S, Tn, "sectPr"), T = E && I ? {
 			...E,
 			type: "property",
 			previous: (_ = Po(I), C = u, {
@@ -10808,7 +10808,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			breakType: b,
 			pageNumbering: y,
 			verticalAlignment: N,
-			bidi: S,
+			bidi: k,
 			propertyRevision: T
 		};
 	}
@@ -11204,7 +11204,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 	function Ni(e, t) {
 		return e.getAttributeNS(bi, t) || e.getAttribute(`w:${t}`) || void 0;
 	}
-	function Si(e, t) {
+	function ki(e, t) {
 		if (!e) return t;
 		const n = Ni(e, "val");
 		return void 0 === n ? t : ![
@@ -11219,13 +11219,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			"yes"
 		].includes(n.toLowerCase()) || t);
 	}
-	const ki = (e, t) => null == e ? void 0 : e.length <= t && ![...e].some((e) => e.charCodeAt(0) < 32 || 127 === e.charCodeAt(0)) ? e : void 0;
+	const Si = (e, t) => null == e ? void 0 : e.length <= t && ![...e].some((e) => e.charCodeAt(0) < 32 || 127 === e.charCodeAt(0)) ? e : void 0;
 	function Ei(e) {
 		for (let f = 0; f < e.childNodes.length; f++) {
 			const t = e.childNodes.item(f);
 			if (1 === t?.nodeType && (!vi.has(t.localName ?? "") || t.namespaceURI !== bi)) return;
 		}
-		const t = xi(e, "name"), n = ki(t ? Ni(t, "val") : void 0, 64);
+		const t = xi(e, "name"), n = Si(t ? Ni(t, "val") : void 0, 64);
 		if (!n || !/^[A-Za-z_][A-Za-z0-9_ ]{0,63}$/.test(n)) return;
 		const r = xi(e, "textInput"), o = xi(e, "checkBox"), i = xi(e, "ddList");
 		if (1 !== [
@@ -11237,21 +11237,21 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			name: n,
 			control: r ? "text" : o ? "checkBox" : "dropDown",
 			value: "",
-			enabled: Si(xi(e, "enabled"), !0),
-			calcOnExit: Si(xi(e, "calcOnExit"), !1)
+			enabled: ki(xi(e, "enabled"), !0),
+			calcOnExit: ki(xi(e, "calcOnExit"), !1)
 		};
 		if (r) {
 			const e = xi(r, "maxLength"), t = Ni(r, "maxLength") ?? (e ? Ni(e, "val") : void 0), n = void 0 === t ? void 0 : Number(t);
 			if (void 0 !== n && (!Number.isSafeInteger(n) || n < 0 || n > 32767)) return;
-			const o = xi(r, "default"), i = ki(o ? Ni(o, "val") : void 0, 255);
+			const o = xi(r, "default"), i = Si(o ? Ni(o, "val") : void 0, 255);
 			a.textInput = {
 				...void 0 !== i ? { default: i } : {},
-				...void 0 !== ki(Ni(r, "format"), 32) ? { format: Ni(r, "format") } : {},
+				...void 0 !== Si(Ni(r, "format"), 32) ? { format: Ni(r, "format") } : {},
 				...void 0 !== n ? { maxLength: n } : {},
-				...void 0 !== ki(Ni(r, "type"), 32) ? { type: Ni(r, "type") } : {}
+				...void 0 !== Si(Ni(r, "type"), 32) ? { type: Ni(r, "type") } : {}
 			}, a.value = i ?? "";
 		} else if (o) {
-			const e = Si(xi(o, "checked"), !1), t = Si(xi(o, "default"), !1), n = xi(o, "size"), r = n ? Ni(n, "val") : void 0, i = void 0 === r ? void 0 : Number(r);
+			const e = ki(xi(o, "checked"), !1), t = ki(xi(o, "default"), !1), n = xi(o, "size"), r = n ? Ni(n, "val") : void 0, i = void 0 === r ? void 0 : Number(r);
 			if (void 0 !== i && (!Number.isSafeInteger(i) || i < 2 || i > 3168)) return;
 			a.checkBox = {
 				checked: e,
@@ -11260,15 +11260,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				...xi(o, "sizeAuto") ? { sizeAuto: !0 } : {}
 			}, a.value = e ? "x" : "";
 		} else {
-			const e = yi(i, "listEntry").map((e) => ki(Ni(e, "val"), 255));
+			const e = yi(i, "listEntry").map((e) => Si(Ni(e, "val"), 255));
 			if (e.some((e) => void 0 === e) || e.length > 25) return;
-			const t = xi(i, "defaultResult"), n = ki(Ni(i, "defaultResult") ?? (t ? Ni(t, "val") : void 0), 255);
+			const t = xi(i, "defaultResult"), n = Si(Ni(i, "defaultResult") ?? (t ? Ni(t, "val") : void 0), 255);
 			a.ddList = {
 				...void 0 !== n ? { defaultResult: n } : {},
 				listEntries: e
 			}, a.value = n ?? "";
 		}
-		const s = xi(e, "helpText"), l = xi(e, "statusText"), c = ki(s ? Ni(s, "val") : void 0, 255), u = ki(l ? Ni(l, "val") : void 0, 138), d = ki(xi(e, "entryMacro")?.textContent ?? void 0, 32), p = ki(xi(e, "exitMacro")?.textContent ?? void 0, 32);
+		const s = xi(e, "helpText"), l = xi(e, "statusText"), c = Si(s ? Ni(s, "val") : void 0, 255), u = Si(l ? Ni(l, "val") : void 0, 138), d = Si(xi(e, "entryMacro")?.textContent ?? void 0, 32), p = Si(xi(e, "exitMacro")?.textContent ?? void 0, 32);
 		return void 0 !== c && (a.helpText = c), void 0 !== u && (a.statusText = u), void 0 !== d && (a.entryMacro = d), void 0 !== p && (a.exitMacro = p), a;
 	}
 	const Ii = (e, t) => t ? `<w:${e} w:val="true"/>` : `<w:${e} w:val="false"/>`, Ti = (e, t) => `<w:${e} w:val="${Ar(t)}"/>`;
@@ -11674,7 +11674,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 	}
 	function qi(e) {
-		const t = kr(e);
+		const t = Sr(e);
 		return t ? `#${t}` : void 0;
 	}
 	function Wi(e) {
@@ -11844,7 +11844,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				Math.abs(e.x - t.x) < 1e-6 && Math.abs(e.y - t.y) < 1e-6 && n.pop();
 			}
 			return n.length >= 3 ? n : void 0;
-		}(s.element) : void 0, S = {
+		}(s.element) : void 0, k = {
 			width: d,
 			height: p,
 			...null !== f ? { alt: f } : {},
@@ -11861,7 +11861,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			...y.flipV ? { flipV: !0 } : {},
 			...x ? { floating: x } : {},
 			...N ? { wrapPolygon: N } : {}
-		}, k = i ? n.get(i) : void 0, E = a ? n.get(a) : void 0;
+		}, S = i ? n.get(i) : void 0, E = a ? n.get(a) : void 0;
 		if (E && function(e) {
 			return /^[a-z][a-z0-9+.-]*:\/\//i.test(e) || e.startsWith("//");
 		}(E)) return {
@@ -11869,17 +11869,17 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			image: {
 				src: "",
 				linkedSrc: E,
-				...S
+				...k
 			}
 		};
-		const I = k ?? E;
+		const I = S ?? E;
 		if (I) {
 			const e = await Gn(t, r, I);
 			if (e) return {
 				text: "￼",
 				image: {
 					src: e,
-					...S
+					...k
 				}
 			};
 		}
@@ -12436,9 +12436,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					});
 					continue;
 				}
-				const { text: b, image: v, textBox: y, innerBookmarks: x, innerComments: N, sym: S } = await ia(h, n, r, o, s);
-				let k = e;
-				S && !k?.fontFamily && ((k ??= {}).fontFamily = S.font), a && ((k ??= {}).link = a);
+				const { text: b, image: v, textBox: y, innerBookmarks: x, innerComments: N, sym: k } = await ia(h, n, r, o, s);
+				let S = e;
+				k && !S?.fontFamily && ((S ??= {}).fontFamily = k.font), a && ((S ??= {}).link = a);
 				const E = [...(x ?? []).map((e) => ({
 					offset: e.offset,
 					run: {
@@ -12459,13 +12459,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						const t = b.slice(e, n.offset);
 						t.length > 0 && l.push({
 							text: t,
-							...k ? { styles: k } : {}
+							...S ? { styles: S } : {}
 						}), l.push(n.run), e = n.offset;
 					}
 					const t = b.slice(e);
 					t.length > 0 && l.push({
 						text: t,
-						...k ? { styles: k } : {}
+						...S ? { styles: S } : {}
 					});
 					continue;
 				}
@@ -12474,8 +12474,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					text: b,
 					...v ? { image: v } : {},
 					...y ? { textBox: y } : {},
-					...S ? { sym: S } : {},
-					...k ? { styles: k } : {}
+					...k ? { sym: k } : {},
+					...S ? { styles: S } : {}
 				}), x) for (const n of x) l.push({
 					text: "",
 					bookmark: n.marker
@@ -12586,10 +12586,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 	function Na(e) {
 		return e.ooxmlSource;
 	}
-	function Sa(e) {
+	function ka(e) {
 		return da(e);
 	}
-	function ka(e) {
+	function Sa(e) {
 		return da({ style: e.style });
 	}
 	function Ea(e) {
@@ -12939,12 +12939,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				const e = o[p], t = e.element, n = Mn(t, Tn, "tcPr"), r = await a(t);
 				Ua(t, r);
 				const l = No(n);
-				if ("continue" === ko(n) && s.length > 0) {
+				if ("continue" === So(n) && s.length > 0) {
 					const e = s[s.length - 1];
 					e.colSpan = (e.colSpan ?? 1) + l;
 					continue;
 				}
-				const c = So(n), u = Eo(n, void 0, i.colors), d = ee(r.length > 0 ? r : [J([{ text: "" }])], l, "restart" === c ? {
+				const c = ko(n), u = Eo(n, void 0, i.colors), d = ee(r.length > 0 ? r : [J([{ text: "" }])], l, "restart" === c ? {
 					rowSpan: 1,
 					vMerge: c
 				} : c ? { vMerge: c } : void 0);
@@ -13011,11 +13011,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 			const r = {
 				xml: n.xml,
-				semanticSignature: Sa(e)
+				semanticSignature: ka(e)
 			};
 			n.tablePropertiesXml && (r.tableProperties = {
 				xml: n.tablePropertiesXml,
-				semanticSignature: ka(e)
+				semanticSignature: Sa(e)
 			}), n.tableGridXml && (r.tableGrid = {
 				xml: n.tableGridXml,
 				semanticSignature: Ea(e)
@@ -13338,8 +13338,14 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return o;
 	}
-	const ss = "http://schemas.microsoft.com/office/word/2012/wordml";
+	function ss(e) {
+		return "paragraph" === e.type ? Ne(e) : e.rows.map((e) => e.cells.map((e) => ls(e.blocks)).join("	")).join("\n");
+	}
 	function ls(e) {
+		return e.map(ss).join("\n");
+	}
+	const cs = "http://schemas.microsoft.com/office/word/2012/wordml";
+	function us(e) {
 		let t = "";
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -13359,29 +13365,29 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					continue;
 				}
 			}
-			t += ls(o);
+			t += us(o);
 		}
 		return t;
 	}
-	function cs(e) {
+	function ds(e) {
 		if (!e) return;
 		const t = Date.parse(e);
 		return Number.isNaN(t) ? void 0 : t;
 	}
-	function us(e, t) {
-		const n = /* @__PURE__ */ new Map();
-		if (!e) return n;
-		const r = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
-		if (!r) return n;
-		const o = function(e) {
+	async function ps(e, t, n) {
+		const r = /* @__PURE__ */ new Map();
+		if (!e) return r;
+		const o = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
+		if (!o) return r;
+		const i = function(e) {
 			const t = /* @__PURE__ */ new Map();
 			if (!e) return t;
 			const n = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
 			if (!n) return t;
-			for (const r of $n(n, ss, "commentEx")) {
-				const e = r.getAttributeNS(ss, "paraId");
+			for (const r of $n(n, cs, "commentEx")) {
+				const e = r.getAttributeNS(cs, "paraId");
 				if (!e) continue;
-				const n = r.getAttributeNS(ss, "done"), o = r.getAttributeNS(ss, "paraIdParent") || void 0;
+				const n = r.getAttributeNS(cs, "done"), o = r.getAttributeNS(cs, "paraIdParent") || void 0;
 				t.set(e, {
 					resolved: "1" === n || "true" === n,
 					...o ? { parentParaId: o } : {}
@@ -13389,24 +13395,25 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 			return t;
 		}(t);
-		for (const i of $n(r, Tn, "comment")) {
-			const e = Fn(i, "id");
+		for (const a of $n(o, Tn, "comment")) {
+			const e = Fn(a, "id");
 			if (null === e) continue;
-			const t = Fn(i, "author") ?? "", r = Fn(i, "initials") ?? void 0, a = cs(Fn(i, "date")), s = cs(i.getAttributeNS("http://schemas.microsoft.com/office/word/2023/wordml/word16du", "dateUtc")), l = $n(i, Tn, "p"), c = l.map((e) => ls(e)).join("\n").trim(), u = l.length > 0 ? Fn(l[0], "paraId") ?? void 0 : void 0, d = void 0 !== u ? o.get(u) : void 0;
-			n.set(e, {
+			const t = Fn(a, "author") ?? "", o = Fn(a, "initials") ?? void 0, s = ds(Fn(a, "date")), l = ds(a.getAttributeNS("http://schemas.microsoft.com/office/word/2023/wordml/word16du", "dateUtc")), c = $n(a, Tn, "p"), u = n ? await n(a) : void 0, d = u && u.length > 0 ? u : void 0, p = d ? ls(d) : c.map((e) => us(e)).join("\n").trim(), f = c.length > 0 ? Fn(c[0], "paraId") ?? void 0 : void 0, h = void 0 !== f ? i.get(f) : void 0;
+			r.set(e, {
 				author: t,
-				...r ? { initials: r } : {},
-				...void 0 !== a ? { date: a } : {},
-				...void 0 !== s ? { dateUtc: s } : {},
-				text: c,
-				...d?.resolved ? { resolved: !0 } : {},
-				...u ? { paraId: u } : {},
-				...d?.parentParaId ? { parentParaId: d.parentParaId } : {}
+				...o ? { initials: o } : {},
+				...void 0 !== s ? { date: s } : {},
+				...void 0 !== l ? { dateUtc: l } : {},
+				text: p,
+				...d ? { blocks: d } : {},
+				...h?.resolved ? { resolved: !0 } : {},
+				...f ? { paraId: f } : {},
+				...h?.parentParaId ? { parentParaId: h.parentParaId } : {}
 			});
 		}
-		return n;
+		return r;
 	}
-	async function ds(e, t = {}) {
+	async function fs(e, t = {}) {
 		t.onProgress?.("opening-docx");
 		const n = await w.default.loadAsync(e), r = await P(n), o = await X(n), i = await n.file("word/document.xml")?.async("string");
 		if (!i) throw new Error("Missing word/document.xml");
@@ -13537,7 +13544,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					t && (x.list = t.list);
 				}
 				const N = uo(Mn(d, Tn, "rPr"), t);
-				let S;
+				let k;
 				if ("table" === r) {
 					const n = Mn(d, Tn, "tblPr"), r = (e) => {
 						const t = Fn(Mn(n, Tn, e), "val"), r = t ? Number(t) : NaN;
@@ -13557,15 +13564,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 							...i ? { tableStyle: i } : {}
 						});
 					}
-					S = {
+					k = {
 						...yo(n, e) ?? { styleId: e },
 						...void 0 !== o ? { rowBandSize: o } : {},
 						...void 0 !== i ? { colBandSize: i } : {},
 						...Object.keys(a).length > 0 ? { conditionalFormats: a } : {}
 					};
 				}
-				const k = "paragraph" === r && zn(Fn(d, "default"));
-				k && (u = e), c[e] = {
+				const S = "paragraph" === r && zn(Fn(d, "default"));
+				S && (u = e), c[e] = {
 					id: e,
 					name: o,
 					type: r,
@@ -13578,9 +13585,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					uiPriority: y,
 					semiHidden: g,
 					unhideWhenUsed: w,
-					paragraphStyle: "paragraph" === r && k ? io(s, x) : x,
-					textStyle: "paragraph" === r && k ? io(l, N) : N,
-					tableStyle: S
+					paragraphStyle: "paragraph" === r && S ? io(s, x) : x,
+					textStyle: "paragraph" === r && S ? io(l, N) : N,
+					tableStyle: k
 				};
 			}
 			for (const d of Object.values(c)) {
@@ -13610,15 +13617,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			...d ? { documentVariables: d } : {},
 			...o ? { documentProperties: o } : {}
 		};
-		const S = {
+		const k = {
 			assets: {},
 			byPath: /* @__PURE__ */ new Map(),
 			nextId: 1
-		}, k = rr(await n.file("word/_rels/numbering.xml.rels")?.async("string") ?? null);
+		}, S = rr(await n.file("word/_rels/numbering.xml.rels")?.async("string") ?? null);
 		for (const [w, b] of l.parsedPictureBullets) {
-			const e = b.relationshipId ? k.get(b.relationshipId) : void 0;
+			const e = b.relationshipId ? S.get(b.relationshipId) : void 0;
 			if (!e) continue;
-			const t = await Gn(n, S, e);
+			const t = await Gn(n, k, e);
 			t && l.pictureBullets.set(w, nr(b, t));
 		}
 		let E = null;
@@ -13641,7 +13648,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		let $ = 0;
 		const D = () => {
 			$ += 1, R > 0 && t.onProgress?.("parsing-document", $ / R);
-		}, M = Wa(l, n, a, S, m);
+		}, M = Wa(l, n, a, k, m);
 		for (let w = 0; w < N.childNodes.length; w += 1) {
 			const e = N.childNodes[w];
 			if (e?.nodeType !== e.ELEMENT_NODE) continue;
@@ -13649,14 +13656,14 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			if ("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === t.namespaceURI) {
 				if ("sectPr" === t.localName) I.push(Po(t)), T.push([]), _ = !1;
 				else if ("p" === t.localName) {
-					const e = await La(t, l, n, a, S, m, M);
+					const e = await La(t, l, n, a, k, m, M);
 					for (const t of e.paragraphs) A(t);
 					e.dropCapFrame && (C = e.dropCapFrame), e.pageBreakAfter && (_ = !0);
 					const r = Mn(t, Tn, "pPr"), o = r ? Mn(r, Tn, "sectPr") : null;
 					o && (I.push(Po(o)), T.push([]), _ = !1), D();
 				} else if ("tbl" === t.localName) A(await Ha(t, 0, 0, 0, 0, m, M)), D();
 				else if ("sdt" === t.localName) {
-					for (const e of await qa(t, l, n, a, S, m, M)) A(e);
+					for (const e of await qa(t, l, n, a, k, m, M)) A(e);
 					D();
 				}
 				await qn(50, $);
@@ -13698,7 +13705,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					else {
 						const e = i.match(/<v:imagedata[^>]*(?:r:id|id)="([^"]+)"/i)?.[1], t = e ? s.get(e) : void 0;
 						if (t) {
-							const e = t.startsWith("../") ? `word/${t.slice(3)}` : t, o = await Gn(n, S, e);
+							const e = t.startsWith("../") ? `word/${t.slice(3)}` : t, o = await Gn(n, k, e);
 							o && (E = {
 								kind: "image",
 								src: o,
@@ -13709,7 +13716,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						}
 					}
 				}
-				const c = await Xa(i ?? null, l, n, s, S, m);
+				const c = await Xa(i ?? null, l, n, s, k, m);
 				return Mo(c, e.docGridLinePitchPx, e.docGridMode, e.docGridType, u), c;
 			}, o = await r(e.headerRIds.default), i = await r(e.headerRIds.first), s = await r(e.headerRIds.even), c = await r(e.footerRIds.default), d = await r(e.footerRIds.first), p = await r(e.footerRIds.even);
 			O(e) && U(), await qn(2, B);
@@ -13759,7 +13766,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				separator: a.separator,
 				continuationSeparator: a.continuationSeparator
 			};
-		}(z, l, n, z ? await or(n, "word/footnotes.xml") : /* @__PURE__ */ new Map(), S, m);
+		}(z, l, n, z ? await or(n, "word/footnotes.xml") : /* @__PURE__ */ new Map(), k, m);
 		u.footnoteSettings && (j.footnotes.settings = u.footnoteSettings);
 		const q = Object.keys(j.footnotes.items).length > 0 || j.footnotes.separator || j.footnotes.continuationSeparator || j.footnotes.settings ? j.footnotes : void 0;
 		(function(e, t) {
@@ -13783,7 +13790,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					});
 				});
 			};
-			ps(e, n);
+			hs(e, n);
 		})(L, j.byDocxId);
 		const W = await n.file("word/endnotes.xml")?.async("string") ?? null, G = await async function(e, t, n, r, o, i) {
 			const a = await Ga("endnote", e, t, n, r, o, i);
@@ -13793,7 +13800,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				separator: a.separator,
 				continuationSeparator: a.continuationSeparator
 			};
-		}(W, l, n, W ? await or(n, "word/endnotes.xml") : /* @__PURE__ */ new Map(), S, m);
+		}(W, l, n, W ? await or(n, "word/endnotes.xml") : /* @__PURE__ */ new Map(), k, m);
 		u.endnoteSettings && (G.endnotes.settings = u.endnoteSettings);
 		const Z = Object.keys(G.endnotes.items).length > 0 || G.endnotes.separator || G.endnotes.continuationSeparator || G.endnotes.settings ? G.endnotes : void 0;
 		(function(e, t) {
@@ -13817,9 +13824,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					});
 				});
 			};
-			ps(e, n);
+			hs(e, n);
 		})(L, G.byDocxId);
-		const Q = os(L), K = function(e, t) {
+		const Q = os(L), oe = function(e, t) {
 			const n = /* @__PURE__ */ new Set([...e.keys(), ...t.keys()]);
 			if (0 === n.size) return;
 			const r = [...n].sort((e, t) => {
@@ -13846,6 +13853,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					...r?.resolved ? { resolved: r.resolved } : {},
 					...u ? { parentId: u } : {},
 					text: r?.text ?? "",
+					...r?.blocks ? { blocks: r.blocks } : {},
 					...n?.start ? { start: n.start } : {},
 					...n?.end ? { end: n.end } : {},
 					...Number.isNaN(d) ? {} : { docxIdHint: d }
@@ -13855,7 +13863,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				items: a,
 				order: s
 			} : void 0;
-		}(as(L), us(await n.file("word/comments.xml")?.async("string") ?? null, await n.file("word/commentsExtended.xml")?.async("string") ?? null)), ee = L.length > 1 || L.some((e) => (e.header?.length ?? 0) > 0 || (e.firstPageHeader?.length ?? 0) > 0 || (e.evenPageHeader?.length ?? 0) > 0 || (e.footer?.length ?? 0) > 0 || (e.firstPageFooter?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0 || void 0 !== e.breakType || void 0 !== e.pageNumbering || void 0 !== e.verticalAlignment || void 0 !== e.bidi || void 0 !== e.pageBorder), te = Object.keys(S.assets).length > 0, ne = (e) => {
+		}(as(L), await ps(await n.file("word/comments.xml")?.async("string") ?? null, await n.file("word/commentsExtended.xml")?.async("string") ?? null, Wa(l, n, await or(n, "word/comments.xml"), k, m))), ie = L.length > 1 || L.some((e) => (e.header?.length ?? 0) > 0 || (e.firstPageHeader?.length ?? 0) > 0 || (e.evenPageHeader?.length ?? 0) > 0 || (e.footer?.length ?? 0) > 0 || (e.firstPageFooter?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0 || void 0 !== e.breakType || void 0 !== e.pageNumbering || void 0 !== e.verticalAlignment || void 0 !== e.bidi || void 0 !== e.pageBorder), ae = Object.keys(k.assets).length > 0, se = (e) => {
 			if (h) {
 				const t = m.data?.name?.toLowerCase() ?? "", n = [
 					"oasis",
@@ -13908,19 +13916,19 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						items: i ? o : t.items
 					}
 				} : e;
-			}(n)), Q && (n.bookmarks = Q), K && (n.comments = K), n;
+			}(n)), Q && (n.bookmarks = Q), oe && (n.comments = oe), n;
 		};
-		if (ee) {
+		if (ie) {
 			const e = hn([]);
-			return e.sections = L, 1 === L.length && (e.pageSettings = L[0].pageSettings), g && (e.styles = g), te && (e.assets = S.assets), ne(e);
+			return e.sections = L, 1 === L.length && (e.pageSettings = L[0].pageSettings), g && (e.styles = g), ae && (e.assets = k.assets), se(e);
 		}
-		const re = L[0], oe = hn(re?.blocks.length > 0 ? re.blocks : [J([{ text: "" }])], re?.pageSettings);
-		return te && (oe.assets = S.assets), g && (oe.styles = g), ne(oe);
+		const le = L[0], ce = hn(le?.blocks.length > 0 ? le.blocks : [J([{ text: "" }])], le?.pageSettings);
+		return ae && (ce.assets = k.assets), g && (ce.styles = g), se(ce);
 	}
-	function ps(e, t) {
+	function hs(e, t) {
 		for (const n of e) n.blocks.forEach(t), n.header?.forEach(t), n.firstPageHeader?.forEach(t), n.evenPageHeader?.forEach(t), n.footer?.forEach(t), n.firstPageFooter?.forEach(t), n.evenPageFooter?.forEach(t);
 	}
-	const fs = [
+	const ms = [
 		"blocks",
 		"header",
 		"firstPageHeader",
@@ -13929,18 +13937,18 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"firstPageFooter",
 		"evenPageFooter"
 	];
-	function hs(e, t) {
+	function gs(e, t) {
 		const n = e.map(t);
 		return n.some((t, n) => t !== e[n]) ? n : e;
 	}
-	function ms(e, t) {
+	function ws(e, t) {
 		const n = /* @__PURE__ */ new WeakMap(), r = (e) => {
 			const o = n.get(e);
 			if (o) return o;
-			const i = hs(e, (e) => {
+			const i = gs(e, (e) => {
 				const n = t.block?.(e) ?? e;
 				if ("paragraph" === n.type) {
-					const e = hs(n.runs, (e) => {
+					const e = gs(n.runs, (e) => {
 						if ("textBox" !== e.kind) return e;
 						const t = r(e.textBox.blocks);
 						return t === e.textBox.blocks ? e : {
@@ -13956,9 +13964,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						runs: e
 					};
 				}
-				const o = hs(n.rows, (e) => {
+				const o = gs(n.rows, (e) => {
 					t.row?.(e);
-					const n = hs(e.cells, (e) => {
+					const n = gs(e.cells, (e) => {
 						t.cell?.(e);
 						const n = r(e.blocks);
 						return n === e.blocks ? e : {
@@ -13977,9 +13985,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				};
 			});
 			return n.set(e, i), i;
-		}, o = e.sections && hs(e.sections, (e) => {
+		}, o = e.sections && gs(e.sections, (e) => {
 			let t = e;
-			for (const n of fs) {
+			for (const n of ms) {
 				const o = e[n];
 				if (!o) continue;
 				const i = r(o);
@@ -14011,7 +14019,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			endnotes: s
 		};
 	}
-	const gs = [
+	const bs = [
 		"am/pm",
 		"AM/PM",
 		"dddd",
@@ -14033,7 +14041,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"m",
 		"s"
 	];
-	function ws(e) {
+	function vs(e) {
 		if (!e.length || e.length > 256) return;
 		const t = [];
 		for (let n = 0; n < e.length;) {
@@ -14044,7 +14052,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				t.push({ literal: e.slice(n + 1, r) }), n = r + 1;
 				continue;
 			}
-			const o = gs.find((t) => e.startsWith(t, n));
+			const o = bs.find((t) => e.startsWith(t, n));
 			if (o) {
 				if (n += o.length, n < e.length && e[n] === o[0] && "am/pm" !== o && "AM/PM" !== o) return;
 				t.push({ token: o });
@@ -14055,11 +14063,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t.some((e) => "token" in e) ? t : void 0;
 	}
-	function bs(e) {
-		return !!ws(e);
+	function ys(e) {
+		return !!vs(e);
 	}
-	function vs(e, t, n = {}) {
-		const r = ws(t);
+	function xs(e, t, n = {}) {
+		const r = vs(t);
 		if (!r || !Number.isFinite(e)) return;
 		const o = new Date(e);
 		if (Number.isFinite(o.getTime())) try {
@@ -14109,7 +14117,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return;
 		}
 	}
-	function ys(e, t) {
+	function Ns(e, t) {
 		const n = e.subtype;
 		if ("date" !== n?.kind || ![
 			"date",
@@ -14135,7 +14143,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		if (!Number.isFinite(d.getTime()) || d.getUTCFullYear() !== l || d.getUTCMonth() + 1 !== c || d.getUTCDate() !== u) return null;
 		const p = 10 === i.length ? `${i}T00:00:00Z` : i, f = Date.parse(p);
 		if (!Number.isFinite(f)) return null;
-		const h = vs(f, o, {
+		const h = xs(f, o, {
 			locale: r,
 			timeZone: "UTC"
 		});
@@ -14144,14 +14152,14 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			fullDate: p
 		};
 	}
-	function xs(e, t) {
+	function ks(e, t) {
 		const n = e.subtype;
 		switch (n?.kind) {
 			case "text": return t;
 			case "checkbox": return n.checked ? "1" : "0";
 			case "date": {
 				if (!n.fullDate) return null;
-				const r = ys(e, n.fullDate);
+				const r = Ns(e, n.fullDate);
 				return r && r.display === t ? "date" === n.storeMappedDataAs ? n.fullDate.slice(0, 10) : "dateTime" === n.storeMappedDataAs ? n.fullDate : t : null;
 			}
 			case "comboBox":
@@ -14162,7 +14170,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			default: return null;
 		}
 	}
-	function Ns(e, t) {
+	function Ss(e, t) {
 		const n = e.subtype;
 		if (/[\r\t]/.test(t) || t.includes("\n") && ("text" !== n?.kind || !n.multiline)) return null;
 		switch (n?.kind) {
@@ -14193,7 +14201,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				};
 			}
 			case "date": {
-				const r = ys(e, t);
+				const r = Ns(e, t);
 				return r ? {
 					display: r.display,
 					properties: {
@@ -14224,39 +14232,39 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			default: return null;
 		}
 	}
-	function Ss(e, t) {
+	function Es(e, t) {
 		if (!e || !t?.storeItemID || !t.xpath) return null;
 		try {
-			const n = Ps(e, t.storeItemID), r = t.xpath.trim();
+			const n = Ms(e, t.storeItemID), r = t.xpath.trim();
 			if (!n || !r.startsWith("/")) return null;
-			const o = Cs(r);
+			const o = Rs(r);
 			if (!o || o.length < 2) return null;
 			const i = o.pop();
 			if (i.includes("[")) return null;
-			const a = _s(i);
+			const a = As(i);
 			if (!a) return null;
-			const s = Ts(t.prefixMappings);
+			const s = Cs(t.prefixMappings);
 			if (a.prefix && !s.has(a.prefix)) return null;
-			const l = Ds(n.xml, `/${o.join("/")}`, s);
-			return !l || l.attribute ? null : $s(l.element).filter((e) => Rs(e, a.prefix, a.localName, s)).length;
+			const l = Ls(n.xml, `/${o.join("/")}`, s);
+			return !l || l.attribute ? null : Ds(l.element).filter((e) => Ps(e, a.prefix, a.localName, s)).length;
 		} catch {
 			return null;
 		}
 	}
-	function ks(e) {
+	function Is(e) {
 		return e.trim().replace(/[{}]/g, "").toLowerCase();
 	}
-	function Es(e) {
+	function Ts(e) {
 		if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(e)) throw new Error("Unsupported custom XML declaration");
 		return new b.DOMParser({ onError: () => {
 			throw new Error("Malformed custom XML");
 		} }).parseFromString(e, "application/xml");
 	}
-	function Is(e) {
-		const t = Es(e).documentElement;
+	function _s(e) {
+		const t = Ts(e).documentElement;
 		return t && (t.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/customXml", "itemID") ?? t.getAttribute("ds:itemID") ?? t.getAttribute("itemID"))?.trim() || null;
 	}
-	function Ts(e) {
+	function Cs(e) {
 		const t = /* @__PURE__ */ new Map();
 		if (!e) return t;
 		const n = /xmlns:([A-Za-z_][\w.-]*)\s*=\s*(["'])(.*?)\2/g;
@@ -14268,7 +14276,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		if (e.slice(r).trim()) throw new Error("Malformed prefix mappings");
 		return t;
 	}
-	function _s(e) {
+	function As(e) {
 		const t = /^(?:([\p{L}_][\p{L}\p{N}_.-]*):)?([\p{L}_][\p{L}\p{N}_.-]*)(?:\[(?:(\d+)|@(?:([\p{L}_][\p{L}\p{N}_.-]*):)?([\p{L}_][\p{L}\p{N}_.-]*)\s*=\s*(['"])(.*?)\6)\])?$/u.exec(e);
 		if (!t) return null;
 		const n = t[3] ? Number.parseInt(t[3], 10) : 1;
@@ -14283,7 +14291,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			} } : {}
 		};
 	}
-	function Cs(e) {
+	function Rs(e) {
 		const t = [];
 		let n = "", r = 1;
 		for (let o = 1; o < e.length; o += 1) {
@@ -14297,7 +14305,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return n || r === e.length ? null : (t.push(e.slice(r)), t);
 	}
-	function As(e, t, n) {
+	function $s(e, t, n) {
 		if (!t) return !0;
 		const r = t.prefix && n.get(t.prefix);
 		if (t.prefix && !r) return !1;
@@ -14305,13 +14313,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		const o = r ? e.getAttributeNS(r, t.localName) : e.getAttribute(t.localName);
 		return null !== o && o === t.value;
 	}
-	function Rs(e, t, n, r) {
+	function Ps(e, t, n, r) {
 		if (e.localName !== n) return !1;
 		if (!t) return !e.namespaceURI;
 		const o = r.get(t);
 		return void 0 !== o && e.namespaceURI === o;
 	}
-	function $s(e) {
+	function Ds(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -14319,8 +14327,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function Ps(e, t) {
-		const n = ks(t);
+	function Ms(e, t) {
+		const n = Is(t);
 		let r = null;
 		for (const o of Object.values(e.parts)) {
 			if ("xml" !== o.kind || !/^customXml\/item\d+\.xml$/i.test(o.path)) continue;
@@ -14330,11 +14338,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			if (!i || "xml" !== i.kind) continue;
 			let a;
 			try {
-				a = Is(i.data);
+				a = _s(i.data);
 			} catch {
 				continue;
 			}
-			if (a && ks(a) === n) {
+			if (a && Is(a) === n) {
 				if (r) return null;
 				r = {
 					storeItemId: a,
@@ -14346,23 +14354,23 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return r;
 	}
-	function Ds(e, t, n) {
-		const r = Es(e), o = r.documentElement;
+	function Ls(e, t, n) {
+		const r = Ts(e), o = r.documentElement;
 		if (!o) return null;
 		const i = t.trim(), a = i.replace(/\/text\(\)$/, "");
 		if (!a.startsWith("/") || a.endsWith("/")) return null;
-		const s = Cs(a);
+		const s = Rs(a);
 		if (!s?.length) return null;
 		const l = s.at(-1)?.startsWith("@") ? s.pop() : null;
 		if (l && a !== i) return null;
-		const c = _s(s[0]);
+		const c = As(s[0]);
 		if (!c || 1 !== c.index) return null;
-		if (!Rs(o, c.prefix, c.localName, n) || !As(o, c.predicate, n)) return null;
+		if (!Ps(o, c.prefix, c.localName, n) || !$s(o, c.predicate, n)) return null;
 		let u = o;
 		for (let g = 1; g < s.length; g += 1) {
-			const e = _s(s[g]);
+			const e = As(s[g]);
 			if (!e) return null;
-			const t = $s(u).filter((t) => Rs(t, e.prefix, e.localName, n) && As(t, e.predicate, n))[e.index - 1];
+			const t = Ds(u).filter((t) => Ps(t, e.prefix, e.localName, n) && $s(t, e.predicate, n))[e.index - 1];
 			if (!t) return null;
 			u = t;
 		}
@@ -14371,7 +14379,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			element: u
 		};
 		const d = l.slice(1);
-		if (!_s(d) || d.includes("[")) return null;
+		if (!As(d) || d.includes("[")) return null;
 		const p = d.indexOf(":");
 		if (p < 0) return {
 			document: r,
@@ -14392,12 +14400,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 		} : null;
 	}
-	function Ms(e, t) {
+	function Os(e, t) {
 		const n = [];
 		let r = t.element;
 		for (; r.parentNode?.nodeType === r.ELEMENT_NODE;) {
 			const e = r.parentNode;
-			n.push($s(e).indexOf(r)), r = e;
+			n.push(Ds(e).indexOf(r)), r = e;
 		}
 		return JSON.stringify([
 			e,
@@ -14405,16 +14413,16 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			t.attribute && [t.attribute.namespaceUri, t.attribute.localName]
 		]);
 	}
-	function Ls(e, t) {
+	function Fs(e, t) {
 		if (!e || !t?.storeItemID || !t.xpath) return null;
 		let n, r;
 		try {
-			if (n = Ps(e, t.storeItemID), !n) return null;
-			r = Ds(n.xml, t.xpath, Ts(t.prefixMappings));
+			if (n = Ms(e, t.storeItemID), !n) return null;
+			r = Ls(n.xml, t.xpath, Cs(t.prefixMappings));
 		} catch {
 			return null;
 		}
-		if (!r || !r.attribute && $s(r.element).length) return null;
+		if (!r || !r.attribute && Ds(r.element).length) return null;
 		const o = function(e) {
 			return e.attribute ? e.attribute.namespaceUri ? e.element.getAttributeNS(e.attribute.namespaceUri, e.attribute.localName) : e.element.getAttribute(e.attribute.localName) : e.element.textContent ?? "";
 		}(r);
@@ -14424,10 +14432,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			itemPropsPartPath: n.itemPropsPartPath,
 			value: o,
 			kind: r.attribute ? "attribute" : "element",
-			targetKey: Ms(n.itemPartPath, r)
+			targetKey: Os(n.itemPartPath, r)
 		};
 	}
-	function Os(e, t, n, r) {
+	function Bs(e, t, n, r) {
 		if (!t.sdtPr.dataBinding) return;
 		const o = e.get(t.groupId);
 		o ? o.value += `${r}${n}` : e.set(t.groupId, {
@@ -14435,33 +14443,33 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			value: n
 		});
 	}
-	function Fs(e) {
-		return e.blocks.map(Us).filter(Boolean).join("\n");
-	}
-	function Bs(e) {
-		return e.cells.map(Fs).filter(Boolean).join("	");
-	}
 	function Us(e) {
-		return "paragraph" === e.type ? Ne(e) : e.rows.map(Bs).filter(Boolean).join("\n");
+		return e.blocks.map(Hs).filter(Boolean).join("\n");
 	}
 	function zs(e) {
+		return e.cells.map(Us).filter(Boolean).join("	");
+	}
+	function Hs(e) {
+		return "paragraph" === e.type ? Ne(e) : e.rows.map(zs).filter(Boolean).join("\n");
+	}
+	function js(e) {
 		const t = /* @__PURE__ */ new Map();
-		return ms(e, {
+		return ws(e, {
 			block: (e) => {
-				for (const n of e.sdtWrappers ?? []) Os(t, n, Us(e), "\n");
+				for (const n of e.sdtWrappers ?? []) Bs(t, n, Hs(e), "\n");
 				return "paragraph" === e.type && function(e, t) {
-					for (const n of e.runs) for (const e of n.sdtWrappers ?? []) Os(t, e, n.text, "");
+					for (const n of e.runs) for (const e of n.sdtWrappers ?? []) Bs(t, e, n.text, "");
 				}(e, t), e;
 			},
 			row: (e) => {
-				for (const n of e.sdtWrappers ?? []) Os(t, n, Bs(e), "\n");
+				for (const n of e.sdtWrappers ?? []) Bs(t, n, zs(e), "\n");
 			},
 			cell: (e) => {
-				for (const n of e.sdtWrappers ?? []) Os(t, n, Fs(e), "\n");
+				for (const n of e.sdtWrappers ?? []) Bs(t, n, Us(e), "\n");
 			}
 		}), t;
 	}
-	function Hs(e) {
+	function qs(e) {
 		const t = [], n = /* @__PURE__ */ new Map(), r = [];
 		let o = 0;
 		for (const i of e) {
@@ -14478,11 +14486,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			baseById: n
 		};
 	}
-	function js(e, t, n) {
+	function Ws(e, t, n) {
 		return e < t ? t : e > n ? n : e;
 	}
-	function qs(e, t, n) {
-		const r = Hs(t);
+	function Xs(e, t, n) {
+		const r = qs(t);
 		let o = !1;
 		for (const h of e.order) {
 			const t = e.items[h];
@@ -14492,7 +14500,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 		}
 		if (!o) return e;
-		const i = Hs(n);
+		const i = qs(n);
 		if (r.text === i.text) return e;
 		const a = r.text.length, s = i.text.length, l = Math.min(a, s), c = function(e, t, n) {
 			let r = 0;
@@ -14515,9 +14523,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					paragraphId: n.id,
 					offset: n.length
 				};
-			}(js(function(e, t, n, r, o) {
+			}(Ws(function(e, t, n, r, o) {
 				return e <= r ? e : e >= t - o ? e + (n - t) : r;
-			}(t + js(e.offset, 0, a - t), a, s, u, c), 0, s), i.spans);
+			}(t + Ws(e.offset, 0, a - t), a, s, u, c), 0, s), i.spans);
 			return n.paragraphId === e.paragraphId && n.offset === e.offset ? e : {
 				...e,
 				paragraphId: n.paragraphId,
@@ -14551,15 +14559,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			items: f
 		} : e;
 	}
-	function Ws(e, t, n) {
-		return qs(e, t, n);
+	function Vs(e, t, n) {
+		return Xs(e, t, n);
 	}
-	function Xs(e, t, n) {
-		return qs(e, t, n);
+	function Gs(e, t, n) {
+		return Xs(e, t, n);
 	}
-	const Vs = /* @__PURE__ */ new WeakMap();
-	function Gs(e) {
-		const t = Vs.get(e);
+	const Zs = /* @__PURE__ */ new WeakMap();
+	function Ys(e) {
+		const t = Zs.get(e);
 		if (t) return t;
 		const n = /* @__PURE__ */ new Map(), r = (e, t) => {
 			const r = n.get(e.groupId);
@@ -14579,7 +14587,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				}
 			});
 		};
-		return ms(e, {
+		return ws(e, {
 			block: (e) => {
 				if (i(e, e.type, "paragraph" === e.type ? e : void 0), "paragraph" !== e.type) return e;
 				const t = /* @__PURE__ */ new Map();
@@ -14607,9 +14615,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				i(e, "row", 1 === e.cells.length ? o(e.cells[0].blocks) : void 0);
 			},
 			cell: (e) => i(e, "cell", o(e.blocks))
-		}), Vs.set(e, n), n;
+		}), Zs.set(e, n), n;
 	}
-	function Zs(e) {
+	function Qs(e) {
 		if (!e || 1 !== e.pieces.length) return;
 		const { wrapper: t } = e;
 		if (![
@@ -14625,15 +14633,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		const r = n.paragraph.runs.slice(n.start, n.end);
 		return r.length && r.every((e) => "text" === e.kind && !e.revision && !e.revisionRangeMarker && (n.inline ? 1 === e.sdtWrappers?.length : !e.sdtWrappers?.length)) ? n : void 0;
 	}
-	function Ys(e) {
+	function Ks(e) {
 		return e.paragraph.runs.slice(e.start, e.end).map((e) => e.text).join("");
 	}
-	function Qs(e) {
+	function Js(e) {
 		return JSON.stringify(e.pieces.map(({ value: e }) => e), (e, t) => {
 			if ("id" !== e || "string" != typeof t || !t.startsWith("run:")) return t;
 		});
 	}
-	function Ks(e, t) {
+	function el(e, t) {
 		for (const [n, r] of e) {
 			const e = r.wrapper.sdtPr.lock;
 			if (!e || "unlocked" === e) continue;
@@ -14659,24 +14667,24 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			};
 			if (!o || i(r.wrapper) !== i(o.wrapper)) return r;
 			if (r.pieces.length !== o.pieces.length || r.pieces.some((e, t) => e.owner !== o.pieces[t].owner)) return r;
-			if ("sdtLocked" !== e && Qs(r) !== Qs(o)) return r;
+			if ("sdtLocked" !== e && Js(r) !== Js(o)) return r;
 		}
 	}
-	function Js(e, t, n) {
+	function tl(e, t, n) {
 		return {
 			level: "warning",
 			code: e,
 			message: `Content control ${t.wrapper.sdtPr.alias ?? t.wrapper.sdtPr.tag ?? t.wrapper.sdtPr.id ?? t.wrapper.groupId}: ${n}`
 		};
 	}
-	function el(e, t) {
+	function nl(e, t) {
 		const n = /* @__PURE__ */ new Map();
 		for (const l of t) {
 			const e = n.get(l.span.paragraph.id);
 			e ? e.push(l) : n.set(l.span.paragraph.id, [l]);
 		}
 		let { bookmarks: r, comments: o } = e.document, { anchor: i, focus: a } = e.selection;
-		const s = ms(e.document, { block: (e) => {
+		const s = ws(e.document, { block: (e) => {
 			if ("paragraph" !== e.type) return e;
 			const t = n.get(e.id);
 			if (!t) return e;
@@ -14707,9 +14715,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				const w = (n) => {
 					if (n.paragraphId !== e.id) return n;
 					const r = Ee(e, n), o = r <= t ? r : r >= t + d ? r + l.length - d : t + Math.min(r - t, l.length);
-					return ke(s, o);
+					return Se(s, o);
 				};
-				i = w(i), a = w(a), r && (r = Ws(r, [e], [s])), o && (o = Xs(o, [e], [s]));
+				i = w(i), a = w(a), r && (r = Vs(r, [e], [s])), o && (o = Gs(o, [e], [s]));
 			}
 			return s;
 		} });
@@ -14727,42 +14735,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 		};
 	}
-	function tl(e) {
+	function rl(e) {
 		if ("end" === e.kind) return `<w:bookmarkEnd w:id="${e.wId}"/>`;
 		const t = (void 0 !== e.colFirst ? ` w:colFirst="${e.colFirst}"` : "") + (void 0 !== e.colLast ? ` w:colLast="${e.colLast}"` : "");
 		return `<w:bookmarkStart w:id="${e.wId}" w:name="${Ar(e.name ?? "")}"${t}/>`;
 	}
-	function nl(e) {
-		switch (e.kind) {
-			case "start": return `<w:commentRangeStart w:id="${e.wId}"/>`;
-			case "end": return `<w:commentRangeEnd w:id="${e.wId}"/>`;
-			case "reference": return `<w:r><w:commentReference w:id="${e.wId}"/></w:r>`;
-		}
-	}
-	const rl = `xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:w16du="http://schemas.microsoft.com/office/word/2023/wordml/word16du"`;
-	function ol(e) {
-		const t = e.comments.map(({ comment: e, wId: t, paraId: n }) => {
-			const r = void 0 !== e.date ? ` w:date="${new Date(e.date).toISOString().replace(/\.\d{3}Z$/, "Z")}"` : "", o = void 0 !== e.dateUtc ? ` w16du:dateUtc="${new Date(e.dateUtc).toISOString().replace(/\.\d{3}Z$/, "Z")}"` : "", i = e.initials ? ` w:initials="${Ar(e.initials)}"` : "";
-			return `<w:comment w:id="${t}" w:author="${Ar(e.author)}"${r}${o}${i}><w:p w14:paraId="${n}">${a = e.text, `<w:r>${a.split("\n").map((e, t) => `${t > 0 ? "<w:br/>" : ""}<w:t xml:space="preserve">${Ar(e)}</w:t>`).join("")}</w:r>`}</w:p></w:comment>`;
-			var a;
-		}).join("");
-		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${rl}>${t}</w:comments>`;
-	}
-	function il(e) {
-		return void 0 !== e && Number.isSafeInteger(e) && e >= 1;
-	}
-	function al(e) {
-		let t = 1;
-		for (const r of Object.values(e)) il(r.docxId) && (t = Math.max(t, r.docxId + 1));
-		const n = /* @__PURE__ */ new Set();
-		return (e) => {
-			if (il(e.docxId) && !n.has(e.docxId)) return n.add(e.docxId), e.docxId;
-			for (; n.has(t);) t += 1;
-			const r = t;
-			return n.add(r), t += 1, r;
-		};
-	}
-	const sl = [
+	const ol = [
 		"pStyle",
 		"keepNext",
 		"keepLines",
@@ -14799,7 +14777,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"rPr",
 		"sectPr",
 		"pPrChange"
-	], ll = [
+	], il = [
 		"rStyle",
 		"rFonts",
 		"b",
@@ -14840,7 +14818,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"specVanish",
 		"oMath",
 		"rPrChange"
-	], cl = [
+	], al = [
 		"tblStyle",
 		"tblpPr",
 		"tblOverlap",
@@ -14859,7 +14837,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"tblCaption",
 		"tblDescription",
 		"tblPrChange"
-	], ul = [
+	], sl = [
 		"name",
 		"aliases",
 		"basedOn",
@@ -14883,11 +14861,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"tcPr",
 		"tblStylePr"
 	];
-	function dl(e, t) {
+	function ll(e, t) {
 		const n = e.includes(":") ? e.split(":")[1] : e, r = t.indexOf(n);
 		return r >= 0 ? r : 9999;
 	}
-	const pl = [
+	const cl = [
 		"cnfStyle",
 		"tcW",
 		"gridSpan",
@@ -14907,20 +14885,20 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"cellMerge",
 		"tcPrChange"
 	];
-	function fl(e, t) {
+	function ul(e, t) {
 		return e.map((e, n) => {
 			const r = /^<w:([\w]+)(?=[\s/>])/.exec(e)?.[1], o = e.startsWith("<mc:AlternateContent") ? /<mc:Fallback>\s*<w:([\w]+)(?=[\s/>])/.exec(e)?.[1] : void 0, i = t.findIndex((e) => e.endsWith("PrChange"));
 			return {
 				xml: e,
 				index: n,
-				rank: r || o ? dl(r ?? o, t) : i < 0 ? 9999 : i - .5
+				rank: r || o ? ll(r ?? o, t) : i < 0 ? 9999 : i - .5
 			};
 		}).sort((e, t) => e.rank - t.rank || e.index - t.index).map((e) => e.xml).join("");
 	}
-	function hl(e, t = "000000") {
+	function dl(e, t = "000000") {
 		return "none" === e.type || e.width <= 0 ? "w:val=\"nil\"/>" : `w:val="${"dotted" === e.type ? "dotted" : "dashed" === e.type ? "dashed" : "single"}" w:sz="${Math.max(1, Math.round(8 * e.width))}" w:space="0" w:color="${Dr(e.color, t)}"/>`;
 	}
-	function ml(e) {
+	function pl(e) {
 		const t = [
 			["top", e.borderTop],
 			["left", e.borderLeft],
@@ -14928,26 +14906,26 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			["right", e.borderRight],
 			["between", e.borderBetween],
 			["bar", e.borderBar]
-		].filter((e) => null != e[1]).map(([e, t]) => `<w:${e} ${hl(t)}`);
+		].filter((e) => null != e[1]).map(([e, t]) => `<w:${e} ${dl(t)}`);
 		return t.length > 0 ? `<w:pBdr>${t.join("")}</w:pBdr>` : "";
 	}
-	const gl = "6F6F6F";
-	function wl(e) {
+	const fl = "6F6F6F";
+	function hl(e) {
 		return e ? Object.entries(e).map(([e, t]) => ` ${e}="${Ar(t)}"`).join("") : "";
 	}
-	function bl(e) {
+	function ml(e) {
 		const t = /^\d+$/.test(e.id) ? e.id : String(Array.from(e.id).reduce((e, t) => 31 * e + t.charCodeAt(0) >>> 0, 0)), n = Number.isFinite(e.date) ? new Date(e.date).toISOString() : (/* @__PURE__ */ new Date(0)).toISOString();
 		return `w:id="${t}" w:author="${Ar(e.author)}" w:date="${n}"`;
 	}
-	function vl(e) {
+	function gl(e) {
 		if (!e || 0 === Object.keys(e).length) return "";
 		const t = po.filter(([, t]) => void 0 !== e[t]).map(([t, n]) => `w:${t}="${e[n] ? "1" : "0"}"`).join(" ");
 		return t ? `<w:cnfStyle ${t}/>` : "";
 	}
-	function yl(e, t) {
+	function wl(e, t) {
 		return void 0 === t ? "" : t ? `<w:${e}/>` : `<w:${e} w:val="0"/>`;
 	}
-	function xl(e, t, n = {}) {
+	function bl(e, t, n = {}) {
 		if ("number" == typeof t && Number.isFinite(t)) return `<w:${e} w:w="${Pr(t) ?? 0}" w:type="dxa"/>`;
 		if ("string" == typeof t) {
 			const n = t.trim();
@@ -14961,33 +14939,33 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return n.fallbackAuto ? `<w:${e} w:w="0" w:type="auto"/>` : "";
 	}
-	function Nl(e, t = !0) {
-		return xl("tblW", e, { fallbackAuto: t });
+	function vl(e, t = !0) {
+		return bl("tblW", e, { fallbackAuto: t });
 	}
-	function Sl(e) {
-		return hl(e ?? {
+	function yl(e) {
+		return dl(e ?? {
 			width: .75,
 			type: "solid",
-			color: `#${gl}`
-		}, gl);
+			color: `#${fl}`
+		}, fl);
 	}
-	function kl(e) {
+	function xl(e) {
 		if (!e) return "";
 		const t = [], n = (e, n) => {
 			void 0 !== n && Number.isFinite(n) && t.push(`<w:${e} w:w="${Pr(n) ?? 0}" w:type="dxa"/>`);
 		};
 		return n("top", e.top), n("left", e.left), n("bottom", e.bottom), n("right", e.right), n("start", e.start), n("end", e.end), t.length > 0 ? `<w:tblCellMar>${t.join("")}</w:tblCellMar>` : "";
 	}
-	function El(e, t) {
-		const n = Math.max(1, Math.floor(e.colSpan ?? 1)), r = [], o = vl(e.conditionalStyle);
+	function Nl(e, t) {
+		const n = Math.max(1, Math.floor(e.colSpan ?? 1)), r = [], o = gl(e.conditionalStyle);
 		o && r.push(o);
 		const i = function(e) {
-			return xl("tcW", e);
+			return bl("tcW", e);
 		}(e.style?.width ?? t);
 		i && r.push(i), n > 1 && r.push(`<w:gridSpan w:val="${n}"/>`), "restart" === e.vMerge ? r.push("<w:vMerge w:val=\"restart\"/>") : "continue" === e.vMerge && r.push("<w:vMerge/>"), e.style?.shading && r.push(Mr(e.style.shading));
-		const a = yl("noWrap", e.style?.noWrap);
+		const a = wl("noWrap", e.style?.noWrap);
 		a && r.push(a);
-		const s = yl("tcFitText", e.style?.fitText);
+		const s = wl("tcFitText", e.style?.fitText);
 		if (s && r.push(s), e.style?.headers && r.push(`<w:headers w:val="${Ar(e.style.headers)}"/>`), e.style?.verticalAlign) {
 			const t = "middle" === e.style.verticalAlign ? "center" : e.style.verticalAlign;
 			r.push(`<w:vAlign w:val="${t}"/>`);
@@ -14997,96 +14975,96 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return `<w:tcMar><w:top w:w="${r ?? 0}" w:type="dxa"/><w:left w:w="${Pr(n ?? t?.paddingLeft ?? 5.4) ?? 0}" w:type="dxa"/><w:bottom w:w="${o ?? 0}" w:type="dxa"/><w:right w:w="${Pr(n ?? t?.paddingRight ?? 5.4) ?? 0}" w:type="dxa"/>${void 0 !== t?.paddingStart ? `<w:start w:w="${Pr(t.paddingStart) ?? 0}" w:type="dxa"/>` : ""}${void 0 !== t?.paddingEnd ? `<w:end w:w="${Pr(t.paddingEnd) ?? 0}" w:type="dxa"/>` : ""}</w:tcMar>`;
 		}(e)), r.push(function(e) {
 			const t = [
-				`<w:top ${Sl(e.style?.borderTop)}`,
-				`<w:left ${Sl(e.style?.borderLeft)}`,
-				`<w:bottom ${Sl(e.style?.borderBottom)}`,
-				`<w:right ${Sl(e.style?.borderRight)}`
+				`<w:top ${yl(e.style?.borderTop)}`,
+				`<w:left ${yl(e.style?.borderLeft)}`,
+				`<w:bottom ${yl(e.style?.borderBottom)}`,
+				`<w:right ${yl(e.style?.borderRight)}`
 			];
-			return e.style?.borderStart && t.push(`<w:start ${Sl(e.style.borderStart)}`), e.style?.borderEnd && t.push(`<w:end ${Sl(e.style.borderEnd)}`), e.style?.borderTopLeftToBottomRight && t.push(`<w:tl2br ${Sl(e.style.borderTopLeftToBottomRight)}`), e.style?.borderTopRightToBottomLeft && t.push(`<w:tr2bl ${Sl(e.style.borderTopRightToBottomLeft)}`), `<w:tcBorders>${t.join("")}</w:tcBorders>`;
+			return e.style?.borderStart && t.push(`<w:start ${yl(e.style.borderStart)}`), e.style?.borderEnd && t.push(`<w:end ${yl(e.style.borderEnd)}`), e.style?.borderTopLeftToBottomRight && t.push(`<w:tl2br ${yl(e.style.borderTopLeftToBottomRight)}`), e.style?.borderTopRightToBottomLeft && t.push(`<w:tr2bl ${yl(e.style.borderTopRightToBottomLeft)}`), `<w:tcBorders>${t.join("")}</w:tcBorders>`;
 		}(e));
-		const l = yl("hideMark", e.style?.hideMark);
+		const l = wl("hideMark", e.style?.hideMark);
 		if (l && r.push(l), e.style?.propertyRevision) {
-			const t = e.style.propertyRevision, n = El({
+			const t = e.style.propertyRevision, n = Nl({
 				...e,
 				style: t.previous
 			});
-			r.push(`<w:tcPrChange ${bl(t)}>${n}</w:tcPrChange>`);
+			r.push(`<w:tcPrChange ${ml(t)}>${n}</w:tcPrChange>`);
 		}
 		if (e.style?.revision) {
 			const t = e.style.revision, n = "insert" === t.type ? "cellIns" : "delete" === t.type ? "cellDel" : "cellMerge", o = "merge" === t.type ? `${t.previous?.vMerge ? ` w:vMergeOrig="${"restart" === t.previous.vMerge ? "rest" : "cont"}"` : ""}${e.vMerge ? ` w:vMerge="${"restart" === e.vMerge ? "rest" : "cont"}"` : ""}` : "";
-			r.push(`<w:${n} ${bl(t)}${o}/>`);
+			r.push(`<w:${n} ${ml(t)}${o}/>`);
 		}
-		return r.length > 0 ? `<w:tcPr>${fl(r, pl)}</w:tcPr>` : "";
+		return r.length > 0 ? `<w:tcPr>${ul(r, cl)}</w:tcPr>` : "";
 	}
-	function Il(e, t) {
+	function kl(e, t) {
 		if (void 0 === t || !Number.isFinite(t)) return "";
 		const n = Math.floor(t);
 		return n > 0 ? `<w:${e} w:val="${n}"/>` : "";
 	}
-	function Tl(e, t) {
+	function Sl(e, t) {
 		const n = "number" == typeof e ? Pr(e) : "string" == typeof e ? Number.parseFloat(e) : null, r = null !== n && Number.isFinite(n);
 		if (!r && !t) return "";
 		const o = [];
 		return r && o.push(`w:val="${Math.round(n)}"`), o.push(`w:hRule="${t ?? "atLeast"}"`), `<w:trHeight ${o.join(" ")}/>`;
 	}
-	function _l(e) {
+	function El(e) {
 		if (!e) return "";
-		const t = [], n = Il("gridBefore", e.gridBefore);
+		const t = [], n = kl("gridBefore", e.gridBefore);
 		n && t.push(n);
-		const r = Il("gridAfter", e.gridAfter);
+		const r = kl("gridAfter", e.gridAfter);
 		r && t.push(r);
-		const o = xl("wBefore", e.widthBefore);
+		const o = bl("wBefore", e.widthBefore);
 		o && t.push(o);
-		const i = xl("wAfter", e.widthAfter);
+		const i = bl("wAfter", e.widthAfter);
 		i && t.push(i);
-		const a = xl("tblCellSpacing", e.cellSpacing);
+		const a = bl("tblCellSpacing", e.cellSpacing);
 		a && t.push(a);
-		const s = Tl(e.height, e.heightRule);
+		const s = Sl(e.height, e.heightRule);
 		s && t.push(s);
-		const l = yl("cantSplit", e.cantSplit);
+		const l = wl("cantSplit", e.cantSplit);
 		l && t.push(l);
-		const c = yl("hidden", e.hidden);
+		const c = wl("hidden", e.hidden);
 		c && t.push(c);
-		const u = yl("tblHeader", e.isHeader);
+		const u = wl("tblHeader", e.isHeader);
 		return u && t.push(u), e.align && t.push(`<w:jc w:val="${e.align}"/>`), t.length > 0 ? `<w:trPr>${t.join("")}</w:trPr>` : "";
 	}
-	function Cl(e) {
-		const t = [], n = vl(e.conditionalStyle);
+	function Il(e) {
+		const t = [], n = gl(e.conditionalStyle);
 		n && t.push(n);
-		const r = Il("gridBefore", e.style?.gridBefore);
+		const r = kl("gridBefore", e.style?.gridBefore);
 		r && t.push(r);
-		const o = Il("gridAfter", e.style?.gridAfter);
+		const o = kl("gridAfter", e.style?.gridAfter);
 		o && t.push(o);
-		const i = xl("wBefore", e.style?.widthBefore);
+		const i = bl("wBefore", e.style?.widthBefore);
 		i && t.push(i);
-		const a = xl("wAfter", e.style?.widthAfter);
+		const a = bl("wAfter", e.style?.widthAfter);
 		a && t.push(a);
-		const s = xl("tblCellSpacing", e.style?.cellSpacing);
+		const s = bl("tblCellSpacing", e.style?.cellSpacing);
 		s && t.push(s);
 		const l = function(e) {
-			return Tl(e.style?.height, e.style?.heightRule);
+			return Sl(e.style?.height, e.style?.heightRule);
 		}(e);
 		l && t.push(l);
-		const c = yl("cantSplit", e.style?.cantSplit);
+		const c = wl("cantSplit", e.style?.cantSplit);
 		c && t.push(c), (e.style?.isHeader ?? e.isHeader) && t.push("<w:tblHeader/>");
-		const u = yl("hidden", e.style?.hidden);
+		const u = wl("hidden", e.style?.hidden);
 		if (u && t.push(u), e.style?.align && t.push(`<w:jc w:val="${e.style.align}"/>`), e.style?.propertyRevision) {
 			const n = e.style.propertyRevision;
-			t.push(`<w:trPrChange ${bl(n)}>${_l(n.previous)}</w:trPrChange>`);
+			t.push(`<w:trPrChange ${ml(n)}>${El(n.previous)}</w:trPrChange>`);
 		}
 		if (e.style?.revision && "merge" !== e.style.revision.type) {
 			const n = e.style.revision, r = "insert" === n.type ? "ins" : "del";
-			t.push(`<w:${r} ${bl(n)}/>`);
+			t.push(`<w:${r} ${ml(n)}/>`);
 		}
 		return t.length > 0 ? `<w:trPr>${t.join("")}</w:trPr>` : "";
 	}
-	function Al(e) {
+	function Tl(e) {
 		const t = e?.borders;
 		if (!t) return "";
-		const n = fo.map(([e, n]) => [e, t[n]]).filter((e) => !!e[1]).map(([e, t]) => `<w:${e} ${hl(t)}`).join("");
+		const n = fo.map(([e, n]) => [e, t[n]]).filter((e) => !!e[1]).map(([e, t]) => `<w:${e} ${dl(t)}`).join("");
 		return n ? `<w:tblBorders>${n}</w:tblBorders>` : "";
 	}
-	function Rl(e) {
+	function _l(e) {
 		const t = [];
 		if (e.style?.styleId && t.push(`<w:tblStyle w:val="${Ar(e.style.styleId)}"/>`), e.style?.tblLook) {
 			const n = e.style.tblLook;
@@ -15114,44 +15092,44 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}(e.style?.floating);
 		n && t.push(n);
 		const r = e.gridCols && e.gridCols.length > 0 ? e.gridCols.reduce((e, t) => e + t, 0) : void 0;
-		t.push(Nl(e.style?.width ?? r)), e.style?.align && t.push(`<w:jc w:val="${e.style.align}"/>`);
-		const o = xl("tblCellSpacing", e.style?.cellSpacing);
+		t.push(vl(e.style?.width ?? r)), e.style?.align && t.push(`<w:jc w:val="${e.style.align}"/>`);
+		const o = bl("tblCellSpacing", e.style?.cellSpacing);
 		o && t.push(o);
-		const i = kl(e.style?.defaultCellMargins);
+		const i = xl(e.style?.defaultCellMargins);
 		i && t.push(i);
-		const a = Al(e.style);
+		const a = Tl(e.style);
 		a && t.push(a);
-		const s = xl("tblInd", e.style?.indentLeft);
+		const s = bl("tblInd", e.style?.indentLeft);
 		s && t.push(s), t.push(`<w:tblLayout w:type="${e.style?.layout ?? "fixed"}"/>`);
-		const l = yl("bidiVisual", e.style?.bidiVisual);
+		const l = wl("bidiVisual", e.style?.bidiVisual);
 		if (l && t.push(l), e.style?.tblOverlap && t.push(`<w:tblOverlap w:val="${Ar(e.style.tblOverlap)}"/>`), e.style?.revision) {
-			const n = e.style.revision, r = Rl({
+			const n = e.style.revision, r = _l({
 				...e,
 				style: n.previous
 			});
-			t.push(`<w:tblPrChange ${bl(n)}>${r}</w:tblPrChange>`);
+			t.push(`<w:tblPrChange ${ml(n)}>${r}</w:tblPrChange>`);
 		}
-		return `<w:tblPr>${fl(t, cl)}</w:tblPr>`;
+		return `<w:tblPr>${ul(t, al)}</w:tblPr>`;
 	}
-	function $l(e, t, n) {
+	function Cl(e, t, n) {
 		if (!e && !t && !n) return "";
 		const r = [];
-		void 0 !== e?.width && r.push(Nl(e.width)), e?.align && r.push(`<w:jc w:val="${e.align}"/>`);
-		const o = xl("tblCellSpacing", e?.cellSpacing);
+		void 0 !== e?.width && r.push(vl(e.width)), e?.align && r.push(`<w:jc w:val="${e.align}"/>`);
+		const o = bl("tblCellSpacing", e?.cellSpacing);
 		o && r.push(o);
-		const i = xl("tblInd", e?.indentLeft);
+		const i = bl("tblInd", e?.indentLeft);
 		i && r.push(i);
-		const a = e ? Al(e) : "";
+		const a = e ? Tl(e) : "";
 		a && r.push(a), e?.layout && r.push(`<w:tblLayout w:type="${e.layout}"/>`);
-		const s = kl(e?.defaultCellMargins);
+		const s = xl(e?.defaultCellMargins);
 		if (s && r.push(s), n) r.push(n);
 		else if (t) {
-			const e = $l(t.previous) || "<w:tblPrEx/>";
-			r.push(`<w:tblPrExChange ${bl(t)}>${e}</w:tblPrExChange>`);
+			const e = Cl(t.previous) || "<w:tblPrEx/>";
+			r.push(`<w:tblPrExChange ${ml(t)}>${e}</w:tblPrExChange>`);
 		}
 		return r.length > 0 ? `<w:tblPrEx>${r.join("")}</w:tblPrEx>` : "";
 	}
-	function Pl(e, t) {
+	function Al(e, t) {
 		const n = function(e) {
 			const t = [], n = [];
 			for (let r = 0; r < e.rows.length; r += 1) {
@@ -15193,13 +15171,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						kind: "text"
 					}]
 				}]).map((e) => t(e, n)).join(""), c = "continue" === n.vMerge ? "<w:p/>" : l;
-				return `<w:tc${wl(n.extAttributes)}>${El(n, s)}${c}</w:tc>`;
+				return `<w:tc${hl(n.extAttributes)}>${Nl(n, s)}${c}</w:tc>`;
 			}).join("");
-			return `<w:tr${wl(n.extAttributes)}>${$l(n.propertyExceptions, n.propertyExceptionsRevision, n.tblPrExChangeXml)}${Cl(n)}${i}</w:tr>`;
-		}).join(""), i = e.gridCols ? `<w:tblGrid>${e.gridCols.map((e) => `<w:gridCol w:w="${Pr(e) ?? 0}"/>`).join("")}${e.gridRevision ? `<w:tblGridChange ${bl(e.gridRevision)}><w:tblGrid>${e.gridRevision.previous.map((e) => `<w:gridCol w:w="${Pr(e) ?? 0}"/>`).join("")}</w:tblGrid></w:tblGridChange>` : ""}</w:tblGrid>` : "";
-		return `<w:tbl>${Rl(e)}${i}${o}</w:tbl>`;
+			return `<w:tr${hl(n.extAttributes)}>${Cl(n.propertyExceptions, n.propertyExceptionsRevision, n.tblPrExChangeXml)}${Il(n)}${i}</w:tr>`;
+		}).join(""), i = e.gridCols ? `<w:tblGrid>${e.gridCols.map((e) => `<w:gridCol w:w="${Pr(e) ?? 0}"/>`).join("")}${e.gridRevision ? `<w:tblGridChange ${ml(e.gridRevision)}><w:tblGrid>${e.gridRevision.previous.map((e) => `<w:gridCol w:w="${Pr(e) ?? 0}"/>`).join("")}</w:tblGrid></w:tblGridChange>` : ""}</w:tblGrid>` : "";
+		return `<w:tbl>${_l(e)}${i}${o}</w:tbl>`;
 	}
-	const Dl = "http://schemas.microsoft.com/office/word/2012/wordml", Ml = {
+	const Rl = "http://schemas.microsoft.com/office/word/2012/wordml", $l = {
 		dataBinding: [
 			"prefixMappings",
 			"xpath",
@@ -15218,7 +15196,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		uncheckedState: ["font", "char"],
 		sectionTitle: ["val"],
 		doNotAllowInsertDeleteSection: ["val"]
-	}, Ll = {
+	}, Pl = {
 		dataBinding: [
 			"prefixMappings",
 			"xpath",
@@ -15239,15 +15217,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		],
 		repeatingSection: ["sectionTitle", "doNotAllowInsertDeleteSection"]
 	};
-	function Ol(e) {
+	function Dl(e) {
 		return Array.from(e.childNodes).filter((e) => e.nodeType === e.ELEMENT_NODE);
 	}
-	function Fl(e, t) {
+	function Ml(e, t) {
 		if (!t) return e;
 		try {
 			const n = new b.DOMParser({ onError: () => {
 				throw new Error("Invalid SDT subtype XML");
-			} }), r = n.parseFromString(t, "application/xml").documentElement, o = n.parseFromString(`<o:root xmlns:o="urn:oasis:sdt" xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:w15="${Dl}">${e}</o:root>`, "application/xml"), i = o.documentElement ? Ol(o.documentElement)[0] : void 0;
+			} }), r = n.parseFromString(t, "application/xml").documentElement, o = n.parseFromString(`<o:root xmlns:o="urn:oasis:sdt" xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:w15="${Rl}">${e}</o:root>`, "application/xml"), i = o.documentElement ? Dl(o.documentElement)[0] : void 0;
 			if (!r || !i || r.localName !== i.localName || r.namespaceURI !== i.namespaceURI) return e;
 			let a = !1;
 			const s = (e, t) => {
@@ -15256,16 +15234,16 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					"http://www.w3.org/2000/xmlns/" !== n.namespaceURI && "xmlns" !== n.name && (n.namespaceURI && ![
 						"http://schemas.openxmlformats.org/wordprocessingml/2006/main",
 						"http://schemas.microsoft.com/office/word/2010/wordml",
-						Dl
-					].includes(n.namespaceURI) || !Ml[e.localName ?? ""]?.includes(n.localName ?? n.name)) && ((n.namespaceURI ? t.hasAttributeNS(n.namespaceURI, n.localName ?? n.name) : t.hasAttribute(n.name)) || (n.namespaceURI ? t.setAttributeNS(n.namespaceURI, n.name, n.value) : t.setAttribute(n.name, n.value), a = !0));
+						Rl
+					].includes(n.namespaceURI) || !$l[e.localName ?? ""]?.includes(n.localName ?? n.name)) && ((n.namespaceURI ? t.hasAttributeNS(n.namespaceURI, n.localName ?? n.name) : t.hasAttribute(n.name)) || (n.namespaceURI ? t.setAttributeNS(n.namespaceURI, n.name, n.value) : t.setAttribute(n.name, n.value), a = !0));
 				}
-				const n = Ol(e), r = Ol(t), o = /* @__PURE__ */ new Map();
+				const n = Dl(e), r = Dl(t), o = /* @__PURE__ */ new Map();
 				for (const [i, l] of n.entries()) {
 					const c = [
 						"http://schemas.openxmlformats.org/wordprocessingml/2006/main",
 						"http://schemas.microsoft.com/office/word/2010/wordml",
-						Dl
-					].includes(l.namespaceURI ?? "") && Ll[e.localName ?? ""]?.includes(l.localName ?? ""), u = `${l.namespaceURI}:${l.localName}`;
+						Rl
+					].includes(l.namespaceURI ?? "") && Pl[e.localName ?? ""]?.includes(l.localName ?? ""), u = `${l.namespaceURI}:${l.localName}`;
 					if (c) {
 						const e = o.get(u) ?? 0;
 						o.set(u, e + 1);
@@ -15276,8 +15254,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 							if (![
 								"http://schemas.openxmlformats.org/wordprocessingml/2006/main",
 								"http://schemas.microsoft.com/office/word/2010/wordml",
-								Dl
-							].includes(t.namespaceURI ?? "") || !Ll[e.localName ?? ""]?.includes(t.localName ?? "")) return !1;
+								Rl
+							].includes(t.namespaceURI ?? "") || !Pl[e.localName ?? ""]?.includes(t.localName ?? "")) return !1;
 							const o = n.slice(0, n.indexOf(t)).filter((e) => e.namespaceURI === t.namespaceURI && e.localName === t.localName).length;
 							return !!r.filter((e) => e.namespaceURI === t.namespaceURI && e.localName === t.localName)[o];
 						}), s = o ? n.slice(0, n.indexOf(o)).filter((e) => e.namespaceURI === o.namespaceURI && e.localName === o.localName).length : -1, c = o ? r.filter((e) => e.namespaceURI === o.namespaceURI && e.localName === o.localName)[s] : void 0;
@@ -15290,8 +15268,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return e;
 		}
 	}
-	const Bl = "xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\"";
-	function Ul(e) {
+	const Ll = "xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\"";
+	function Ol(e) {
 		if (!(void 0 !== e.alias || void 0 !== e.tag || void 0 !== e.id || void 0 !== e.lock || void 0 !== e.appearance || void 0 !== e.showingPlcHdr || void 0 !== e.temporary || void 0 !== e.color || void 0 !== e.placeholderDocPart || void 0 !== e.dataBinding || void 0 !== e.subtype || void 0 !== e.repeatingSectionProperties || (e.unknownXml ?? "").length > 0)) return "<w:sdtPr/>";
 		let t = "";
 		return void 0 !== e.alias && (t += `<w:alias w:val="${Ar(e.alias)}"/>`), void 0 !== e.tag && (t += `<w:tag w:val="${Ar(e.tag)}"/>`), void 0 !== e.id && (t += `<w:id w:val="${Ar(e.id)}"/>`), void 0 !== e.lock && (t += `<w:lock w:val="${Ar(e.lock)}"/>`), void 0 !== e.placeholderDocPart && (t += `<w:placeholder><w:docPart w:val="${Ar(e.placeholderDocPart)}"/></w:placeholder>`), void 0 !== e.dataBinding && (t += function(e) {
@@ -15299,8 +15277,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			void 0 !== e.prefixMappings && t.push(`w:prefixMappings="${Ar(e.prefixMappings)}"`);
 			void 0 !== e.xpath && t.push(`w:xpath="${Ar(e.xpath)}"`);
 			void 0 !== e.storeItemID && t.push(`w:storeItemID="${Ar(e.storeItemID)}"`);
-			return Fl(t.length > 0 ? `<w:dataBinding ${t.join(" ")}/>` : "<w:dataBinding/>", e.sourceXml);
-		}(e.dataBinding)), void 0 !== e.temporary && (t += `<w:temporary w:val="${e.temporary ? "true" : "false"}"/>`), void 0 !== e.subtype && (t += Fl(function(e, t) {
+			return Ml(t.length > 0 ? `<w:dataBinding ${t.join(" ")}/>` : "<w:dataBinding/>", e.sourceXml);
+		}(e.dataBinding)), void 0 !== e.temporary && (t += `<w:temporary w:val="${e.temporary ? "true" : "false"}"/>`), void 0 !== e.subtype && (t += Ml(function(e, t) {
 			switch (e.kind) {
 				case "text": return void 0 === e.multiline ? "<w:text/>" : `<w:text w:multiLine="${e.multiline ? "1" : "0"}"/>`;
 				case "richText": return "<w:richText/>";
@@ -15313,12 +15291,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					let t = "";
 					void 0 !== e?.sectionTitle && (t += `<w15:sectionTitle w15:val="${Ar(e.sectionTitle)}"/>`);
 					void 0 !== e?.doNotAllowInsertDeleteSection && (t += `<w15:doNotAllowInsertDeleteSection w15:val="${e.doNotAllowInsertDeleteSection ? "1" : "0"}"/>`);
-					return t ? `<w15:repeatingSection ${Bl}>${t}</w15:repeatingSection>` : `<w15:repeatingSection ${Bl}/>`;
+					return t ? `<w15:repeatingSection ${Ll}>${t}</w15:repeatingSection>` : `<w15:repeatingSection ${Ll}/>`;
 				}(t);
-				case "repeatingSectionItem": return `<w15:repeatingSectionItem ${Bl}/>`;
+				case "repeatingSectionItem": return `<w15:repeatingSectionItem ${Ll}/>`;
 				case "comboBox":
 				case "dropDownList": {
-					const t = (e.listItems ?? []).map(zl).join(""), n = void 0 !== e.lastSelectedValue ? `<w:lastSelectedValue w:val="${Ar(e.lastSelectedValue)}"/>` : "";
+					const t = (e.listItems ?? []).map(Fl).join(""), n = void 0 !== e.lastSelectedValue ? `<w:lastSelectedValue w:val="${Ar(e.lastSelectedValue)}"/>` : "";
 					return `<w:${e.kind}>${t}${n}</w:${e.kind}>`;
 				}
 				case "date": {
@@ -15336,10 +15314,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 		}(e.subtype, e.repeatingSectionProperties), e.subtypeSourceXml)), void 0 !== e.appearance && (t += `<w:appearance w:val="${Ar(e.appearance)}"/>`), void 0 !== e.showingPlcHdr && (t += `<w:showingPlcHdr w:val="${e.showingPlcHdr ? "true" : "false"}"/>`), void 0 !== e.color && (t += `<w:color w:val="${Ar(e.color)}"/>`), e.unknownXml && (t += e.unknownXml), `<w:sdtPr>${t}</w:sdtPr>`;
 	}
-	function zl(e) {
+	function Fl(e) {
 		return `<w:listItem${void 0 !== e.displayText ? ` w:displayText="${Ar(e.displayText)}"` : ""}${void 0 !== e.value ? ` w:value="${Ar(e.value)}"` : ""}/>`;
 	}
-	function Hl(e, t) {
+	function Bl(e, t) {
 		const n = [];
 		for (let r = 0; r < e.childNodes.length; r += 1) {
 			const o = e.childNodes[r];
@@ -15347,19 +15325,19 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return n;
 	}
-	function jl(e, t) {
+	function Ul(e, t) {
 		const n = new b.DOMParser().parseFromString(`<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">${e}</oasis:root>`, "application/xml").documentElement;
 		if (n) for (let r = 0; r < n.childNodes.length; r += 1) {
 			const e = n.childNodes[r];
 			if (e?.nodeType === e.ELEMENT_NODE && "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && e.localName === t) return e;
 		}
 	}
-	function ql(e, t) {
+	function zl(e, t) {
 		const n = e.ownerDocument;
 		if (!n) return null;
-		const r = n.createElementNS(Ir, "w:sdt"), o = jl(Ul(t.sdtPr), "sdtPr");
+		const r = n.createElementNS(Ir, "w:sdt"), o = Ul(Ol(t.sdtPr), "sdtPr");
 		if (o && r.appendChild(o.cloneNode(!0)), t.sdtEndPrXml) {
-			const e = jl(t.sdtEndPrXml, "sdtEndPr");
+			const e = Ul(t.sdtEndPrXml, "sdtEndPr");
 			e && r.appendChild(e.cloneNode(!0));
 		}
 		const i = n.createElementNS(Ir, "w:sdtContent");
@@ -15368,7 +15346,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			content: i
 		};
 	}
-	function Wl(e, t) {
+	function Hl(e, t) {
 		let n = 0;
 		for (; n < t.length;) {
 			const r = t[n].wrappers[0];
@@ -15378,7 +15356,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 			let o = n + 1;
 			for (; o < t.length && t[o].wrappers[0]?.groupId === r.groupId;) o += 1;
-			const i = ql(e, r);
+			const i = zl(e, r);
 			if (!i) {
 				n = o;
 				continue;
@@ -15392,10 +15370,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					wrappers: n.wrappers.slice(1)
 				});
 			}
-			Wl(i.content, a), n = o;
+			Hl(i.content, a), n = o;
 		}
 	}
-	function Xl(e) {
+	function jl(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -15403,18 +15381,18 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function Vl(e) {
+	function ql(e) {
 		return `${e.namespaceURI ?? ""}\0${function(e) {
 			return e.localName ?? e.tagName;
 		}(e)}`;
 	}
-	function Gl(e, t, n) {
-		const r = Vl(e[t]);
+	function Wl(e, t, n) {
+		const r = ql(e[t]);
 		let o = 0;
-		for (let i = 0; i < t; i += 1) Vl(e[i]) === r && (o += 1);
-		return n.filter((e) => Vl(e) === r)[o];
+		for (let i = 0; i < t; i += 1) ql(e[i]) === r && (o += 1);
+		return n.filter((e) => ql(e) === r)[o];
 	}
-	function Zl(e, t) {
+	function Xl(e, t) {
 		(function(e, t) {
 			for (let n = 0; n < e.attributes.length; n += 1) {
 				const r = e.attributes[n];
@@ -15423,16 +15401,16 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				(r.namespaceURI ? t.hasAttributeNS(r.namespaceURI, o) : t.hasAttribute(r.name)) || (r.namespaceURI ? t.setAttributeNS(r.namespaceURI, r.name, r.value) : t.setAttribute(r.name, r.value));
 			}
 		})(e, t);
-		const n = Xl(e), r = Xl(t);
+		const n = jl(e), r = jl(t);
 		n.forEach((e, o) => {
-			const i = Gl(n, o, r);
-			if ("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI) return void (i && Zl(e, i));
-			if (i) return void Zl(e, i);
-			const a = n.slice(o + 1).map((e, t) => Gl(n, o + t + 1, r)).find((e) => Boolean(e));
+			const i = Wl(n, o, r);
+			if ("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI) return void (i && Xl(e, i));
+			if (i) return void Xl(e, i);
+			const a = n.slice(o + 1).map((e, t) => Wl(n, o + t + 1, r)).find((e) => Boolean(e));
 			t.insertBefore(e.cloneNode(!0), a ?? null);
 		});
 	}
-	const Yl = /* @__PURE__ */ new Set([
+	const Vl = /* @__PURE__ */ new Set([
 		"tblStyle",
 		"tblpPr",
 		"tblOverlap",
@@ -15450,7 +15428,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"tblCaption",
 		"tblDescription",
 		"tblPrChange"
-	]), Ql = /* @__PURE__ */ new Set(["gridCol", "tblGridChange"]), Kl = /* @__PURE__ */ new Set([
+	]), Gl = /* @__PURE__ */ new Set(["gridCol", "tblGridChange"]), Zl = /* @__PURE__ */ new Set([
 		"tblW",
 		"jc",
 		"tblCellSpacing",
@@ -15459,7 +15437,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"tblLayout",
 		"tblCellMar",
 		"tblPrExChange"
-	]), Jl = /* @__PURE__ */ new Set([
+	]), Yl = /* @__PURE__ */ new Set([
 		"cnfStyle",
 		"gridBefore",
 		"gridAfter",
@@ -15474,7 +15452,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"ins",
 		"del",
 		"trPrChange"
-	]), ec = /* @__PURE__ */ new Set([
+	]), Ql = /* @__PURE__ */ new Set([
 		"cnfStyle",
 		"tcW",
 		"gridSpan",
@@ -15494,7 +15472,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"cellMerge",
 		"tcPrChange"
 	]);
-	function tc(e) {
+	function Kl(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -15502,24 +15480,24 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function nc(e) {
+	function Jl(e) {
 		return e.localName ?? e.tagName;
 	}
-	function rc(e) {
-		return `${e.namespaceURI ?? ""}\0${nc(e)}`;
+	function ec(e) {
+		return `${e.namespaceURI ?? ""}\0${Jl(e)}`;
 	}
-	function oc(e, t) {
+	function tc(e, t) {
 		const n = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
-		return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === n?.namespaceURI && nc(n) === t ? n : void 0;
+		return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === n?.namespaceURI && Jl(n) === t ? n : void 0;
 	}
-	function ic(e, t, n, r, o) {
+	function nc(e, t, n, r, o) {
 		if (!e || function(e) {
 			return Boolean(e && pa(e.xml));
 		}(e)) return t;
 		if (e.semanticSignature === o) return e.xml;
-		const i = oc(e.xml, n), a = function(e, t) {
+		const i = tc(e.xml, n), a = function(e, t) {
 			if (e) {
-				const n = oc(e, t);
+				const n = tc(e, t);
 				if (n) return n;
 			}
 			return new b.DOMParser().parseFromString(`<w:${t} xmlns:w="${Ir}"/>`, "application/xml").documentElement;
@@ -15533,21 +15511,21 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				(r.namespaceURI ? t.hasAttributeNS(r.namespaceURI, o) : t.hasAttribute(r.name)) || (r.namespaceURI ? t.setAttributeNS(r.namespaceURI, r.name, r.value) : t.setAttribute(r.name, r.value));
 			}
 		})(i, a);
-		const s = tc(i), l = tc(a), c = /* @__PURE__ */ new Map();
+		const s = Kl(i), l = Kl(a), c = /* @__PURE__ */ new Map();
 		for (const f of l) {
-			const e = rc(f), t = c.get(e) ?? [];
+			const e = ec(f), t = c.get(e) ?? [];
 			t.push(f), c.set(e, t);
 		}
 		const u = /* @__PURE__ */ new Map();
 		for (const f of s) {
-			const e = rc(f), t = u.get(e) ?? 0;
+			const e = ec(f), t = u.get(e) ?? 0;
 			u.set(e, t + 1);
 			const n = c.get(e)?.[t];
-			n && Zl(f, n);
+			n && Xl(f, n);
 		}
-		const d = new Set(l.map(rc)), p = s.filter((e) => !("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && r.has(nc(e)) || d.has(rc(e))));
+		const d = new Set(l.map(ec)), p = s.filter((e) => !("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && r.has(Jl(e)) || d.has(ec(e))));
 		for (const f of p) {
-			const e = s.indexOf(f), t = s.slice(e + 1).find((e) => d.has(rc(e))), n = t ? tc(a).find((e) => rc(e) === rc(t)) ?? null : null;
+			const e = s.indexOf(f), t = s.slice(e + 1).find((e) => d.has(ec(e))), n = t ? Kl(a).find((e) => ec(e) === ec(t)) ?? null : null;
 			a.insertBefore(f.cloneNode(!0), n);
 		}
 		return t || function(e) {
@@ -15556,9 +15534,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				if (n && "http://www.w3.org/2000/xmlns/" !== n.namespaceURI) return !0;
 			}
 			return !1;
-		}(a) || 0 !== tc(a).length ? new b.XMLSerializer().serializeToString(a) : "";
+		}(a) || 0 !== Kl(a).length ? new b.XMLSerializer().serializeToString(a) : "";
 	}
-	function ac(e) {
+	function rc(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -15566,82 +15544,82 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function sc(e, t) {
-		return ac(e).filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && e.localName === t);
+	function oc(e, t) {
+		return rc(e).filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && e.localName === t);
 	}
-	function lc(e, t) {
-		return sc(e, t)[0];
+	function ic(e, t) {
+		return oc(e, t)[0];
 	}
-	function cc(e, t) {
+	function ac(e, t) {
 		const n = new b.DOMParser().parseFromString(`<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}">${e}</oasis:root>`, "application/xml").documentElement;
-		if (n) return n ? ac(n).find((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && e.localName === t) : void 0;
+		if (n) return n ? rc(n).find((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && e.localName === t) : void 0;
 	}
-	function uc(e) {
+	function sc(e) {
 		return e ? new b.XMLSerializer().serializeToString(e) : "";
 	}
-	function dc(e) {
+	function lc(e) {
 		return /\br:(?:id|embed|link)\s*=/.test(e);
 	}
-	function pc(e) {
+	function cc(e) {
 		const t = /* @__PURE__ */ new Map();
 		let n = 0;
 		for (const r of e) "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === r.namespaceURI && ("tblPr" === r.localName || "tblGrid" === r.localName ? t.set(r, r.localName) : "tr" === r.localName && (t.set(r, `tr:${n}`), n += 1));
 		return t;
 	}
-	function fc(e, t, n, r, o) {
+	function uc(e, t, n, r, o) {
 		if (!n) return void (t && e.removeChild(t));
-		const i = cc(n, r);
+		const i = ac(n, r);
 		i && (t ? e.replaceChild(i.cloneNode(!0), t) : e.insertBefore(i.cloneNode(!0), o));
 	}
-	function hc(e, t) {
-		const n = lc(t, "tblPr"), r = lc(t, "tblGrid"), o = lc(t, "tr") ?? null;
-		fc(t, n, function(e, t) {
-			return ic(Ra(e)?.tableProperties, t, "tblPr", Yl, ka(e));
-		}(e, uc(n)), "tblPr", r ?? o);
-		const i = lc(t, "tblGrid");
-		fc(t, i, function(e, t) {
-			return ic(Ra(e)?.tableGrid, t, "tblGrid", Ql, Ea(e));
-		}(e, uc(i)), "tblGrid", lc(t, "tr") ?? null);
+	function dc(e, t) {
+		const n = ic(t, "tblPr"), r = ic(t, "tblGrid"), o = ic(t, "tr") ?? null;
+		uc(t, n, function(e, t) {
+			return nc(Ra(e)?.tableProperties, t, "tblPr", Vl, Sa(e));
+		}(e, sc(n)), "tblPr", r ?? o);
+		const i = ic(t, "tblGrid");
+		uc(t, i, function(e, t) {
+			return nc(Ra(e)?.tableGrid, t, "tblGrid", Gl, Ea(e));
+		}(e, sc(i)), "tblGrid", ic(t, "tr") ?? null);
 	}
-	function mc(e, t) {
-		const n = sc(t, "tr");
+	function pc(e, t) {
+		const n = oc(t, "tr");
 		n.length === e.rows.length && n.forEach((t, n) => {
-			const r = e.rows[n], o = lc(t, "tblPrEx"), i = lc(t, "trPr"), a = lc(t, "tc") ?? null;
-			fc(t, o, function(e, t) {
-				return ic(Ca(e)?.propertyExceptions, t, "tblPrEx", Kl, Ta(e));
-			}(r, uc(o)), "tblPrEx", i ?? a);
-			const s = lc(t, "trPr");
+			const r = e.rows[n], o = ic(t, "tblPrEx"), i = ic(t, "trPr"), a = ic(t, "tc") ?? null;
+			uc(t, o, function(e, t) {
+				return nc(Ca(e)?.propertyExceptions, t, "tblPrEx", Zl, Ta(e));
+			}(r, sc(o)), "tblPrEx", i ?? a);
+			const s = ic(t, "trPr");
 			var l;
-			fc(t, s, (l = function(e, t) {
-				return ic(Ca(e)?.rowProperties, t, "trPr", Jl, Ia(e));
-			}(r, uc(s)), l.replace(/(<w:jc\b[^>]*\bw:val=")(?<value>start|end)("[^>]*\/?>)/g, (e, t, n, r) => `${t}${"start" === n ? "left" : "right"}${r}`)), "trPr", lc(t, "tc") ?? null);
-			const c = sc(t, "tc");
+			uc(t, s, (l = function(e, t) {
+				return nc(Ca(e)?.rowProperties, t, "trPr", Yl, Ia(e));
+			}(r, sc(s)), l.replace(/(<w:jc\b[^>]*\bw:val=")(?<value>start|end)("[^>]*\/?>)/g, (e, t, n, r) => `${t}${"start" === n ? "left" : "right"}${r}`)), "trPr", ic(t, "tc") ?? null);
+			const c = oc(t, "tc");
 			c.length === r.cells.length && c.forEach((e, t) => {
-				const n = r.cells[t], o = lc(e, "tcPr");
-				fc(e, o, function(e, t) {
-					return ic(function(e) {
+				const n = r.cells[t], o = ic(e, "tcPr");
+				uc(e, o, function(e, t) {
+					return nc(function(e) {
 						return e.ooxmlSource;
-					}(e)?.cellProperties, t, "tcPr", ec, _a(e));
-				}(n, uc(o)), "tcPr", lc(e, "p") ?? lc(e, "tbl") ?? null);
+					}(e)?.cellProperties, t, "tcPr", Ql, _a(e));
+				}(n, sc(o)), "tcPr", ic(e, "p") ?? ic(e, "tbl") ?? null);
 			});
 		});
 	}
-	function gc(e) {
-		for (const t of sc(e, "tr")) for (const e of sc(t, "tc")) {
-			for (const r of sc(e, "tbl")) gc(r);
-			const t = ac(e), n = t[t.length - 1];
+	function fc(e) {
+		for (const t of oc(e, "tr")) for (const e of oc(t, "tc")) {
+			for (const r of oc(e, "tbl")) fc(r);
+			const t = rc(e), n = t[t.length - 1];
 			if ("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === n?.namespaceURI && "tbl" === n.localName) {
 				const t = e.ownerDocument;
 				t && e.appendChild(t.createElementNS(Ir, "w:p"));
 			}
 		}
 	}
-	function wc(e, t) {
-		const n = Pl(e, t), r = cc(n, "tbl");
+	function hc(e, t) {
+		const n = Al(e, t), r = ac(n, "tbl");
 		return r ? (function(e, t) {
 			const n = Ra(e)?.xml;
 			if (!n) return;
-			const r = cc(n, "tbl");
+			const r = ac(n, "tbl");
 			if (!r) return;
 			(function(e, t) {
 				for (let n = 0; n < e.attributes.length; n += 1) {
@@ -15651,35 +15629,35 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					(r.namespaceURI ? t.hasAttributeNS(r.namespaceURI, o) : t.hasAttribute(r.name)) || (r.namespaceURI ? t.setAttributeNS(r.namespaceURI, r.name, r.value) : t.setAttribute(r.name, r.value));
 				}
 			})(r, t);
-			const o = ac(r), i = ac(t), a = o.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "tr" === e.localName), s = i.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "tr" === e.localName);
+			const o = rc(r), i = rc(t), a = o.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "tr" === e.localName), s = i.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "tr" === e.localName);
 			if (a.length !== s.length) return;
-			const l = pc(o), c = new Map([...pc(i)].map(([e, t]) => [t, e]));
+			const l = cc(o), c = new Map([...cc(i)].map(([e, t]) => [t, e]));
 			for (let u = 0; u < o.length; u += 1) {
 				const e = o[u];
 				if (l.has(e)) continue;
-				if (dc(uc(e))) continue;
+				if (lc(sc(e))) continue;
 				const n = o.slice(u + 1).map((e) => l.get(e)).find((e) => Boolean(e)), r = n ? c.get(n) ?? null : null;
 				t.insertBefore(e.cloneNode(!0), r);
 			}
-		}(e, r), hc(e, r), mc(e, r), gc(r), function(e, t) {
-			const n = Hl(t, "tr");
+		}(e, r), dc(e, r), pc(e, r), fc(r), function(e, t) {
+			const n = Bl(t, "tr");
 			if (n.length === e.rows.length) {
 				for (let t = 0; t < n.length; t += 1) {
-					const r = n[t], o = e.rows[t], i = Hl(r, "tc");
-					i.length === o.cells.length && Wl(r, i.map((e, t) => ({
+					const r = n[t], o = e.rows[t], i = Bl(r, "tc");
+					i.length === o.cells.length && Hl(r, i.map((e, t) => ({
 						element: e,
 						wrappers: o.cells[t].sdtWrappers ?? []
 					})));
 				}
-				Wl(t, n.map((t, n) => ({
+				Hl(t, n.map((t, n) => ({
 					element: t,
 					wrappers: e.rows[n].sdtWrappers ?? []
 				})));
 			}
 		}(e, r), new b.XMLSerializer().serializeToString(r).replace(`<w:tbl xmlns:w="${Ir}"`, "<w:tbl")) : n;
 	}
-	const bc = `xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"`;
-	function vc(e) {
+	const mc = `xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"`;
+	function gc(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -15687,7 +15665,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function yc(e, t, n) {
+	function wc(e, t, n) {
 		const r = e.ownerDocument;
 		if (!r) return;
 		const o = r.createElementNS(Ir, `w:${n}`);
@@ -15698,36 +15676,36 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		for (; t.firstChild;) o.appendChild(t.firstChild);
 		e.replaceChild(o, t);
 	}
-	function xc(e) {
+	function bc(e) {
 		const t = function(e) {
-			const t = new b.DOMParser().parseFromString(`<oasis:root ${bc}>${e}</oasis:root>`, "application/xml").documentElement;
+			const t = new b.DOMParser().parseFromString(`<oasis:root ${mc}>${e}</oasis:root>`, "application/xml").documentElement;
 			if (!t) return;
-			const n = vc(t);
+			const n = gc(t);
 			if (1 !== n.length) return;
 			const r = n[0];
 			return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === r.namespaceURI && "r" === r.localName ? r : void 0;
 		}(e);
 		if (!t) return e;
-		const n = vc(t), r = n.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "t" === e.localName);
+		const n = gc(t), r = n.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "t" === e.localName);
 		if (r.length > 0) {
 			for (const e of n) "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "delText" === e.localName && t.removeChild(e);
-			for (const e of r) yc(t, e, "delText");
+			for (const e of r) wc(t, e, "delText");
 		}
-		const o = vc(t), i = o.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "instrText" === e.localName);
+		const o = gc(t), i = o.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "instrText" === e.localName);
 		if (i.length > 0) {
 			for (const e of o) "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "delInstrText" === e.localName && t.removeChild(e);
-			for (const e of i) yc(t, e, "delInstrText");
+			for (const e of i) wc(t, e, "delInstrText");
 		}
 		return new b.XMLSerializer().serializeToString(t);
 	}
-	function Nc(e) {
+	function vc(e) {
 		return /^\d+$/.test(e) ? e : String(Array.from(e).reduce((e, t) => 31 * e + t.charCodeAt(0) >>> 0, 0));
 	}
-	function Sc(e) {
+	function yc(e) {
 		const t = Number.isFinite(e.date) ? new Date(e.date).toISOString() : (/* @__PURE__ */ new Date(0)).toISOString();
-		return `w:id="${Nc(e.id)}" w:author="${Ar(e.author)}" w:date="${t}"`;
+		return `w:id="${vc(e.id)}" w:author="${Ar(e.author)}" w:date="${t}"`;
 	}
-	function kc(e) {
+	function xc(e) {
 		if (!e || 0 === e.length) return "";
 		const t = e.map((e) => {
 			const t = Pr(e.position);
@@ -15737,23 +15715,23 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}).filter(Boolean);
 		return t.length > 0 ? `<w:tabs>${t.join("")}</w:tabs>` : "";
 	}
-	function Ec(e) {
+	function Nc(e) {
 		const t = [];
 		e.framePrXml && t.push(e.framePrXml), e.suppressLineNumbers && t.push("<w:suppressLineNumbers/>"), e.suppressAutoHyphens && t.push("<w:suppressAutoHyphens/>"), e.bidi && t.push("<w:bidi/>"), !1 === e.kinsoku && t.push("<w:kinsoku w:val=\"0\"/>"), !1 === e.wordWrap && t.push("<w:wordWrap w:val=\"0\"/>"), !1 === e.overflowPunct && t.push("<w:overflowPunct w:val=\"0\"/>"), e.topLinePunct && t.push("<w:topLinePunct/>"), !1 === e.autoSpaceDE && t.push("<w:autoSpaceDE w:val=\"0\"/>"), !1 === e.autoSpaceDN && t.push("<w:autoSpaceDN w:val=\"0\"/>"), !1 === e.adjustRightInd && t.push("<w:adjustRightInd w:val=\"0\"/>"), e.textAlignment && t.push(`<w:textAlignment w:val="${e.textAlignment}"/>`), e.textboxTightWrap && t.push(`<w:textboxTightWrap w:val="${e.textboxTightWrap}"/>`), null != e.divId && t.push(`<w:divId w:val="${e.divId}"/>`);
 		const n = (r = e.conditionalStyle) ? `<w:cnfStyle w:val="${po.map(([, e]) => r[e] ? "1" : "0").join("")}"/>` : "";
 		var r;
 		return n && t.push(n), t;
 	}
-	function Ic(e) {
-		const { propertyRevision: t, styleId: n, ...r } = e.previous, o = _c(r), i = o ? o.slice(7, -8) : "", a = n ? `<w:pStyle w:val="${Ar(n)}"/>` : "";
-		return `<w:pPrChange ${Sc(e)}><w:pPr>${a}${i}</w:pPr></w:pPrChange>`;
+	function kc(e) {
+		const { propertyRevision: t, styleId: n, ...r } = e.previous, o = Ec(r), i = o ? o.slice(7, -8) : "", a = n ? `<w:pStyle w:val="${Ar(n)}"/>` : "";
+		return `<w:pPrChange ${yc(e)}><w:pPr>${a}${i}</w:pPr></w:pPrChange>`;
 	}
-	function Tc(e) {
+	function Sc(e) {
 		return "justify" === e ? "both" : String(e);
 	}
-	function _c(e, t) {
+	function Ec(e, t) {
 		const n = [];
-		if (t && n.push(t), e.align && n.push(`<w:jc w:val="${Tc(e.align)}"/>`), void 0 !== e.spacingBefore || void 0 !== e.spacingAfter || void 0 !== e.lineHeight) {
+		if (t && n.push(t), e.align && n.push(`<w:jc w:val="${Sc(e.align)}"/>`), void 0 !== e.spacingBefore || void 0 !== e.spacingAfter || void 0 !== e.lineHeight) {
 			const t = [], r = $r(e.spacingBefore), o = $r(e.spacingAfter), i = void 0 !== e.lineHeight && null !== e.lineHeight && Number.isFinite(e.lineHeight), a = "exact" === e.lineRule || "atLeast" === e.lineRule, s = i ? a ? Rr(e.lineHeight, 0) : Math.round(240 * e.lineHeight) : null;
 			null !== r && t.push(`w:before="${r}"`), null !== o && t.push(`w:after="${o}"`), null !== s && t.push(`w:line="${s}"`), null !== s && a && t.push(`w:lineRule="${e.lineRule}"`), t.length > 0 && n.push(`<w:spacing ${t.join(" ")}/>`);
 		}
@@ -15761,12 +15739,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const t = [], r = $r(e.indentLeft), o = $r(e.indentRight), i = $r(e.indentFirstLine), a = $r(e.indentHanging);
 			null !== r && t.push(`w:left="${r}"`), null !== o && t.push(`w:right="${o}"`), null !== i && t.push(`w:firstLine="${i}"`), null !== a && t.push(`w:hanging="${a}"`), t.length > 0 && n.push(`<w:ind ${t.join(" ")}/>`);
 		}
-		const r = kc(e.tabs);
+		const r = xc(e.tabs);
 		r && n.push(r), e.pageBreakBefore && n.push("<w:pageBreakBefore/>"), e.keepWithNext && n.push("<w:keepNext/>"), e.keepLinesTogether && n.push("<w:keepLines/>"), !1 === e.widowControl && n.push("<w:widowControl w:val=\"0\"/>"), e.contextualSpacing && n.push("<w:contextualSpacing/>"), e.mirrorIndents && n.push("<w:mirrorIndents/>");
-		const o = ml(e);
-		return o && n.push(o), e.shading && n.push(Mr(e.shading)), e.textDirection && n.push(`<w:textDirection w:val="${e.textDirection}"/>`), null != e.outlineLevel && n.push(`<w:outlineLvl w:val="${e.outlineLevel}"/>`), n.push(...Ec(e)), e.propertyRevision && n.push(Ic(e.propertyRevision)), n.length > 0 ? `<w:pPr>${fl(n, sl)}</w:pPr>` : "";
+		const o = pl(e);
+		return o && n.push(o), e.shading && n.push(Mr(e.shading)), e.textDirection && n.push(`<w:textDirection w:val="${e.textDirection}"/>`), null != e.outlineLevel && n.push(`<w:outlineLvl w:val="${e.outlineLevel}"/>`), n.push(...Nc(e)), e.propertyRevision && n.push(kc(e.propertyRevision)), n.length > 0 ? `<w:pPr>${ul(n, ol)}</w:pPr>` : "";
 	}
-	function Cc(e, t, n, r) {
+	function Ic(e, t, n, r) {
 		const o = [], i = function(e, t) {
 			const n = Me(e.style, t);
 			return {
@@ -15813,7 +15791,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				propertyRevision: e.style?.propertyRevision
 			};
 		}(e, n), a = e.style?.align ?? r?.align ?? i.align;
-		if (e.style?.styleId && o.push(`<w:pStyle w:val="${Ar(e.style.styleId)}"/>`), a && o.push(`<w:jc w:val="${Tc(a)}"/>`), void 0 !== i.spacingBefore || void 0 !== i.spacingAfter || void 0 !== i.lineHeight) {
+		if (e.style?.styleId && o.push(`<w:pStyle w:val="${Ar(e.style.styleId)}"/>`), a && o.push(`<w:jc w:val="${Sc(a)}"/>`), void 0 !== i.spacingBefore || void 0 !== i.spacingAfter || void 0 !== i.lineHeight) {
 			const e = [], t = $r(i.spacingBefore), n = $r(i.spacingAfter), r = void 0 !== i.lineHeight && null !== i.lineHeight && Number.isFinite(i.lineHeight), a = "exact" === i.lineRule || "atLeast" === i.lineRule, s = r ? a ? Rr(i.lineHeight, 0) : Math.round(240 * i.lineHeight) : null;
 			null !== t && e.push(`w:before="${t}"`), null !== n && e.push(`w:after="${n}"`), null !== s && e.push(`w:line="${s}"`), null !== s && a && e.push(`w:lineRule="${i.lineRule}"`), e.length > 0 && o.push(`<w:spacing ${e.join(" ")}/>`);
 		}
@@ -15821,18 +15799,18 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const e = [], t = $r(i.indentLeft), n = $r(i.indentRight), r = $r(i.indentFirstLine), a = $r(i.indentHanging);
 			null !== t && e.push(`w:left="${t}"`), null !== n && e.push(`w:right="${n}"`), null !== r && e.push(`w:firstLine="${r}"`), null !== a && e.push(`w:hanging="${a}"`), e.length > 0 && o.push(`<w:ind ${e.join(" ")}/>`);
 		}
-		const s = kc(i.tabs);
+		const s = xc(i.tabs);
 		s && o.push(s), i.pageBreakBefore && o.push("<w:pageBreakBefore/>"), i.keepWithNext && o.push("<w:keepNext/>"), i.keepLinesTogether && o.push("<w:keepLines/>"), !1 === i.widowControl && o.push("<w:widowControl w:val=\"0\"/>"), i.contextualSpacing && o.push("<w:contextualSpacing/>"), i.mirrorIndents && o.push("<w:mirrorIndents/>");
-		const l = ml(i);
-		l && o.push(l), i.shading && o.push(Mr(i.shading)), i.textDirection && o.push(`<w:textDirection w:val="${i.textDirection}"/>`), null != i.outlineLevel && o.push(`<w:outlineLvl w:val="${i.outlineLevel}"/>`), o.push(...Ec(i));
-		const c = t.get(e.id), u = e.numberingRevision ? `<w:numberingChange ${Sc(e.numberingRevision)}${void 0 !== e.numberingRevision.original ? ` w:original="${Ar(e.numberingRevision.original)}"` : ""}/>` : "";
+		const l = pl(i);
+		l && o.push(l), i.shading && o.push(Mr(i.shading)), i.textDirection && o.push(`<w:textDirection w:val="${i.textDirection}"/>`), null != i.outlineLevel && o.push(`<w:outlineLvl w:val="${i.outlineLevel}"/>`), o.push(...Nc(i));
+		const c = t.get(e.id), u = e.numberingRevision ? `<w:numberingChange ${yc(e.numberingRevision)}${void 0 !== e.numberingRevision.original ? ` w:original="${Ar(e.numberingRevision.original)}"` : ""}/>` : "";
 		if (c || u) {
 			const e = c ? `<w:ilvl w:val="${c.level}"/><w:numId w:val="${c.numId}"/>` : "";
 			o.push(`<w:numPr>${e}${u}</w:numPr>`);
 		}
-		return e.style?.propertyRevision && o.push(Ic(e.style.propertyRevision)), o.length > 0 ? `<w:pPr>${fl(o, sl)}</w:pPr>` : "";
+		return e.style?.propertyRevision && o.push(kc(e.style.propertyRevision)), o.length > 0 ? `<w:pPr>${ul(o, ol)}</w:pPr>` : "";
 	}
-	function Ac(e) {
+	function Tc(e) {
 		let t = e.trim();
 		for (let n = 0; n < 3; n++) {
 			const e = /^(?:"([^"]*)"|'([^']*)'|([^,]*))/.exec(t);
@@ -15848,7 +15826,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return "Calibri";
 	}
-	const Rc = {
+	const _c = {
 		black: [
 			0,
 			0,
@@ -15929,7 +15907,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			211,
 			211
 		]
-	}, $c = {
+	}, Cc = {
 		ffff00: "yellow",
 		fef08a: "yellow",
 		ff0000: "red",
@@ -15939,35 +15917,35 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		ff00ff: "magenta",
 		"000000": "black",
 		ffffff: "white"
-	}, Pc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-	function Dc(e) {
+	}, Ac = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+	function Rc(e) {
 		return `<w14:solidFill><w14:srgbClr w14:val="${Dr(e)}"/></w14:solidFill>`;
 	}
-	function Mc(e) {
-		return "solid" === e.type ? Dc(e.color) : `<w14:gradFill><w14:gsLst>${e.stops.map((e) => {
+	function $c(e) {
+		return "solid" === e.type ? Rc(e.color) : `<w14:gradFill><w14:gsLst>${e.stops.map((e) => {
 			const t = Dr(e.color);
 			return `<w14:gs w14:pos="${Math.round(e.position * ae)}"><w14:srgbClr w14:val="${t}">${void 0 !== e.alpha ? `<w14:alpha w14:val="${Math.round(e.alpha * ae)}"/>` : ""}</w14:srgbClr></w14:gs>`;
 		}).join("")}</w14:gsLst><w14:lin w14:ang="${Math.round((e.angle ?? 0) * se)}" w14:scaled="0"/></w14:gradFill>`;
 	}
-	function Lc(e, t) {
+	function Pc(e, t) {
 		return `<w14:srgbClr w14:val="${Dr(e)}">${void 0 !== t ? `<w14:alpha w14:val="${Math.round(t * ae)}"/>` : ""}</w14:srgbClr>`;
 	}
-	function Oc(e) {
-		return `<mc:AlternateContent xmlns:mc="${Pc}"><mc:Choice Requires="w14">${e}</mc:Choice><mc:Fallback/></mc:AlternateContent>`;
+	function Dc(e) {
+		return `<mc:AlternateContent xmlns:mc="${Ac}"><mc:Choice Requires="w14">${e}</mc:Choice><mc:Fallback/></mc:AlternateContent>`;
 	}
-	function Fc(e) {
+	function Mc(e) {
 		return null != e && Number.isFinite(e) ? Math.round(20 * e) : null;
 	}
-	const Bc = function(e) {
+	const Lc = function(e) {
 		if (!e) return null;
-		const t = Sr(e);
+		const t = kr(e);
 		return Nr.test(t) ? [
 			Number.parseInt(t.slice(0, 2), 16),
 			Number.parseInt(t.slice(2, 4), 16),
 			Number.parseInt(t.slice(4, 6), 16)
 		] : null;
 	};
-	function Uc(e) {
+	function Oc(e) {
 		if (!e) return "";
 		const t = [];
 		e.styleId && t.push(`<w:rStyle w:val="${Ar(e.styleId)}"/>`);
@@ -15978,8 +15956,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const n = e.underlineStyle ?? "single", r = e.underlineColor ? ` w:color="${Dr(e.underlineColor, "auto")}"` : "";
 			t.push(`<w:u w:val="${Ar(n)}"${r}/>`);
 		} else !1 === e.underline && t.push("<w:u w:val=\"none\"/>");
-		if (n(e.strike, "strike"), n(e.doubleStrike, "dstrike"), n(e.outline, "outline"), n(e.shadow, "shadow"), n(e.emboss, "emboss"), n(e.imprint, "imprint"), n(e.smallCaps, "smallCaps"), n(e.allCaps, "caps"), n(e.hidden, "vanish"), n(e.noProof, "noProof"), n(e.webHidden, "webHidden"), n(e.specVanish, "specVanish"), !1 === e.snapToGrid && t.push("<w:snapToGrid w:val=\"0\"/>"), e.textEffect && t.push(`<w:effect w:val="${Ar(e.textEffect)}"/>`), e.textBorder && t.push(`<w:bdr ${hl(e.textBorder)}`), void 0 !== e.characterScale && null !== e.characterScale && Number.isFinite(e.characterScale) && t.push(`<w:w w:val="${Math.max(1, Math.round(e.characterScale))}"/>`), void 0 !== e.characterSpacing && null !== e.characterSpacing) {
-			const n = Fc(e.characterSpacing);
+		if (n(e.strike, "strike"), n(e.doubleStrike, "dstrike"), n(e.outline, "outline"), n(e.shadow, "shadow"), n(e.emboss, "emboss"), n(e.imprint, "imprint"), n(e.smallCaps, "smallCaps"), n(e.allCaps, "caps"), n(e.hidden, "vanish"), n(e.noProof, "noProof"), n(e.webHidden, "webHidden"), n(e.specVanish, "specVanish"), !1 === e.snapToGrid && t.push("<w:snapToGrid w:val=\"0\"/>"), e.textEffect && t.push(`<w:effect w:val="${Ar(e.textEffect)}"/>`), e.textBorder && t.push(`<w:bdr ${dl(e.textBorder)}`), void 0 !== e.characterScale && null !== e.characterScale && Number.isFinite(e.characterScale) && t.push(`<w:w w:val="${Math.max(1, Math.round(e.characterScale))}"/>`), void 0 !== e.characterSpacing && null !== e.characterSpacing) {
+			const n = Mc(e.characterSpacing);
 			null !== n && t.push(`<w:spacing w:val="${n}"/>`);
 		}
 		void 0 !== e.baselineShift && null !== e.baselineShift && Number.isFinite(e.baselineShift) && t.push(`<w:position w:val="${Math.round(2 * e.baselineShift)}"/>`), void 0 !== e.kerningThreshold && null !== e.kerningThreshold && Number.isFinite(e.kerningThreshold) && t.push(`<w:kern w:val="${Math.max(0, Math.round(2 * e.kerningThreshold))}"/>`);
@@ -16013,7 +15991,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		const a = function(e) {
 			return "number" != typeof e || e < 1 || e > 20 ? null : (1 << e - 1).toString(16).toUpperCase().padStart(8, "0");
 		}(e.stylisticSet);
-		if (a && t.push(`<w14:stylisticSets w14:val="${a}"/>`), void 0 !== e.contextualAlternates && t.push(`<w14:cntxtAlts w14:val="${e.contextualAlternates ? 1 : 0}"/>`), e.superscript ? t.push("<w:vertAlign w:val=\"superscript\"/>") : e.subscript ? t.push("<w:vertAlign w:val=\"subscript\"/>") : !1 !== e.superscript && !1 !== e.subscript || t.push("<w:vertAlign w:val=\"baseline\"/>"), e.fontFamily && t.push(`<w:rFonts w:ascii="${Ar(Ac(e.fontFamily))}" w:hAnsi="${Ar(Ac(e.fontFamily))}" w:cs="${Ar(Ac(e.fontFamily))}"/>`), void 0 !== e.fontSize && null !== e.fontSize) {
+		if (a && t.push(`<w14:stylisticSets w14:val="${a}"/>`), void 0 !== e.contextualAlternates && t.push(`<w14:cntxtAlts w14:val="${e.contextualAlternates ? 1 : 0}"/>`), e.superscript ? t.push("<w:vertAlign w:val=\"superscript\"/>") : e.subscript ? t.push("<w:vertAlign w:val=\"subscript\"/>") : !1 !== e.superscript && !1 !== e.subscript || t.push("<w:vertAlign w:val=\"baseline\"/>"), e.fontFamily && t.push(`<w:rFonts w:ascii="${Ar(Tc(e.fontFamily))}" w:hAnsi="${Ar(Tc(e.fontFamily))}" w:cs="${Ar(Tc(e.fontFamily))}"/>`), void 0 !== e.fontSize && null !== e.fontSize) {
 			const n = function(e) {
 				return null != e && Number.isFinite(e) ? Math.round(e / 96 * 72 * 2) : null;
 			}(e.fontSize);
@@ -16022,36 +16000,36 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		if (e.textFill) {
 			const n = "solid" === e.textFill.type ? e.textFill.color : e.color;
 			t.push(function(e, t) {
-				const n = Mc(e), r = Dr(t ?? "000000");
-				return `<mc:AlternateContent xmlns:mc="${Pc}"><mc:Choice Requires="w14"><w14:textFill>${n}</w14:textFill></mc:Choice><mc:Fallback><w:color w:val="${r}"/></mc:Fallback></mc:AlternateContent>`;
+				const n = $c(e), r = Dr(t ?? "000000");
+				return `<mc:AlternateContent xmlns:mc="${Ac}"><mc:Choice Requires="w14"><w14:textFill>${n}</w14:textFill></mc:Choice><mc:Fallback><w:color w:val="${r}"/></mc:Fallback></mc:AlternateContent>`;
 			}(e.textFill, n ?? null));
 		} else e.color && t.push(`<w:color w:val="${Dr(e.color, "auto")}"/>`);
 		if (e.textOutline && t.push(function(e) {
-			const t = Math.round(Math.max(0, e.widthPt) * oe), n = e.fill ? Mc(e.fill) : e.color ? Dc(e.color) : "";
-			return `<mc:AlternateContent xmlns:mc="${Pc}"><mc:Choice Requires="w14"><w14:textOutline w14:w="${t}" w14:cap="flat" w14:cmpd="sng" w14:algn="ctr">` + n + "</w14:textOutline></mc:Choice><mc:Fallback><w:outline/></mc:Fallback></mc:AlternateContent>";
+			const t = Math.round(Math.max(0, e.widthPt) * oe), n = e.fill ? $c(e.fill) : e.color ? Rc(e.color) : "";
+			return `<mc:AlternateContent xmlns:mc="${Ac}"><mc:Choice Requires="w14"><w14:textOutline w14:w="${t}" w14:cap="flat" w14:cmpd="sng" w14:algn="ctr">` + n + "</w14:textOutline></mc:Choice><mc:Fallback><w:outline/></mc:Fallback></mc:AlternateContent>";
 		}(e.textOutline)), e.textShadow && t.push(function(e) {
-			const t = Math.round(Math.max(0, e.blurPt) * oe), n = Math.round(Math.max(0, e.distPt) * oe), r = Math.round(e.dirDeg * se), o = Lc(e.color, e.alpha);
-			return `<mc:AlternateContent xmlns:mc="${Pc}"><mc:Choice Requires="w14"><w14:shadow w14:blurRad="${t}" w14:dist="${n}" w14:dir="${r}" w14:sx="100000" w14:sy="100000" w14:kx="0" w14:ky="0" w14:algn="ctr">` + o + "</w14:shadow></mc:Choice><mc:Fallback><w:shadow/></mc:Fallback></mc:AlternateContent>";
+			const t = Math.round(Math.max(0, e.blurPt) * oe), n = Math.round(Math.max(0, e.distPt) * oe), r = Math.round(e.dirDeg * se), o = Pc(e.color, e.alpha);
+			return `<mc:AlternateContent xmlns:mc="${Ac}"><mc:Choice Requires="w14"><w14:shadow w14:blurRad="${t}" w14:dist="${n}" w14:dir="${r}" w14:sx="100000" w14:sy="100000" w14:kx="0" w14:ky="0" w14:algn="ctr">` + o + "</w14:shadow></mc:Choice><mc:Fallback><w:shadow/></mc:Fallback></mc:AlternateContent>";
 		}(e.textShadow)), e.glow && t.push(function(e) {
-			const t = Math.round(Math.max(0, e.radiusPt) * oe), n = Lc(e.color, e.alpha);
-			return `<mc:AlternateContent xmlns:mc="${Pc}"><mc:Choice Requires="w14"><w14:glow w14:rad="${t}">${n}</w14:glow></mc:Choice><mc:Fallback/></mc:AlternateContent>`;
+			const t = Math.round(Math.max(0, e.radiusPt) * oe), n = Pc(e.color, e.alpha);
+			return `<mc:AlternateContent xmlns:mc="${Ac}"><mc:Choice Requires="w14"><w14:glow w14:rad="${t}">${n}</w14:glow></mc:Choice><mc:Fallback/></mc:AlternateContent>`;
 		}(e.glow)), e.reflection && t.push(function(e) {
 			const t = Math.round(Math.max(0, e.blurPt) * oe), n = Math.round(e.startAlpha * ae), r = Math.round(e.startPos * ae), o = Math.round(e.endAlpha * ae), i = Math.round(e.endPos * ae), a = Math.round(Math.max(0, e.distPt) * oe);
-			return `<mc:AlternateContent xmlns:mc="${Pc}"><mc:Choice Requires="w14"><w14:reflection w14:blurRad="${t}" w14:stA="${n}" w14:stPos="${r}" w14:endA="${o}" w14:endPos="${i}" w14:dist="${a}" w14:dir="5400000" w14:fadeDir="5400000" w14:sx="100000" w14:sy="-100000" w14:kx="0" w14:ky="0" w14:algn="bl"/></mc:Choice><mc:Fallback/></mc:AlternateContent>`;
-		}(e.reflection)), e.scene3dXml && t.push(Oc(e.scene3dXml)), e.props3dXml && t.push(Oc(e.props3dXml)), e.highlight && t.push(`<w:highlight w:val="${Ar(function(e) {
-			if (e in Rc) return e;
-			const t = (Er(e) ?? e).trim().replace(/^#/, "").toLowerCase(), n = $c[t];
+			return `<mc:AlternateContent xmlns:mc="${Ac}"><mc:Choice Requires="w14"><w14:reflection w14:blurRad="${t}" w14:stA="${n}" w14:stPos="${r}" w14:endA="${o}" w14:endPos="${i}" w14:dist="${a}" w14:dir="5400000" w14:fadeDir="5400000" w14:sx="100000" w14:sy="-100000" w14:kx="0" w14:ky="0" w14:algn="bl"/></mc:Choice><mc:Fallback/></mc:AlternateContent>`;
+		}(e.reflection)), e.scene3dXml && t.push(Dc(e.scene3dXml)), e.props3dXml && t.push(Dc(e.props3dXml)), e.highlight && t.push(`<w:highlight w:val="${Ar(function(e) {
+			if (e in _c) return e;
+			const t = (Er(e) ?? e).trim().replace(/^#/, "").toLowerCase(), n = Cc[t];
 			if (n) return n;
-			const r = Bc(t);
+			const r = Lc(t);
 			if (!r) return "yellow";
 			let o = "yellow", i = Number.POSITIVE_INFINITY;
-			for (const [a, s] of Object.entries(Rc)) {
+			for (const [a, s] of Object.entries(_c)) {
 				const e = (s[0] - r[0]) ** 2 + (s[1] - r[1]) ** 2 + (s[2] - r[2]) ** 2;
 				e < i && (i = e, o = a);
 			}
 			return o;
 		}(e.highlight))}"/>`), e.shading && t.push(Mr(e.shading)), void 0 !== e.fitText && null !== e.fitText && Number.isFinite(e.fitText)) {
-			const n = Fc(e.fitText);
+			const n = Mc(e.fitText);
 			null !== n && n > 0 && t.push(`<w:fitText w:val="${n}"/>`);
 		}
 		if (n(e.rtl, "rtl"), n(e.complexScript, "cs"), e.emphasisMark && t.push(`<w:em w:val="${Ar(e.emphasisMark)}"/>`), e.language) {
@@ -16059,28 +16037,28 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			e.language.value && n.push(`w:val="${Ar(e.language.value)}"`), e.language.eastAsia && n.push(`w:eastAsia="${Ar(e.language.eastAsia)}"`), e.language.bidi && n.push(`w:bidi="${Ar(e.language.bidi)}"`), n.length > 0 && t.push(`<w:lang ${n.join(" ")}/>`);
 		}
 		return e.propertyRevision && t.push(function(e) {
-			const { propertyRevision: t, styleId: n, ...r } = e.previous, o = Uc(r), i = o ? o.slice(7, -8) : "", a = n ? `<w:rStyle w:val="${Ar(n)}"/>` : "";
-			return `<w:rPrChange ${Sc(e)}><w:rPr>${a}${i}</w:rPr></w:rPrChange>`;
-		}(e.propertyRevision)), t.length > 0 ? `<w:rPr>${fl(t, ll)}</w:rPr>` : "";
+			const { propertyRevision: t, styleId: n, ...r } = e.previous, o = Oc(r), i = o ? o.slice(7, -8) : "", a = n ? `<w:rStyle w:val="${Ar(n)}"/>` : "";
+			return `<w:rPrChange ${yc(e)}><w:rPr>${a}${i}</w:rPr></w:rPrChange>`;
+		}(e.propertyRevision)), t.length > 0 ? `<w:rPr>${ul(t, il)}</w:rPr>` : "";
 	}
-	function zc(e) {
+	function Fc(e) {
 		return 0 === e.length ? "" : `<w:t${t = e, /^\s|\s$/.test(t) || t.includes("  ") ? " xml:space=\"preserve\"" : ""}>${Ar(e)}</w:t>`;
 		var t;
 	}
-	function Hc(e) {
+	function Bc(e) {
 		if (0 === e.length) return "<w:t></w:t>";
 		let t = "", n = "";
-		for (const r of e) "\n" !== r ? "\v" !== r ? "	" !== r ? "‑" !== r ? "­" !== r ? n += r : (t += zc(n), n = "", t += "<w:softHyphen/>") : (t += zc(n), n = "", t += "<w:noBreakHyphen/>") : (t += zc(n), n = "", t += "<w:tab/>") : (t += zc(n), n = "", t += "<w:br w:type=\"column\"/>") : (t += zc(n), n = "", t += "<w:br/>");
-		return t += zc(n), t || "<w:t></w:t>";
+		for (const r of e) "\n" !== r ? "\v" !== r ? "	" !== r ? "‑" !== r ? "­" !== r ? n += r : (t += Fc(n), n = "", t += "<w:softHyphen/>") : (t += Fc(n), n = "", t += "<w:noBreakHyphen/>") : (t += Fc(n), n = "", t += "<w:tab/>") : (t += Fc(n), n = "", t += "<w:br w:type=\"column\"/>") : (t += Fc(n), n = "", t += "<w:br/>");
+		return t += Fc(n), t || "<w:t></w:t>";
 	}
-	function jc(e, t) {
+	function Uc(e, t) {
 		return e ?? t ? "1" : "0";
 	}
-	function qc(e, t, n) {
+	function zc(e, t, n) {
 		const r = Ar(t?.relativeFrom ?? n);
 		return t?.align ? `<wp:${e} relativeFrom="${r}"><wp:align>${Ar(t.align)}</wp:align></wp:${e}>` : `<wp:${e} relativeFrom="${r}"><wp:posOffset>${t?.offset ?? 0}</wp:posOffset></wp:${e}>`;
 	}
-	function Wc(e) {
+	function Hc(e) {
 		if (!e || e.length < 3) return "";
 		const t = (e) => Math.round(21600 * Math.min(1, Math.max(0, e))), n = (e, n) => `<wp:${n} x="${t(e.x)}" y="${t(e.y)}"/>`, r = e[0];
 		return `<wp:wrapPolygon edited="0">${[
@@ -16089,28 +16067,28 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			n(r, "lineTo")
 		].join("")}</wp:wrapPolygon>`;
 	}
-	function Xc(e) {
+	function jc(e) {
 		const { cx: t, cy: n, floating: r, docPrId: o, docPrName: i, altAttr: a, graphicXml: s } = e, l = Ar(i);
 		if (!r) return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${t}" cy="${n}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${o}" name="${l}"${a}/>${s}</wp:inline></w:drawing>`;
-		const c = r.distT ?? 0, u = r.distB ?? 0, d = r.distL ?? 0, p = r.distR ?? 0, f = qc("positionH", r.positionH, "column"), h = qc("positionV", r.positionV, "paragraph"), m = function(e, t, n) {
+		const c = r.distT ?? 0, u = r.distB ?? 0, d = r.distL ?? 0, p = r.distR ?? 0, f = zc("positionH", r.positionH, "column"), h = zc("positionV", r.positionV, "paragraph"), m = function(e, t, n) {
 			const r = t && "bothSides" !== t ? ` wrapText="${t}"` : "";
 			switch (e) {
 				case "square": return `<wp:wrapSquare${r}/>`;
 				case "tight": {
-					const e = Wc(n);
+					const e = Hc(n);
 					return e ? `<wp:wrapTight${r}>${e}</wp:wrapTight>` : `<wp:wrapTight${r}/>`;
 				}
 				case "through": {
-					const e = Wc(n);
+					const e = Hc(n);
 					return e ? `<wp:wrapThrough${r}>${e}</wp:wrapThrough>` : `<wp:wrapThrough${r}/>`;
 				}
 				case "topAndBottom": return "<wp:wrapTopAndBottom/>";
 				default: return "<wp:wrapNone/>";
 			}
 		}(r.wrap, r.wrapText, e.wrapPolygon);
-		return `<w:drawing><wp:anchor distT="${c}" distB="${u}" distL="${d}" distR="${p}" simplePos="${jc(r.simplePos, !1)}" relativeHeight="${r.relativeHeight ?? 0}" behindDoc="${jc(r.behindDoc, !1)}" locked="${jc(r.locked, !1)}" layoutInCell="${jc(r.layoutInCell, !0)}" allowOverlap="${jc(r.allowOverlap, !0)}"><wp:simplePos x="0" y="0"/>${f}${h}<wp:extent cx="${t}" cy="${n}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${m}<wp:docPr id="${o}" name="${l}"${a}/>${s}</wp:anchor></w:drawing>`;
+		return `<w:drawing><wp:anchor distT="${c}" distB="${u}" distL="${d}" distR="${p}" simplePos="${Uc(r.simplePos, !1)}" relativeHeight="${r.relativeHeight ?? 0}" behindDoc="${Uc(r.behindDoc, !1)}" locked="${Uc(r.locked, !1)}" layoutInCell="${Uc(r.layoutInCell, !0)}" allowOverlap="${Uc(r.allowOverlap, !0)}"><wp:simplePos x="0" y="0"/>${f}${h}<wp:extent cx="${t}" cy="${n}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${m}<wp:docPr id="${o}" name="${l}"${a}/>${s}</wp:anchor></w:drawing>`;
 	}
-	function Vc(e, t, n, r) {
+	function qc(e, t, n, r) {
 		const o = n.images.find((e) => e.rId === t);
 		if (!o) return null;
 		const i = (parseInt(t.replace(/\D+/g, ""), 10) || 0) + 1, a = void 0 !== o.alt ? ` descr="${Ar(o.alt)}" title="${Ar(o.alt)}"` : "", s = function(e) {
@@ -16133,7 +16111,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return `<a:prstGeom prst="${Ar(e.preset)}">${n}</a:prstGeom>`;
 		}(o.cropShape);
 		return `<w:r>${r}${function(e, t, n, r) {
-			return Xc({
+			return jc({
 				cx: e.cx,
 				cy: e.cy,
 				floating: e.floating,
@@ -16145,7 +16123,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			});
 		}(o, i, a, `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Picture"${a}/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip ${p} xmlns:r="${_r}">${f}</a:blip>${l}${d}</pic:blipFill><pic:spPr><a:xfrm${s}><a:off x="0" y="0"/><a:ext cx="${o.cx}" cy="${o.cy}"/></a:xfrm>${h}${c}</pic:spPr></pic:pic></a:graphicData></a:graphic>`)}</w:r>`;
 	}
-	function Gc(e, t, n, r, o, i) {
+	function Wc(e, t, n, r, o, i) {
 		const a = Math.round(t.width * re), s = Math.round(t.height * re), l = n.textBoxDocPrIds.get(e.id) ?? 1, c = t.name ?? "Text Box", u = void 0 !== t.alt ? ` descr="${Ar(t.alt)}" title="${Ar(t.alt)}"` : "", d = function(e, t, n, r, o, i) {
 			const a = e.shape, s = Ar(a?.preset ?? "rect"), l = e.rotation ? Math.round(e.rotation * se) : 0, c = 0 !== l ? ` rot="${l}"` : "", u = a?.fill ? `<a:solidFill><a:srgbClr val="${Ar(a.fill.replace(/^#/, ""))}"/></a:solidFill>` : "";
 			let d = "";
@@ -16155,7 +16133,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const h = p?.autoFit ? "<a:spAutoFit/>" : "", m = e.blocks.length > 0, g = m ? i(e.blocks, r, o) : "";
 			return "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>" + (m ? "<wps:cNvSpPr txBox=\"1\"><a:spLocks noChangeArrowheads=\"1\"/></wps:cNvSpPr>" : "<wps:cNvSpPr/>") + `<wps:spPr bwMode="auto"><a:xfrm${c}><a:off x="0" y="0"/><a:ext cx="${t}" cy="${n}"/></a:xfrm><a:prstGeom prst="${s}"><a:avLst/></a:prstGeom>` + u + d + "</wps:spPr>" + (m ? `<wps:txbx><w:txbxContent>${g}</w:txbxContent></wps:txbx>` : "") + `<wps:bodyPr ${f.join(" ")}>${h}</wps:bodyPr></wps:wsp></a:graphicData></a:graphic>`;
 		}(t, a, s, n, r, i);
-		return `<w:r>${o}${Xc({
+		return `<w:r>${o}${jc({
 			cx: a,
 			cy: s,
 			floating: t.floating,
@@ -16165,7 +16143,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			graphicXml: d
 		})}</w:r>`;
 	}
-	function Zc(e, t, n = "1") {
+	function Xc(e, t, n = "1") {
 		let r;
 		if ("DATE" === e.type) r = ` DATE \\@ "${e.dateFormat ?? "M/d/yyyy"}" `;
 		else if ("REF" === e.type || "PAGEREF" === e.type) {
@@ -16187,7 +16165,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		var o;
 		return `<w:fldSimple w:instr="${Ar(r)}"><w:r>${t}<w:t xml:space="preserve">${Ar(n)}</w:t></w:r></w:fldSimple>`;
 	}
-	function Yc(e, t) {
+	function Vc(e, t) {
 		const n = (e.fieldLock ? " w:fldLock=\"true\"" : "") + (e.dirty ? " w:dirty=\"true\"" : ""), r = e.formField ? `>${function(e) {
 			let t = Ti("name", e.name) + Ii("enabled", e.enabled) + Ii("calcOnExit", e.calcOnExit);
 			if ("text" === e.control) {
@@ -16207,61 +16185,61 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}(e.formField)}</w:fldChar>` : "/>";
 		return `<w:r>${t}<w:fldChar w:fldCharType="${e.kind}"${n}${r}</w:r>`;
 	}
-	const Qc = {
+	const Gc = {
 		footnote: "FootnoteReference",
 		endnote: "EndnoteReference"
 	};
-	function Kc(e) {
-		return `<w:r><w:rPr><w:rStyle w:val="${Qc[e]}"/><w:vertAlign w:val="superscript"/></w:rPr><w:${e}Ref/></w:r>`;
+	function Zc(e) {
+		return `<w:r><w:rPr><w:rStyle w:val="${Gc[e]}"/><w:vertAlign w:val="superscript"/></w:rPr><w:${e}Ref/></w:r>`;
 	}
-	function Jc(e, t, n, r) {
+	function Yc(e, t, n, r) {
 		if (!t) return null;
 		const o = ("footnote" === e ? r.footnoteIdMap : r.endnoteIdMap)?.get(t.noteId);
 		if (void 0 === o) return null;
 		const i = {
 			...n ?? {},
-			styleId: Qc[e],
+			styleId: Gc[e],
 			superscript: !0
 		}, a = t.customMark ? " w:customMarkFollows=\"1\"" : "", s = t.customMark ? `<w:t xml:space="preserve">${Ar(t.customMark)}</w:t>` : "";
-		return `<w:r>${Uc(i)}<w:${e}Reference${a} w:id="${o}"/>${s}</w:r>`;
+		return `<w:r>${Oc(i)}<w:${e}Reference${a} w:id="${o}"/>${s}</w:r>`;
 	}
-	function eu(e, t) {
+	function Qc(e, t) {
 		return void 0 === t ? "" : ` m:${e}="${Ar(String(t))}"`;
 	}
-	function tu(e) {
-		return e.map(nu).join("");
+	function Kc(e) {
+		return e.map(Jc).join("");
 	}
-	function nu(e) {
+	function Jc(e) {
 		switch (e.kind) {
 			case "text": return function(e) {
 				const t = e.style;
 				return `<m:r>${t ? `<m:rPr>${t.bold ? "<m:b/>" : ""}${t.italic ? "<m:i/>" : ""}${t.normalText ? "<m:nor/>" : ""}${t.script ? `<m:sty m:val="${Ar(t.script)}"/>` : ""}</m:rPr>` : ""}<m:t xml:space="preserve">${Ar(e.value)}</m:t></m:r>`;
 			}(e);
-			case "fraction": return `<m:f>${!1 === e.bar ? "<m:fPr><m:type m:val=\"noBar\"/></m:fPr>" : ""}<m:num>${tu(e.numerator)}</m:num><m:den>${tu(e.denominator)}</m:den></m:f>`;
-			case "radical": return e.degree ? `<m:rad><m:deg>${tu(e.degree)}</m:deg><m:e>${tu(e.radicand)}</m:e></m:rad>` : `<m:rad><m:e>${tu(e.radicand)}</m:e></m:rad>`;
+			case "fraction": return `<m:f>${!1 === e.bar ? "<m:fPr><m:type m:val=\"noBar\"/></m:fPr>" : ""}<m:num>${Kc(e.numerator)}</m:num><m:den>${Kc(e.denominator)}</m:den></m:f>`;
+			case "radical": return e.degree ? `<m:rad><m:deg>${Kc(e.degree)}</m:deg><m:e>${Kc(e.radicand)}</m:e></m:rad>` : `<m:rad><m:e>${Kc(e.radicand)}</m:e></m:rad>`;
 			case "script": {
 				const t = e.subscript && e.superscript ? "sSubSup" : e.subscript ? "sSub" : "sSup";
-				return `<m:${t}><m:e>${tu(e.base)}</m:e>${e.subscript ? `<m:sub>${tu(e.subscript)}</m:sub>` : ""}${e.superscript ? `<m:sup>${tu(e.superscript)}</m:sup>` : ""}</m:${t}>`;
+				return `<m:${t}><m:e>${Kc(e.base)}</m:e>${e.subscript ? `<m:sub>${Kc(e.subscript)}</m:sub>` : ""}${e.superscript ? `<m:sup>${Kc(e.superscript)}</m:sup>` : ""}</m:${t}>`;
 			}
-			case "delimiter": return `<m:d><m:dPr>${eu("begChr", e.begin)}${eu("endChr", e.end)}${eu("sepChr", e.separator)}${!1 === e.grow ? "<m:grow m:val=\"0\"/>" : ""}</m:dPr>${e.children.map((e) => `<m:e>${tu(e)}</m:e>`).join("")}</m:d>`;
-			case "accent": return `<m:acc><m:accPr><m:chr${eu("val", e.accent)}/></m:accPr><m:e>${tu(e.children)}</m:e></m:acc>`;
-			case "nary": return `<m:nary><m:naryPr><m:chr${eu("val", e.operator)}/>${!1 === e.grow ? "<m:grow m:val=\"0\"/>" : ""}</m:naryPr>${e.subscript ? `<m:sub>${tu(e.subscript)}</m:sub>` : ""}${e.superscript ? `<m:sup>${tu(e.superscript)}</m:sup>` : ""}<m:e>${tu(e.children)}</m:e></m:nary>`;
-			case "limit": return "low" === e.operator ? `<m:limLow><m:e>${tu(e.base)}</m:e><m:lim>${tu(e.limit)}</m:lim></m:limLow>` : `<m:limUpp><m:e>${tu(e.base)}</m:e><m:lim>${tu(e.limit)}</m:lim></m:limUpp>`;
-			case "matrix": return `<m:m>${e.rows.map((e) => `<m:mr>${e.map((e) => `<m:e>${tu(e)}</m:e>`).join("")}</m:mr>`).join("")}</m:m>`;
-			case "box": return `<m:${e.hidden ? "phant" : e.border ? "borderBox" : "box"}><m:e>${tu(e.children)}</m:e></m:${e.hidden ? "phant" : e.border ? "borderBox" : "box"}>`;
-			case "group": return tu(e.children);
+			case "delimiter": return `<m:d><m:dPr>${Qc("begChr", e.begin)}${Qc("endChr", e.end)}${Qc("sepChr", e.separator)}${!1 === e.grow ? "<m:grow m:val=\"0\"/>" : ""}</m:dPr>${e.children.map((e) => `<m:e>${Kc(e)}</m:e>`).join("")}</m:d>`;
+			case "accent": return `<m:acc><m:accPr><m:chr${Qc("val", e.accent)}/></m:accPr><m:e>${Kc(e.children)}</m:e></m:acc>`;
+			case "nary": return `<m:nary><m:naryPr><m:chr${Qc("val", e.operator)}/>${!1 === e.grow ? "<m:grow m:val=\"0\"/>" : ""}</m:naryPr>${e.subscript ? `<m:sub>${Kc(e.subscript)}</m:sub>` : ""}${e.superscript ? `<m:sup>${Kc(e.superscript)}</m:sup>` : ""}<m:e>${Kc(e.children)}</m:e></m:nary>`;
+			case "limit": return "low" === e.operator ? `<m:limLow><m:e>${Kc(e.base)}</m:e><m:lim>${Kc(e.limit)}</m:lim></m:limLow>` : `<m:limUpp><m:e>${Kc(e.base)}</m:e><m:lim>${Kc(e.limit)}</m:lim></m:limUpp>`;
+			case "matrix": return `<m:m>${e.rows.map((e) => `<m:mr>${e.map((e) => `<m:e>${Kc(e)}</m:e>`).join("")}</m:mr>`).join("")}</m:m>`;
+			case "box": return `<m:${e.hidden ? "phant" : e.border ? "borderBox" : "box"}><m:e>${Kc(e.children)}</m:e></m:${e.hidden ? "phant" : e.border ? "borderBox" : "box"}>`;
+			case "group": return Kc(e.children);
 			case "raw": return e.xml;
 		}
 	}
-	const ru = "http://schemas.openxmlformats.org/markup-compatibility/2006", ou = /* @__PURE__ */ new Set([
+	const eu = "http://schemas.openxmlformats.org/markup-compatibility/2006", tu = /* @__PURE__ */ new Set([
 		"t",
 		"tab",
 		"br",
 		"cr",
 		"noBreakHyphen",
 		"softHyphen"
-	]), iu = /* @__PURE__ */ new Set([
-		...ou,
+	]), nu = /* @__PURE__ */ new Set([
+		...tu,
 		"drawing",
 		"pict",
 		"sym",
@@ -16271,7 +16249,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"endnoteReference",
 		"separator",
 		"continuationSeparator"
-	]), au = /* @__PURE__ */ new Set([
+	]), ru = /* @__PURE__ */ new Set([
 		"rStyle",
 		"rFonts",
 		"b",
@@ -16311,7 +16289,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"eastAsianLayout",
 		"specVanish",
 		"oMath"
-	]), su = /* @__PURE__ */ new Set([
+	]), ou = /* @__PURE__ */ new Set([
 		"ligatures",
 		"numSpacing",
 		"numForm",
@@ -16325,10 +16303,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"scene3d",
 		"props3d"
 	]);
-	function lu(e) {
+	function iu(e) {
 		return /\br:(?:id|embed|link)\s*=/.test(e);
 	}
-	function cu(e) {
+	function au(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -16336,93 +16314,93 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function uu(e) {
+	function su(e) {
 		return e.localName ?? e.tagName;
 	}
-	function du(e, t, n) {
-		return cu(e).find((e) => e.namespaceURI === t && uu(e) === n);
+	function lu(e, t, n) {
+		return au(e).find((e) => e.namespaceURI === t && su(e) === n);
+	}
+	function cu(e) {
+		return `${e.namespaceURI ?? ""}\0${su(e)}`;
+	}
+	function uu(e) {
+		const t = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
+		return t && "r" === su(t) ? t : void 0;
+	}
+	function du(e) {
+		const t = new b.DOMParser().parseFromString(`<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:r="${_r}" xmlns:mc="${eu}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">${e}</oasis:root>`, "application/xml").documentElement;
+		if (!t) return;
+		const n = au(t);
+		return 1 === n.length && "r" === su(n[0]) ? n[0] : void 0;
 	}
 	function pu(e) {
-		return `${e.namespaceURI ?? ""}\0${uu(e)}`;
-	}
-	function fu(e) {
-		const t = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
-		return t && "r" === uu(t) ? t : void 0;
-	}
-	function hu(e) {
-		const t = new b.DOMParser().parseFromString(`<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:r="${_r}" xmlns:mc="${ru}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">${e}</oasis:root>`, "application/xml").documentElement;
-		if (!t) return;
-		const n = cu(t);
-		return 1 === n.length && "r" === uu(n[0]) ? n[0] : void 0;
-	}
-	function mu(e) {
 		return "http://www.w3.org/2000/xmlns/" === e.namespaceURI || "xmlns" === e.prefix || "xmlns" === e.name;
 	}
-	function gu(e) {
+	function fu(e) {
 		for (let t = 0; t < e.attributes.length; t += 1) {
 			const n = e.attributes[t];
-			if (n && !mu(n) && "http://schemas.openxmlformats.org/officeDocument/2006/relationships" !== n.namespaceURI) return !0;
+			if (n && !pu(n) && "http://schemas.openxmlformats.org/officeDocument/2006/relationships" !== n.namespaceURI) return !0;
 		}
 		return !1;
 	}
-	function wu(e) {
-		const t = uu(e);
-		return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI ? au.has(t) : "http://schemas.microsoft.com/office/word/2010/wordml" === e.namespaceURI ? su.has(t) : e.namespaceURI === ru && "AlternateContent" === t;
+	function hu(e) {
+		const t = su(e);
+		return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI ? ru.has(t) : "http://schemas.microsoft.com/office/word/2010/wordml" === e.namespaceURI ? ou.has(t) : e.namespaceURI === eu && "AlternateContent" === t;
 	}
-	function bu(e, t) {
-		const n = du(e, Ir, "rPr");
+	function mu(e, t) {
+		const n = lu(e, Ir, "rPr");
 		if (!n) return;
-		const r = cu(n), o = du(t, Ir, "rPr"), i = o ? cu(o) : [], a = new Set(i.map(pu)), s = r.filter((e) => !wu(e) && !a.has(pu(e)));
+		const r = au(n), o = lu(t, Ir, "rPr"), i = o ? au(o) : [], a = new Set(i.map(cu)), s = r.filter((e) => !hu(e) && !a.has(cu(e)));
 		if (0 === s.length) return;
 		const l = function(e) {
-			const t = du(e, Ir, "rPr");
+			const t = lu(e, Ir, "rPr");
 			if (t) return t;
 			const n = e.ownerDocument.createElementNS(Ir, "w:rPr");
 			return e.insertBefore(n, e.firstChild), n;
 		}(t);
 		for (const c of s) {
-			const e = r.indexOf(c), t = r.slice(e + 1).find((e) => a.has(pu(e))), n = t ? cu(l).find((e) => pu(e) === pu(t)) ?? null : null;
+			const e = r.indexOf(c), t = r.slice(e + 1).find((e) => a.has(cu(e))), n = t ? au(l).find((e) => cu(e) === cu(t)) ?? null : null;
 			l.insertBefore(c.cloneNode(!0), n);
 		}
 	}
-	function vu(e) {
-		const t = uu(e);
-		return e.namespaceURI === ru && "AlternateContent" === t ? function(e) {
-			const t = (e) => cu(e).some((e) => {
-				const n = uu(e);
-				return !("http://schemas.openxmlformats.org/wordprocessingml/2006/main" !== e.namespaceURI || !iu.has(n)) || t(e);
+	function gu(e) {
+		const t = su(e);
+		return e.namespaceURI === eu && "AlternateContent" === t ? function(e) {
+			const t = (e) => au(e).some((e) => {
+				const n = su(e);
+				return !("http://schemas.openxmlformats.org/wordprocessingml/2006/main" !== e.namespaceURI || !nu.has(n)) || t(e);
 			});
 			return t(e);
-		}(e) : "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && ("rPr" === t || iu.has(t));
+		}(e) : "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && ("rPr" === t || nu.has(t));
 	}
-	function yu(e) {
+	function wu(e) {
 		const t = va(e);
-		if (t && !lu(t.xml) && (n = t.xml, !la.test(n))) {
+		if (t && !iu(t.xml) && (n = t.xml, !la.test(n))) {
 			var n;
 			if (t.semanticSignature === ga(e)) return t.xml;
 			if (t.structureSignature === wa(e)) return function(e, t) {
 				if ("text" !== e.kind) return;
-				const n = fu(t);
+				const n = uu(t);
 				if (!n) return;
-				const r = cu(n), o = r.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && ou.has(uu(e))), i = o[0] ?? r.find((e) => !("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "rPr" === uu(e))) ?? null, a = hu(`<w:r>${Hc(e.text)}</w:r>`);
+				const r = au(n), o = r.filter((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && tu.has(su(e))), i = o[0] ?? r.find((e) => !("http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && "rPr" === su(e))) ?? null, a = du(`<w:r>${Bc(e.text)}</w:r>`);
 				if (!a) return;
-				const s = cu(a);
+				const s = au(a);
 				for (const l of s) n.insertBefore(l.cloneNode(!0), i);
 				for (const l of o) n.removeChild(l);
 				return new b.XMLSerializer().serializeToString(n);
 			}(e, t.xml);
 		}
 	}
-	function xu(e, t) {
+	function bu(e, t) {
 		const n = va(e);
-		if (!n || lu(n.xml)) return t;
-		const r = fu(n.xml);
+		if (!n || iu(n.xml)) return t;
+		const r = uu(n.xml);
 		if (!r || !function(e) {
-			if (gu(e)) return !0;
-			const t = du(e, Ir, "rPr");
-			return !(!t || !gu(t) && !cu(t).some((e) => !wu(e))) || cu(e).some((e) => !vu(e));
+			if (fu(e)) return !0;
+			const t = lu(e, Ir, "rPr");
+			return !(!t || !fu(t) && !au(t).some((e) => !hu(e))) || au(e).some((e) => !gu(e));
 		}(r)) return t;
-		const o = hu(t);
+		const o = du(t);
 		return o ? (function(e, t) {
 			for (let n = 0; n < e.attributes.length; n += 1) {
 				const r = e.attributes[n];
@@ -16430,27 +16408,27 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				const o = r.localName ?? r.name;
 				(r.namespaceURI ? t.hasAttributeNS(r.namespaceURI, o) : t.hasAttribute(r.name)) || (r.namespaceURI ? t.setAttributeNS(r.namespaceURI, r.name, r.value) : t.setAttribute(r.name, r.value));
 			}
-		}(r, o), bu(r, o), function(e, t) {
-			const n = cu(e), r = cu(t), o = new Set(r.map(pu)), i = n.filter((e) => !vu(e) && !o.has(pu(e)));
+		}(r, o), mu(r, o), function(e, t) {
+			const n = au(e), r = au(t), o = new Set(r.map(cu)), i = n.filter((e) => !gu(e) && !o.has(cu(e)));
 			for (const a of i) {
-				const e = n.indexOf(a), r = n.slice(e + 1).find((e) => vu(e)), o = r ? cu(t).find((e) => pu(e) === pu(r)) ?? null : null;
+				const e = n.indexOf(a), r = n.slice(e + 1).find((e) => gu(e)), o = r ? au(t).find((e) => cu(e) === cu(r)) ?? null : null;
 				t.insertBefore(a.cloneNode(!0), o);
 			}
 		}(r, o), new b.XMLSerializer().serializeToString(o)) : t;
 	}
-	function Nu(e, t, n, r, o) {
+	function vu(e, t, n, r, o) {
 		if (e.revisionRangeMarker) return function(e) {
-			const t = `move${"from" === e.move ? "From" : "To"}Range${"start" === e.edge ? "Start" : "End"}`, n = [`w:id="${Nc(e.id)}"`];
+			const t = `move${"from" === e.move ? "From" : "To"}Range${"start" === e.edge ? "Start" : "End"}`, n = [`w:id="${vc(e.id)}"`];
 			return void 0 !== e.displacedByCustomXml && n.push(`w:displacedByCustomXml="${Ar(e.displacedByCustomXml)}"`), "start" === e.edge && (void 0 !== e.name && n.push(`w:name="${Ar(e.name)}"`), void 0 !== e.author && n.push(`w:author="${Ar(e.author)}"`), void 0 !== e.date && Number.isFinite(e.date) && n.push(`w:date="${new Date(e.date).toISOString()}"`), void 0 !== e.columnFirst && n.push(`w:colFirst="${Math.trunc(e.columnFirst)}"`), void 0 !== e.columnLast && n.push(`w:colLast="${Math.trunc(e.columnLast)}"`)), `<w:${t} ${n.join(" ")}/>`;
 		}(e.revisionRangeMarker);
-		if (e.__isFootnoteRefMarker) return Kc("footnote");
-		if (e.__isEndnoteRefMarker) return Kc("endnote");
+		if (e.__isFootnoteRefMarker) return Zc("footnote");
+		if (e.__isEndnoteRefMarker) return Zc("endnote");
 		if ("opaque" === e.kind) {
 			const n = t.authorizedOpaqueFragments?.get(e.opaque.fragmentXml);
 			if (!n || "￼" !== e.text || n.signature !== e.opaque.signature || n.kind !== e.opaque.objectKind || JSON.stringify(n.relationshipIds) !== JSON.stringify(e.opaque.relationshipIds)) throw new Error("Opaque DOCX objects require source-backed export with an unchanged, authorized source fragment.");
-			return `<w:r>${Uc(e.styles)}${e.opaque.fragmentXml}</w:r>`;
+			return `<w:r>${Oc(e.styles)}${e.opaque.fragmentXml}</w:r>`;
 		}
-		const i = yu(e);
+		const i = wu(e);
 		if (i) return i;
 		const a = function(e, t, n) {
 			const r = De(e.styles, t, n), o = {
@@ -16507,8 +16485,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}, i = De(e.styles?.styleId ? { styleId: e.styles.styleId } : void 0, t, n);
 			for (const a of Object.keys(o)) ("styleId" !== a && e.styles?.styleId && "character" === n?.[e.styles.styleId]?.type && void 0 === e.styles[a] && o[a] === i[a] || !1 === o[a] && !1 !== e.styles?.[a] && !0 !== i[a]) && delete o[a];
 			return e.styles?.link && (o.link = e.styles.link), o;
-		}(e, n, r), s = () => Uc(a), l = () => `<w:r>${s()}${Hc(e.text)}</w:r>`;
-		return xu(e, function(e, t) {
+		}(e, n, r), s = () => Oc(a), l = () => `<w:r>${s()}${Bc(e.text)}</w:r>`;
+		return bu(e, function(e, t) {
 			switch (e.kind) {
 				case "opaque": return t.opaque(e);
 				case "footnoteReference": return t.footnoteReference(e);
@@ -16526,36 +16504,36 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}(e, {
 			footnoteReference: (e) => function(e, t, n) {
 				const r = he(e);
-				return Jc("footnote", r ? {
+				return Yc("footnote", r ? {
 					noteId: r.footnoteId,
 					customMark: r.customMark
 				} : void 0, t, n);
 			}(e, a, t) ?? l(),
 			endnoteReference: (e) => function(e, t, n) {
 				const r = me(e);
-				return Jc("endnote", r ? {
+				return Yc("endnote", r ? {
 					noteId: r.endnoteId,
 					customMark: r.customMark
 				} : void 0, t, n);
 			}(e, a, t) ?? l(),
-			fieldChar: (e) => Yc(e.fieldChar, s()),
+			fieldChar: (e) => Vc(e.fieldChar, s()),
 			fieldInstruction: (e) => {
 				return t = e.fieldInstruction, `<w:r>${s()}<w:instrText xml:space="preserve">${Ar(t)}</w:instrText></w:r>`;
 				var t;
 			},
-			field: (e) => Zc(e.field, s(), e.text),
-			textBox: (e) => Gc(e, e.textBox, t, r, s(), o),
+			field: (e) => Xc(e.field, s(), e.text),
+			textBox: (e) => Wc(e, e.textBox, t, r, s(), o),
 			image: (e) => {
 				const n = t.imageMap.get(e.id);
 				if (n) {
-					const r = Vc(e.id, n, t, s());
+					const r = qc(e.id, n, t, s());
 					if (null !== r) return r;
 				}
 				return l();
 			},
 			sym: (e) => `<w:r>${s()}<w:sym w:font="${Ar(e.sym.font)}" w:char="${e.sym.char}"/></w:r>`,
 			math: (e) => function(e) {
-				const t = `<m:oMath>${tu(e.children)}</m:oMath>`;
+				const t = `<m:oMath>${Kc(e.children)}</m:oMath>`;
 				return e.display ? `<m:oMathPara>${t}</m:oMathPara>` : t;
 			}(e.math),
 			opaque: () => {
@@ -16564,23 +16542,23 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			text: () => l()
 		}));
 	}
-	function Su(e, t, n, r, o) {
-		let i = Nu(e, t, n, r, o);
+	function yu(e, t, n, r, o) {
+		let i = vu(e, t, n, r, o);
 		if (e.revisionRangeMarker) return i;
-		"delete" === e.revision?.type && (i = xc(i));
+		"delete" === e.revision?.type && (i = bc(i));
 		const a = e.styles?.link, s = a ? function(e, t, n) {
 			if (t.startsWith("#")) return `<w:hyperlink w:anchor="${Ar(t.slice(1))}">${e}</w:hyperlink>`;
 			const r = n.hyperlinkMap.get(t);
 			return r ? `<w:hyperlink r:id="${r}">${e}</w:hyperlink>` : e;
 		}(i, a, t) : i;
 		return e.revision ? function(e, t) {
-			const n = Sc(t), r = function(e) {
+			const n = yc(t), r = function(e) {
 				return "from" === e.move ? "moveFrom" : "to" === e.move ? "moveTo" : "delete" === e.type ? "del" : "ins";
 			}(t);
 			return `<w:${r} ${n}>${e}</w:${r}>`;
 		}(s, e.revision) : s;
 	}
-	function ku(e, t) {
+	function xu(e, t) {
 		let n = "", r = 0;
 		for (; r < e.length;) {
 			const o = e[r], i = o.sdtWrappers?.[0];
@@ -16597,12 +16575,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					sdtWrappers: n.length > 0 ? n : void 0
 				}), s += 1;
 			}
-			const l = ku(a, t);
-			n += `<w:sdt>${Ul(i.sdtPr)}${i.sdtEndPrXml ?? ""}<w:sdtContent>${l}</w:sdtContent></w:sdt>`, r = s;
+			const l = xu(a, t);
+			n += `<w:sdt>${Ol(i.sdtPr)}${i.sdtEndPrXml ?? ""}<w:sdtContent>${l}</w:sdtContent></w:sdt>`, r = s;
 		}
 		return n;
 	}
-	const Eu = /* @__PURE__ */ new Set([
+	const Nu = /* @__PURE__ */ new Set([
 		"pStyle",
 		"keepNext",
 		"keepLines",
@@ -16640,10 +16618,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"sectPr",
 		"pPrChange"
 	]);
-	function Iu(e) {
+	function ku(e) {
 		return /\br:(?:id|embed|link)\s*=/.test(e);
 	}
-	function Tu(e) {
+	function Su(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -16651,21 +16629,21 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function _u(e) {
+	function Eu(e) {
 		return e.localName ?? e.tagName;
 	}
-	function Cu(e) {
-		return `${e.namespaceURI ?? ""}\0${_u(e)}`;
+	function Iu(e) {
+		return `${e.namespaceURI ?? ""}\0${Eu(e)}`;
 	}
-	function Au(e, t) {
-		if (!e || Iu(e)) return t;
+	function Tu(e, t) {
+		if (!e || ku(e)) return t;
 		const n = function(e) {
 			const t = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
-			return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === t?.namespaceURI && "pPr" === _u(t) ? t : void 0;
+			return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === t?.namespaceURI && "pPr" === Eu(t) ? t : void 0;
 		}(e), r = function(e) {
 			if (e) {
-				const t = new b.DOMParser().parseFromString(`<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}">${e}</oasis:root>`, "application/xml").documentElement, n = t ? Tu(t) : [];
-				if (1 === n.length && "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === n[0].namespaceURI && "pPr" === _u(n[0])) return n[0];
+				const t = new b.DOMParser().parseFromString(`<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}">${e}</oasis:root>`, "application/xml").documentElement, n = t ? Su(t) : [];
+				if (1 === n.length && "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === n[0].namespaceURI && "pPr" === Eu(n[0])) return n[0];
 			}
 			return new b.DOMParser().parseFromString(`<w:pPr xmlns:w="${Ir}"/>`, "application/xml").documentElement;
 		}(t);
@@ -16678,29 +16656,29 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				(r.namespaceURI ? t.hasAttributeNS(r.namespaceURI, o) : t.hasAttribute(r.name)) || (r.namespaceURI ? t.setAttributeNS(r.namespaceURI, r.name, r.value) : t.setAttribute(r.name, r.value));
 			}
 		})(n, r);
-		const o = Tu(n), i = Tu(r), a = /* @__PURE__ */ new Map();
+		const o = Su(n), i = Su(r), a = /* @__PURE__ */ new Map();
 		for (const u of i) {
-			const e = Cu(u), t = a.get(e) ?? [];
+			const e = Iu(u), t = a.get(e) ?? [];
 			t.push(u), a.set(e, t);
 		}
 		const s = /* @__PURE__ */ new Map();
 		for (const u of o) {
-			const e = Cu(u), t = s.get(e) ?? 0;
+			const e = Iu(u), t = s.get(e) ?? 0;
 			s.set(e, t + 1);
 			const n = a.get(e)?.[t];
-			n && Zl(u, n);
+			n && Xl(u, n);
 		}
-		const l = new Set(i.map(Cu)), c = o.filter((e) => {
-			return !(t = e, "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === t.namespaceURI && Eu.has(_u(t)) || l.has(Cu(e)));
+		const l = new Set(i.map(Iu)), c = o.filter((e) => {
+			return !(t = e, "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === t.namespaceURI && Nu.has(Eu(t)) || l.has(Iu(e)));
 			var t;
 		});
 		for (const u of c) {
-			const e = o.indexOf(u), t = o.slice(e + 1).find((e) => l.has(Cu(e))), n = t ? Tu(r).find((e) => Cu(e) === Cu(t)) ?? null : null;
+			const e = o.indexOf(u), t = o.slice(e + 1).find((e) => l.has(Iu(e))), n = t ? Su(r).find((e) => Iu(e) === Iu(t)) ?? null : null;
 			r.insertBefore(u.cloneNode(!0), n);
 		}
-		return t || 1 !== r.attributes.length || 0 !== Tu(r).length ? new b.XMLSerializer().serializeToString(r) : "";
+		return t || 1 !== r.attributes.length || 0 !== Su(r).length ? new b.XMLSerializer().serializeToString(r) : "";
 	}
-	const Ru = /* @__PURE__ */ new Set([
+	const _u = /* @__PURE__ */ new Set([
 		"pPr",
 		"r",
 		"hyperlink",
@@ -16710,7 +16688,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"commentRangeStart",
 		"commentRangeEnd"
 	]);
-	function $u(e) {
+	function Cu(e) {
 		const t = [];
 		for (let n = 0; n < e.childNodes.length; n += 1) {
 			const r = e.childNodes[n];
@@ -16718,90 +16696,90 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function Pu(e) {
+	function Au(e) {
 		return e.localName ?? e.tagName;
 	}
-	function Du(e, t) {
+	function Ru(e, t) {
 		const n = new b.DOMParser().parseFromString(`<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:r="${_r}" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">${e}</oasis:root>`, "application/xml").documentElement;
 		if (!n) return;
-		const r = $u(n);
-		return 1 === r.length && "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === r[0].namespaceURI && Pu(r[0]) === t ? r[0] : void 0;
+		const r = Cu(n);
+		return 1 === r.length && "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === r[0].namespaceURI && Au(r[0]) === t ? r[0] : void 0;
 	}
-	function Mu(e) {
+	function $u(e) {
 		return "http://www.w3.org/2000/xmlns/" === e.namespaceURI || "xmlns" === e.prefix || "xmlns" === e.name;
 	}
-	function Lu(e, t) {
-		const n = (r = "pPr", $u(e).find((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && Pu(e) === r));
+	function Pu(e, t) {
+		const n = (r = "pPr", Cu(e).find((e) => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === e.namespaceURI && Au(e) === r));
 		var r;
 		if (!t) return n && e.removeChild(n), !0;
-		const o = Du(t, "pPr");
+		const o = Ru(t, "pPr");
 		if (!o) return !1;
 		const i = o.cloneNode(!0);
 		return n ? e.replaceChild(i, n) : e.insertBefore(i, e.firstChild), !0;
 	}
-	function Ou(e, t, n, r) {
+	function Du(e, t, n, r) {
 		const o = Na(e)?.xml;
 		if (!o || r.hasOverrides || r.hasBoundaryTokens || e.dropCap || /\br:(?:id|embed|link)\s*=/.test(o)) return;
 		const i = function(e) {
 			const t = new b.DOMParser().parseFromString(e, "application/xml").documentElement;
-			return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === t?.namespaceURI && "p" === Pu(t) ? t : void 0;
+			return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" === t?.namespaceURI && "p" === Au(t) ? t : void 0;
 		}(o);
 		if (!i || !function(e) {
 			for (let t = 0; t < e.attributes.length; t += 1) {
 				const n = e.attributes[t];
-				if (n && !Mu(n) && "http://schemas.openxmlformats.org/officeDocument/2006/relationships" !== n.namespaceURI) return !0;
+				if (n && !$u(n) && "http://schemas.openxmlformats.org/officeDocument/2006/relationships" !== n.namespaceURI) return !0;
 			}
-			return $u(e).some((e) => {
-				const t = Pu(e);
-				return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" !== e.namespaceURI || !Ru.has(t);
+			return Cu(e).some((e) => {
+				const t = Au(e);
+				return "http://schemas.openxmlformats.org/wordprocessingml/2006/main" !== e.namespaceURI || !_u.has(t);
 			});
 		}(i)) return;
 		const a = function(e) {
 			const t = [], n = (e) => {
-				for (const r of $u(e)) {
-					const e = Pu(r);
+				for (const r of Cu(e)) {
+					const e = Au(r);
 					"http://schemas.openxmlformats.org/wordprocessingml/2006/main" !== r.namespaceURI || "r" !== e ? ("http://schemas.openxmlformats.org/wordprocessingml/2006/main" !== r.namespaceURI || "pPr" !== e && "p" !== e && "tbl" !== e && "txbxContent" !== e) && n(r) : t.push(r);
 				}
 			};
 			return n(e), t;
 		}(i);
 		if (a.length !== n.length) return;
-		const s = n.map((e) => Du(e, "r"));
-		if (!s.some((e) => !e) && Lu(i, t)) {
+		const s = n.map((e) => Ru(e, "r"));
+		if (!s.some((e) => !e) && Pu(i, t)) {
 			for (let e = 0; e < a.length; e += 1) a[e].parentNode?.replaceChild(s[e].cloneNode(!0), a[e]);
 			return new b.XMLSerializer().serializeToString(i);
 		}
 	}
-	function Fu(e, t) {
+	function Mu(e, t) {
 		return e.rows.some((e) => e.cells.some((e) => e.blocks.some((e) => function(e, t) {
 			switch (e.type) {
 				case "paragraph": return Boolean(t.bookmarkEventsByParagraph?.has(e.id) || t.commentEventsByParagraph?.has(e.id));
-				case "table": return Fu(e, t);
+				case "table": return Mu(e, t);
 				default: return fe(e, "block");
 			}
 		}(e, t))));
 	}
-	function Bu(e, t, n) {
+	function Lu(e, t, n) {
 		switch (e.type) {
-			case "paragraph": return zu(e, t, n);
+			case "paragraph": return Fu(e, t, n);
 			case "table": return (e.style?.pageBreakBefore ? "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" : "") + ((function(e) {
 				const t = Ra(e)?.xml;
 				return Boolean(t && /<w:trPr(?:\s|>)[\s\S]*?<w:jc\b[^>]*\bw:val="(?:start|end)"/.test(t));
 			}(e) ? void 0 : function(e, t) {
 				const n = Ra(e);
-				if (n && !t.hasBoundaryTokens && !pa(n.xml)) return n.semanticSignature === Sa(e) ? n.xml : void 0;
-			}(e, { hasBoundaryTokens: Fu(e, t) })) ?? wc(e, (e, r) => function(e, t, n, r) {
-				return "paragraph" === e.type ? zu(e, n, r, { align: t.style?.horizontalAlign }) : Bu(e, n, r);
+				if (n && !t.hasBoundaryTokens && !pa(n.xml)) return n.semanticSignature === ka(e) ? n.xml : void 0;
+			}(e, { hasBoundaryTokens: Mu(e, t) })) ?? hc(e, (e, r) => function(e, t, n, r) {
+				return "paragraph" === e.type ? Fu(e, n, r, { align: t.style?.horizontalAlign }) : Lu(e, n, r);
 			}(e, r, t, n)));
 			default: return fe(e, "block");
 		}
 	}
-	function Uu(e, t, n) {
+	function Ou(e, t, n) {
 		let r = "", o = 0;
 		for (; o < e.length;) {
 			const i = e[o], a = i.sdtWrappers?.[0];
 			if (!a) {
-				r += Bu(i, t, n), o += 1;
+				r += Lu(i, t, n), o += 1;
 				continue;
 			}
 			const s = [];
@@ -16813,28 +16791,28 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					sdtWrappers: t.length > 0 ? t : void 0
 				}), l += 1;
 			}
-			const c = Uu(s, t, n);
-			r += `<w:sdt>${Ul(a.sdtPr)}${a.sdtEndPrXml ?? ""}<w:sdtContent>${c}</w:sdtContent></w:sdt>`, o = l;
+			const c = Ou(s, t, n);
+			r += `<w:sdt>${Ol(a.sdtPr)}${a.sdtEndPrXml ?? ""}<w:sdtContent>${c}</w:sdtContent></w:sdt>`, o = l;
 		}
 		return r;
 	}
-	function zu(e, t, n, r) {
+	function Fu(e, t, n, r) {
 		const o = e.runs.length > 0 ? e.runs : [{
 			id: "",
 			text: "",
 			kind: "text"
 		}], i = e.dropCap ? function(e) {
-			const t = Uc(e.style);
-			return `<w:p><w:pPr><w:keepNext/><w:framePr w:dropCap="${e.type}" w:lines="${e.lines}" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/><w:spacing w:after="0"/>${t ? `<w:rPr>${n = t, n.replace(/^<w:rPr>/, "").replace(/<\/w:rPr>$/, "")}</w:rPr>` : ""}</w:pPr><w:r>${t}${Hc(e.text)}</w:r></w:p>`;
+			const t = Oc(e.style);
+			return `<w:p><w:pPr><w:keepNext/><w:framePr w:dropCap="${e.type}" w:lines="${e.lines}" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/><w:spacing w:after="0"/>${t ? `<w:rPr>${n = t, n.replace(/^<w:rPr>/, "").replace(/<\/w:rPr>$/, "")}</w:rPr>` : ""}</w:pPr><w:r>${t}${Bc(e.text)}</w:r></w:p>`;
 			var n;
 		}(e.dropCap) : "", a = t.bookmarkEventsByParagraph?.get(e.id), s = t.commentEventsByParagraph?.get(e.id), l = [...(a ?? []).map((e) => ({
 			offset: e.offset,
 			seq: e.seq,
-			xml: tl(e)
+			xml: rl(e)
 		})), ...(s ?? []).map((e) => ({
 			offset: e.offset,
 			seq: e.seq,
-			xml: nl(e)
+			xml: Bu(e)
 		}))], c = function(e, t) {
 			const n = Na(e);
 			if (!(!n?.xml || !n.semanticSignature || t.hasOverrides || t.hasBoundaryTokens || pa(n.xml) || la.test(n.xml) || ca.test(n.xml))) return n.semanticSignature === ya(e) ? n.xml : void 0;
@@ -16843,9 +16821,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			hasBoundaryTokens: l.length > 0
 		});
 		if (c) return c;
-		const u = (r) => Su(r, t, e.style?.styleId, n, Uu), d = 0 === l.length ? o.map(u) : void 0, p = 0 === l.length ? ku(o, u) : function(e, t, n, r, o) {
+		const u = (r) => yu(r, t, e.style?.styleId, n, Ou), d = 0 === l.length ? o.map(u) : void 0, p = 0 === l.length ? xu(o, u) : function(e, t, n, r, o) {
 			const i = [...t].sort((e, t) => e.offset - t.offset || e.seq - t.seq);
-			let a = 0, s = 0, l = ku(e, (e) => {
+			let a = 0, s = 0, l = xu(e, (e) => {
 				let t = "";
 				const l = s, c = l + e.text.length;
 				for (; a < i.length && i[a].offset <= l;) t += i[a].xml, a += 1;
@@ -16855,16 +16833,16 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					let s = l;
 					for (; a < i.length && i[a].offset < c;) {
 						const c = i[a];
-						c.offset > s && (t += Su({
+						c.offset > s && (t += yu({
 							...e,
 							text: e.text.slice(s - l, c.offset - l)
-						}, n, r, o, Uu)), t += c.xml, a += 1, s = c.offset;
+						}, n, r, o, Ou)), t += c.xml, a += 1, s = c.offset;
 					}
-					s < c && (t += Su({
+					s < c && (t += yu({
 						...e,
 						text: e.text.slice(s - l)
-					}, n, r, o, Uu));
-				} else t += Su(e, n, r, o, Uu);
+					}, n, r, o, Ou));
+				} else t += yu(e, n, r, o, Ou);
 				return s = c, t;
 			});
 			for (; a < i.length;) l += i[a].xml, a += 1;
@@ -16873,10 +16851,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return Na(e)?.attributes;
 		}(e), h = f ? ` ${f}` : "", g = function(e, t, n) {
 			const r = Na(e)?.paragraphProperties;
-			return !r || Iu(r.xml) ? t : n || e.list || r.semanticSignature !== xa(e) ? Au(r.xml, t) : r.xml;
-		}(e, Cc(e, t.numberingInfo, n, r), Boolean(r));
+			return !r || ku(r.xml) ? t : n || e.list || r.semanticSignature !== xa(e) ? Tu(r.xml, t) : r.xml;
+		}(e, Ic(e, t.numberingInfo, n, r), Boolean(r));
 		if (d) {
-			const t = Ou(e, g, d, {
+			const t = Du(e, g, d, {
 				hasOverrides: Boolean(r),
 				hasBoundaryTokens: !1
 			});
@@ -16884,10 +16862,46 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return `${i}<w:p${h}>${g}${p}</w:p>`;
 	}
-	function Hu(e) {
+	function Bu(e) {
+		switch (e.kind) {
+			case "start": return `<w:commentRangeStart w:id="${e.wId}"/>`;
+			case "end": return `<w:commentRangeEnd w:id="${e.wId}"/>`;
+			case "reference": return `<w:r><w:commentReference w:id="${e.wId}"/></w:r>`;
+		}
+	}
+	const Uu = `xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:w16du="http://schemas.microsoft.com/office/word/2023/wordml/word16du" xmlns:r="${_r}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"`;
+	function zu(e) {
+		return e.blocks && ls(e.blocks) === e.text ? e.blocks : void 0;
+	}
+	function Hu(e, t, n) {
+		const r = e.comments.map(({ comment: e, wId: r, paraId: o }) => {
+			const i = void 0 !== e.date ? ` w:date="${new Date(e.date).toISOString().replace(/\.\d{3}Z$/, "Z")}"` : "", a = void 0 !== e.dateUtc ? ` w16du:dateUtc="${new Date(e.dateUtc).toISOString().replace(/\.\d{3}Z$/, "Z")}"` : "", s = e.initials ? ` w:initials="${Ar(e.initials)}"` : "", l = zu(e), c = l && t ? function(e, t) {
+				const n = /<w:p\b([^>]*)>/;
+				return n.test(e) ? e.replace(n, (e, n) => `<w:p${n.replace(/\s+w14:paraId="[^"]*"/g, "")} w14:paraId="${t}">`) : `<w:p w14:paraId="${t}"/>${e}`;
+			}(Ou(l, t, n), o) : `<w:p w14:paraId="${o}">${u = e.text, `<w:r>${u.split("\n").map((e, t) => `${t > 0 ? "<w:br/>" : ""}<w:t xml:space="preserve">${Ar(e)}</w:t>`).join("")}</w:r>`}</w:p>`;
+			var u;
+			return `<w:comment w:id="${r}" w:author="${Ar(e.author)}"${i}${a}${s}>${c}</w:comment>`;
+		}).join("");
+		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments ${Uu}>${r}</w:comments>`;
+	}
+	function ju(e) {
+		return void 0 !== e && Number.isSafeInteger(e) && e >= 1;
+	}
+	function qu(e) {
+		let t = 1;
+		for (const r of Object.values(e)) ju(r.docxId) && (t = Math.max(t, r.docxId + 1));
+		const n = /* @__PURE__ */ new Set();
+		return (e) => {
+			if (ju(e.docxId) && !n.has(e.docxId)) return n.add(e.docxId), e.docxId;
+			for (; n.has(t);) t += 1;
+			const r = t;
+			return n.add(r), t += 1, r;
+		};
+	}
+	function Wu(e) {
 		const t = e.footnotes?.items;
 		if (!t) return [];
-		const n = /* @__PURE__ */ new Map(), r = al(t);
+		const n = /* @__PURE__ */ new Map(), r = qu(t);
 		for (const { run: o } of function(e) {
 			return Za(e, "footnoteReference");
 		}(e)) {
@@ -16902,11 +16916,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return Array.from(n.values());
 	}
-	function ju(e) {
-		if (0 === e.length) return [qu()];
+	function Xu(e) {
+		if (0 === e.length) return [Vu()];
 		const [t, ...n] = e;
 		return "paragraph" !== t.type ? [
-			qu(!0),
+			Vu(!0),
 			t,
 			...n
 		] : [(r = t, {
@@ -16928,7 +16942,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}), ...n];
 		var r;
 	}
-	function qu(e = !0) {
+	function Vu(e = !0) {
 		return {
 			id: "synthetic:footnote-body-empty",
 			type: "paragraph",
@@ -16949,10 +16963,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			style: { styleId: "FootnoteText" }
 		};
 	}
-	function Wu(e) {
+	function Gu(e) {
 		const t = e.endnotes?.items;
 		if (!t) return [];
-		const n = /* @__PURE__ */ new Map(), r = al(t);
+		const n = /* @__PURE__ */ new Map(), r = qu(t);
 		for (const { run: o } of function(e) {
 			return Za(e, "endnoteReference");
 		}(e)) {
@@ -16967,11 +16981,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return Array.from(n.values());
 	}
-	function Xu(e) {
-		if (0 === e.length) return [Vu()];
+	function Zu(e) {
+		if (0 === e.length) return [Yu()];
 		const [t, ...n] = e;
 		return "paragraph" !== t.type ? [
-			Vu(!0),
+			Yu(!0),
 			t,
 			...n
 		] : [(r = t, {
@@ -16993,7 +17007,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}), ...n];
 		var r;
 	}
-	function Vu(e = !0) {
+	function Yu(e = !0) {
 		return {
 			id: "synthetic:endnote-body-empty",
 			type: "paragraph",
@@ -17014,7 +17028,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			style: { styleId: "EndnoteText" }
 		};
 	}
-	const Gu = [
+	const Qu = [
 		"wholeTable",
 		"band1Horz",
 		"band2Horz",
@@ -17029,7 +17043,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"swCell",
 		"seCell"
 	];
-	function Zu(e) {
+	function Ku(e) {
 		const t = {
 			...e.borders ? {
 				...e.borders.borderTop ? { borderTop: e.borders.borderTop } : {},
@@ -17040,13 +17054,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			...e.shading ? { shading: e.shading } : {},
 			...e.cellStyle
 		};
-		return Object.keys(t).length > 0 ? El({
+		return Object.keys(t).length > 0 ? Nl({
 			id: "table-style-cell",
 			blocks: [],
 			style: t
 		}) : "";
 	}
-	function Yu(e, t) {
+	function Ju(e, t) {
 		if ("number" == typeof t) return `<w:${e} w:w="${Pr(t) ?? 0}" w:type="dxa"/>`;
 		if ("string" == typeof t && t.endsWith("%")) {
 			const n = Number.parseFloat(t);
@@ -17054,38 +17068,38 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return "auto" === t ? `<w:${e} w:w="0" w:type="auto"/>` : "";
 	}
-	function Qu(e) {
+	function ed(e) {
 		if (!e) return "";
 		const t = [];
 		void 0 !== e.rowBandSize && t.push(`<w:tblStyleRowBandSize w:val="${e.rowBandSize}"/>`), void 0 !== e.colBandSize && t.push(`<w:tblStyleColBandSize w:val="${e.colBandSize}"/>`);
-		const n = Yu("tblW", e.width);
+		const n = Ju("tblW", e.width);
 		n && t.push(n);
-		const r = Yu("tblInd", e.indentLeft);
+		const r = Ju("tblInd", e.indentLeft);
 		r && t.push(r);
-		const o = Yu("tblCellSpacing", e.cellSpacing);
+		const o = Ju("tblCellSpacing", e.cellSpacing);
 		if (o && t.push(o), e.align && t.push(`<w:jc w:val="${e.align}"/>`), e.layout && t.push(`<w:tblLayout w:type="${e.layout}"/>`), void 0 !== e.bidiVisual && t.push(`<w:bidiVisual w:val="${e.bidiVisual ? "1" : "0"}"/>`), e.defaultCellMargins) {
 			const n = Object.entries(e.defaultCellMargins).map(([e, t]) => `<w:${e} w:w="${Pr(t) ?? 0}" w:type="dxa"/>`).join("");
 			n && t.push(`<w:tblCellMar>${n}</w:tblCellMar>`);
 		}
 		if (e.borders) {
-			const { borders: n } = e, r = fo.filter(([, e]) => !!n[e]).map(([e, t]) => `<w:${e} ${hl(n[t])}`).join("");
+			const { borders: n } = e, r = fo.filter(([, e]) => !!n[e]).map(([e, t]) => `<w:${e} ${dl(n[t])}`).join("");
 			r && t.push(`<w:tblBorders>${r}</w:tblBorders>`);
 		}
-		return t.length > 0 ? `<w:tblPr>${fl(t, cl)}</w:tblPr>` : "";
+		return t.length > 0 ? `<w:tblPr>${ul(t, al)}</w:tblPr>` : "";
 	}
-	function Ku(e, t) {
-		const n = [], r = t.paragraphStyle ? _c(t.paragraphStyle) : "";
+	function td(e, t) {
+		const n = [], r = t.paragraphStyle ? Ec(t.paragraphStyle) : "";
 		r && n.push(r);
-		const o = t.textStyle ? Uc(t.textStyle) : "";
+		const o = t.textStyle ? Oc(t.textStyle) : "";
 		o && n.push(o);
-		const i = Qu(t.tableStyle);
+		const i = ed(t.tableStyle);
 		i && n.push(i);
-		const a = t.rowStyle ? _l(t.rowStyle) : "";
+		const a = t.rowStyle ? El(t.rowStyle) : "";
 		a && n.push(a);
-		const s = Zu(t);
+		const s = Ku(t);
 		return s && n.push(s), 0 === n.length ? "" : `<w:tblStylePr w:type="${Ar(e)}">${n.join("")}</w:tblStylePr>`;
 	}
-	function Ju(e, t) {
+	function nd(e, t) {
 		const n = Object.values(e).map((e) => function(e, t) {
 			const n = [];
 			n.push(`<w:name w:val="${Ar(e.name)}"/>`), e.basedOn && n.push(`<w:basedOn w:val="${Ar(e.basedOn)}"/>`), e.nextStyle && n.push(`<w:next w:val="${Ar(e.nextStyle)}"/>`), void 0 !== e.uiPriority && n.push(`<w:uiPriority w:val="${Math.max(0, Math.floor(e.uiPriority))}"/>`);
@@ -17098,31 +17112,31 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				void 0 !== t && n.push(t ? `<w:${r}/>` : `<w:${r} w:val="off"/>`);
 			}
 			if (("paragraph" === e.type || "table" === e.type) && e.paragraphStyle) {
-				const r = t?.get(e.id), o = r ? `<w:numPr><w:ilvl w:val="${r.level}"/><w:numId w:val="${r.numId}"/></w:numPr>` : void 0, i = _c(e.paragraphStyle, o);
+				const r = t?.get(e.id), o = r ? `<w:numPr><w:ilvl w:val="${r.level}"/><w:numId w:val="${r.numId}"/></w:numPr>` : void 0, i = Ec(e.paragraphStyle, o);
 				i && n.push(i);
 			}
 			if (e.textStyle) {
-				const t = Uc(e.textStyle);
+				const t = Oc(e.textStyle);
 				t && n.push(t);
 			}
 			if ("table" === e.type && e.tableStyle) {
-				const t = e.tableStyle, r = Qu(t);
+				const t = e.tableStyle, r = ed(t);
 				if (r && n.push(r), t.conditionalFormats) {
-					const e = [...Gu.filter((e) => e in t.conditionalFormats), ...Object.keys(t.conditionalFormats).filter((e) => !Gu.includes(e))];
+					const e = [...Qu.filter((e) => e in t.conditionalFormats), ...Object.keys(t.conditionalFormats).filter((e) => !Qu.includes(e))];
 					for (const r of e) {
 						const e = t.conditionalFormats[r];
 						if (e) {
-							const t = Ku(r, e);
+							const t = td(r, e);
 							t && n.push(t);
 						}
 					}
 				}
 			}
-			return `<w:style w:type="${"character" === e.type ? "character" : "table" === e.type ? "table" : "paragraph"}" w:styleId="${Ar(e.id)}"${e.isDefault ? " w:default=\"1\"" : ""}${void 0 !== e.customStyle ? ` w:customStyle="${e.customStyle ? "1" : "0"}"` : ""}>${fl(n, ul)}</w:style>`;
+			return `<w:style w:type="${"character" === e.type ? "character" : "table" === e.type ? "table" : "paragraph"}" w:styleId="${Ar(e.id)}"${e.isDefault ? " w:default=\"1\"" : ""}${void 0 !== e.customStyle ? ` w:customStyle="${e.customStyle ? "1" : "0"}"` : ""}>${ul(n, sl)}</w:style>`;
 		}(e, t)).join("");
 		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="${Cr}">${n}</w:styles>`;
 	}
-	function ed(e, t, n, r, o, i, a, s, l, c = !1) {
+	function rd(e, t, n, r, o, i, a, s, l, c = !1) {
 		const u = r.map((e) => {
 			const t = "header" === e.kind ? "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml" : "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml";
 			return `<Override PartName="/word/${e.path}" ContentType="${t}"/>`;
@@ -17139,32 +17153,32 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return n;
 		}(t)}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>${a ? "<Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>" : ""}${e ? "<Override PartName=\"/word/numbering.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml\"/>" : ""}${n ? "<Override PartName=\"/word/settings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml\"/>" : ""}${o ? "<Override PartName=\"/word/footnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml\"/>" : ""}${i ? "<Override PartName=\"/word/endnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml\"/>" : ""}${s ? "<Override PartName=\"/word/comments.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml\"/><Override PartName=\"/word/commentsExtended.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml\"/>" : ""}${l ? "<Override PartName=\"/word/fontTable.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml\"/>" : ""}${c ? "<Override PartName=\"/word/theme/theme1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.theme+xml\"/>" : ""}${u}</Types>`;
 	}
-	const td = {
+	const od = {
 		decimal: "decimal",
 		lowerRoman: "lowerRoman",
 		upperRoman: "upperRoman",
 		lowerLetter: "lowerLetter",
 		upperLetter: "upperLetter",
 		symbol: "symbol"
-	}, nd = {
+	}, id = {
 		continuous: "continuous",
 		eachSection: "eachSect"
 	};
-	function rd(e, t) {
+	function ad(e, t) {
 		if (!t) return null;
 		const n = [];
-		return t.numberFormat && n.push(`<w:numFmt w:val="${td[t.numberFormat]}"/>`), void 0 !== t.startAt && n.push(`<w:numStart w:val="${Math.max(1, t.startAt)}"/>`), t.restart && n.push(`<w:numRestart w:val="${nd[t.restart]}"/>`), n.length > 0 ? `<w:${e}>${n.join("")}</w:${e}>` : null;
+		return t.numberFormat && n.push(`<w:numFmt w:val="${od[t.numberFormat]}"/>`), void 0 !== t.startAt && n.push(`<w:numStart w:val="${Math.max(1, t.startAt)}"/>`), t.restart && n.push(`<w:numRestart w:val="${id[t.restart]}"/>`), n.length > 0 ? `<w:${e}>${n.join("")}</w:${e}>` : null;
 	}
-	function od(e, t, n, r, o, i, a, s) {
+	function sd(e, t, n, r, o, i, a, s) {
 		const l = [];
 		s && l.push(s);
 		const c = Pr(t);
 		null !== c && Number.isFinite(c) && c > 0 && l.push(`<w:defaultTabStop w:val="${c}"/>`), i?.autoHyphenation && l.push("<w:autoHyphenation/>"), void 0 !== i?.consecutiveHyphenLimit && i.consecutiveHyphenLimit >= 0 && l.push(`<w:consecutiveHyphenLimit w:val="${i.consecutiveHyphenLimit}"/>`);
 		const u = Pr(i?.hyphenationZone);
 		null !== u && l.push(`<w:hyphenationZone w:val="${u}"/>`), i?.doNotHyphenateCaps && l.push("<w:doNotHyphenateCaps/>");
-		const d = rd("footnotePr", n);
+		const d = ad("footnotePr", n);
 		d && l.push(d);
-		const p = rd("endnotePr", r);
+		const p = ad("endnotePr", r);
 		return p && l.push(p), e && l.push("<w:evenAndOddHeaders/>"), o && l.push("<w:compat><w:allowSpaceOfSameStyleInTable/></w:compat>"), l.push(function(e) {
 			if (!e) return "";
 			const t = Object.entries(e);
@@ -17179,7 +17193,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return r.length ? "<w:docVars>" + r.join("") + "</w:docVars>" : "";
 		}(a)), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${Ir}">${l.join("")}</w:settings>`;
 	}
-	function id(e, t) {
+	function ld(e, t) {
 		let n = "";
 		for (const r of t) n += `<Relationship Id="${r.rId}" Type="${_r}/hyperlink" Target="${Ar(r.href)}" TargetMode="External"/>`;
 		for (const r of e) {
@@ -17188,64 +17202,64 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${Tr}">${n}</Relationships>`;
 	}
-	function ad(e, t) {
+	function cd(e, t) {
 		t(e);
-		for (const n of e.runs) "textBox" === n.kind && sd(n.textBox.blocks, t);
+		for (const n of e.runs) "textBox" === n.kind && ud(n.textBox.blocks, t);
 	}
-	function sd(e, t) {
+	function ud(e, t) {
 		for (const n of e) switch (n.type) {
 			case "paragraph":
-				ad(n, t);
+				cd(n, t);
 				break;
 			case "table":
-				for (const e of n.rows) for (const n of e.cells) sd(n.blocks, t);
+				for (const e of n.rows) for (const n of e.cells) ud(n.blocks, t);
 				break;
 			default: fe(n, "block");
 		}
 	}
-	function ld(e, t) {
+	function dd(e, t) {
 		for (let n = 0; n < e.attributes.length; n += 1) {
 			const r = e.attributes.item(n);
 			if (r?.localName === t) return r.value;
 		}
 	}
-	function cd(e, t, n) {
+	function pd(e, t, n) {
 		if (!e) return 0;
 		const r = new b.DOMParser().parseFromString(e, "application/xml");
 		let o = 0;
 		for (const i of Array.from(r.getElementsByTagNameNS(Ir, t))) {
-			const e = ld(i, n);
+			const e = dd(i, n);
 			if (!e || !/^\d+$/.test(e)) continue;
 			const t = Number.parseInt(e, 10);
 			Number.isSafeInteger(t) && (o = Math.max(o, t));
 		}
 		return o;
 	}
-	function ud(e, t) {
+	function fd(e, t) {
 		return void 0 !== e && Number.isSafeInteger(e) && e >= t;
 	}
-	function dd(e) {
+	function hd(e) {
 		const t = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), o = [], i = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Set(), s = function(e) {
 			const t = e.sourcePackage;
 			if (!t) return;
 			const n = t.parts[t.mainDocumentPart]?.relationships?.find((e) => "External" !== e.targetMode && e.type.endsWith("/numbering") && Boolean(e.resolvedTarget)), r = n?.resolvedTarget ? t.parts[n.resolvedTarget] : void 0;
 			return "xml" === r?.kind ? r.data : void 0;
 		}(e);
-		let l = Math.max(1, cd(s, "abstractNum", "abstractNumId") + 1), c = Math.max(1, cd(s, "num", "numId") + 1);
+		let l = Math.max(1, pd(s, "abstractNum", "abstractNumId") + 1), c = Math.max(1, pd(s, "num", "numId") + 1);
 		const u = (e) => {
-			if (ud(e, 0) && !i.has(e)) return i.add(e), e;
+			if (fd(e, 0) && !i.has(e)) return i.add(e), e;
 			for (; i.has(l);) l += 1;
 			const t = l;
 			return l += 1, i.add(t), t;
 		}, d = (e) => {
-			if (ud(e, 1) && !a.has(e)) return a.add(e), e;
+			if (fd(e, 1) && !a.has(e)) return a.add(e), e;
 			for (; a.has(c);) c += 1;
 			const t = c;
 			return c += 1, a.add(t), t;
 		}, p = [], f = (e) => {
 			e.list && p.push(e);
 		};
-		for (const b of Fe(e)) sd(b.blocks, f), b.header && sd(b.header, f), b.firstPageHeader && sd(b.firstPageHeader, f), b.evenPageHeader && sd(b.evenPageHeader, f), b.footer && sd(b.footer, f), b.firstPageFooter && sd(b.firstPageFooter, f), b.evenPageFooter && sd(b.evenPageFooter, f);
+		for (const b of Fe(e)) ud(b.blocks, f), b.header && ud(b.header, f), b.firstPageHeader && ud(b.firstPageHeader, f), b.evenPageHeader && ud(b.evenPageHeader, f), b.footer && ud(b.footer, f), b.firstPageFooter && ud(b.firstPageFooter, f), b.evenPageFooter && ud(b.evenPageFooter, f);
 		const h = (e, t) => {
 			const n = Math.max(0, e.level ?? 0), i = e.bulletGlyph ?? "", a = t ?? (e.instanceId ? `instance:${e.instanceId}` : `legacy:${e.kind}:${n}:${i}`);
 			let s = r.get(a);
@@ -17303,8 +17317,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			styleNumbering: n
 		};
 	}
-	const pd = `xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:r="${_r}"`;
-	function fd(e, t, n, r) {
+	const md = `xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:r="${_r}"`;
+	function gd(e, t, n, r) {
 		const o = Rr(e.width, 12240), i = Rr(e.height, 15840), a = e.margins, s = "landscape" === e.orientation ? " w:orient=\"landscape\"" : "", l = [
 			t?.header?.first ? `<w:headerReference w:type="first" r:id="${t.header.first.relId}"/>` : "",
 			t?.header?.even ? `<w:headerReference w:type="even" r:id="${t.header.even.relId}"/>` : "",
@@ -17327,7 +17341,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const e = [];
 			void 0 !== f.start && e.push(`w:start="${f.start}"`), f.format && e.push(`w:fmt="${Ar(f.format)}"`), f.chapterStyle && e.push(`w:chapStyle="${Ar(f.chapterStyle)}"`), f.chapterSeparator && e.push(`w:chapSep="${Ar(f.chapterSeparator)}"`), e.length > 0 && (h = `<w:pgNumType ${e.join(" ")}/>`);
 		}
-		const m = n.verticalAlignment && "top" !== n.verticalAlignment ? `<w:vAlign w:val="${n.verticalAlignment}"/>` : "", g = n.bidi ? "<w:bidi/>" : "", w = n.pageBorder, b = w?.color.replace("#", "").toUpperCase(), v = w ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:left w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:bottom w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:right w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/></w:pgBorders>` : "", y = n.propertyRevision ? `<w:sectPrChange ${Sc(n.propertyRevision)}>${fd(n.propertyRevision.previous.pageSettings, void 0, (x = n.propertyRevision.previous, {
+		const m = n.verticalAlignment && "top" !== n.verticalAlignment ? `<w:vAlign w:val="${n.verticalAlignment}"/>` : "", g = n.bidi ? "<w:bidi/>" : "", w = n.pageBorder, b = w?.color.replace("#", "").toUpperCase(), v = w ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:left w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:bottom w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:right w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/></w:pgBorders>` : "", y = n.propertyRevision ? `<w:sectPrChange ${yc(n.propertyRevision)}>${gd(n.propertyRevision.previous.pageSettings, void 0, (x = n.propertyRevision.previous, {
 			id: "section:revision",
 			blocks: [],
 			pageSettings: x.pageSettings,
@@ -17339,15 +17353,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		var x;
 		return `<w:sectPr>${l}${c}${u}<w:pgSz w:w="${o}" w:h="${i}"${s}/><w:pgMar w:top="${Rr(a.top, 1440)}" w:right="${Rr(a.right, 1440)}" w:bottom="${Rr(a.bottom, 1440)}" w:left="${Rr(a.left, 1440)}" w:header="${Rr(a.header, 720)}" w:footer="${Rr(a.footer, 720)}" w:gutter="${Rr(a.gutter, 0)}"/>${h}${p}${m}${g}${v}${y}</w:sectPr>`;
 	}
-	function hd(e, t, n) {
-		const r = Fe(e), o = r.map((o, i) => Uu(o.blocks, t, e.styles) + fd(o.pageSettings, n[i], o, r[i + 1]?.breakType)).join(""), i = e.design?.pageColor?.replace("#", "").toUpperCase();
-		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${pd}>${i ? `<w:background w:color="${i}"/>` : ""}<w:body>${o}</w:body></w:document>`;
+	function wd(e, t, n) {
+		const r = Fe(e), o = r.map((o, i) => Ou(o.blocks, t, e.styles) + gd(o.pageSettings, n[i], o, r[i + 1]?.breakType)).join(""), i = e.design?.pageColor?.replace("#", "").toUpperCase();
+		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${md}>${i ? `<w:background w:color="${i}"/>` : ""}<w:body>${o}</w:body></w:document>`;
 	}
-	function md(e, t, n, r, o) {
+	function bd(e, t, n, r, o) {
 		const i = "header" === e ? "hdr" : "ftr", a = "header" === e && "text" === o?.kind && o.text ? `<w:pict xmlns:v="urn:schemas-microsoft-com:vml"><v:shape type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:216pt;z-index:-251654144;rotation:${o.rotation ?? -45}" fillcolor="${o.color ?? "#94a3b8"}" fillopacity="${o.opacity ?? .25}"><v:textpath on="true" string="${Ar(o.text)}" style="font-family:${Ar(o.fontFamily ?? "Arial")};font-size:${o.fontSize ?? 48}pt"/></v:shape></w:pict>` : "header" === e && "image" === o?.kind && n.images.some((e) => "__watermark" === e.runId) ? `<w:pict xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><v:shape type="#_x0000_t75" style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:216pt;z-index:-251654144;rotation:${o.rotation ?? -45}" fillcolor="${o.color ?? "#ffffff"}" fillopacity="${o.opacity ?? .25}" stroked="f"><v:imagedata r:id="rIdWatermark" o:title="Watermark"/></v:shape></w:pict>` : "";
-		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:${i} ${pd}>${a}${Uu(t, n, r)}</w:${i}>`;
+		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:${i} ${md}>${a}${Ou(t, n, r)}</w:${i}>`;
 	}
-	function gd(e) {
+	function vd(e) {
 		const t = [], n = [], r = [], o = (e, t) => {
 			(e.separator ? e.result : e.code).push(t);
 		}, i = (e, t) => {
@@ -17405,13 +17419,13 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			diagnostics: n
 		};
 	}
-	const wd = /* @__PURE__ */ new Set([
+	const yd = /* @__PURE__ */ new Set([
 		"DATE",
 		"TIME",
 		"CREATEDATE",
 		"SAVEDATE",
 		"PRINTDATE"
-	]), bd = {
+	]), xd = {
 		DATE: {
 			key: "now",
 			dependency: "clock"
@@ -17432,12 +17446,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			key: "printed",
 			dependency: "printed"
 		}
-	}, vd = /* @__PURE__ */ new Set([
+	}, Nd = /* @__PURE__ */ new Set([
 		"PAGE",
 		"NUMPAGES",
 		"SECTION",
 		"SECTIONPAGES"
-	]), yd = /* @__PURE__ */ new Set(["REF", "PAGEREF"]), xd = {
+	]), kd = /* @__PURE__ */ new Set(["REF", "PAGEREF"]), Sd = {
 		PAGE: {
 			key: "pageNumber",
 			dependency: "page"
@@ -17455,7 +17469,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			dependency: "section-pages"
 		}
 	};
-	function Nd(e) {
+	function Ed(e) {
 		const t = gi(e);
 		if (t.error || !t.command) return;
 		const n = t.tokens.slice(1);
@@ -17557,7 +17571,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					].filter((e) => r.has(e)).length > 1) return;
 					if (t.operation = "c" === i ? "repeat" : "r" === i ? "reset" : "next", "r" === i) {
 						const e = n[++o];
-						if ("word" !== e?.kind || !/^\d{1,7}$/.test(e.value) || !kd(Number(e.value))) return;
+						if ("word" !== e?.kind || !/^\d{1,7}$/.test(e.value) || !Td(Number(e.value))) return;
 						t.reset = Number(e.value);
 					}
 				} else if ("s" === i) {
@@ -17578,20 +17592,20 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			if (void 0 !== t.headingLevel && "next" !== t.operation) return;
 			return t;
 		}
-		if (wd.has(t.command)) {
+		if (yd.has(t.command)) {
 			const e = t.command;
 			if (!n.length) return {
 				type: e,
 				temporal: !0
 			};
-			if (2 !== n.length || "switch" !== n[0]?.kind || "@" !== n[0].value || "quoted" !== n[1]?.kind || !bs(n[1].value)) return;
+			if (2 !== n.length || "switch" !== n[0]?.kind || "@" !== n[0].value || "quoted" !== n[1]?.kind || !ys(n[1].value)) return;
 			return {
 				type: e,
 				temporal: !0,
 				picture: n[1].value
 			};
 		}
-		if (vd.has(t.command)) {
+		if (Nd.has(t.command)) {
 			const e = t.command;
 			if (0 === n.length) return { type: e };
 			if (2 !== n.length || "switch" !== n[0]?.kind || "*" !== n[0].value || "word" !== n[1]?.kind) return;
@@ -17601,7 +17615,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				format: r
 			} : void 0;
 		}
-		if (yd.has(t.command)) {
+		if (kd.has(t.command)) {
 			const e = n[0];
 			if (!e || "switch" === e.kind || !e.value) return;
 			const r = 2 === n.length && "switch" === n[1]?.kind && "h" === n[1].value.toLowerCase();
@@ -17617,7 +17631,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			};
 		}
 	}
-	function Sd(e, t, n = []) {
+	function Id(e, t, n = []) {
 		return {
 			status: "preserved",
 			text: e,
@@ -17625,11 +17639,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			dependencies: n
 		};
 	}
-	function kd(e) {
+	function Td(e) {
 		return "number" == typeof e && Number.isSafeInteger(e) && e >= 1 && e <= 1e6;
 	}
-	function Ed(e, t, n, r = !1) {
-		if (r) return Sd(n, "locked");
+	function _d(e, t, n, r = !1) {
+		if (r) return Id(n, "locked");
 		if ("IF_NESTED" === e.type) {
 			const r = [{ kind: "literal-condition" }], o = (e) => {
 				if ("literal" === e.kind) return e.value;
@@ -17642,9 +17656,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					name: n
 				}), "document-variable" === e.kind ? Br(t.documentVariables, e.name) : V(t.documentProperties, e.name);
 			}, i = o(e.left), a = o(e.right);
-			if (void 0 === i || void 0 === a || i.length > 4096 || a.length > 4096 || D(i) || D(a)) return Sd(n, "unresolved", r);
+			if (void 0 === i || void 0 === a || i.length > 4096 || a.length > 4096 || D(i) || D(a)) return Id(n, "unresolved", r);
 			const s = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/, l = s.test(i) && s.test(a) && Number.isFinite(Number(i)) && Number.isFinite(Number(a));
-			if (!l && "=" !== e.operator && "<>" !== e.operator) return Sd(n, "unresolved", r);
+			if (!l && "=" !== e.operator && "<>" !== e.operator) return Id(n, "unresolved", r);
 			const c = l ? Number(i) : i, u = l ? Number(a) : a;
 			let d = !1;
 			switch (e.operator) {
@@ -17676,7 +17690,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				kind: "document-property",
 				name: e.name.toLowerCase()
 			}], o = V(t.documentProperties, e.name);
-			return void 0 === o ? Sd(n, "unresolved", r) : {
+			return void 0 === o ? Id(n, "unresolved", r) : {
 				status: "resolved",
 				text: o,
 				dependencies: r
@@ -17687,7 +17701,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				kind: "document-variable",
 				name: e.name.toLowerCase()
 			}], o = Br(t.documentVariables, e.name);
-			return void 0 === o ? Sd(n, "unresolved", r) : {
+			return void 0 === o ? Id(n, "unresolved", r) : {
 				status: "resolved",
 				text: o,
 				dependencies: r
@@ -17730,26 +17744,26 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				status: "resolved",
 				text: o,
 				dependencies: r
-			} : Sd(n, "unresolved", r);
+			} : Id(n, "unresolved", r);
 		}
 		if ("SEQ" === e.type) {
 			const r = [{
 				kind: "sequence",
 				name: e.identifier
 			}];
-			return kd(t.sequenceValue) ? {
+			return Td(t.sequenceValue) ? {
 				status: "resolved",
 				text: hi(t.sequenceValue, e.format),
 				dependencies: r
-			} : Sd(n, "unresolved", r);
+			} : Id(n, "unresolved", r);
 		}
 		if ("temporal" in e) {
-			const r = bd[e.type], o = [{ kind: r.dependency }], i = t.temporal?.[r.key];
-			if (void 0 === i) return Sd(n, "unresolved", o);
+			const r = xd[e.type], o = [{ kind: r.dependency }], i = t.temporal?.[r.key];
+			if (void 0 === i) return Id(n, "unresolved", o);
 			const a = e.picture ?? ("TIME" === e.type ? "HH:mm" : "pt-BR" === t.temporal?.locale ? "dd/MM/yyyy" : "M/d/yyyy");
-			if (!bs(a)) return Sd(n, "unsupported", o);
-			const s = vs(i, a, t.temporal);
-			return void 0 === s ? Sd(n, "unresolved", o) : {
+			if (!ys(a)) return Id(n, "unsupported", o);
+			const s = xs(i, a, t.temporal);
+			return void 0 === s ? Id(n, "unresolved", o) : {
 				status: "resolved",
 				text: s,
 				dependencies: o
@@ -17769,23 +17783,23 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				status: "resolved",
 				text: o,
 				dependencies: r
-			} : "number" == typeof o && kd(o) ? {
+			} : "number" == typeof o && Td(o) ? {
 				status: "resolved",
 				text: String(o),
 				dependencies: r
-			} : Sd(n, "unresolved", r);
+			} : Id(n, "unresolved", r);
 		}
-		const o = xd[e.type], i = [{ kind: o.dependency }], a = t[o.key];
-		return kd(a) ? {
+		const o = Sd[e.type], i = [{ kind: o.dependency }], a = t[o.key];
+		return Td(a) ? {
 			status: "resolved",
 			text: hi(a, e.format),
 			dependencies: i
-		} : Sd(n, "unresolved", i);
+		} : Id(n, "unresolved", i);
 	}
-	function Id(e, t) {
+	function Cd(e, t) {
 		return JSON.stringify([e, t]);
 	}
-	function Td(e) {
+	function Ad(e) {
 		const t = [], n = [], r = (e, o) => {
 			for (const i of e) if ("paragraph" === i.type) t.push(i), n.push(o);
 			else for (const e of i.rows) for (const t of e.cells) r(t.blocks, "cell:" + t.id);
@@ -17794,7 +17808,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const r = /* @__PURE__ */ new Map();
 			if (new Set(e.map((e) => e.id)).size !== e.length) return r;
 			if (e.some((e) => e.runs.some((e) => "opaque" === e.kind || "textBox" === e.kind))) return r;
-			const o = gd(e);
+			const o = vd(e);
 			if (o.diagnostics.length) return r;
 			if (n && o.spans.some((e) => {
 				if (!e.end) return !0;
@@ -17835,7 +17849,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				for (const t of a.get(u) ?? []) {
 					const e = t.code.map((e) => "instruction" === e.kind ? e.raw : "").join(""), n = gi(e).tokens[1]?.value.toLowerCase();
 					if (!n) return /* @__PURE__ */ new Map();
-					const o = Nd(e), a = i.get(n);
+					const o = Ed(e), a = i.get(n);
 					if ("SEQ" !== o?.type || !t.separator || t.code.some((e) => "instruction" !== e.kind) || 1 !== t.result.length || "run" !== t.result[0]?.kind || "text" !== d.runs[t.result[0].point.runIndex]?.kind || d.runs.some((e) => e.revision || e.revisionRangeMarker || e.sdtWrappers?.length) || d.sdtWrappers?.length || d.numberingRevision) {
 						i.set(n, {});
 						continue;
@@ -17846,11 +17860,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					else {
 						if (t.beginMarker.fieldLock) {
 							const e = d.runs[c].text;
-							if (Ed(o, { sequenceValue: p }, e).text !== e) {
+							if (_d(o, { sequenceValue: p }, e).text !== e) {
 								i.set(n, {});
 								continue;
 							}
-						} else r.set(Id(d.id, c), p);
+						} else r.set(Cd(d.id, c), p);
 						i.set(n, {
 							value: p,
 							headingLevel: "repeat" === o.operation ? a?.headingLevel : o.headingLevel,
@@ -17862,7 +17876,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return r;
 		}(t, e.styles, n);
 	}
-	function _d(e) {
+	function Rd(e) {
 		if (!(t = e) || "caption" !== t.style?.styleId?.toLowerCase() || !t.runs.some((e) => {
 			const t = function(e) {
 				return "fieldInstruction" === e.kind ? e.fieldInstruction : void 0;
@@ -17870,11 +17884,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			return void 0 !== t && (/* @__PURE__ */ new RegExp("\\bSEQ\\s+Figure\\b", "i")).test(t);
 		}) || e.sdtWrappers?.length || e.numberingRevision || e.runs.some((e) => e.revision || e.revisionRangeMarker || e.sdtWrappers?.length)) return;
 		var t;
-		const n = gd([e]);
+		const n = vd([e]);
 		if (n.diagnostics.length || 1 !== n.spans.length) return;
 		const r = n.spans[0];
 		if (null !== r.parentIndex || !r.end || !r.separator || r.code.some((e) => "instruction" !== e.kind) || 1 !== r.result.length || "run" !== r.result[0]?.kind) return;
-		const o = Nd(r.code.map((e) => "instruction" === e.kind ? e.raw : "").join(""));
+		const o = Ed(r.code.map((e) => "instruction" === e.kind ? e.raw : "").join(""));
 		if ("SEQ" !== o?.type || "figure" !== o.identifier) return;
 		const i = r.result[0].point.runIndex;
 		return "text" !== e.runs[i]?.kind || i <= r.separator.runIndex || i >= r.end.runIndex ? void 0 : {
@@ -17885,16 +17899,16 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			locked: !!r.beginMarker.fieldLock
 		};
 	}
-	function Cd(e) {
-		const t = Td(e);
+	function $d(e) {
+		const t = Ad(e);
 		if (!t.size) return e;
 		let n = !1;
 		const r = (e) => e.map((e) => {
 			if ("paragraph" === e.type) {
 				const r = function(e, t) {
-					const n = _d(e);
+					const n = Rd(e);
 					if (!n || n.locked) return e;
-					const r = t.get(Id(e.id, n.result));
+					const r = t.get(Cd(e.id, n.result));
 					if (void 0 === r) return e;
 					const o = hi(r, n.field.format);
 					return e.runs[n.result].text === o ? e : {
@@ -17938,7 +17952,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			sections: o
 		} : e;
 	}
-	const Ad = {
+	const Pd = {
 		oasis: {
 			accent: "0F766E",
 			heading: "115E59",
@@ -17970,8 +17984,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			body: "1F2937"
 		}
 	};
-	const Rd = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", $d = (e, t) => Object.hasOwn(e.parts, t), Pd = (e) => /^[A-Za-z0-9_.\-/]+$/.test(e) && !e.startsWith("/") && !e.split("/").some((e) => !e || "." === e || ".." === e), Dd = (e) => /^[A-Za-z0-9_.\-/]+$/.test(e);
-	function Md(e) {
+	const Dd = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", Md = (e, t) => Object.hasOwn(e.parts, t), Ld = (e) => /^[A-Za-z0-9_.\-/]+$/.test(e) && !e.startsWith("/") && !e.split("/").some((e) => !e || "." === e || ".." === e), Od = (e) => /^[A-Za-z0-9_.\-/]+$/.test(e);
+	function Fd(e) {
 		if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(e)) throw Error("Unsafe XML declaration");
 		const t = new b.DOMParser({ onError: () => {
 			throw Error("Malformed XML");
@@ -17979,7 +17993,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		if (!t) throw Error("Missing XML root");
 		return t;
 	}
-	function Ld(e) {
+	function Bd(e) {
 		const t = [], n = [e];
 		for (; n.length;) {
 			const e = n.pop();
@@ -17988,16 +18002,16 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		return t;
 	}
-	function Od(e, t) {
+	function Ud(e, t) {
 		const n = e.split("/").slice(0, -1), r = t.split("/");
 		for (; n.length && r.length && n[0] === r[0];) n.shift(), r.shift();
 		const o = "../".repeat(n.length) + r.join("/");
 		if (N(e, o) !== t) throw Error("Cannot rebase target");
 		return o;
 	}
-	function Fd(e, t, n, r) {
+	function zd(e, t, n, r) {
 		const o = [], i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Map(), s = [], l = /* @__PURE__ */ new Map();
-		return sd(e, (e) => {
+		return ud(e, (e) => {
 			for (const t of e.runs) {
 				const e = t.styles?.link;
 				if (e && !e.startsWith("#") && !l.has(e)) {
@@ -18057,10 +18071,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			hyperlinkMap: l
 		};
 	}
-	function Bd(e, t, n) {
-		n && (e.file(`word/${t}.xml`, n.xml), (n.partContext.images.length > 0 || n.partContext.hyperlinks.length > 0) && e.file(`word/_rels/${t}.xml.rels`, id(n.partContext.images, n.partContext.hyperlinks)));
+	function Hd(e, t, n) {
+		n && (e.file(`word/${t}.xml`, n.xml), (n.partContext.images.length > 0 || n.partContext.hyperlinks.length > 0) && e.file(`word/_rels/${t}.xml.rels`, ld(n.partContext.images, n.partContext.hyperlinks)));
 	}
-	async function Ud(e, t) {
+	async function jd(e, t) {
 		const n = ci(t), r = n.diagnostics.filter((e) => "error" === e.level);
 		if (r.length) throw new ui(r);
 		const o = new Map(n.objects.map((e) => [e.fragmentXml, {
@@ -18068,10 +18082,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			kind: e.kind,
 			relationshipIds: e.relationshipIds
 		}])), i = e.opaqueRelocationIntent;
-		if (!i) return zd(e, o);
+		if (!i) return qd(e, o);
 		const a = function(e, t, n) {
 			if (t.ownerPath === n) throw Error("Same-story move does not need relationship relocation");
-			if (!Pd(t.ownerPath) || !Pd(n) || !$d(e, n)) throw Error("Unknown or unsafe destination story");
+			if (!Ld(t.ownerPath) || !Ld(n) || !Md(e, n)) throw Error("Unknown or unsafe destination story");
 			const r = ci(e);
 			if (r.diagnostics.some((e) => "error" === e.level)) throw Error("Opaque source inventory has errors");
 			const o = r.objects.filter((e) => e.signature === t.signature), i = 1 === o.length ? o[0] : void 0;
@@ -18079,19 +18093,19 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const a = e.parts[n], s = e.parts[e.mainDocumentPart], l = (t) => {
 				const n = e.parts[t];
 				if (!n || "xml" !== n.kind) return !1;
-				const r = Md(n.data);
+				const r = Fd(n.data);
 				if ("http://schemas.openxmlformats.org/wordprocessingml/2006/main" !== r.namespaceURI) return !1;
 				if (t === e.mainDocumentPart) return "document" === r.localName;
 				const o = "hdr" === r.localName ? "header" : "ftr" === r.localName ? "footer" : void 0;
-				return Boolean(o && n.contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml." + o + "+xml" && s?.relationships?.some((e) => "External" !== e.targetMode && e.type === Rd + "/" + o && e.resolvedTarget === t));
+				return Boolean(o && n.contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml." + o + "+xml" && s?.relationships?.some((e) => "External" !== e.targetMode && e.type === Dd + "/" + o && e.resolvedTarget === t));
 			};
 			if (!l(i.ownerPath) || !l(n)) throw Error("Unsupported or unlinked story");
 			if (i.partPaths.includes(n) || i.partPaths.includes(i.ownerPath)) throw Error("Story-dependent object closure");
-			const c = Md(i.fragmentXml), u = Md(a.data), d = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing", p = new Set(Ld(u).filter((e) => e.namespaceURI === d && "docPr" === e.localName).map((e) => e.getAttribute("id")));
-			if (Ld(c).some((e) => e.namespaceURI === d && "docPr" === e.localName && p.has(e.getAttribute("id")))) throw Error("Destination drawing ID collision");
+			const c = Fd(i.fragmentXml), u = Fd(a.data), d = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing", p = new Set(Bd(u).filter((e) => e.namespaceURI === d && "docPr" === e.localName).map((e) => e.getAttribute("id")));
+			if (Bd(c).some((e) => e.namespaceURI === d && "docPr" === e.localName && p.has(e.getAttribute("id")))) throw Error("Destination drawing ID collision");
 			const f = e.parts[i.ownerPath]?.relationships ?? [], h = a.relationships ?? [], m = new Set(h.map((e) => e.id));
 			if (m.size !== h.length) throw Error("Duplicate destination relationship IDs");
-			const g = Ld(u).flatMap((e) => Array.from(e.attributes).map((e) => e.value));
+			const g = Bd(u).flatMap((e) => Array.from(e.attributes).map((e) => e.value));
 			let w = 1;
 			const b = () => {
 				let e;
@@ -18102,18 +18116,18 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}, v = /* @__PURE__ */ new Map(), y = [];
 			for (const E of i.relationshipIds) {
 				const t = f.filter((e) => e.id === E), r = 1 === t.length ? t[0] : void 0;
-				if (!(r && "External" !== r.targetMode && r.resolvedTarget && Dd(r.target) && Pd(r.resolvedTarget) && $d(e, r.resolvedTarget) && N(i.ownerPath, r.target) === r.resolvedTarget)) throw Error("Unsupported or ambiguous direct relationship " + E);
+				if (!(r && "External" !== r.targetMode && r.resolvedTarget && Od(r.target) && Ld(r.resolvedTarget) && Md(e, r.resolvedTarget) && N(i.ownerPath, r.target) === r.resolvedTarget)) throw Error("Unsupported or ambiguous direct relationship " + E);
 				const o = b();
 				v.set(E, o), y.push({
 					...r,
 					id: o,
-					target: Od(n, r.resolvedTarget),
+					target: Ud(n, r.resolvedTarget),
 					targetMode: "Internal"
 				});
 			}
 			const x = /* @__PURE__ */ new Set();
-			for (const N of Ld(c)) for (const e of Array.from(N.attributes)) {
-				const t = e.namespaceURI === Rd || "http://purl.oclc.org/ooxml/officeDocument/relationships" === e.namespaceURI || "urn:schemas-microsoft-com:office:office" === e.namespaceURI && "relid" === e.localName, n = v.get(e.value);
+			for (const N of Bd(c)) for (const e of Array.from(N.attributes)) {
+				const t = e.namespaceURI === Dd || "http://purl.oclc.org/ooxml/officeDocument/relationships" === e.namespaceURI || "urn:schemas-microsoft-com:office:office" === e.namespaceURI && "relid" === e.localName, n = v.get(e.value);
 				if (t && n) x.add(e.value), N.setAttributeNS(e.namespaceURI, e.name, n);
 				else {
 					if (!t && "http://www.w3.org/2000/xmlns/" !== e.namespaceURI && [...v.keys()].some((t) => e.value === t)) throw Error("Unknown attribute may carry a relationship reference");
@@ -18121,9 +18135,9 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				}
 			}
 			if (x.size !== v.size) throw Error("Source relationship reference missing");
-			const S = li(c);
-			if (!S || S.objectKind !== i.kind) throw Error("Relocation changed object kind");
-			const k = oi({
+			const k = li(c);
+			if (!k || k.objectKind !== i.kind) throw Error("Relocation changed object kind");
+			const S = oi({
 				...e,
 				parts: {
 					...e.parts,
@@ -18132,14 +18146,14 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 						relationships: [...h, ...y]
 					}
 				}
-			}, n, S.relationshipIds);
-			if (k.issues.length || JSON.stringify(k.partPaths) !== JSON.stringify(i.partPaths)) throw Error("Relocated relationship closure differs");
+			}, n, k.relationshipIds);
+			if (S.issues.length || JSON.stringify(S.partPaths) !== JSON.stringify(i.partPaths)) throw Error("Relocated relationship closure differs");
 			return {
 				sourceOwner: i.ownerPath,
 				destinationOwner: n,
 				sourceOrdinal: i.ordinal,
 				sourceSignature: i.signature,
-				destinationRun: S,
+				destinationRun: k,
 				addedRelationships: y,
 				idMapping: [...v].map(([e, t]) => ({
 					from: e,
@@ -18148,15 +18162,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				sharedPartPaths: [...i.partPaths]
 			};
 		}(t, i, i.destinationOwner).destinationRun;
-		return zd(e, new Map([...o, [a.fragmentXml, {
+		return qd(e, new Map([...o, [a.fragmentXml, {
 			signature: a.signature,
 			kind: a.objectKind,
 			relationshipIds: a.relationshipIds
 		}]]));
 	}
-	async function zd(e, t) {
-		e = Cd(e);
-		const n = new w.default(), r = dd(e), o = {
+	async function qd(e, t) {
+		e = $d(e);
+		const n = new w.default(), r = hd(e), o = {
 			authorizedOpaqueFragments: t,
 			nextImageId: 1,
 			nextTextBoxDocPrId: 1000001
@@ -18175,11 +18189,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				cx: 1,
 				cy: 1
 			} : void 0;
-		}(e), s = Hu(e), l = function(e) {
+		}(e), s = Wu(e), l = function(e) {
 			const t = /* @__PURE__ */ new Map();
 			for (const n of e) t.set(n.footnoteId, n.docxId);
 			return t;
-		}(s), c = s.length > 0, u = Wu(e), d = function(e) {
+		}(s), c = s.length > 0, u = Gu(e), d = function(e) {
 			const t = /* @__PURE__ */ new Map();
 			for (const n of e) t.set(n.endnoteId, n.docxId);
 			return t;
@@ -18269,12 +18283,12 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				eventsByParagraph: i,
 				comments: s
 			};
-		}(e), m = (e) => (e.footnoteIdMap = l, e.endnoteIdMap = d, e.bookmarkEventsByParagraph = f, e.commentEventsByParagraph = h?.eventsByParagraph, e), g = m(Fd(i.flatMap((e) => e.blocks), r, o, e)), b = void 0 !== h, v = [], y = i.map(() => ({}));
+		}(e), m = (e) => (e.footnoteIdMap = l, e.endnoteIdMap = d, e.bookmarkEventsByParagraph = f, e.commentEventsByParagraph = h?.eventsByParagraph, e), g = m(zd(i.flatMap((e) => e.blocks), r, o, e)), b = void 0 !== h, v = [], y = i.map(() => ({}));
 		let x = 1, N = 1;
 		i.forEach((t, n) => {
 			const i = (t, i, s) => {
 				if (!(s && 0 !== s.length || "header" === t && "text" === e.design?.watermark?.kind || "header" === t && void 0 !== a)) return;
-				const l = s ?? [], c = "header" === t ? x : N, u = `${t}${c}.xml`, d = `rId${"header" === t ? "Header" : "Footer"}${c}`, p = m(Fd(l, r, o, e));
+				const l = s ?? [], c = "header" === t ? x : N, u = `${t}${c}.xml`, d = `rId${"header" === t ? "Header" : "Footer"}${c}`, p = m(zd(l, r, o, e));
 				"header" === t && a && p.images.push({ ...a }), v.push({
 					kind: t,
 					type: i,
@@ -18288,34 +18302,39 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			};
 			i("header", "first", t.firstPageHeader), i("header", "even", t.evenPageHeader), i("header", "default", t.header), i("footer", "first", t.firstPageFooter), i("footer", "even", t.evenPageFooter), i("footer", "default", t.footer);
 		});
-		const S = r.definitions.length > 0, k = i.some((e) => (e.evenPageHeader?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0), E = k || void 0 !== e.settings?.documentProtection || void 0 !== e.settings?.defaultTabStop || void 0 !== e.settings?.allowSpaceOfSameStyleInTable || void 0 !== e.settings?.autoHyphenation || void 0 !== e.settings?.consecutiveHyphenLimit || void 0 !== e.settings?.hyphenationZone || void 0 !== e.settings?.doNotHyphenateCaps || void 0 !== e.footnotes?.settings || void 0 !== e.endnotes?.settings || void 0 !== e.documentVariables && Object.keys(e.documentVariables).length > 0, I = [...g.images, ...v.flatMap((e) => e.context.images)], T = c ? function(e, t, n, r, o, i, a) {
-			const s = o(t.flatMap((e) => ju(e.footnote.blocks)));
+		const k = r.definitions.length > 0, S = i.some((e) => (e.evenPageHeader?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0), E = S || void 0 !== e.settings?.documentProtection || void 0 !== e.settings?.defaultTabStop || void 0 !== e.settings?.allowSpaceOfSameStyleInTable || void 0 !== e.settings?.autoHyphenation || void 0 !== e.settings?.consecutiveHyphenLimit || void 0 !== e.settings?.hyphenationZone || void 0 !== e.settings?.doNotHyphenateCaps || void 0 !== e.footnotes?.settings || void 0 !== e.endnotes?.settings || void 0 !== e.documentVariables && Object.keys(e.documentVariables).length > 0, I = h ? zd(h.comments.flatMap(({ comment: e }) => zu(e) ?? []), r, o, e) : null;
+		const T = [
+			...g.images,
+			...v.flatMap((e) => e.context.images),
+			...I?.images ?? []
+		], _ = c ? function(e, t, n, r, o, i, a) {
+			const s = o(t.flatMap((e) => Xu(e.footnote.blocks)));
 			s.footnoteIdMap = a;
 			const l = t.map((e) => {
-				const t = Uu(ju(e.footnote.blocks), s, i);
+				const t = Ou(Xu(e.footnote.blocks), s, i);
 				return `<w:footnote w:id="${e.docxId}">${t}</w:footnote>`;
 			}).join("");
 			return {
 				xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="${_r}"><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>${l}</w:footnotes>`,
 				partContext: s
 			};
-		}(0, s, 0, 0, (t) => Fd(t, r, o, e), e.styles, l) : null;
-		T && I.push(...T.partContext.images);
-		const _ = p ? function(e, t, n, r, o, i, a) {
-			const s = o(t.flatMap((e) => Xu(e.endnote.blocks)));
+		}(0, s, 0, 0, (t) => zd(t, r, o, e), e.styles, l) : null;
+		_ && T.push(..._.partContext.images);
+		const C = p ? function(e, t, n, r, o, i, a) {
+			const s = o(t.flatMap((e) => Zu(e.endnote.blocks)));
 			s.endnoteIdMap = a;
 			const l = t.map((e) => {
-				const t = Uu(Xu(e.endnote.blocks), s, i);
+				const t = Ou(Zu(e.endnote.blocks), s, i);
 				return `<w:endnote w:id="${e.docxId}">${t}</w:endnote>`;
 			}).join("");
 			return {
 				xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:endnotes xmlns:w="${Ir}" xmlns:w14="${Cr}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="${_r}"><w:endnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:endnote><w:endnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:endnote>${l}</w:endnotes>`,
 				partContext: s
 			};
-		}(0, u, 0, 0, (t) => Fd(t, r, o, e), e.styles, d) : null;
-		_ && I.push(..._.partContext.images);
-		const C = I.filter((e) => "embedded" === e.kind).map((e) => e.target.split(".").pop()?.toLowerCase()).filter((e) => Boolean(e)), A = null != e.styles && Object.keys(e.styles).length > 0, R = (e.fontTable?.length ?? 0) > 0, $ = void 0 !== e.design;
-		n.file("[Content_Types].xml", ed(S, C, E, v, c, p, A, b, R, $)), n.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${Tr}"><Relationship Id="rId1" Type="${_r}/officeDocument" Target="word/document.xml"/></Relationships>`), n.file("word/document.xml", hd(e, g, y)), A && n.file("word/styles.xml", Ju(e.styles, r.styleNumbering)), S && n.file("word/numbering.xml", function(e) {
+		}(0, u, 0, 0, (t) => zd(t, r, o, e), e.styles, d) : null;
+		C && T.push(...C.partContext.images);
+		const A = T.filter((e) => "embedded" === e.kind).map((e) => e.target.split(".").pop()?.toLowerCase()).filter((e) => Boolean(e)), R = null != e.styles && Object.keys(e.styles).length > 0, $ = (e.fontTable?.length ?? 0) > 0, P = void 0 !== e.design;
+		n.file("[Content_Types].xml", rd(k, A, E, v, c, p, R, b, $, P)), n.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${Tr}"><Relationship Id="rId1" Type="${_r}/officeDocument" Target="word/document.xml"/></Relationships>`), n.file("word/document.xml", wd(e, g, y)), R && n.file("word/styles.xml", nd(e.styles, r.styleNumbering)), k && n.file("word/numbering.xml", function(e) {
 			const t = e.map(({ abstractNumId: e, levels: t, multiLevelType: n }) => {
 				const r = t.sort((e, t) => e.level - t.level).map(({ kind: e, level: t, format: n, startAt: r, levelText: o, nullText: i, suffix: a, alignment: s, legal: l, bulletGlyph: c, bulletFont: u, ooxml: d }) => {
 					const p = "bullet" === e ? "bullet" : d?.format ?? n ?? "decimal", f = i ? "<w:lvlText w:null=\"1\"/>" : `<w:lvlText w:val="${Ar(o ?? ("bullet" === e ? c ?? "" : `%${t + 1}.`))}"/>`, h = r ?? 1, m = "bullet" === e ? u ?? "Symbol" : void 0, g = m ? `<w:rPr><w:rFonts w:ascii="${Ar(m)}" w:hAnsi="${Ar(m)}" w:hint="default"/></w:rPr>` : "", w = a && "tab" !== a ? `<w:suff w:val="${a}"/>` : "", b = l ? "<w:isLgl/>" : "", v = void 0 !== d?.restartAfterLevel ? `<w:lvlRestart w:val="${d.restartAfterLevel}"/>` : "", y = d?.paragraphStyleId ? `<w:pStyle w:val="${Ar(d.paragraphStyleId)}"/>` : "";
@@ -18324,7 +18343,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				return `<w:abstractNum w:abstractNumId="${e}"${n ? ` w:multiLevelType="${n}"` : ""}>${[o?.styleLink ? `<w:styleLink w:val="${Ar(o.styleLink)}"/>` : "", o?.numStyleLink ? `<w:numStyleLink w:val="${Ar(o.numStyleLink)}"/>` : ""].join("")}${r}</w:abstractNum>`;
 			}).join(""), n = e.map(({ abstractNumId: e, numId: t }) => `<w:num w:numId="${t}"><w:abstractNumId w:val="${e}"/></w:num>`).join("");
 			return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="${Ir}">${t}${n}</w:numbering>`;
-		}(r.definitions)), (A || S || E || g.images.length > 0 || g.hyperlinks.length > 0 || v.length > 0 || c || p || b || R || $) && n.file("word/_rels/document.xml.rels", function(e, t, n, r, o, i, a, s, l, c, u = !1) {
+		}(r.definitions)), (R || k || E || g.images.length > 0 || g.hyperlinks.length > 0 || v.length > 0 || c || p || b || $ || P) && n.file("word/_rels/document.xml.rels", function(e, t, n, r, o, i, a, s, l, c, u = !1) {
 			let d = "";
 			s && (d += `<Relationship Id="rIdStyles" Type="${_r}/styles" Target="styles.xml"/>`), e && (d += `<Relationship Id="rIdNum" Type="${_r}/numbering" Target="numbering.xml"/>`), t && (d += `<Relationship Id="rIdSettings" Type="${_r}/settings" Target="settings.xml"/>`);
 			for (const p of r) d += `<Relationship Id="${p.rId}" Type="${_r}/hyperlink" Target="${Ar(p.href)}" TargetMode="External"/>`;
@@ -18337,7 +18356,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				d += `<Relationship Id="${p.relId}" Type="${_r}/${e}" Target="${p.path}"/>`;
 			}
 			return i && (d += `<Relationship Id="rIdFootnotes" Type="${_r}/footnotes" Target="footnotes.xml"/>`), a && (d += `<Relationship Id="rIdEndnotes" Type="${_r}/endnotes" Target="endnotes.xml"/>`), l && (d += `<Relationship Id="rIdComments" Type="${_r}/comments" Target="comments.xml"/>`, d += "<Relationship Id=\"rIdCommentsExtended\" Type=\"http://schemas.microsoft.com/office/2011/relationships/commentsExtended\" Target=\"commentsExtended.xml\"/>"), c && (d += `<Relationship Id="rIdFontTable" Type="${_r}/fontTable" Target="fontTable.xml"/>`), u && (d += `<Relationship Id="rIdTheme" Type="${_r}/theme" Target="theme/theme1.xml"/>`), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${Tr}">${d}</Relationships>`;
-		}(S, E, g.images, g.hyperlinks, v, c, p, A, b, R, $)), R && n.file("word/fontTable.xml", function(e) {
+		}(k, E, g.images, g.hyperlinks, v, c, p, R, b, $, P)), $ && n.file("word/fontTable.xml", function(e) {
 			const t = e.map((e) => {
 				const t = [];
 				if (e.altName && t.push(`<w:altName w:val="${Ar(e.altName)}"/>`), e.panose1 && t.push(`<w:panose1 w:val="${Ar(e.panose1)}"/>`), e.charset && t.push(`<w:charset w:val="${Ar(e.charset)}"/>`), e.family && t.push(`<w:family w:val="${Ar(e.family)}"/>`), e.pitch && t.push(`<w:pitch w:val="${Ar(e.pitch)}"/>`), e.sig) {
@@ -18347,10 +18366,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				return `<w:font w:name="${Ar(e.name)}">${t.join("")}</w:font>`;
 			}).join("");
 			return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:fonts xmlns:w="${Ir}">${t}</w:fonts>`;
-		}(e.fontTable)), $ && n.file("word/theme/theme1.xml", function(e) {
+		}(e.fontTable)), P && n.file("word/theme/theme1.xml", function(e) {
 			const t = e?.themeData?.sourceXml;
 			if (t) return t;
-			const n = Ad[e?.themeId ?? "oasis"] ?? Ad.oasis, r = e?.themeData, o = (e, t) => (r?.colors?.[e] ?? t).replace(/^#/, "").toUpperCase(), i = {
+			const n = Pd[e?.themeId ?? "oasis"] ?? Pd.oasis, r = e?.themeData, o = (e, t) => (r?.colors?.[e] ?? t).replace(/^#/, "").toUpperCase(), i = {
 				dk1: o("dk1", "000000"),
 				lt1: o("lt1", "FFFFFF"),
 				dk2: o("dk2", n.body),
@@ -18365,51 +18384,51 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				folHlink: o("folHlink", "954F72")
 			}, a = Object.entries(i).map(([e, t]) => `<a:${e}><a:srgbClr val="${t}"/></a:${e}>`).join(""), s = (e, t, n) => Ar(r?.fonts?.[e]?.[t] ?? n), l = Ar(r?.name ?? `${(e?.themeId ?? "oasis")[0].toUpperCase()}${(e?.themeId ?? "oasis").slice(1)}`), c = r?.effectsXml ?? "<a:fillStyleLst/><a:lnStyleLst/><a:effectStyleLst/><a:bgFillStyleLst/>";
 			return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="${l}"><a:themeElements><a:clrScheme name="${l}">${a}</a:clrScheme><a:fontScheme name="${l}"><a:majorFont><a:latin typeface="${s("major", "majorHAnsi", "Aptos Display")}"/><a:ea typeface="${s("major", "majorEastAsia", "Aptos Display")}"/><a:cs typeface="${s("major", "majorBidi", "Aptos Display")}"/></a:majorFont><a:minorFont><a:latin typeface="${s("minor", "minorHAnsi", "Aptos")}"/><a:ea typeface="${s("minor", "minorEastAsia", "Aptos")}"/><a:cs typeface="${s("minor", "minorBidi", "Aptos")}"/></a:minorFont></a:fontScheme><a:fmtScheme name="${l}">${c}</a:fmtScheme></a:themeElements></a:theme>`;
-		}(e.design)), E && n.file("word/settings.xml", od(k, e.settings?.defaultTabStop, e.footnotes?.settings, e.endnotes?.settings, e.settings?.allowSpaceOfSameStyleInTable, {
+		}(e.design)), E && n.file("word/settings.xml", sd(S, e.settings?.defaultTabStop, e.footnotes?.settings, e.endnotes?.settings, e.settings?.allowSpaceOfSameStyleInTable, {
 			autoHyphenation: e.settings?.autoHyphenation,
 			consecutiveHyphenLimit: e.settings?.consecutiveHyphenLimit,
 			hyphenationZone: e.settings?.hyphenationZone,
 			doNotHyphenateCaps: e.settings?.doNotHyphenateCaps
 		}, e.documentVariables, e.settings?.documentProtection?.sourceXml));
-		for (const w of v) n.file(`word/${w.path}`, md(w.kind, w.blocks, w.context, e.styles, e.design?.watermark)), (w.context.images.length > 0 || w.context.hyperlinks.length > 0) && n.file(`word/_rels/${w.path}.rels`, id(w.context.images, w.context.hyperlinks));
-		Bd(n, "footnotes", T), Bd(n, "endnotes", _), h && (n.file("word/comments.xml", ol(h)), n.file("word/commentsExtended.xml", function(e) {
+		for (const w of v) n.file(`word/${w.path}`, bd(w.kind, w.blocks, w.context, e.styles, e.design?.watermark)), (w.context.images.length > 0 || w.context.hyperlinks.length > 0) && n.file(`word/_rels/${w.path}.rels`, ld(w.context.images, w.context.hyperlinks));
+		Hd(n, "footnotes", _), Hd(n, "endnotes", C), h && (n.file("word/comments.xml", Hu(h, I ?? void 0, e.styles)), I && (I.images.length > 0 || I.hyperlinks.length > 0) && n.file("word/_rels/comments.xml.rels", ld(I.images, I.hyperlinks)), n.file("word/commentsExtended.xml", function(e) {
 			const t = new Map(e.comments.map(({ comment: e, paraId: t }) => [e.id, t])), n = e.comments.map(({ comment: e, paraId: n }) => {
 				const r = e.parentId ? t.get(e.parentId) : void 0;
 				return `<w15:commentEx w15:paraId="${n}"${r ? ` w15:paraIdParent="${r}"` : ""} w15:done="${e.resolved ? "1" : "0"}"/>`;
 			}).join("");
-			return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w15:commentsEx ${rl}>${n}</w15:commentsEx>`;
+			return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w15:commentsEx ${Uu}>${n}</w15:commentsEx>`;
 		}(h)));
-		for (const w of I) "embedded" === w.kind && w.base64 && n.file(`word/${w.target}`, w.base64, { base64: !0 });
+		for (const w of T) "embedded" === w.kind && w.base64 && n.file(`word/${w.target}`, w.base64, { base64: !0 });
 		return n.generateAsync({ type: "arraybuffer" });
 	}
-	function Hd(e) {
+	function Wd(e) {
 		let t = 2166136261;
 		for (const n of e) t ^= n, t = Math.imul(t, 16777619);
 		return (t >>> 0).toString(16).padStart(8, "0");
 	}
-	async function jd(e, t) {
+	async function Xd(e, t) {
 		return async function(e) {
 			const t = await w.default.loadAsync(e), n = {};
-			for (const [r, o] of Object.entries(t.files)) o.dir || (n[x(r)] = Hd(await o.async("uint8array")));
+			for (const [r, o] of Object.entries(t.files)) o.dir || (n[x(r)] = Wd(await o.async("uint8array")));
 			return n;
-		}(await Ud(e, t));
+		}(await jd(e, t));
 	}
-	const qd = "word/document.xml";
-	function Wd(e) {
+	const Vd = "word/document.xml";
+	function Gd(e) {
 		let t = 2166136261;
 		for (let n = 0; n < e.length; n += 1) t ^= e.charCodeAt(n), t = Math.imul(t, 16777619);
 		return (t >>> 0).toString(16).padStart(8, "0");
 	}
-	function Xd(e, t) {
+	function Zd(e, t) {
 		const n = t.overrides[e];
 		if (n) return n;
 		const r = e.includes(".") ? e.slice(e.lastIndexOf(".") + 1).toLowerCase() : "";
 		return t.defaults[r];
 	}
-	function Vd(e, t) {
+	function Yd(e, t) {
 		return !(!e.endsWith(".xml") && !e.endsWith(".rels")) || "application/xml" === t || Boolean(t?.endsWith("+xml"));
 	}
-	async function Gd(e) {
+	async function Qd(e) {
 		const t = await w.default.loadAsync(e), n = [], r = await t.file("[Content_Types].xml")?.async("string"), o = function(e) {
 			const t = {
 				defaults: {},
@@ -18440,21 +18459,21 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		const i = {};
 		for (const [u, d] of Object.entries(t.files)) {
 			if (d.dir) continue;
-			const e = x(u), t = Xd(e, o), n = Vd(e, t) ? "xml" : "binary", r = "xml" === n ? await d.async("string") : await d.async("base64");
+			const e = x(u), t = Zd(e, o), n = Yd(e, t) ? "xml" : "binary", r = "xml" === n ? await d.async("string") : await d.async("base64");
 			i[e] = {
 				path: e,
 				...t ? { contentType: t } : {},
 				kind: n,
 				data: r,
 				encoding: "xml" === n ? "utf8" : "base64",
-				originalHash: Wd(r)
+				originalHash: Gd(r)
 			};
 		}
 		let a = [];
 		for (const [u, d] of Object.entries(i)) {
-			const e = S(u);
+			const e = k(u);
 			if (void 0 === e || "xml" !== d.kind) continue;
-			const t = I(e, k(d.data), (t) => {
+			const t = I(e, S(d.data), (t) => {
 				n.push({
 					level: "warning",
 					code: "unsafe-relationship-target",
@@ -18477,8 +18496,8 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}
 		let s = a.find((e) => "External" !== e.targetMode && e.type.endsWith("/officeDocument"))?.resolvedTarget;
 		if (!s || !i[s]) {
-			if (!i[qd]) throw new Error("DOCX package has no resolvable officeDocument relationship or word/document.xml fallback.");
-			s = qd, n.push({
+			if (!i[Vd]) throw new Error("DOCX package has no resolvable officeDocument relationship or word/document.xml fallback.");
+			s = Vd, n.push({
 				level: "warning",
 				code: "main-document-fallback",
 				message: "The officeDocument relationship was absent or invalid; word/document.xml was used as a compatibility fallback."
@@ -18494,14 +18513,14 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		}, c = ci(l);
 		return c.objects.length && (l.opaqueObjects = c.objects), c.diagnostics.length && (l.diagnostics = [...n, ...c.diagnostics]), l;
 	}
-	async function Zd(e, t) {
-		const n = zs(e);
-		n.size && (t.contentControlBindingBaseline = Object.fromEntries(Array.from(n, ([e, { value: t }]) => [e, t]))), n.size && (t.contentControlBindingSemanticBaseline = Object.fromEntries(Array.from(n, ([e, { wrapper: t, value: n }]) => [e, xs(t.sdtPr, n)])));
+	async function Kd(e, t) {
+		const n = js(e);
+		n.size && (t.contentControlBindingBaseline = Object.fromEntries(Array.from(n, ([e, { value: t }]) => [e, t]))), n.size && (t.contentControlBindingSemanticBaseline = Object.fromEntries(Array.from(n, ([e, { wrapper: t, value: n }]) => [e, ks(t.sdtPr, n)])));
 		const r = function(e) {
 			const t = [];
-			for (const n of Gs(e).values()) {
-				const r = n.wrapper.sdtPr.dataBinding, o = "repeatingSection" === n.wrapper.sdtPr.subtype?.kind ? null !== Ss(e.sourcePackage, r) : !!Ls(e.sourcePackage, r);
-				r && !o && t.push(Js("sdt-binding-unresolved", n, "the package XML target is missing, malformed, or outside the supported XPath subset."));
+			for (const n of Ys(e).values()) {
+				const r = n.wrapper.sdtPr.dataBinding, o = "repeatingSection" === n.wrapper.sdtPr.subtype?.kind ? null !== Es(e.sourcePackage, r) : !!Fs(e.sourcePackage, r);
+				r && !o && t.push(tl("sdt-binding-unresolved", n, "the package XML target is missing, malformed, or outside the supported XPath subset."));
 			}
 			return t;
 		}({
@@ -18510,7 +18529,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		});
 		r.length && (t.diagnostics ??= []).push(...r);
 		try {
-			t.rebuiltPartHashes = await jd(e, t);
+			t.rebuiltPartHashes = await Xd(e, t);
 		} catch (o) {
 			(t.diagnostics ??= []).push({
 				level: "warning",
@@ -18519,21 +18538,21 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			});
 		}
 	}
-	async function Yd(e, t) {
-		await Zd(e, t), e.sourcePackage = t;
+	async function Jd(e, t) {
+		await Kd(e, t), e.sourcePackage = t;
 		const n = function(e, t) {
-			const n = Gs(e.document), r = /* @__PURE__ */ new Map();
+			const n = Ys(e.document), r = /* @__PURE__ */ new Map();
 			for (const i of n.values()) {
 				const t = i.wrapper.sdtPr.dataBinding;
 				if (!t) continue;
-				const n = Ls(e.document.sourcePackage, t);
+				const n = Fs(e.document.sourcePackage, t);
 				if (!n) continue;
 				const o = r.get(n.targetKey) ?? {
 					edits: [],
 					unsupported: !1,
 					control: i
-				}, a = Zs(i), s = Ns(i.wrapper.sdtPr, n.value);
-				a && s ? Ys(a) === s.display && JSON.stringify(i.wrapper.sdtPr) === JSON.stringify(s.properties) || o.edits.push({
+				}, a = Qs(i), s = Ss(i.wrapper.sdtPr, n.value);
+				a && s ? Ks(a) === s.display && JSON.stringify(i.wrapper.sdtPr) === JSON.stringify(s.properties) || o.edits.push({
 					control: i,
 					span: a,
 					value: s.display,
@@ -18544,11 +18563,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			for (const i of r.values()) {
 				if (!i.edits.length) continue;
 				if (i.unsupported || i.edits.some((e, t) => i.edits.some((n, r) => t !== r && e.span.paragraph === n.span.paragraph && e.span.start < n.span.end && n.span.start < e.span.end))) {
-					t(Js("sdt-binding-refresh-unsupported", i.control, "the bound controls cannot be refreshed safely."));
+					t(tl("sdt-binding-refresh-unsupported", i.control, "the bound controls cannot be refreshed safely."));
 					continue;
 				}
-				const e = el(o, i.edits), r = Ks(n, Gs(e.document));
-				r ? t(Js("sdt-locked", r, "the bound value could not refresh locked content.")) : o = e;
+				const e = nl(o, i.edits), r = el(n, Ys(e.document));
+				r ? t(tl("sdt-locked", r, "the bound value could not refresh locked content.")) : o = e;
 			}
 			return o;
 		}(function(e, t) {
@@ -18590,7 +18609,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			}
 			return {
 				document: n,
-				selection: mn(ke(i, Math.max(0, Math.min(t?.offset ?? 0, Se(i))))),
+				selection: mn(Se(i, Math.max(0, Math.min(t?.offset ?? 0, ke(i))))),
 				activeSectionIndex: a,
 				activeZone: s
 			};
@@ -18598,10 +18617,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			(t.diagnostics ??= []).push(e);
 		});
 		Object.assign(e, n.document);
-		const r = zs(e);
-		return r.size && (t.contentControlBindingBaseline = Object.fromEntries(Array.from(r, ([e, { value: t }]) => [e, t])), t.contentControlBindingSemanticBaseline = Object.fromEntries(Array.from(r, ([e, { wrapper: t, value: n }]) => [e, xs(t.sdtPr, n)]))), e;
+		const r = js(e);
+		return r.size && (t.contentControlBindingBaseline = Object.fromEntries(Array.from(r, ([e, { value: t }]) => [e, t])), t.contentControlBindingSemanticBaseline = Object.fromEntries(Array.from(r, ([e, { wrapper: t, value: n }]) => [e, ks(t.sdtPr, n)]))), e;
 	}
-	const Qd = "word/document.xml", Kd = {
+	const ep = "word/document.xml", tp = {
 		"/styles": "word/styles.xml",
 		"/numbering": "word/numbering.xml",
 		"/settings": "word/settings.xml",
@@ -18612,80 +18631,80 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		"/comments": "word/comments.xml",
 		"/commentsExtended": "word/commentsExtended.xml"
 	};
-	function Jd(e) {
+	function np(e) {
 		const t = e.lastIndexOf("/"), n = t >= 0 ? e.slice(0, t) : "", r = t >= 0 ? e.slice(t + 1) : e;
 		return n ? `${n}/_rels/${r}.rels` : `_rels/${r}.rels`;
 	}
-	function ep(e, t, n) {
+	function rp(e, t, n) {
 		"base64" === n.encoding ? e.file(t, n.data, { base64: !0 }) : e.file(t, n.data);
 	}
-	function tp(e) {
+	function op(e) {
 		return `word/__oasis_source__/${e}`;
 	}
-	function np(e) {
+	function ip(e) {
 		return e ? e.map((e) => "External" !== e.targetMode && e.resolvedTarget ? {
 			...e,
-			target: `/${tp(e.resolvedTarget)}`,
+			target: `/${op(e.resolvedTarget)}`,
 			resolvedTarget: void 0
 		} : e) : [];
 	}
-	function rp(e) {
-		for (const [t, n] of Object.entries(Kd)) if (e.type.endsWith(t)) return n;
+	function ap(e) {
+		for (const [t, n] of Object.entries(tp)) if (e.type.endsWith(t)) return n;
 	}
-	async function op(e, t) {
+	async function sp(e, t) {
 		if (!function(e) {
-			if (e.mainDocumentPart !== Qd) return !0;
+			if (e.mainDocumentPart !== ep) return !0;
 			const t = e.parts[e.mainDocumentPart];
 			return Boolean(t?.relationships?.some((e) => {
-				const t = rp(e);
+				const t = ap(e);
 				return Boolean(t && e.resolvedTarget && e.resolvedTarget !== t);
 			}));
 		}(t)) return e;
 		const n = new w.default();
-		for (const i of Object.values(t.parts)) ep(n, i.path, i);
+		for (const i of Object.values(t.parts)) rp(n, i.path, i);
 		for (const i of Object.values(t.parts)) {
 			if (i.path.endsWith(".rels") || "[Content_Types].xml" === i.path) continue;
-			const e = tp(i.path);
-			ep(n, e, i);
-			const t = np(i.relationships);
-			t.length > 0 && n.file(Jd(e), E(t));
+			const e = op(i.path);
+			rp(n, e, i);
+			const t = ip(i.relationships);
+			t.length > 0 && n.file(np(e), E(t));
 		}
 		const r = t.parts[t.mainDocumentPart];
 		if (!r) throw new Error(`DOCX source package is missing its main part: ${t.mainDocumentPart}`);
-		ep(n, Qd, r);
-		const o = np(r.relationships);
-		o.length > 0 && n.file(Jd(Qd), E(o));
+		rp(n, ep, r);
+		const o = ip(r.relationships);
+		o.length > 0 && n.file(np(ep), E(o));
 		for (const i of r.relationships ?? []) {
 			if ("External" === i.targetMode || !i.resolvedTarget) continue;
-			const e = rp(i), r = t.parts[i.resolvedTarget];
+			const e = ap(i), r = t.parts[i.resolvedTarget];
 			if (!e || !r) continue;
-			ep(n, e, r);
-			const o = np(r.relationships);
-			o.length > 0 && n.file(Jd(e), E(o));
+			rp(n, e, r);
+			const o = ip(r.relationships);
+			o.length > 0 && n.file(np(e), E(o));
 		}
 		return n.generateAsync({ type: "arraybuffer" });
 	}
-	function ip(e) {
+	function lp(e) {
 		globalThis.postMessage(e);
 	}
 	globalThis.addEventListener("message", async (e) => {
 		const t = e.data;
 		if ("import-docx" === t?.type) try {
-			const e = await Gd(t.buffer), r = await ds(await op(t.buffer, e), { onProgress: (e, n) => {
-				ip({
+			const e = await Qd(t.buffer), r = await fs(await sp(t.buffer, e), { onProgress: (e, n) => {
+				lp({
 					type: "progress",
 					id: t.id,
 					stage: e,
 					progress: n
 				});
 			} });
-			await Yd(r, e), ip({
+			await Jd(r, e), lp({
 				type: "done",
 				id: t.id,
 				document: r
 			});
 		} catch (n) {
-			ip({
+			lp({
 				type: "error",
 				id: t.id,
 				error: n instanceof Error ? n.message : String(n)
