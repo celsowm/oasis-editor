@@ -1,0 +1,98 @@
+# OOXML remaining work — execution plan (2026-11-29)
+
+This plan covers everything still open after OX-013 and OX-014 closed and
+OX-012 slice A landed. Each slice ends with the repository gates
+(`typecheck`, `lint`, Vitest, `check:imports`, ribbon/icon audits, OOXML
+audit/evidence and `report --require-evidence`) and a CI run on `main`.
+Core code and tests land before wiring/parity in separate commits.
+
+## Priority order and dependencies
+
+| # | Work item | Ticket | Depends on | Why first |
+| - | - | - | - | - |
+| 1 | Font-driven MATH constants/variants/assembly | OX-015 (new) | none | Directly answers the "why not STIX/Cambria MATH" gap; self-contained core parser |
+| 2 | Word-authored math / layout oracle | OX-030 | 1 for font metrics | Highest-value evidence gap for all layout tickets |
+| 3 | Content-control authoring UI + widgets + `w:customXml` | OX-012 continuation | OX-012 slice A | Completes the only open P1 ticket |
+| 4 | DrawingML scene graph / charts / SmartArt / themes / protection | OX-020–024 | 2 for visual evidence | Large P2 track; needs an oracle for fidelity claims |
+| 5 | Sections/pagination/tabs/notes/tables + typography | OX-031/032 | 2 | Same oracle dependency |
+
+## 1. OX-015 — font-driven math (start now)
+
+**Scope:** read the OpenType `MATH` table from an sfnt/woff2 face, use real
+constants, italic corrections, top-accent attachments, size variants and glyph
+assemblies in `MathLayoutOptions`, with the existing deterministic constants as
+the documented fallback.
+
+**Slices:**
+- **A — pure parser + tests.** `src/core/math/mathTable.ts`: bounded,
+  checked reader for `MATH` header, `MathConstants` (51 values),
+  `MathVariants` (glyph assemblies and size variants), italic correction and
+  top-accent arrays. Tests build synthetic `MATH` byte fixtures, exercise
+  malformed/truncated tables and assert fail-closed behaviour. No font asset
+  needed.
+- **B — layout seam.** `MathLayoutOptions.mathTable?: MathTable`; fraction,
+  radical, accent, script and delimiter geometry consult the table when
+  present, otherwise `mathConstants.ts`. Constants are converted from font
+  units to px with the face's `unitsPerEm`. Regression tests prove both paths.
+- **C — bundling + backends.** Add an openly licensed math face (STIX Two Math
+  or Latin Modern Math, OFL) to `src/export/pdf/fonts/assets`, register it in
+  `officeFontAssets.ts`, parse its `MATH` table in the PDF path. Canvas keeps
+  the CSS font stack because the browser cannot expose font tables.
+- **D — qualification.** SDK/OPC corpus fixture with a font-driven equation,
+  `extract-pdf-lines.mjs` geometry evidence and a seed row for `m:mathPr`.
+
+**Acceptance:** no visual regression when no MATH font is bundled; with a
+bundled math face, gaps/variants come from the font; unknown/malformed tables
+fail closed to the current deterministic fallback.
+
+**Progress:** slices A+B landed — see
+[ooxml-math-font-execution.md](./ooxml-math-font-execution.md). The bounded
+parser, em-ratio conversion, font constants, size variants and italic
+corrections are in place; glyph assemblies and top-accent attachments are
+parsed but need glyph-id ops before they can be painted.
+
+## 2. OX-030 — Word/layout oracle
+
+**Scope:** reproducible visual and pagination comparisons without claiming a
+licensed Word runner where none exists.
+
+**Slices:**
+- **A — PDF geometry oracle.** Extend `pdf-size.yml` to emit a math PDF with
+  several constructs, run `extract-pdf-lines.mjs`, assert page count, glyph
+  text, rule positions and baseline order. This is self-consistency, not Word.
+- **B — Word COM oracle runner.** Use `scripts/convert-docx-to-pdf.ps1` on a
+  licensed Windows runner with `workflow_dispatch`; publish oracle PDFs and
+  page/baseline measurements. Skip explicitly when the runner is absent —
+  never convert skip to pass.
+- **C — tolerance gate.** Baseline median line-baseline and p95 tolerances on
+  controlled-font fixtures; no arbitrary screenshot thresholds. Wire as a
+  separate workflow, not a mandatory PR gate until baselines are witnessed.
+
+## 3. OX-012 continuation
+
+**Slices:**
+- **A — authoring UI.** Ribbon/menu tile and dialog for `insertContentControl`
+  with subtype picker; catalog row plus `audit:ribbon:write`, browser
+  qualification script for insert/edit/lock.
+- **B — widget editing.** Editable picture/group/building-block widgets and
+  glossary resolution; capability rows for the newly evidenced dimensions.
+- **C — `w:customXml` wrappers.** Typed import/export of `w:customXml` and
+  `w:customXmlPr` with preservation of unknown attributes.
+- **D — conflict policy.** Replace the conservative single-value write with a
+  documented resolution/validation policy and tests for divergent aliases.
+
+## 4–5. P2 track (OX-020–024, OX-031/032)
+
+Defer until the oracle exists. Start with a preservation-first inventory of
+DrawingML scene-graph objects (OX-020 slice A), then progressive typed
+projection; do not claim visual fidelity before oracle evidence.
+
+## Cross-cutting rules
+
+- Evidence uses exact Vitest case names in `seed.json`; never claim a
+  dimension that is still in `missing`.
+- Canonical export must stay schema-valid (shared-math.xsd / wml.xsd);
+  non-schema properties are preserved by the source-backed path only.
+- Fail closed on unknown or malformed input; keep `raw` / `unknownPr` data.
+- WAIT for Build/Deploy and Publish on the current `main` head before the next
+  push, per `AGENTS.md`.
