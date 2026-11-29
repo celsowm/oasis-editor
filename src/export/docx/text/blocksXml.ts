@@ -17,6 +17,10 @@ import { serializeParagraphProperties } from "./paragraphPropertiesXml.js";
 import { serializeRunWithRelationships } from "./runXml.js";
 import { serializeSdtPrXml } from "./sdtXml.js";
 import { serializeRunsWithInlineSdts } from "./inlineSdtXml.js";
+import {
+  CUSTOM_XML_CLOSE_XML,
+  serializeCustomXmlOpenXml,
+} from "./customXmlWrapperXml.js";
 import { serializeDropCapFrameParagraph } from "./dropCapXml.js";
 import {
   getEditorParagraphOoxmlAttributes,
@@ -216,6 +220,28 @@ export function serializeBlocksXml(
   let i = 0;
   while (i < blocks.length) {
     const block = blocks[i]!;
+    const customWrapper = block.customXmlWrappers?.[0];
+    if (customWrapper) {
+      const group: EditorBlockNode[] = [];
+      let j = i;
+      while (
+        j < blocks.length &&
+        blocks[j]!.customXmlWrappers?.[0]?.groupId === customWrapper.groupId
+      ) {
+        const rest = blocks[j]!.customXmlWrappers!.slice(1);
+        group.push({
+          ...blocks[j]!,
+          customXmlWrappers: rest.length > 0 ? rest : undefined,
+        } as EditorBlockNode);
+        j += 1;
+      }
+      out +=
+        serializeCustomXmlOpenXml(customWrapper) +
+        serializeBlocksXml(group, context, styles) +
+        CUSTOM_XML_CLOSE_XML;
+      i = j;
+      continue;
+    }
     const wrapper = block.sdtWrappers?.[0];
     if (!wrapper) {
       out += serializeSingleBlockXml(block, context, styles);

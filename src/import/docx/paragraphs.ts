@@ -157,6 +157,9 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
   if (run.sdtWrappers?.length) {
     base.sdtWrappers = [...run.sdtWrappers];
   }
+  if (run.customXmlWrappers?.length) {
+    base.customXmlWrappers = [...run.customXmlWrappers];
+  }
 
   let editorRun: EditorTextRun;
   if (run.fieldChar) {

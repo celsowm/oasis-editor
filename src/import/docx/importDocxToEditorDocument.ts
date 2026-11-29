@@ -40,7 +40,12 @@ import {
 } from "./sectionProperties.js";
 import { parseParagraphNodes } from "./paragraphs.js";
 import { parseTableNode } from "./tables.js";
-import { createNestedBlockParser, parseSdtBlockNode } from "./nestedBlocks.js";
+import {
+  createNestedBlockParser,
+  parseBlockLevelChild,
+  parseSdtBlockNode,
+} from "./nestedBlocks.js";
+import { parseCustomXmlWrapper } from "./customXmlWrappers.js";
 import { parseHeaderFooterXml } from "./headerFooter.js";
 import { parseFootnotesXml } from "./footnotes.js";
 import { parseEndnotesXml } from "./endnotes.js";
@@ -283,6 +288,28 @@ export async function importDocxToEditorDocument(
         parseNestedBlocks,
       )) {
         appendBodyBlock(block);
+      }
+      reportBodyProgress();
+    } else if (element.localName === "customXml") {
+      const wrapper = parseCustomXmlWrapper(element);
+      for (let index = 0; index < element.childNodes.length; index += 1) {
+        const node = element.childNodes[index];
+        if (node?.nodeType !== node.ELEMENT_NODE) continue;
+        for (const block of await parseBlockLevelChild(
+          node as XmlElement,
+          numberingMaps,
+          zip,
+          relsMap,
+          assets,
+          theme,
+          parseNestedBlocks,
+        )) {
+          block.customXmlWrappers = [
+            wrapper,
+            ...(block.customXmlWrappers ?? []),
+          ];
+          appendBodyBlock(block);
+        }
       }
       reportBodyProgress();
     }

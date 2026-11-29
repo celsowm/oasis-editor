@@ -28,6 +28,7 @@ import { type AssetRegistry } from "./assetRegistry.js";
 import { type DocxImportTheme } from "./theme.js";
 import { parseRunStyle } from "./runStyle.js";
 import { parseSdtPr } from "./contentControls.js";
+import { parseCustomXmlWrapper } from "./customXmlWrappers.js";
 import type { NumberingMaps } from "./numbering.js";
 import { parseDrawingImage } from "./runs/drawingImage.js";
 import { parseVmlImage } from "./runs/vmlImage.js";
@@ -544,6 +545,27 @@ export async function parseRunsContainer(
       continue;
     }
 
+    if (element.localName === "customXml") {
+      const wrapper = parseCustomXmlWrapper(element);
+      const nestedRuns = await parseRunsContainer(
+        element,
+        numberingMaps,
+        zip,
+        relsMap,
+        assets,
+        theme,
+        inheritedLink,
+        parseNestedBlocks,
+      );
+      for (const nestedRun of nestedRuns) {
+        runs.push({
+          ...nestedRun,
+          customXmlWrappers: [wrapper, ...(nestedRun.customXmlWrappers ?? [])],
+        });
+      }
+      continue;
+    }
+
     if (element.localName === "r") {
       const runStyles = parseRunStyle(
         getFirstChildByTagNameNS(element, WORD_NS, "rPr"),
@@ -580,6 +602,7 @@ export async function parseRunsContainer(
             "drawing",
             "pict",
             "sym",
+            "customXml",
             "bookmarkStart",
             "bookmarkEnd",
             "commentRangeStart",

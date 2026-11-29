@@ -4,6 +4,7 @@ import type { EditorBlockNode, EditorSdtBlockWrapper } from "@/core/model.js";
 import { createEditorNodeId } from "@/core/editorState.js";
 import { WORD_NS, getFirstChildByTagNameNS } from "./xmlHelpers.js";
 import { parseSdtPr } from "./contentControls.js";
+import { parseCustomXmlWrapper } from "./customXmlWrappers.js";
 import { type AssetRegistry } from "./assetRegistry.js";
 import { type DocxImportTheme } from "./theme.js";
 import { type NumberingMaps } from "./numbering.js";
@@ -63,6 +64,29 @@ export async function parseBlockLevelChild(
       theme,
       parseNestedBlocks,
     );
+  }
+  if (element.localName === "customXml") {
+    const wrapper = parseCustomXmlWrapper(element);
+    const blocks: EditorBlockNode[] = [];
+    for (let index = 0; index < element.childNodes.length; index += 1) {
+      const node = element.childNodes[index];
+      if (node?.nodeType !== node.ELEMENT_NODE) continue;
+      blocks.push(
+        ...(await parseBlockLevelChild(
+          node as XmlElement,
+          numberingMaps,
+          zip,
+          relsMap,
+          assets,
+          theme,
+          parseNestedBlocks,
+        )),
+      );
+    }
+    for (const block of blocks) {
+      block.customXmlWrappers = [wrapper, ...(block.customXmlWrappers ?? [])];
+    }
+    return blocks;
   }
   return [];
 }

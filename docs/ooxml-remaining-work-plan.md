@@ -78,6 +78,12 @@ blocked on a licensed Windows runner with Word.
 
 ## 3. OX-012 continuation
 
+**Progress:** slices C+D landed — see
+[ooxml-content-controls-execution.md](./ooxml-content-controls-execution.md).
+Typed `w:customXml`/`w:customXmlPr` wrappers round-trip with unknown attribute
+preservation, and divergent binding aliases follow a documented `fail-closed`
+default or `document-order` opt-in. Slices A+B (UI, widgets) remain.
+
 **Slices:**
 - **A — authoring UI.** Ribbon/menu tile and dialog for `insertContentControl`
   with subtype picker; catalog row plus `audit:ribbon:write`, browser

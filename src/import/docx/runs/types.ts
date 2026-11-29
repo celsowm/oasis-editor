@@ -8,6 +8,7 @@ import type {
   EditorMathExpression,
   EditorRevision,
   EditorRunBase,
+  EditorCustomXmlWrapper,
   EditorSdtBlockWrapper,
   PageNumberFormat,
 } from "@/core/model.js";
@@ -51,6 +52,8 @@ export interface ImportedRun {
   revisionRangeMarker?: EditorRunBase["revisionRangeMarker"];
   /** Enclosing inline `w:sdt` wrappers, outermost first. */
   sdtWrappers?: EditorSdtBlockWrapper[];
+  /** Enclosing inline `w:customXml` wrappers, outermost first. */
+  customXmlWrappers?: EditorCustomXmlWrapper[];
   field?:
     | {
         type: "PAGE" | "NUMPAGES";

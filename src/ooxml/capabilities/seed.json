@@ -125,10 +125,19 @@
           "dimensions": [
             "preserve"
           ]
+        },
+        {
+          "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
+          "case": "resolves divergent alias edits by document order when the policy opts in",
+          "dimensions": [
+            "edit",
+            "preserve"
+          ]
         }
       ],
       "limitations": [
-        "Live synchronization covers single-line plain-text controls using a package-local XPath subset; widget, repeating-section and Word open/save evidence remain pending."
+        "Live synchronization covers single-line plain-text controls using a package-local XPath subset.",
+        "Divergent alias edits fail closed by default; the document-order policy is an explicit opt-in that adopts the first edited value and validates it for all peers before writing. Widget, repeating-section and Word open/save evidence remain pending."
       ],
       "missing": []
     },
@@ -648,6 +657,48 @@
       ],
       "missing": [
         "edit"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "customXml",
+      "context": "p",
+      "domain": "forms",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxCustomXmlWrappers.test.ts",
+          "case": "DOCX typed customXml wrappers parses block-level w:customXml identity, properties and unknown attributes",
+          "dimensions": [
+            "import"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxCustomXmlWrappers.test.ts",
+          "case": "DOCX typed customXml wrappers round-trips a block wrapper with unknown attributes after an edit",
+          "dimensions": [
+            "import",
+            "edit",
+            "export",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxCustomXmlWrappers.test.ts",
+          "case": "DOCX typed customXml wrappers round-trips inline w:customXml around edited runs",
+          "dimensions": [
+            "import",
+            "edit",
+            "export"
+          ]
+        }
+      ],
+      "limitations": [
+        "Block and inline w:customXml wrappers are typed with w:uri/w:element and w:customXmlPr; unknown attributes and extension namespace declarations are re-emitted for known Office prefixes only. Unrecognized prefixes and table/row/cell wrappers remain source-backed preserve-only.",
+        "No Word open/save oracle."
+      ],
+      "missing": [
+        "render"
       ]
     }
   ]

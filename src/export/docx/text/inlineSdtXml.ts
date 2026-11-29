@@ -1,5 +1,9 @@
 import type { EditorTextRun } from "@/core/model.js";
 import { serializeSdtPrXml } from "./sdtXml.js";
+import {
+  CUSTOM_XML_CLOSE_XML,
+  serializeCustomXmlOpenXml,
+} from "./customXmlWrapperXml.js";
 
 /**
  * Re-wraps inline SDTs around their edited run stream. Consecutive runs sharing
@@ -15,6 +19,29 @@ export function serializeRunsWithInlineSdts(
 
   while (index < runs.length) {
     const run = runs[index]!;
+    const customWrapper = run.customXmlWrappers?.[0];
+    if (customWrapper) {
+      const group: EditorTextRun[] = [];
+      let cursor = index;
+      while (
+        cursor < runs.length &&
+        runs[cursor]!.customXmlWrappers?.[0]?.groupId === customWrapper.groupId
+      ) {
+        const current = runs[cursor]!;
+        const rest = current.customXmlWrappers!.slice(1);
+        group.push({
+          ...current,
+          customXmlWrappers: rest.length > 0 ? rest : undefined,
+        } as EditorTextRun);
+        cursor += 1;
+      }
+      out +=
+        serializeCustomXmlOpenXml(customWrapper) +
+        serializeRunsWithInlineSdts(group, serializeRun) +
+        CUSTOM_XML_CLOSE_XML;
+      index = cursor;
+      continue;
+    }
     const wrapper = run.sdtWrappers?.[0];
     if (!wrapper) {
       out += serializeRun(run);

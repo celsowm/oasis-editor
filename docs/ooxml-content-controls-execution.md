@@ -31,9 +31,47 @@ machinery for imported SDTs already existed. This slice adds the missing
 - Gates: typecheck, full Vitest, import graph, ribbon/icon audits, OOXML audit/
   evidence and `report --require-evidence` pass.
 
+## Slice C — typed `w:customXml` wrappers (2026-11-29)
+
+- `EditorCustomXmlWrapper` carries `w:uri`, `w:element`, serialized
+  `w:customXmlPr` (placeholder + `w:attr` in schema order) and preserved unknown
+  attributes. The field is attached to runs and block nodes, outermost first,
+  exactly like `sdtWrappers`.
+- `src/import/docx/customXmlWrappers.ts` parses the wrapper; body, nested-block
+  and run import unwrap the content and prepend the wrapper so it renders and
+  edits normally. `customXmlWrapperXml.ts` re-emits the wrapper canonically;
+  known Office extension namespaces are declared when needed.
+- Unknown prefixes and table/row/cell wrappers remain source-backed and
+  preserve-only. `render` stays `missing` in the capability seed.
+
+### Evidence
+
+- `tests/vitest/__tests__/import/docxCustomXmlWrappers.test.ts` — typed parse,
+  block round-trip with `w15:customAttr`, placeholder/attr retention after a
+  text edit, and inline wrapper round-trip. Seed row `customXml@p` records the
+  exact case names.
+
+## Slice D — documented binding-conflict policy (2026-11-29)
+
+- `EditorDocument.settings.contentControlBindingPolicy` selects the policy:
+  - `fail-closed` (default) rejects the whole transaction when two controls
+    bound to one XML value diverge, preserving the previous fail-closed safety;
+  - `document-order` is an explicit deterministic opt-in that adopts the first
+    edited value in document order and validates it for every peer before
+    writing. Store-only value changes never override an explicit edit.
+- `resolveBindingConflict()` is a pure, exported policy function. Unknown
+  policies fall back to `fail-closed`, so a future/unknown value cannot widen
+  writes.
+
+### Evidence
+
+- `tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts` —
+  `resolves divergent alias edits by document order when the policy opts in`
+  proves both peers and the backing store converge on the first edited value,
+  with undo restoring both; the existing fail-closed case still rejects.
+
 ### Remaining in OX-012
 
 - Authoring UI surface (Ribbon/menu tile) and browser qualification.
 - Editable picture/group/building-block widgets; glossary resolution.
-- Semantic `w:customXml` / `w:customXmlPr` wrappers (currently preserve-only).
-- Full shared-binding conflict-resolution policy and Word open/save evidence.
+- Word open/save evidence for binding policy and custom-XML wrappers.
