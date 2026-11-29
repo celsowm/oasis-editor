@@ -67,7 +67,9 @@ function unknownProperties(
   if (!pr) return undefined;
   const xml = children(pr)
     .filter((element) => !handled.includes(element.localName ?? ""))
-    .map((element) => serializer.serializeToString(element))
+    .map((element) =>
+      serializer.serializeToString(element).replace(/\s+xmlns:m="[^"]*"/g, ""),
+    )
     .join("");
   return xml || undefined;
 }

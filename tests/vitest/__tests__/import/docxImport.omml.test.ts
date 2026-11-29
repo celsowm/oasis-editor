@@ -188,4 +188,22 @@ describe("OMML", () => {
     expect(out).toContain("&amp;");
     expect(out).toContain("#");
   });
+
+  it("emits schema-required radical degree and complete script wrappers", () => {
+    const out = serializeMathExpression({
+      version: 1,
+      children: [
+        { kind: "radical", radicand: [{ kind: "text", value: "x" }] },
+        {
+          kind: "script",
+          base: [{ kind: "text", value: "x" }],
+          preSubscript: [{ kind: "text", value: "i" }],
+        },
+      ],
+    });
+    expect(out).toContain('<m:degHide m:val="1"/>');
+    expect(out).toContain("<m:deg></m:deg>");
+    expect(out).not.toContain("<m:sSup>");
+    expect(out).toContain("<m:sPre>");
+  });
 });

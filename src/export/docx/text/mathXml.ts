@@ -94,10 +94,21 @@ function serializeNode(node: EditorMathNode): string {
         node.fractionType === undefined && node.bar === false ? "noBar" : type;
       return `<m:f>${props("fPr", namedValue("type", emitType), node.unknownPr)}<m:num>${content(node.numerator)}</m:num><m:den>${content(node.denominator)}</m:den></m:f>`;
     }
-    case "radical":
-      return `<m:rad>${props("radPr", onOff("degHide", node.hideDegree), node.unknownPr)}${node.degree ? `<m:deg>${content(node.degree)}</m:deg>` : ""}<m:e>${content(node.radicand)}</m:e></m:rad>`;
+    case "radical": {
+      // CT_Rad requires radPr?, deg (1..1), e; an empty deg with degHide is
+      // how Word represents a square root without a visible index.
+      const degree = node.degree ?? [];
+      const degHide = node.degree ? node.hideDegree : true;
+      return `<m:rad>${props("radPr", onOff("degHide", degHide), node.unknownPr)}<m:deg>${content(degree)}</m:deg><m:e>${content(node.radicand)}</m:e></m:rad>`;
+    }
     case "script": {
-      const post = `<m:${scriptTag(node.subscript, node.superscript)}><m:e>${content(node.base)}</m:e>${node.subscript ? `<m:sub>${content(node.subscript)}</m:sub>` : ""}${node.superscript ? `<m:sup>${content(node.superscript)}</m:sup>` : ""}</m:${scriptTag(node.subscript, node.superscript)}>`;
+      const hasPost = Boolean(node.subscript || node.superscript);
+      if (!hasPost && !node.preSubscript && !node.preSuperscript) {
+        return content(node.base);
+      }
+      const post = hasPost
+        ? `<m:${scriptTag(node.subscript, node.superscript)}><m:e>${content(node.base)}</m:e>${node.subscript ? `<m:sub>${content(node.subscript)}</m:sub>` : ""}${node.superscript ? `<m:sup>${content(node.superscript)}</m:sup>` : ""}</m:${scriptTag(node.subscript, node.superscript)}>`
+        : content(node.base);
       if (!node.preSubscript && !node.preSuperscript) return post;
       // CT_SPre order is sub, sup, e — not e first.
       return `<m:sPre>${props("sPrePr", "", node.unknownPr)}${node.preSubscript ? `<m:sub>${content(node.preSubscript)}</m:sub>` : ""}${node.preSuperscript ? `<m:sup>${content(node.preSuperscript)}</m:sup>` : ""}<m:e>${post}</m:e></m:sPre>`;
