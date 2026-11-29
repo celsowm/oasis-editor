@@ -9,7 +9,7 @@
     "qualifiedNames": 2900,
     "attributeOccurrences": 33147,
     "enumeratedValueOccurrences": 102094,
-    "contextsWithRelatedObservations": 636,
+    "contextsWithRelatedObservations": 640,
     "unresolvedParticleLinks": 0
   },
   "perProfile": {
@@ -2382960,7 +2382960,96 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "sections",
+          "support": {
+            "import": "partial",
+            "render": "partial",
+            "edit": "partial",
+            "export": "unknown",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) maps evenPage and oddPage breaks to parity-aware page indices",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) keeps continuous, nextPage and nextColumn behavior",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an evenPage section on an even-numbered page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an oddPage section on an odd-numbered page with a filler page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) inserts a filler page when evenPage follows a two-page first section",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) keeps nextColumn equivalent to nextPage in a single-column document",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) records the pinned WordCraft oracle provenance",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches the WordCraft oddPage baseline with its filler page",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_DocPart[425]/sequence[0]/element:docPartBody[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_BlockLevelElts[400]/choice[0]/element:altChunk[1]\\\"]\"]",
@@ -2387611,7 +2387700,96 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "sections",
+          "support": {
+            "import": "partial",
+            "render": "partial",
+            "edit": "partial",
+            "export": "unknown",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) maps evenPage and oddPage breaks to parity-aware page indices",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) keeps continuous, nextPage and nextColumn behavior",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an evenPage section on an even-numbered page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an oddPage section on an odd-numbered page with a filler page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) inserts a filler page when evenPage follows a two-page first section",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) keeps nextColumn equivalent to nextPage in a single-column document",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) records the pinned WordCraft oracle provenance",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches the WordCraft oddPage baseline with its filler page",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Document[438]/complexContent[0]/extension[0]/sequence[0]/element:body[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_BlockLevelElts[400]/choice[0]/element:altChunk[1]\\\"]\"]",
@@ -2491497,7 +2491675,96 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "sections",
+          "support": {
+            "import": "partial",
+            "render": "partial",
+            "edit": "partial",
+            "export": "unknown",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) maps evenPage and oddPage breaks to parity-aware page indices",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) keeps continuous, nextPage and nextColumn behavior",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an evenPage section on an even-numbered page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an oddPage section on an odd-numbered page with a filler page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) inserts a filler page when evenPage follows a two-page first section",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) keeps nextColumn equivalent to nextPage in a single-column document",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) records the pinned WordCraft oracle provenance",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches the WordCraft oddPage baseline with its filler page",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_ParaRPrChange[123]/complexContent[0]/extension[0]/sequence[0]/element:rPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ParaRPrTrackChanges[227]/sequence[0]/element:del[1]\\\"]\"]",
@@ -2580318,7 +2580585,96 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "sections",
+          "support": {
+            "import": "partial",
+            "render": "partial",
+            "edit": "partial",
+            "export": "unknown",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) maps evenPage and oddPage breaks to parity-aware page indices",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+              "case": "section start page index (OX-031 slice A) keeps continuous, nextPage and nextColumn behavior",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an evenPage section on an even-numbered page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) starts an oddPage section on an odd-numbered page with a filler page",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) inserts a filler page when evenPage follows a two-page first section",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+              "case": "DOCX section break type (w:type) keeps nextColumn equivalent to nextPage in a single-column document",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) records the pinned WordCraft oracle provenance",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches the WordCraft oddPage baseline with its filler page",
+              "dimensions": [
+                "render",
+                "preserve"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Settings[352]/sequence[0]/element:captions[90]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Captions[436]/sequence[0]/element:autoCaptions[1]\\\"]\"]",
@@ -2927070,6 +2927426,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "01101ab8ccb62b641e036ac8b51be44026515e7a",
+  "sourceRef": "04e0be9f2a090cf42e75c82156fe209a4212f045",
   "evidenceMode": "runner-results"
 }
