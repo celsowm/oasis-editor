@@ -17,7 +17,7 @@ graphs, never mere ZIP equality.
 | Header/footer | headerFooterSourcePatcher, headerFooterRootSourcePatcher, headerFooterStoryReferences | root/flow merge and relationship relocation | three-cycle namespace fixture added; delete/undo/move/copy still open |
 | Settings/font table/styles | wordSingletonSourcePatcher, sourceOnlySingletonFilter, styleParagraphPropertiesSourcePatcher, styleRunPropertiesSourcePatcher, styleTablePropertiesSourcePatcher | singleton overlay plus granular style merge | unknown attributes and semantic removal across style edits |
 | Numbering | numberingSourcePatcher | source-aware numbering definition overlay | picture bullets, shared IDs and deletion |
-| Comments/notes | commentEntrySourcePatcher, commentsExtendedSourcePatcher, noteEntrySourcePatcher, relatedStoryRootSourcePatcher | entry and story merges | rich/comment/notes object and relationship closure |
+| Comments/notes | commentEntrySourcePatcher, commentsExtendedSourcePatcher, noteEntrySourcePatcher, relatedStoryRootSourcePatcher, rich comment body blocks plus `comments.xml.rels` | entry and story merges; rich bodies survive import/export and source-backed round-trip | full object/relationship closure for comments and notes, modern comment metadata parts |
 | Theme | themeXml and package overlay | source XML reuse | theme mutation versus preserving source |
 | SDT | tableStructuralSdtXml, source-backed export binding synchronization | typed wrappers and custom XML synchronization | repeating sections and relationship closure |
 | Embedded drawings and opaque objects | drawing/image/textbox export paths and package overlay | typed subset; unsupported visual/anchor semantics at risk | explicit opaque representation, geometry, preview, relocation and safe deletion |
