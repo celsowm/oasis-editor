@@ -306,6 +306,8 @@ L1–L6 chart clipboard milestone qualified within the bounded scope; [evidence 
 
 - OX-013 closed (approved scope): added evidenced capability rows for rich comments, modern metadata parts and nested revision preservation; `ooxml:audit`, `ooxml:evidence` and `report --require-evidence` pass with the new rows. The WordCraft catalog was refreshed to `bc0e51ee…` (522 entries) and its audits pass. All gates green; see the qualification record for the accepted evidence gate, fail-closed decisions and residual limitations.
 
+- OX-014 slice A: see [shared math layout execution](./ooxml-math-layout-execution.md). A pure MathLayout op tree now feeds both Canvas and PDF; fraction/script/radical and raw fallback use it, and the layout projection bug that dropped `fragment.math` was fixed so math reaches either painter. Complex constructs keep a shared linear-glyph fallback. Typecheck, full Vitest, import graph, ribbon/icon audits and OOXML evidence gates are green; CI pending.
+
 ### OX-013 approved residual limitations
 
 **Closed on 2026-11-29 under the decisions recorded in
