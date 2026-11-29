@@ -12,6 +12,7 @@ import type {
 import {
   getRunField,
   getRunImage,
+  getRunMath,
   getRunTextBox,
   resolveEffectiveParagraphStyle,
   resolveEffectiveTextStyleForParagraph,
@@ -119,6 +120,7 @@ function sliceFragmentToRange(
     styles: fragment.styles ? { ...fragment.styles } : undefined,
     image: fragment.image ? { ...fragment.image } : undefined,
     textBox: fragment.textBox ? { ...fragment.textBox } : undefined,
+    math: fragment.math,
     revision: fragment.revision ? { ...fragment.revision } : undefined,
     chars,
   };
@@ -310,6 +312,7 @@ export function projectParagraphLayout(
             styles: run.styles ? { ...run.styles } : undefined,
             image: runImage ? { ...runImage } : undefined,
             textBox: runTextBox ? { ...runTextBox } : undefined,
+            math: getRunMath(run),
             revision: run.revision ? { ...run.revision } : undefined,
             chars,
           };

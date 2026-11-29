@@ -24,6 +24,7 @@ import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import {
   DEFAULT_FONT_SIZE_PX,
   pxToPt,
+  ptToPx,
   textStyleToFontSizePt,
 } from "@/export/pdf/units.js";
 import {
@@ -43,7 +44,7 @@ import {
   isLowercaseSmallCapsChar,
   resolveRenderedTextChar,
 } from "@/core/smallCaps.js";
-import { mathDisplayText } from "@/ui/math/mathPainter.js";
+import { drawMathExpressionToPdf } from "./drawMath.js";
 
 // Fragment-level sub-modules — each owns one rendering concern.
 import {
@@ -350,18 +351,15 @@ export async function drawFragmentText(
       paragraph.style?.styleId,
       document.styles,
     );
-    const fontFace = fontRegistry.resolveFontFace({
-      fontFamily: "Cambria Math",
-      bold: false,
-      italic: false,
-    });
-    writer.drawText(pageIndex, {
-      x: pxToPt(originX + slot.left),
-      y: pxToPt(originY + line.top + line.height * TEXT_BASELINE_RATIO),
-      text: mathDisplayText(fragment.math),
-      fontSize: textStyleToFontSizePt(styles),
+    drawMathExpressionToPdf({
+      writer,
+      fonts: fontRegistry,
+      pageIndex,
+      expression: fragment.math,
+      x: originX + slot.left,
+      baselineY: originY + line.top + line.height * TEXT_BASELINE_RATIO,
+      fontSizePx: ptToPx(textStyleToFontSizePt(styles)),
       color: styles.color ?? "#000000",
-      fontResourceName: fontFace.writerResourceName,
     });
     return;
   }
