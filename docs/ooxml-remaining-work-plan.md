@@ -128,6 +128,10 @@ Word. Landed slices:
   and `drawingSceneProjection.ts` (typed transforms, preset geometry, solid
   fill/outline, picture crop/blip, nested groups, connectors, text boxes;
   chart/diagram stay opaque). Both fail closed.
+- OX-021/022 A: `chartDiagramProjection.ts` resolves story relationship ids and
+  projects cached chart kind/title/series (categories and values separated)
+  plus SmartArt node texts. It is read-only and fails closed; no workbook
+  synchronization, chart editing or SmartArt layout algorithm is claimed.
 - OX-023 A: `themeSourceOverlay.ts` patches only edited theme colors/fonts onto
   the imported source, leaving unknown effects verbatim; unchanged themes stay
   byte-for-byte.
@@ -137,8 +141,8 @@ Word. Landed slices:
   to keep caret movement out of surrogate pairs, combining marks and emoji ZWJ
   clusters; `moveFocusHorizontally` uses it.
 
-Remaining: typed chart/SmartArt projection (OX-021/022), full DrawingML effects
-and VML mapping, theme-dependent content updates, embedded fonts, signatures
+Remaining: full DrawingML effects and VML mapping, theme-dependent content
+updates, embedded fonts, signatures
 and encryption (OX-023/024), section/pagination interactions and bidi/CJK
 shaping (OX-031/032). These need measured line/baseline deltas from WordCraft's
 Rust layout API — its CLI exposes only page/line counts today.

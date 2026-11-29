@@ -29,7 +29,7 @@ jobs:
         with:
           repository: storytold/wordcraft
           ref: bc0e51ee4db1f23940ac30fc626da02c09541adc
-          path: ../wordcraft
+          path: wordcraft-source
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -37,7 +37,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - name: Build the WordCraft headless CLI
-        working-directory: ../wordcraft
+        working-directory: wordcraft-source
         run: cargo build --release -p wordcraft-cli
       - name: Generate the extended characterization corpus
         run: npx vitest run tests/vitest/__tests__/ooxml/extendedValidationCorpus.test.ts
@@ -51,7 +51,7 @@ jobs:
       - name: Measure with WordCraft
         run: node scripts/ooxml/wordcraft-oracle.mjs test-results/ooxml-validation/corpus/extended test-results/ooxml/wordcraft-oracle
         env:
-          WORDCRAFT_ROOT: ../wordcraft
+          WORDCRAFT_ROOT: wordcraft-source
       - name: Compare oracle page counts and text line counts
         run: node scripts/ooxml/check-wordcraft-oracle.mjs test-results/ooxml/wordcraft-oracle/oracle.json test-results/ooxml/wordcraft-oracle/oasis-manifest.json --max-line-delta=0
       - uses: actions/upload-artifact@v7

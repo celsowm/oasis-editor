@@ -218,15 +218,48 @@
       "context": "graphicData",
       "domain": "charts",
       "missing": [
-        "import",
         "render",
         "edit",
         "export"
       ],
       "limitations": [
-        "Static audit: no typed chart model found; preservation of complete object under mutation is unverified."
+        "Typed read-only projection of chart kind, cached series/categories and diagram node texts from related parts; no workbook synchronization, chart editing, SmartArt layout algorithm or visual fidelity is claimed.",
+        "WordCraft oracle confirms page counts only; chart/diagram geometry fidelity remains unmeasured."
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) resolves chart and diagram relationship ids from story XML",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects cached chart series without editing the workbook",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects diagram node texts as read-only",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) fails closed on malformed or foreign parts",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        }
+      ]
     },
     {
       "profile": "transitional",
@@ -235,15 +268,48 @@
       "context": "graphicData",
       "domain": "diagrams",
       "missing": [
-        "import",
         "render",
         "edit",
         "export"
       ],
       "limitations": [
-        "Static audit: no typed diagram model found; preservation unverified."
+        "Typed read-only projection of chart kind, cached series/categories and diagram node texts from related parts; no workbook synchronization, chart editing, SmartArt layout algorithm or visual fidelity is claimed.",
+        "WordCraft oracle confirms page counts only; chart/diagram geometry fidelity remains unmeasured."
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) resolves chart and diagram relationship ids from story XML",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects cached chart series without editing the workbook",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects diagram node texts as read-only",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) fails closed on malformed or foreign parts",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        }
+      ]
     },
     {
       "profile": "transitional",
