@@ -17,6 +17,7 @@ import {
   resolveMathConstants,
   type MathConstants,
 } from "./mathConstants.js";
+import { mathConstantsFromTable, type MathTable } from "./mathTable.js";
 import { applyMathVariant, variantForStyle } from "./mathVariants.js";
 import {
   assembleVerticalDelimiter,
@@ -29,6 +30,10 @@ export interface MathLayoutOptions {
   advanceWidth?: (text: string, fontSize: number) => number;
   /** Overrides for the deterministic MATH constants. */
   constants?: Partial<MathConstants>;
+  /** Optional parsed OpenType MATH table from a bundled font. */
+  mathTable?: MathTable;
+  /** Maps a character to the font glyph id for variant/italic lookups. */
+  glyphIdForChar?: (char: string) => number | undefined;
 }
 
 export interface MathGlyphOp {
@@ -65,6 +70,53 @@ const defaultAdvance = (text: string, fontSize: number): number =>
 
 function advance(text: string, options: MathLayoutOptions): number {
   return (options.advanceWidth ?? defaultAdvance)(text, options.fontSize);
+}
+
+/** Font constants win when a MATH table is supplied; explicit overrides win last. */
+function constantsFor(options: MathLayoutOptions): MathConstants {
+  const fromFont = options.mathTable
+    ? mathConstantsFromTable(options.mathTable)
+    : resolveMathConstants(options.constants);
+  return options.constants ? { ...fromFont, ...options.constants } : fromFont;
+}
+
+/** Pick a real size variant from the font when one is wide enough. */
+function fontVariantScale(
+  char: string,
+  targetHeight: number,
+  options: MathLayoutOptions,
+): number | undefined {
+  const table = options.mathTable;
+  const glyphId = options.glyphIdForChar?.(char);
+  if (!table || glyphId === undefined) return undefined;
+  const variants = table.variants.get(glyphId);
+  if (!variants || variants.variants.length === 0) return undefined;
+  const needed = (targetHeight / options.fontSize) * table.unitsPerEm;
+  const chosen = [...variants.variants]
+    .sort((a, b) => a.advance - b.advance)
+    .find((variant) => variant.advance >= needed);
+  return chosen ? chosen.advance / table.unitsPerEm : undefined;
+}
+
+/** Italic correction of the last glyph of a base, in layout pixels. */
+function italicCorrection(
+  nodes: readonly EditorMathNode[],
+  options: MathLayoutOptions,
+): number {
+  const table = options.mathTable;
+  if (!table || !options.glyphIdForChar) return 0;
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index]!;
+    if (node.kind !== "text" || node.value.length === 0) continue;
+    const char = [...node.value].at(-1)!;
+    const glyphId = options.glyphIdForChar(char);
+    const value =
+      glyphId === undefined ? undefined : table.italics.get(glyphId);
+    return value === undefined
+      ? 0
+      : (value / table.unitsPerEm) * options.fontSize;
+  }
+  return 0;
 }
 
 function box(
@@ -154,6 +206,14 @@ function delimiterGlyph(
 ): MathLayoutBox {
   const fontSize = options.fontSize;
   const width = Math.max(1, advance(char, options));
+  const fontScale = fontVariantScale(char, targetHeight, options);
+  if (fontScale !== undefined) {
+    const scaledFontSize = options.fontSize * fontScale;
+    const baseline = targetHeight / 2 - ascent + scaledFontSize * 0.35;
+    return box(width, targetHeight, ascent, [
+      glyph(char, 0, baseline, scaledFontSize),
+    ]);
+  }
   const pieces = assembleVerticalDelimiter(char, {
     height: targetHeight,
     ascent,
@@ -310,7 +370,9 @@ function scriptLayout(
   if (preSup)
     ops.push(...place(preSup, 0, -fontSize * constants.scriptScale * 0.8));
   ops.push(...place(base, preWidth, 0));
-  if (sup) ops.push(...place(sup, preWidth + base.width, -fontSize * 0.55));
+  const italic = italicCorrection(node.base, options);
+  if (sup)
+    ops.push(...place(sup, preWidth + base.width + italic, -fontSize * 0.55));
   if (sub) ops.push(...place(sub, preWidth + base.width, fontSize * 0.45));
   const height =
     base.height + (sub?.height ?? 0) * 0.5 + (preSub?.height ?? 0) * 0.5;
@@ -751,7 +813,7 @@ function layoutNode(
   options: MathLayoutOptions,
 ): MathLayoutBox {
   const fontSize = options.fontSize;
-  const constants = resolveMathConstants(options.constants);
+  const constants = constantsFor(options);
   switch (node.kind) {
     case "text":
     case "raw": {
@@ -824,3 +886,11 @@ export {
   hasDelimiterAssembly,
   stretchedDelimiterGlyph,
 } from "./delimiterAssembly.js";
+export { parseMathTable, mathConstantsFromTable } from "./mathTable.js";
+export type {
+  MathTable,
+  MathGlyphAssembly,
+  MathGlyphPart,
+  MathGlyphVariant,
+  MathGlyphVariants,
+} from "./mathTable.js";

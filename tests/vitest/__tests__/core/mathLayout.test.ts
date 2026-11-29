@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EditorMathExpression } from "@/core/model.js";
 import { layoutMathExpression } from "@/core/math/mathLayout.js";
+import { DEFAULT_MATH_CONSTANTS } from "@/core/math/mathConstants.js";
+import { mathTableFromConstants } from "@/core/math/mathTable.js";
 
 const expression = (
   children: EditorMathExpression["children"],
@@ -316,6 +318,81 @@ describe("shared MathLayout", () => {
       { fontSize: 20 },
     );
     expect(glyphTexts(layout)).toEqual(["ℝ"]);
+  });
+
+  it("uses real font constants when a MATH table is supplied", () => {
+    const table = mathTableFromConstants({
+      ...DEFAULT_MATH_CONSTANTS,
+      fractionBarThickness: 0.1,
+    });
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "fraction",
+          numerator: [{ kind: "text", value: "a" }],
+          denominator: [{ kind: "text", value: "b" }],
+        },
+      ]),
+      { fontSize: 20, mathTable: table },
+    );
+    expect(ruleOps(layout)[0]!.thickness).toBe(2);
+  });
+
+  it("uses a font size variant for a tall delimiter", () => {
+    const table = {
+      ...mathTableFromConstants(DEFAULT_MATH_CONSTANTS),
+      variants: new Map([
+        [40, { variants: [{ glyphId: 41, advance: 2400 }] }],
+      ]),
+    };
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "delimiter",
+          begin: "(",
+          end: ")",
+          children: [
+            [
+              {
+                kind: "fraction",
+                numerator: [{ kind: "text", value: "a" }],
+                denominator: [{ kind: "text", value: "b" }],
+              },
+            ],
+          ],
+        },
+      ]),
+      {
+        fontSize: 20,
+        mathTable: table,
+        glyphIdForChar: (char) => (char === "(" ? 40 : undefined),
+      },
+    );
+    const paren = glyphOps(layout).find((op) => op.text === "(");
+    expect(paren?.fontSize).toBeCloseTo(48);
+  });
+
+  it("applies the font italic correction to a superscript", () => {
+    const base = expression([
+      {
+        kind: "script",
+        base: [{ kind: "text", value: "x" }],
+        superscript: [{ kind: "text", value: "2" }],
+      },
+    ]);
+    const table = {
+      ...mathTableFromConstants(DEFAULT_MATH_CONSTANTS),
+      italics: new Map([[42, 100]]),
+    };
+    const plain = layoutMathExpression(base, { fontSize: 20 });
+    const withFont = layoutMathExpression(base, {
+      fontSize: 20,
+      mathTable: table,
+      glyphIdForChar: (char) => (char === "x" ? 42 : undefined),
+    });
+    const supX = (layout: typeof plain) =>
+      glyphOps(layout).find((op) => op.text === "2")!.x;
+    expect(supX(withFont)).toBe(supX(plain) + 2);
   });
 
   it("honours constant overrides", () => {
