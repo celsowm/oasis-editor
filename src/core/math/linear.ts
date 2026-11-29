@@ -100,12 +100,27 @@ export function parseLinearMath(linear: string): EditorMathExpression {
     }
     if (source.startsWith("█(", index)) {
       const group = readDelimited(source, index + 1, "(", ")");
-      nodes.push({
-        kind: "equationArray",
-        rows: group.value
-          .split("@")
-          .map((row) => parseLinearMath(row).children),
+      const rawRows = group.value.split("@");
+      const rows: EditorMathNode[][] = [];
+      const columnStarts: number[][] = [];
+      let numbered = false;
+      rawRows.forEach((rawRow, rowIndex) => {
+        const isLast = rowIndex === rawRows.length - 1;
+        const trimmed = rawRow.trimEnd();
+        const row =
+          isLast && trimmed.endsWith("#") ? trimmed.slice(0, -1) : rawRow;
+        if (isLast && row !== rawRow) numbered = true;
+        const segments = row.split("&");
+        const flat: EditorMathNode[] = [];
+        const starts: number[] = [];
+        segments.forEach((segment, segmentIndex) => {
+          if (segmentIndex > 0) starts.push(flat.length);
+          flat.push(...parseLinearMath(segment).children);
+        });
+        rows.push(flat);
+        columnStarts.push(starts);
       });
+      nodes.push({ kind: "equationArray", rows, columnStarts, numbered });
       index = group.next;
       continue;
     }
@@ -179,7 +194,20 @@ export function serializeLinearMathNodes(nodes: EditorMathNode[]): string {
         case "matrix":
           return `\\matrix{${node.rows.map((row) => row.map(serializeLinearMathNodes).join(" & ")).join(" \\ ")}}`;
         case "equationArray":
-          return `█(${node.rows.map(serializeLinearMathNodes).join("@")})`;
+          return `█(${node.rows
+            .map((row, rowIndex): string => {
+              const starts = node.columnStarts?.[rowIndex] ?? [];
+              const parts: string[] = [];
+              row.forEach((child, index): void => {
+                if (starts.includes(index)) parts.push("&");
+                parts.push(serializeLinearMathNodes([child]));
+              });
+              if (node.numbered && rowIndex === node.rows.length - 1) {
+                parts.push("#");
+              }
+              return parts.join("");
+            })
+            .join("@")})`;
         case "bar":
           return node.position === "bottom"
             ? `\\underline{${serializeLinearMathNodes(node.children)}}`

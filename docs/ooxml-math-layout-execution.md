@@ -82,16 +82,29 @@ flattened slot list:
   selectable structure list drives the cursor, delete/copy/paste buttons act on
   the selection, and the preview carries an accessible spoken line.
 
-## Remaining limits
+## Schema-valid canonical export (qualification fix)
+
+Checking the OMML against `shared-math.xsd` exposed properties that had no
+valid element in their context. Canonical export now follows the schema:
+`m:mathPr` is not emitted inside `m:oMath` (it is document-level), `eqArrPr`
+uses `maxDist`/`rSp`, `dPr` uses beg/sep/end/grow order, `sPre` uses sub/sup/e,
+matrix `mPr` omits `m:jc`, accents omit `m:pos` (only `groupChr` has it), run
+properties emit one of `m:scr`/`m:sty`, and borderBox uses the `hide*`/`strike*`
+element names. Non-schema values remain in the model and are preserved by the
+source-backed export path. The extended SDK validator corpus now includes
+`math-constructs.docx`, `math-nested.docx` and `math-fresh.docx`.
+
+## Remaining limits (accepted at closure)
 
 - No licensed font MATH table: constants, variants and assembly are
   deterministic fallbacks, not font-driven.
 - No Word visual oracle or pagination/image comparison; evidence is import,
-  export, render and edit unit evidence only.
-- Equation-array `&` column splits, equation numbering, display wrapping and
-  per-cell matrix justification tables are not implemented.
-- Raw OMML with untouched source XML is preserved, but complex control/run/
-  math properties not enumerated above remain read-only data.
+  export, render and edit unit evidence plus SDK/OPC validation.
+- Equation-array per-column justification, equation numbering display,
+  `m:brk`/display wrapping and per-cell matrix justification tables are not
+  emitted into canonical OMML.
+- In-canvas glyph caret editing is not provided; the Equation dialog owns
+  structured editing.
 
 ## Evidence
 

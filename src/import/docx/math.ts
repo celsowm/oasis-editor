@@ -76,11 +76,59 @@ function sequence(element: XmlElement | undefined): EditorMathNode[] {
   return element ? children(element).map(parseNode) : [];
 }
 
+/**
+ * `m:eqArr` rows use literal `&` for column breaks and a trailing `#` for
+ * equation numbering. Neither is a math node, so they become layout metadata.
+ */
+function parseEquationRows(element: XmlElement): {
+  rows: EditorMathNode[][];
+  columnStarts: number[][];
+  numbered: boolean;
+} {
+  let numbered = false;
+  const rows: EditorMathNode[][] = [];
+  const columnStarts: number[][] = [];
+  for (const row of children(element, "e")) {
+    const nodes: EditorMathNode[] = [];
+    const starts: number[] = [];
+    for (const node of children(row)) {
+      const text =
+        node.localName === "r" ? (child(node, "t")?.textContent ?? "") : "";
+      if (!text.includes("&") && text.trim() !== "#") {
+        nodes.push(parseNode(node));
+        continue;
+      }
+      if (text.trim() === "#") {
+        numbered = true;
+        continue;
+      }
+      for (const char of text) {
+        if (char === "&") {
+          starts.push(nodes.length);
+        } else {
+          const last = nodes[nodes.length - 1];
+          if (last?.kind === "text") last.value += char;
+          else nodes.push({ kind: "text", value: char });
+        }
+      }
+    }
+    rows.push(nodes);
+    columnStarts.push(starts);
+  }
+  return { rows, columnStarts, numbered };
+}
+
 function parseRun(element: XmlElement): EditorMathNode {
   const text = child(element, "t")?.textContent ?? "";
   const rPr = child(element, "rPr");
   const sty = value(child(rPr, "sty"), "val");
-  const scr = value(child(rPr, "scr"), "val");
+  const rawScript = value(child(rPr, "scr"), "val");
+  const scr =
+    rawScript === "double-struck"
+      ? "doubleStruck"
+      : rawScript === "sans-serif"
+        ? "sansSerif"
+        : rawScript;
   const style = rPr
     ? {
         ...(scr
@@ -330,16 +378,27 @@ function parseNode(element: XmlElement): EditorMathNode {
     case "eqArr": {
       const pr = child(element, "eqArrPr");
       const defJc = value(child(pr, "defJc"), "val");
+      const parsed = parseEquationRows(element);
+      const justification = children(pr, "jc").map((jc) => value(jc, "val"));
+      const maxDistance = numeric(child(pr, "rSp"), "val");
+      const justify = enabled(value(child(pr, "maxDist"), "val"));
       return {
         kind: "equationArray",
-        rows: children(element, "e").map(sequence),
+        rows: parsed.rows,
+        columnStarts: parsed.columnStarts,
+        numbered: parsed.numbered,
+        ...(justification.length > 0
+          ? {
+              columnJustification: justification.map((jc) =>
+                jc === "left" || jc === "right" ? jc : "center",
+              ),
+            }
+          : {}),
         ...(defJc === "left" || defJc === "center" || defJc === "right"
           ? { alignment: defJc }
           : {}),
-        justify: enabled(value(child(pr, "useJust"), "val")),
-        ...(numeric(child(pr, "maxDist"), "val") !== undefined
-          ? { maxDistance: numeric(child(pr, "maxDist"), "val") }
-          : {}),
+        justify,
+        ...(maxDistance !== undefined ? { maxDistance } : {}),
         ...(numeric(child(pr, "minDist"), "val") !== undefined
           ? { minDistance: numeric(child(pr, "minDist"), "val") }
           : {}),
@@ -349,6 +408,7 @@ function parseNode(element: XmlElement): EditorMathNode {
           "useJust",
           "maxDist",
           "minDist",
+          "rSp",
           "ctrlPr",
         ])
           ? {
@@ -376,16 +436,16 @@ function parseNode(element: XmlElement): EditorMathNode {
         return raw === undefined ? undefined : enabled(raw);
       };
       const borderSides = {
-        top: sides("top") ?? sides("hideTop") !== true,
-        bottom: sides("bottom") ?? sides("hideBottom") !== true,
-        left: sides("left") ?? sides("hideLeft") !== true,
-        right: sides("right") ?? sides("hideRight") !== true,
+        top: sides("hideTop") !== true,
+        bottom: sides("hideBot") !== true,
+        left: sides("hideLeft") !== true,
+        right: sides("hideRight") !== true,
       };
       const borderStrike = {
         horizontal: sides("strikeH") ?? false,
         vertical: sides("strikeV") ?? false,
-        diagonalUp: sides("strikeUp") ?? false,
-        diagonalDown: sides("strikeDown") ?? false,
+        diagonalUp: sides("strikeBLTR") ?? false,
+        diagonalDown: sides("strikeTLBR") ?? false,
       };
       return {
         kind: "box",
@@ -399,13 +459,13 @@ function parseNode(element: XmlElement): EditorMathNode {
           "left",
           "right",
           "hideTop",
-          "hideBottom",
+          "hideBot",
           "hideLeft",
           "hideRight",
           "strikeH",
           "strikeV",
-          "strikeUp",
-          "strikeDown",
+          "strikeBLTR",
+          "strikeTLBR",
           "ctrlPr",
         ])
           ? {
@@ -467,8 +527,16 @@ function parseNode(element: XmlElement): EditorMathNode {
         accent: value(child(pr, "chr"), "val") ?? "¯",
         children: sequence(child(element, "e")),
         ...(position ? { position } : {}),
-        ...(unknownProperties(pr, ["chr", "pos", "ctrlPr"])
-          ? { unknownPr: unknownProperties(pr, ["chr", "pos", "ctrlPr"]) }
+        groupChr: true,
+        ...(unknownProperties(pr, ["chr", "pos", "vertJc", "ctrlPr"])
+          ? {
+              unknownPr: unknownProperties(pr, [
+                "chr",
+                "pos",
+                "vertJc",
+                "ctrlPr",
+              ]),
+            }
           : {}),
       };
     }
@@ -490,12 +558,25 @@ function parseNode(element: XmlElement): EditorMathNode {
 }
 
 export function parseMathExpression(element: XmlElement): EditorMathExpression {
-  const root =
-    element.localName === "oMathPara" ? child(element, "oMath") : element;
+  const isDisplay = element.localName === "oMathPara";
+  const root = isDisplay ? child(element, "oMath") : element;
+  const mathPr = child(root, "mathPr");
+  const displayJc = value(child(child(element, "oMathParaPr"), "jc"), "val");
   return {
     version: 1,
-    children: root ? children(root).map(parseNode) : [],
-    display: element.localName === "oMathPara",
+    children: root
+      ? children(root)
+          .filter((node) => node.localName !== "mathPr")
+          .map(parseNode)
+      : [],
+    display: isDisplay,
+    ...(displayJc === "centerGroup" ||
+    displayJc === "center" ||
+    displayJc === "left" ||
+    displayJc === "right"
+      ? { displayAlignment: displayJc }
+      : {}),
+    ...(mathPr ? { mathPrXml: serializer.serializeToString(mathPr) } : {}),
     sourceXml: serializer.serializeToString(element),
   };
 }

@@ -48,7 +48,7 @@ describe("OMML", () => {
   });
 
   it("parses equation arrays, pre-scripts, bars and n-ary options", () => {
-    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:eqArr><m:eqArrPr><m:defJc m:val="center"/><m:useJust m:val="1"/><m:minDist m:val="240"/></m:eqArrPr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:eqArr><m:sPre><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sPre><m:bar><m:barPr><m:pos m:val="bot"/></m:barPr><m:e><m:r><m:t>y</m:t></m:r></m:e></m:bar><m:nary><m:naryPr><m:chr m:val="∫"/><m:limLoc m:val="subSup"/><m:subHide m:val="1"/></m:naryPr><m:sub><m:r><m:t>0</m:t></m:r></m:sub><m:e><m:r><m:t>f</m:t></m:r></m:e></m:nary></m:oMath>`;
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:eqArr><m:eqArrPr><m:baseJc m:val="center"/><m:maxDist m:val="1"/><m:rSp m:val="240"/></m:eqArrPr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:eqArr><m:sPre><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sPre><m:bar><m:barPr><m:pos m:val="bot"/></m:barPr><m:e><m:r><m:t>y</m:t></m:r></m:e></m:bar><m:nary><m:naryPr><m:chr m:val="∫"/><m:limLoc m:val="subSup"/><m:subHide m:val="1"/></m:naryPr><m:sub><m:r><m:t>0</m:t></m:r></m:sub><m:e><m:r><m:t>f</m:t></m:r></m:e></m:nary></m:oMath>`;
     const element = new DOMParser().parseFromString(xml, "text/xml").documentElement!;
     const expression = parseMathExpression(element);
     expect(expression.children.map((node) => node.kind)).toEqual([
@@ -58,9 +58,8 @@ describe("OMML", () => {
       "nary",
     ]);
     expect(expression.children[0]).toMatchObject({
-      alignment: "center",
       justify: true,
-      minDistance: 240,
+      maxDistance: 240,
     });
     expect(expression.children[1]).toMatchObject({
       preSubscript: [{ kind: "text", value: "i" }],
@@ -79,7 +78,7 @@ describe("OMML", () => {
   });
 
   it("preserves border/phantom options and unknown property children", () => {
-    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:borderBox><m:borderBoxPr><m:top m:val="0"/><m:strikeH m:val="1"/><m:customPr m:val="keep"/></m:borderBoxPr><m:e><m:r><m:t>z</m:t></m:r></m:e></m:borderBox><m:phant><m:phantPr><m:show m:val="1"/><m:zeroWid m:val="1"/><m:customPhantom m:val="keep"/></m:phantPr><m:e><m:r><m:t>w</m:t></m:r></m:e></m:phant></m:oMath>`;
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:borderBox><m:borderBoxPr><m:hideTop m:val="1"/><m:strikeH m:val="1"/><m:customPr m:val="keep"/></m:borderBoxPr><m:e><m:r><m:t>z</m:t></m:r></m:e></m:borderBox><m:phant><m:phantPr><m:show m:val="1"/><m:zeroWid m:val="1"/><m:customPhantom m:val="keep"/></m:phantPr><m:e><m:r><m:t>w</m:t></m:r></m:e></m:phant></m:oMath>`;
     const expression = parseMathExpression(
       new DOMParser().parseFromString(xml, "text/xml").documentElement!,
     );
@@ -115,7 +114,7 @@ describe("OMML", () => {
     });
     const out = serializeMathExpression(expression);
     expect(out).toContain("m:type m:val=\"skw\"");
-    expect(out).toContain("m:scr m:val=\"doubleStruck\"");
+    expect(out).toContain("m:scr m:val=\"double-struck\"");
     expect(out).toContain("<m:unknown");
   });
 
@@ -137,12 +136,14 @@ describe("OMML", () => {
     });
     const out = serializeMathExpression(expression);
     expect(out).toContain("m:begChr m:val=\"[\"");
+    expect(out).toContain("m:sepChr m:val=\"|\"");
     expect(out).toContain("m:grow m:val=\"0\"");
-    expect(out).toContain("m:minSz m:val=\"24\"");
+    // Non-schema dPr properties remain in the model but are not emitted.
+    expect(out).not.toContain("m:minSz");
   });
 
   it("round-trips matrix and equation array rows", () => {
-    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:m><m:mPr><m:jc m:val="right"/></m:mPr><m:mr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:mr></m:m><m:eqArr><m:eqArrPr><m:defJc m:val="left"/><m:useJust m:val="1"/><m:maxDist m:val="480"/></m:eqArrPr><m:e><m:r><m:t>x</m:t></m:r></m:e><m:e><m:r><m:t>y</m:t></m:r></m:e></m:eqArr></m:oMath>`;
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:m><m:mPr><m:jc m:val="right"/></m:mPr><m:mr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:mr></m:m><m:eqArr><m:eqArrPr><m:maxDist m:val="1"/><m:rSp m:val="480"/></m:eqArrPr><m:e><m:r><m:t>x</m:t></m:r></m:e><m:e><m:r><m:t>y</m:t></m:r></m:e></m:eqArr></m:oMath>`;
     const expression = parseMathExpression(
       new DOMParser().parseFromString(xml, "text/xml").documentElement!,
     );
@@ -155,7 +156,6 @@ describe("OMML", () => {
     });
     expect(expression.children[1]).toMatchObject({
       kind: "equationArray",
-      alignment: "left",
       justify: true,
       maxDistance: 480,
       rows: [[{ kind: "text", value: "x" }], [{ kind: "text", value: "y" }]],
@@ -163,6 +163,29 @@ describe("OMML", () => {
     const out = serializeMathExpression(expression);
     expect(out).toContain("<m:mr>");
     expect(out).toContain("<m:eqArr>");
-    expect(out).toContain("m:maxDist m:val=\"480\"");
+    expect(out).toContain("m:rSp m:val=\"480\"");
+  });
+
+  it("round-trips equation array columns, numbering and math properties", () => {
+    const xml = `<m:oMathPara xmlns:m="${MATH_NS}"><m:oMathParaPr><m:jc m:val="centerGroup"/></m:oMathParaPr><m:oMath><m:mathPr><m:mathFont m:val="Cambria Math"/></m:mathPr><m:eqArr><m:eqArrPr><m:defJc m:val="left"/><m:jc m:val="left"/><m:jc m:val="center"/></m:eqArrPr><m:e><m:r><m:t>a</m:t></m:r><m:r><m:t>&amp;</m:t></m:r><m:r><m:t>b</m:t></m:r></m:e><m:e><m:r><m:t>c</m:t></m:r><m:r><m:t>#</m:t></m:r></m:e></m:eqArr></m:oMath></m:oMathPara>`;
+    const expression = parseMathExpression(
+      new DOMParser().parseFromString(xml, "text/xml").documentElement!,
+    );
+    expect(expression.display).toBe(true);
+    expect(expression.displayAlignment).toBe("centerGroup");
+    expect(expression.mathPrXml).toContain("Cambria Math");
+    expect(expression.children[0]).toMatchObject({
+      kind: "equationArray",
+      columnStarts: [[1], []],
+      columnJustification: ["left", "center"],
+      numbered: true,
+    });
+    const out = serializeMathExpression(expression);
+    expect(out).toContain("<m:oMathParaPr><m:jc m:val=\"centerGroup\"/></m:oMathParaPr>");
+    // m:mathPr is document-level in ECMA-376; canonical OMML must not emit it
+    // inside m:oMath. The raw value stays in the model for source-backed export.
+    expect(out).not.toContain("<m:mathPr");
+    expect(out).toContain("&amp;");
+    expect(out).toContain("#");
   });
 });

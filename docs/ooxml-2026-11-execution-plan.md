@@ -109,7 +109,9 @@ Finish tracked moves and range pairs, nested/overlapping changes, run/paragraph/
 
 Acceptance: editable rich thread survives Word save/reimport; nested move plus property revision tested for all projections; accept/reject inverses and mixed revisions yield correct text, geometry, comments/bookmarks and XML. Round-trip no-op preserves modern metadata; unauthorized commands rejected.
 
-### OX-014: mathematical layout and editing
+### OX-014: mathematical layout and editing — CLOSED under approved scope
+
+See [the OX-014 qualification record](./ooxml-ox14-qualification.md) for the approved evidence gate, schema-valid canonical export decision, deterministic MATH fallbacks and residual limitations. Do not re-open this ticket for a font-driven MATH table, in-canvas caret editing or a Word visual oracle; a new ticket is required for those.
 
 Keep current OMML AST and raw fallback. Expand parser/exporter for eqArr, pre-scripts, delimiter/box/border/phantom properties, equation arrays, n-ary options, accents and group characters, control/run/math properties. Inventory OMML attributes and defaults. Implement shared MathLayout tree producing glyph runs, fraction rules, stretched delimiters, radical bounds, limits, matrix rows/columns, accents, baselines and alignment. Use OpenType MATH constants/variants/assemblies where available and deterministic fallback otherwise; ensure common Canvas/PDF measurement and drawing. Replace mathPainter textual fallback for supported constructs; unknown nodes retain original OMML. Extend linear input grammar and structured cursor/selection, insertion templates, clipboard rich/math/plain, undo and accessible representation.
 
@@ -316,6 +318,13 @@ L1–L6 chart clipboard milestone qualified within the bounded scope; [evidence 
   clipboard, accessible text, undo/redo) wired into the Equation dialog.
   Capability seed rows for `m:d`, `m:nary`, `m:m`, `m:eqArr`, `m:sPre` and
   `m:borderBox` are evidenced. Gates green; see the execution record.
+
+- OX-014 qualification and closure: schema-valid canonical OMML export fixed
+  (mathPr placement, eqArrPr/naryPr/order, dPr/sPre/groupChr/borderBox/run
+  properties); `extendedValidationCorpus.test.ts` generates three new math
+  fixtures and the checker pins thirteen zero-diagnostic packages. Closed under
+  the approved evidence scope recorded in
+  [ooxml-ox14-qualification.md](./ooxml-ox14-qualification.md).
 
 ### OX-013 approved residual limitations
 

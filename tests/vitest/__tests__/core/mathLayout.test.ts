@@ -271,11 +271,37 @@ describe("shared MathLayout", () => {
       { fontSize: 20, advanceWidth: fixedAdvance },
     );
     expect(glyphTexts(layout)).toEqual(["a", "b", "c"]);
-    const glyphs = layout.ops.filter((op) => op.kind === "glyph");
-    expect(glyphs[0]!.x).toBe(0);
-    expect(glyphs[1]!.x).toBe(0);
-    expect(glyphs[2]!.x).toBeGreaterThan(0);
+    const glyphs = glyphOps(layout);
+    // Rows without '&' are centred on the shared grid, like Word.
+    expect(glyphs[2]!.x).toBeGreaterThan(glyphs[1]!.x);
+    expect(glyphs[0]!.x).toBeGreaterThan(glyphs[1]!.x);
     expect(glyphs[1]!.baseline).toBeGreaterThan(glyphs[0]!.baseline);
+  });
+
+  it("splits equation array rows into columns and reserves numbering space", () => {
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "equationArray",
+          rows: [
+            [
+              { kind: "text", value: "a" },
+              { kind: "text", value: "b" },
+            ],
+            [{ kind: "text", value: "c" }],
+          ],
+          columnStarts: [[1], []],
+          columnJustification: ["left", "center"],
+          numbered: true,
+        },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    expect(glyphTexts(layout)).toEqual(["a", "b", "c", "(1)"]);
+    const byText = (text: string) => glyphOps(layout).find((op) => op.text === text);
+    expect(byText("b")!.x).toBeGreaterThan(byText("a")!.x);
+    expect(byText("c")!.x).toBeGreaterThanOrEqual(0);
+    expect(byText("(1)")!.x).toBeGreaterThan(byText("b")!.x);
   });
 
   it("applies mathematical alphanumeric variants to styled text", () => {

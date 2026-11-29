@@ -1,6 +1,16 @@
-import type { EditorMathExpression, EditorMathNode } from "@/core/model.js";
+import type {
+  EditorMathExpression,
+  EditorMathNode,
+  EditorMathStyle,
+} from "@/core/model.js";
 import { escapeXml } from "@/export/docx/xmlUtils.js";
 
+/**
+ * ECMA-376 §22.1 / shared-math.xsd child order is significant. Properties
+ * that have no valid element in a given context (for example document-level
+ * `m:mathPr` or matrix `m:jc`) are retained in the model and preserved by the
+ * source-backed export path, but not emitted into canonical OMML.
+ */
 function attr(
   name: string,
   value: string | number | boolean | undefined,
@@ -27,11 +37,32 @@ function content(nodes: EditorMathNode[]): string {
   return nodes.map(serializeNode).join("");
 }
 
+const SCRIPT_VALUES: Record<NonNullable<EditorMathStyle["script"]>, string> = {
+  roman: "roman",
+  script: "script",
+  fraktur: "fraktur",
+  doubleStruck: "double-struck",
+  sansSerif: "sans-serif",
+  monospace: "monospace",
+};
+
 function serializeRun(node: Extract<EditorMathNode, { kind: "text" }>): string {
   const style = node.style;
+  const sty =
+    style?.bold && style?.italic
+      ? "bi"
+      : style?.bold
+        ? "b"
+        : style?.italic
+          ? "i"
+          : undefined;
+  // CT_RPR allows only one of m:scr / m:sty after m:lit and m:nor.
+  const scriptStyle = style?.script
+    ? namedValue("scr", SCRIPT_VALUES[style.script])
+    : namedValue("sty", sty);
   const rPr = props(
     "rPr",
-    `${namedValue("sty", style?.bold && style?.italic ? "bi" : style?.bold ? "b" : style?.italic ? "i" : undefined)}${namedValue("scr", style?.script)}${style?.normalText ? "<m:nor/>" : ""}`,
+    `${style?.normalText ? "<m:nor/>" : ""}${scriptStyle}`,
     node.unknownPr,
   );
   return `<m:r>${rPr}<m:t xml:space="preserve">${escapeXml(node.value)}</m:t></m:r>`;
@@ -59,7 +90,6 @@ function serializeNode(node: EditorMathNode): string {
               : node.fractionType === "bar"
                 ? "bar"
                 : undefined;
-      // An untouched bar fraction has no m:fPr in Word; keep it that way.
       const emitType =
         node.fractionType === undefined && node.bar === false ? "noBar" : type;
       return `<m:f>${props("fPr", namedValue("type", emitType), node.unknownPr)}<m:num>${content(node.numerator)}</m:num><m:den>${content(node.denominator)}</m:den></m:f>`;
@@ -69,24 +99,57 @@ function serializeNode(node: EditorMathNode): string {
     case "script": {
       const post = `<m:${scriptTag(node.subscript, node.superscript)}><m:e>${content(node.base)}</m:e>${node.subscript ? `<m:sub>${content(node.subscript)}</m:sub>` : ""}${node.superscript ? `<m:sup>${content(node.superscript)}</m:sup>` : ""}</m:${scriptTag(node.subscript, node.superscript)}>`;
       if (!node.preSubscript && !node.preSuperscript) return post;
-      return `<m:sPre><m:e>${post}</m:e>${node.preSubscript ? `<m:sub>${content(node.preSubscript)}</m:sub>` : ""}${node.preSuperscript ? `<m:sup>${content(node.preSuperscript)}</m:sup>` : ""}</m:sPre>`;
+      // CT_SPre order is sub, sup, e — not e first.
+      return `<m:sPre>${props("sPrePr", "", node.unknownPr)}${node.preSubscript ? `<m:sub>${content(node.preSubscript)}</m:sub>` : ""}${node.preSuperscript ? `<m:sup>${content(node.preSuperscript)}</m:sup>` : ""}<m:e>${post}</m:e></m:sPre>`;
     }
-    case "delimiter":
-      return `<m:d>${props("dPr", `${namedValue("begChr", node.begin)}${namedValue("endChr", node.end)}${namedValue("sepChr", node.separator)}${onOff("grow", node.grow === undefined ? undefined : node.grow)}${namedValue("maxSz", node.maxSize)}${namedValue("minSz", node.minSize)}${namedValue("loc", node.location)}${namedValue("align", node.alignment)}`, node.unknownPr)}${node.children.map((part) => `<m:e>${content(part)}</m:e>`).join("")}</m:d>`;
-    case "accent":
-      return `<m:acc>${props("accPr", `${namedValue("chr", node.accent)}${namedValue("pos", node.position)}`, node.unknownPr)}<m:e>${content(node.children)}</m:e></m:acc>`;
+    case "delimiter": {
+      // CT_DPr order: begChr, sepChr, endChr, grow, shp, ctrlPr.
+      const dPr = `${namedValue("begChr", node.begin)}${namedValue("sepChr", node.separator)}${namedValue("endChr", node.end)}${onOff("grow", node.grow === undefined ? undefined : node.grow)}`;
+      return `<m:d>${props("dPr", dPr, node.unknownPr)}${node.children.map((part) => `<m:e>${content(part)}</m:e>`).join("")}</m:d>`;
+    }
+    case "accent": {
+      if (node.groupChr) {
+        return `<m:groupChr>${props("groupChrPr", `${namedValue("chr", node.accent)}${namedValue("pos", node.position)}`, node.unknownPr)}<m:e>${content(node.children)}</m:e></m:groupChr>`;
+      }
+      // CT_AccPr has only chr and ctrlPr; m:pos belongs to groupChrPr.
+      return `<m:acc>${props("accPr", namedValue("chr", node.accent), node.unknownPr)}<m:e>${content(node.children)}</m:e></m:acc>`;
+    }
     case "bar":
       return `<m:bar>${props("barPr", namedValue("pos", node.position === "bottom" ? "bot" : "top"), node.unknownPr)}<m:e>${content(node.children)}</m:e></m:bar>`;
-    case "nary":
-      return `<m:nary>${props("naryPr", `${namedValue("chr", node.operator)}${onOff("grow", node.grow === undefined ? undefined : node.grow)}${namedValue("limLoc", node.limitLocation)}${onOff("subHide", node.hideSubscript)}${onOff("supHide", node.hideSuperscript)}`, node.unknownPr)}${node.subscript ? `<m:sub>${content(node.subscript)}</m:sub>` : ""}${node.superscript ? `<m:sup>${content(node.superscript)}</m:sup>` : ""}<m:e>${content(node.children)}</m:e></m:nary>`;
+    case "nary": {
+      // CT_NaryPr order: chr, limLoc, grow, subHide, supHide, ctrlPr.
+      const naryPr = `${namedValue("chr", node.operator)}${namedValue("limLoc", node.limitLocation)}${onOff("grow", node.grow === undefined ? undefined : node.grow)}${onOff("subHide", node.hideSubscript)}${onOff("supHide", node.hideSuperscript)}`;
+      return `<m:nary>${props("naryPr", naryPr, node.unknownPr)}${node.subscript ? `<m:sub>${content(node.subscript)}</m:sub>` : ""}${node.superscript ? `<m:sup>${content(node.superscript)}</m:sup>` : ""}<m:e>${content(node.children)}</m:e></m:nary>`;
+    }
     case "limit":
       return node.operator === "low"
         ? `<m:limLow><m:e>${content(node.base)}</m:e><m:lim>${content(node.limit)}</m:lim></m:limLow>`
         : `<m:limUpp><m:e>${content(node.base)}</m:e><m:lim>${content(node.limit)}</m:lim></m:limUpp>`;
-    case "matrix":
-      return `<m:m>${props("mPr", namedValue("jc", node.alignment), node.unknownPr)}${node.rows.map((row) => `<m:mr>${row.map((cell) => `<m:e>${content(cell)}</m:e>`).join("")}</m:mr>`).join("")}</m:m>`;
-    case "equationArray":
-      return `<m:eqArr>${props("eqArrPr", `${namedValue("defJc", node.alignment)}${onOff("useJust", node.justify)}${namedValue("maxDist", node.maxDistance)}${namedValue("minDist", node.minDistance)}`, node.unknownPr)}${node.rows.map((row) => `<m:e>${content(row)}</m:e>`).join("")}</m:eqArr>`;
+    case "matrix": {
+      // CT_MPr has no m:jc; matrix justification is model-only metadata.
+      return `<m:m>${props("mPr", "", node.unknownPr)}${node.rows.map((row) => `<m:mr>${row.map((cell) => `<m:e>${content(cell)}</m:e>`).join("")}</m:mr>`).join("")}</m:m>`;
+    }
+    case "equationArray": {
+      const rowXml = node.rows
+        .map((row, rowIndex): string => {
+          const starts = node.columnStarts?.[rowIndex] ?? [];
+          const parts: string[] = [];
+          row.forEach((child, index): void => {
+            if (starts.includes(index)) {
+              parts.push(`<m:r><m:t xml:space="preserve">&amp;</m:t></m:r>`);
+            }
+            parts.push(content([child]));
+          });
+          if (node.numbered && rowIndex === node.rows.length - 1) {
+            parts.push(`<m:r><m:t xml:space="preserve">#</m:t></m:r>`);
+          }
+          return `<m:e>${parts.join("")}</m:e>`;
+        })
+        .join("");
+      // CT_EqArrPr: baseJc, maxDist (on/off), objDist, rSpRule, rSp, ctrlPr.
+      const eqArrPr = `${onOff("maxDist", node.justify)}${node.maxDistance !== undefined ? namedValue("rSp", node.maxDistance) : ""}`;
+      return `<m:eqArr>${props("eqArrPr", eqArrPr, node.unknownPr)}${rowXml}</m:eqArr>`;
+    }
     case "box": {
       if (node.hidden) {
         return `<m:phant>${props("phantPr", `${onOff("show", node.showPhantom)}${onOff("zeroWid", node.phantomZero?.width)}${onOff("zeroAsc", node.phantomZero?.ascent)}${onOff("zeroDesc", node.phantomZero?.descent)}`, node.unknownPr)}<m:e>${content(node.children)}</m:e></m:phant>`;
@@ -94,7 +157,7 @@ function serializeNode(node: EditorMathNode): string {
       if (node.border) {
         const sides = node.borderSides;
         const strike = node.borderStrike;
-        return `<m:borderBox>${props("borderBoxPr", `${onOff("top", sides?.top)}${onOff("bottom", sides?.bottom)}${onOff("left", sides?.left)}${onOff("right", sides?.right)}${onOff("strikeH", strike?.horizontal)}${onOff("strikeV", strike?.vertical)}${onOff("strikeUp", strike?.diagonalUp)}${onOff("strikeDown", strike?.diagonalDown)}`, node.unknownPr)}<m:e>${content(node.children)}</m:e></m:borderBox>`;
+        return `<m:borderBox>${props("borderBoxPr", `${onOff("hideTop", sides?.top === false)}${onOff("hideBot", sides?.bottom === false)}${onOff("hideLeft", sides?.left === false)}${onOff("hideRight", sides?.right === false)}${onOff("strikeH", strike?.horizontal)}${onOff("strikeV", strike?.vertical)}${onOff("strikeBLTR", strike?.diagonalUp)}${onOff("strikeTLBR", strike?.diagonalDown)}`, node.unknownPr)}<m:e>${content(node.children)}</m:e></m:borderBox>`;
       }
       return `<m:box><m:e>${content(node.children)}</m:e></m:box>`;
     }
@@ -109,5 +172,9 @@ export function serializeMathExpression(
   expression: EditorMathExpression,
 ): string {
   const math = `<m:oMath>${content(expression.children)}</m:oMath>`;
-  return expression.display ? `<m:oMathPara>${math}</m:oMathPara>` : math;
+  if (!expression.display) return math;
+  const paraPr = expression.displayAlignment
+    ? `<m:oMathParaPr><m:jc${attr("val", expression.displayAlignment)}/></m:oMathParaPr>`
+    : "";
+  return `<m:oMathPara>${paraPr}${math}</m:oMathPara>`;
 }

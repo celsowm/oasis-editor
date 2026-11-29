@@ -19,6 +19,9 @@ import {
   type MathEditResult,
   type MathSlot,
 } from "@/core/math/mathEditing.js";
+import { DOMParser } from "@xmldom/xmldom";
+import { serializeMathExpression } from "@/export/docx/text/mathXml.js";
+import { MATH_NS, parseMathExpression } from "@/import/docx/math.js";
 import { Button } from "@/ui/public/Button.js";
 import { Dialog } from "./Dialog.js";
 
@@ -95,6 +98,40 @@ export function EquationDialog(props: EquationDialogProps): JSX.Element {
     );
   };
 
+  /** OMML is the rich clipboard flavour; linear/plain remain fallbacks. */
+  const parseClipboardText = (value: string): MathClipboard | undefined => {
+    const trimmed = value.trim();
+    if (trimmed.startsWith("<m:oMath")) {
+      try {
+        const wrapped = `<root xmlns:m="${MATH_NS}">${trimmed}</root>`;
+        const document = new DOMParser().parseFromString(wrapped, "text/xml");
+        const element = document.documentElement?.firstChild;
+        if (!element || element.nodeType !== element.ELEMENT_NODE)
+          return undefined;
+        const parsed = parseMathExpression(
+          element as Parameters<typeof parseMathExpression>[0],
+        );
+        if (parsed.children.length === 0) return undefined;
+        return {
+          nodes: parsed.children,
+          linear: serializeLinearMath(parsed),
+          plain: mathAccessibleText(parsed),
+          omml: serializeMathExpression(parsed),
+        };
+      } catch {
+        return undefined;
+      }
+    }
+    const parsed = parseLinearMath(value);
+    if (parsed.children.length === 0) return undefined;
+    return {
+      nodes: parsed.children,
+      linear: value,
+      plain: mathAccessibleText(parsed),
+      omml: serializeMathExpression(parsed),
+    };
+  };
+
   const copyAtCursor = (): void => {
     const slot = slotAtCursor();
     if (!slot) return;
@@ -106,9 +143,16 @@ export function EquationDialog(props: EquationDialogProps): JSX.Element {
       from: cursor(),
       to: { slot: cursor().slot, offset: end },
     });
-    setClipboard(copied);
+    const rich: MathClipboard = {
+      ...copied,
+      omml: serializeMathExpression({
+        version: 1,
+        children: copied.nodes,
+      }),
+    };
+    setClipboard(rich);
     void navigator.clipboard
-      ?.writeText(copied.linear || copied.plain)
+      ?.writeText(rich.omml ?? rich.linear ?? rich.plain)
       .catch(() => {});
   };
 
@@ -121,20 +165,10 @@ export function EquationDialog(props: EquationDialogProps): JSX.Element {
     void navigator.clipboard
       ?.readText()
       .then((text): void => {
-        const parsed = parseLinearMath(text);
-        if (parsed.children.length === 0) return;
-        setClipboard({
-          nodes: parsed.children,
-          linear: text,
-          plain: mathAccessibleText(parsed),
-        });
-        applyResult(
-          pasteClipboard(expression(), cursor(), {
-            nodes: parsed.children,
-            linear: text,
-            plain: mathAccessibleText(parsed),
-          }),
-        );
+        const parsed = parseClipboardText(text);
+        if (!parsed) return;
+        setClipboard(parsed);
+        applyResult(pasteClipboard(expression(), cursor(), parsed));
       })
       .catch(() => {});
   };

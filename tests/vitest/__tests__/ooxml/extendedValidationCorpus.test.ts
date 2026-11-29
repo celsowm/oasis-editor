@@ -3,10 +3,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import JSZip from "jszip";
 import { createEditorDocument, createEditorParagraph, createEditorParagraphFromRuns, createEditorStateFromDocument } from "@/core/editorState.js";
-import { paragraphOffsetToPosition, getDocumentSections, getParagraphText, type EditorTextRun } from "@/core/model.js";
+import { paragraphOffsetToPosition, getDocumentSections, getParagraphText, type EditorMathNode, type EditorTextRun } from "@/core/model.js";
 import { refreshIndexConvergently } from "@/core/document/indexRefresh.js";
 import { editHeaderFooter, exitHeaderFooter, insertPageNumber } from "@/core/commands/headerFooter.js";
-import { insertTextAtSelection } from "@/core/commands/text.js";
+import { insertMathAtSelection, insertTextAtSelection } from "@/core/commands/text.js";
 import { insertDateField } from "@/core/commands/fieldDate.js";
 import { insertCommentAtSelection, replyToComment, replaceCommentBody } from "@/core/commands/commentAuthoring.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
@@ -59,6 +59,48 @@ describe.skipIf(!out)("OOXML extended characterization corpus",()=>{
     }
     const math=await fromMarkup("<w:p><m:oMath><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath></w:p>");
     await save("equation.docx",math,"word/document.xml","<m:f>");
+    const run=(value:string,style?:{script?:"script"|"fraktur"|"doubleStruck"|"sansSerif"|"monospace"}):EditorMathNode=>({kind:"text",value,...(style?{style}:{})});
+    const constructs=await fromMarkup(`<w:p><m:oMath>${[
+      `<m:r><m:rPr><m:scr m:val="double-struck"/></m:rPr><m:t>R</m:t></m:r>`,
+      `<m:f><m:fPr><m:type m:val="bar"/></m:fPr><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f>`,
+      `<m:rad><m:deg><m:r><m:t>3</m:t></m:r></m:deg><m:e><m:r><m:t>x</m:t></m:r></m:e></m:rad>`,
+      `<m:sSubSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSubSup>`,
+      `<m:sPre><m:sub><m:r><m:t>i</m:t></m:r></m:sub><m:sup><m:r><m:t>n</m:t></m:r></m:sup><m:e><m:r><m:t>x</m:t></m:r></m:e></m:sPre>`,
+      `<m:d><m:dPr><m:begChr m:val="("/><m:sepChr m:val=","/><m:endChr m:val=")"/><m:grow m:val="1"/></m:dPr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:d>`,
+      `<m:acc><m:accPr><m:chr m:val="^"/></m:accPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:acc>`,
+      `<m:groupChr><m:groupChrPr><m:chr m:val="⌒"/><m:pos m:val="top"/></m:groupChrPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:groupChr>`,
+      `<m:bar><m:barPr><m:pos m:val="top"/></m:barPr><m:e><m:r><m:t>y</m:t></m:r></m:e></m:bar>`,
+      `<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="undOvr"/><m:grow m:val="1"/></m:naryPr><m:sub><m:r><m:t>i=1</m:t></m:r></m:sub><m:sup><m:r><m:t>n</m:t></m:r></m:sup><m:e><m:r><m:t>i</m:t></m:r></m:e></m:nary>`,
+      `<m:limLow><m:e><m:r><m:t>lim</m:t></m:r></m:e><m:lim><m:r><m:t>x</m:t></m:r></m:lim></m:limLow>`,
+      `<m:limUpp><m:e><m:r><m:t>sup</m:t></m:r></m:e><m:lim><m:r><m:t>y</m:t></m:r></m:lim></m:limUpp>`,
+      `<m:eqArr><m:eqArrPr><m:maxDist m:val="1"/><m:rSp m:val="240"/></m:eqArrPr><m:e><m:r><m:t>a &amp; b</m:t></m:r></m:e><m:e><m:r><m:t>c</m:t></m:r></m:e></m:eqArr>`,
+      `<m:m><m:mr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:mr><m:mr><m:e><m:r><m:t>c</m:t></m:r></m:e><m:e><m:r><m:t>d</m:t></m:r></m:e></m:mr></m:m>`,
+      `<m:borderBox><m:borderBoxPr><m:hideTop m:val="1"/><m:strikeH m:val="1"/></m:borderBoxPr><m:e><m:r><m:t>z</m:t></m:r></m:e></m:borderBox>`,
+      `<m:phant><m:phantPr><m:show m:val="1"/><m:zeroWid m:val="1"/></m:phantPr><m:e><m:r><m:t>w</m:t></m:r></m:e></m:phant>`,
+      `<m:box><m:e><m:r><m:t>q</m:t></m:r></m:e></m:box>`,
+      `<m:func><m:fName><m:r><m:t>sin</m:t></m:r></m:fName><m:e><m:r><m:t>x</m:t></m:r></m:e></m:func>`,
+    ].join("")}</m:oMath></w:p>`);
+    await save("math-constructs.docx",constructs,"word/document.xml","<m:sPre>");
+    const nested=await fromMarkup(`<w:p><m:oMath><m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e><m:m><m:mr><m:e><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:e><m:e><m:nary><m:naryPr><m:chr m:val="∫"/><m:limLoc m:val="subSup"/></m:naryPr><m:sub><m:r><m:t>0</m:t></m:r></m:sub><m:sup><m:r><m:t>1</m:t></m:r></m:sup><m:e><m:r><m:t>f</m:t></m:r></m:e></m:nary></m:e></m:mr></m:m></m:e></m:d></m:oMath></w:p>`);
+    await save("math-nested.docx",nested,"word/document.xml","<m:mr>");
+    const freshNodes:EditorMathNode[]=[
+      run("x",{script:"doubleStruck"}),
+      {kind:"fraction",numerator:[run("a")],denominator:[run("b")]},
+      {kind:"radical",radicand:[run("x")]},
+      {kind:"script",base:[run("x")],superscript:[run("2")]},
+      {kind:"script",base:[run("x")],preSubscript:[run("i")],preSuperscript:[run("n")]},
+      {kind:"delimiter",begin:"(",end:")",children:[[run("a")],[run("b")]]},
+      {kind:"accent",accent:"^",children:[run("x")]},
+      {kind:"bar",children:[run("y")],position:"top"},
+      {kind:"nary",operator:"∑",subscript:[run("1")],superscript:[run("n")],children:[run("i")]},
+      {kind:"limit",operator:"low",base:[run("lim")],limit:[run("x")]},
+      {kind:"matrix",rows:[[[run("a")]],[[run("b")]]]},
+      {kind:"equationArray",rows:[[run("a"),run("b")]],columnStarts:[[1]]},
+      {kind:"box",children:[run("z")],border:true},
+      {kind:"box",children:[run("w")],hidden:true},
+    ];
+    const freshState=insertMathAtSelection(createEditorStateFromDocument(createEditorDocument([createEditorParagraph("")])),{version:1,children:freshNodes});
+    await save("math-fresh.docx",freshState.document,"word/document.xml","<m:eqArr>");
     const list=await fromMarkup('<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="21"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>',`<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="12"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/></w:lvl></w:abstractNum><w:num w:numId="21"><w:abstractNumId w:val="12"/></w:num></w:numbering>`);
     await save("numbering.docx",list,"word/numbering.xml","<w:numFmt");
     const revision=await fromMarkup('<w:p><w:pPr><w:jc w:val="center"/><w:pPrChange w:id="21" w:author="Reviewer" w:date="2026-02-03T04:05:06Z"><w:pPr><w:keepNext/><w:jc w:val="right"/></w:pPr></w:pPrChange></w:pPr><w:r><w:rPr><w:i/><w:rPrChange w:id="20" w:author="Reviewer" w:date="2026-02-02T03:04:05Z"><w:rPr><w:b/></w:rPr></w:rPrChange></w:rPr><w:t>Revision</w:t></w:r></w:p>');

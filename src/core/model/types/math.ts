@@ -78,8 +78,10 @@ export interface EditorMathAccent extends MathNodeBase {
   kind: "accent";
   accent: string;
   children: EditorMathNode[];
-  /** Raw `m:pos` value (`top`/`bottom`) when present. */
+  /** Raw `m:pos` value (`top`/`bot`) when present (only valid on groupChr). */
   position?: string;
+  /** `m:groupChr` shares the accent model but has different property order. */
+  groupChr?: boolean;
 }
 
 export interface EditorMathNary extends MathNodeBase {
@@ -115,6 +117,11 @@ export interface EditorMathMatrix extends MathNodeBase {
 export interface EditorMathEquationArray extends MathNodeBase {
   kind: "equationArray";
   rows: EditorMathNode[][];
+  /** Node indices where `&` starts a new column in each row. */
+  columnStarts?: number[][];
+  /** Per-column `m:jc`; rows without column splits are centred. */
+  columnJustification?: ("left" | "center" | "right")[];
+  numbered?: boolean;
   alignment?: "left" | "center" | "right";
   justify?: boolean;
   maxDistance?: number;
@@ -178,6 +185,10 @@ export interface EditorMathExpression {
   version: 1;
   children: EditorMathNode[];
   display?: boolean;
+  /** `m:oMathParaPr/m:jc` for display equations. */
+  displayAlignment?: "centerGroup" | "center" | "left" | "right";
+  /** Verbatim `m:mathPr` children (math font, break and wrap options). */
+  mathPrXml?: string;
   /** Original OMML for diagnostics and exact round-trip of untouched data. */
   sourceXml?: string;
 }
