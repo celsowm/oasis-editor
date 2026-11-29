@@ -305,10 +305,10 @@ function scriptLayout(
   const preWidth = Math.max(preSub?.width ?? 0, preSup?.width ?? 0);
   const scriptWidth = Math.max(sub?.width ?? 0, sup?.width ?? 0);
   const ops: MathLayoutOp[] = [];
-  if (preSup)
-    ops.push(...place(preSup, 0, -fontSize * constants.scriptScale * 0.8));
   if (preSub)
     ops.push(...place(preSub, 0, fontSize * constants.scriptScale * 0.6));
+  if (preSup)
+    ops.push(...place(preSup, 0, -fontSize * constants.scriptScale * 0.8));
   ops.push(...place(base, preWidth, 0));
   if (sup) ops.push(...place(sup, preWidth + base.width, -fontSize * 0.55));
   if (sub) ops.push(...place(sub, preWidth + base.width, fontSize * 0.45));

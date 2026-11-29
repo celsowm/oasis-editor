@@ -118,4 +118,51 @@ describe("OMML", () => {
     expect(out).toContain("m:scr m:val=\"doubleStruck\"");
     expect(out).toContain("<m:unknown");
   });
+
+  it("round-trips delimiter options", () => {
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/><m:sepChr m:val="|"/><m:grow m:val="0"/><m:minSz m:val="24"/><m:maxSz m:val="48"/><m:loc m:val="center"/><m:align m:val="center"/></m:dPr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:d></m:oMath>`;
+    const expression = parseMathExpression(
+      new DOMParser().parseFromString(xml, "text/xml").documentElement!,
+    );
+    expect(expression.children[0]).toMatchObject({
+      kind: "delimiter",
+      begin: "[",
+      end: "]",
+      separator: "|",
+      grow: false,
+      minSize: 24,
+      maxSize: 48,
+      location: "center",
+      alignment: "center",
+    });
+    const out = serializeMathExpression(expression);
+    expect(out).toContain("m:begChr m:val=\"[\"");
+    expect(out).toContain("m:grow m:val=\"0\"");
+    expect(out).toContain("m:minSz m:val=\"24\"");
+  });
+
+  it("round-trips matrix and equation array rows", () => {
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:m><m:mPr><m:jc m:val="right"/></m:mPr><m:mr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:mr></m:m><m:eqArr><m:eqArrPr><m:defJc m:val="left"/><m:useJust m:val="1"/><m:maxDist m:val="480"/></m:eqArrPr><m:e><m:r><m:t>x</m:t></m:r></m:e><m:e><m:r><m:t>y</m:t></m:r></m:e></m:eqArr></m:oMath>`;
+    const expression = parseMathExpression(
+      new DOMParser().parseFromString(xml, "text/xml").documentElement!,
+    );
+    expect(expression.children[0]).toMatchObject({
+      kind: "matrix",
+      alignment: "right",
+    });
+    expect(expression.children[0]).toMatchObject({
+      rows: [[[{ kind: "text", value: "a" }], [{ kind: "text", value: "b" }]]],
+    });
+    expect(expression.children[1]).toMatchObject({
+      kind: "equationArray",
+      alignment: "left",
+      justify: true,
+      maxDistance: 480,
+      rows: [[{ kind: "text", value: "x" }], [{ kind: "text", value: "y" }]],
+    });
+    const out = serializeMathExpression(expression);
+    expect(out).toContain("<m:mr>");
+    expect(out).toContain("<m:eqArr>");
+    expect(out).toContain("m:maxDist m:val=\"480\"");
+  });
 });

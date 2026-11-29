@@ -78,6 +78,23 @@ describe("shared MathLayout", () => {
     expect(byText("i")!.baseline).toBeGreaterThan(0);
   });
 
+  it("places pre-scripts before the base", () => {
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "script",
+          base: [{ kind: "text", value: "x" }],
+          preSubscript: [{ kind: "text", value: "i" }],
+          preSuperscript: [{ kind: "text", value: "n" }],
+        },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    const glyphs = glyphOps(layout);
+    expect(glyphs.map((op) => op.text)).toEqual(["i", "n", "x"]);
+    expect(glyphs[0]!.x).toBeLessThan(glyphs[2]!.x);
+  });
+
   it("keeps unknown OMML as a fallback glyph instead of dropping it", () => {
     const layout = layoutMathExpression(
       expression([{ kind: "raw", xml: "<m:custom/>", fallbackText: "z" }]),
