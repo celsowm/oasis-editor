@@ -3,6 +3,7 @@ import {
   DOMParser,
   XMLSerializer,
   type Element as XmlElement,
+  type Document as XmlDocument,
 } from "@xmldom/xmldom";
 import type {
   EditorDocxSourcePackage,
@@ -32,11 +33,11 @@ const RELS_TYPE = "application/vnd.openxmlformats-package.relationships+xml";
 const fail = (message: string): never => {
   throw Error("Opaque transfer application rejected: " + message);
 };
-function parse(xml: string, namespace: string, name: string) {
+function parse(xml: string, namespace: string, name: string): XmlDocument {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
     return fail("unsafe XML declaration");
   const doc = new DOMParser({
-    onError: () => fail("malformed XML"),
+    onError: (): never => fail("malformed XML"),
   }).parseFromString(xml, "application/xml");
   if (
     doc.documentElement?.namespaceURI !== namespace ||
@@ -279,7 +280,7 @@ export async function applyOpaqueTransferToDocx(
   const originals = predicted.objects.filter((o) => o !== inserted[0]);
   // Original ordinals can shift when the selected paragraph precedes an
   // existing object. Compare identity multiset and full closure, not ordinal.
-  const objectKey = (o: (typeof originals)[number]) =>
+  const objectKey = (o: (typeof originals)[number]): string =>
     JSON.stringify([o.ownerPath, o.kind, o.signature, o.edges, o.partPaths]);
   if (
     JSON.stringify(originals.map(objectKey).sort()) !==

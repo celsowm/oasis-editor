@@ -104,7 +104,10 @@ export function prepareTabLayout(
   const fields = measureFields(chars);
   return {
     barPositionsPx: [...bars].sort((a, b) => a - b),
-    resolve(currentLeftPx, offset) {
+    resolve(
+      currentLeftPx,
+      offset,
+    ): { stop: EditorResolvedTab; advancePx: number } {
       const chosen = explicit.find(
         (stop) => stop.stopPositionPx > currentLeftPx + STOP_EPS_PX,
       );

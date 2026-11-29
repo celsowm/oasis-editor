@@ -14,6 +14,7 @@ import {
 } from "@/core/model.js";
 import { createEditorParagraph, createEditorRun } from "@/core/editorState.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
+import type { SafeFieldContext } from "@/core/document/fieldSafeContext.js";
 import { buildFieldStoryGraph } from "@/core/document/fieldStoryGraph.js";
 import { parseTocInstruction } from "@/core/document/tocFields.js";
 import { collectCaptionOccurrences } from "@/core/document/captionEntries.js";
@@ -39,7 +40,9 @@ const control = (kind: "begin" | "separate" | "end"): EditorTextRun => ({
   fieldChar: { kind },
 });
 
-function safeContext(state: EditorState) {
+function safeContext(
+  state: EditorState,
+): Omit<SafeFieldContext, "p"> | undefined {
   if (
     getActiveZone(state) !== "main" ||
     state.trackChangesEnabled ||

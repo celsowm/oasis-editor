@@ -115,14 +115,14 @@ export function TabStopsDialog(props: TabStopsDialogProps): JSX.Element {
     );
     props.onClose();
   };
-  const alignOptions = () => [
+  const alignOptions = (): { value: string; label: string }[] => [
     { value: "left", label: t("paragraph.tabAlignLeft") },
     { value: "center", label: t("paragraph.tabAlignCenter") },
     { value: "right", label: t("paragraph.tabAlignRight") },
     { value: "decimal", label: t("paragraph.tabAlignDecimal") },
     { value: "bar", label: t("paragraph.tabAlignBar") },
   ];
-  const leaderOptions = () => [
+  const leaderOptions = (): { value: string; label: string }[] => [
     { value: "none", label: t("paragraph.tabLeaderNone") },
     { value: "dot", label: "2  ............" },
     { value: "hyphen", label: "3  ----------" },

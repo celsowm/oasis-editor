@@ -56,7 +56,10 @@ export function fieldRangeProtected(
 /** Main XML is a single story even when the editor scopes selection to one
  * section. Related stories are resolved independently by the editing zone.
  * Text boxes are inline objects; their internal blocks are not flattened. */
-function editableStory(state: EditorState) {
+function editableStory(state: EditorState): {
+  paragraphs: EditorParagraphNode[];
+  hasTables: boolean;
+} {
   const zone = getActiveZone(state);
   const blocks =
     zone === "main"

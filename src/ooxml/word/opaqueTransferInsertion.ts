@@ -31,7 +31,7 @@ function parse(xml: string): XmlElement {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
     return fail("unsafe XML declaration");
   const root = new DOMParser({
-    onError: () => fail("malformed XML"),
+    onError: (): never => fail("malformed XML"),
   }).parseFromString(xml, "application/xml").documentElement;
   if (!root) return fail("missing XML root");
   return root;

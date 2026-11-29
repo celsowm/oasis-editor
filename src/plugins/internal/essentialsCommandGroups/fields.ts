@@ -22,7 +22,7 @@ export function buildFieldsCommands({
     name: OasisBuiltinCommand,
     can: () => boolean,
     execute: (p: unknown) => boolean,
-  ) => {
+  ): NonNullable<OasisPlugin["commands"]>[string] => {
     const base = actionCommand(
       name,
       () => {},
@@ -30,7 +30,7 @@ export function buildFieldsCommands({
     );
     return {
       ...base,
-      execute: (p?: unknown) =>
+      execute: (p?: unknown): boolean =>
         base.refresh?.().isEnabled !== false && execute(p),
     };
   };

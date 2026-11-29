@@ -31,7 +31,7 @@ import {
 
 // Accept the earlier staging prefix for compatibility, but author names
 // under Word’s 40-character limit (9-character prefix + 30 hex digits).
-const isOwnedTocName = (name: string) =>
+const isOwnedTocName = (name: string): boolean =>
   /^_TocOasis(?:[0-9a-f]{30}|[0-9a-f]{32})$/.test(name);
 
 export interface TocLinkResult {

@@ -105,7 +105,7 @@ export function StyleGallery(props: StyleGalleryProps): JSX.Element {
   const inlineStyles = createMemo(() =>
     visibleGalleryStyles(styles(), allStyles(), activeId(), visibleSlots()),
   );
-  const knownActive = () =>
+  const knownActive = (): ToolbarDocumentStyle | undefined =>
     allStyles().find(
       (style) => style.id === activeId() && style.type !== "table",
     );

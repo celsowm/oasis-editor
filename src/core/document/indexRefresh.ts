@@ -45,7 +45,7 @@ interface EntryLine {
 const MAX_PASSES = 6;
 const MAX_ENTRIES = 2048;
 
-const safeParagraph = (p: EditorParagraphNode) =>
+const safeParagraph = (p: EditorParagraphNode): boolean =>
   !p.sdtWrappers?.length &&
   !p.list &&
   !p.numberingRevision &&
@@ -356,7 +356,9 @@ export function renderIndexPlan(
   }
   return lines;
 }
-function normalized(fragments: readonly Fragment[]) {
+function normalized(
+  fragments: readonly Fragment[],
+): { text: string; bold: boolean; italic: boolean }[] {
   const output: { text: string; bold: boolean; italic: boolean }[] = [];
   for (const f of fragments) {
     if (!f.text) continue;

@@ -15,6 +15,7 @@ import {
 import { createEditorParagraph, createEditorRun } from "@/core/editorState.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
 import { getEditorParagraphOoxmlSource } from "@/ooxml/word/sourceFragments.js";
+import type { SafeFieldContext } from "@/core/document/fieldSafeContext.js";
 import { buildFieldStoryGraph } from "@/core/document/fieldStoryGraph.js";
 import { parseFieldInstruction } from "@/ooxml/word/fieldInstruction.js";
 import {
@@ -57,7 +58,7 @@ const control = (
   ...(hidden ? { styles: { hidden: true } } : {}),
 });
 
-function safeContext(state: EditorState) {
+function safeContext(state: EditorState): SafeFieldContext | undefined {
   if (
     getActiveZone(state) !== "main" ||
     state.trackChangesEnabled ||

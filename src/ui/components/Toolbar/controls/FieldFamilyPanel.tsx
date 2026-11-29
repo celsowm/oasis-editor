@@ -65,7 +65,7 @@ export function FieldFamilyPanel(props: {
     undefined,
   );
   const command = commandFor(props.mode);
-  const enabled = () => props.api.commands.state(command).isEnabled;
+  const enabled = (): boolean => props.api.commands.state(command).isEnabled;
 
   const parseRecords = (): MergeRecord[] | undefined => {
     try {

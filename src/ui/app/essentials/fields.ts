@@ -149,7 +149,7 @@ export function buildEssentialsFields(
       mutateField((s) => previewMergeRecord(s, records, index)),
     mergeToNewDocuments: (records) =>
       mergeToNewDocuments(options.state(), records)?.length ?? 0,
-    updateVariableFields: () => {
+    updateVariableFields: (): false => {
       let changed = false;
       options.applyTransactionalState((state) => {
         const prompt = (

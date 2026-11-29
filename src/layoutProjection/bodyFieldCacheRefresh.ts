@@ -153,7 +153,16 @@ function selectedCandidates(
   paragraphs: EditorParagraphNode[],
   candidates: Map<string, FieldProjectionCandidate[]>,
 ): Map<string, FieldProjectionCandidate[]> {
-  const point = (pos: EditorPosition) => {
+  const point = (
+    pos: EditorPosition,
+  ):
+    | {
+        index: number;
+        runIndex: number;
+        offset: number;
+        affinity: "before-markers" | "after-markers" | undefined;
+      }
+    | undefined => {
     const index = paragraphs.findIndex((p) => p.id === pos.paragraphId);
     if (index < 0) return undefined;
     const p = paragraphs[index]!;

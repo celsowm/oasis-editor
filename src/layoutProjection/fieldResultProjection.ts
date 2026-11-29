@@ -268,7 +268,7 @@ export function refreshProjectedFields(
               documentVariables: document.documentVariables,
               documentProperties: document.documentProperties,
               styleRefText: body
-                ? (name, last, output) =>
+                ? (name, last, output): string | undefined =>
                     styleRefs.forBody(p.id, name, last, {
                       output,
                       offset: offsets[runIndex],
@@ -279,7 +279,7 @@ export function refreshProjectedFields(
                           ? "pt-BR"
                           : "en-US",
                     })
-                : (name, last, output) =>
+                : (name, last, output): string | undefined =>
                     styleRefs.forPage(page.index, name, last, {
                       output,
                       zone: story === "footer" ? "footer" : "header",

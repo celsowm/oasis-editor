@@ -181,7 +181,7 @@ export function collectQualifiedTocHeadings(
     ? createTocOutlineResolver(state.document)
     : undefined;
   const styles = Object.values(state.document.styles ?? {});
-  const normalize = (s: string) => s.trim().toLowerCase();
+  const normalize = (s: string): string => s.trim().toLowerCase();
   const mapped = new Map<string, number>();
   for (const { name, level } of options.styleMappings ?? []) {
     const key = normalize(name);

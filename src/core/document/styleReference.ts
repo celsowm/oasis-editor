@@ -18,6 +18,21 @@ export interface StyleRefOptions {
   zone?: "header" | "footer";
   locale?: "en-US" | "pt-BR";
 }
+/** Read-only style-reference lookup returned by `createStyleRefIndex`. */
+export interface StyleRefIndex {
+  forBody: (
+    paragraphId: string,
+    name: string,
+    lastOnPage?: boolean,
+    opts?: StyleRefOptions,
+  ) => string | undefined;
+  forPage: (
+    pageIndex: number,
+    name: string,
+    lastOnPage?: boolean,
+    opts?: StyleRefOptions,
+  ) => string | undefined;
+}
 type Entry = {
   paragraphId: string;
   ordinal: number;
@@ -37,7 +52,7 @@ const relative = (
   locale?: StyleRefOptions["locale"],
 ): string =>
   locale === "pt-BR" ? (direction === "above" ? "acima" : "abaixo") : direction;
-const normalize = (value: string) =>
+const normalize = (value: string): string =>
   value
     .trim()
     .normalize("NFD")
@@ -79,10 +94,10 @@ const builtin = (id: string): string | undefined => {
 export function createStyleRefIndex(
   document: EditorDocument,
   layout?: EditorLayoutDocument,
-) {
+): StyleRefIndex {
   const styles = document.styles ?? {};
   const aliases = new Map<string, string | null>();
-  const add = (alias: string, identity: string) => {
+  const add = (alias: string, identity: string): void => {
     const key = normalize(alias);
     if (!key) return;
     const previous = aliases.get(key);
@@ -96,7 +111,7 @@ export function createStyleRefIndex(
     add("heading" + level, identity);
     add(String(level), identity);
   }
-  const identity = (id: string) => {
+  const identity = (id: string): string => {
     const definition =
       styles[id] ?? Object.values(styles).find((s) => s.id === id);
     const builtinId = definition && semanticBuiltinStyle(definition);

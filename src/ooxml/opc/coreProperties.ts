@@ -3,6 +3,7 @@ import {
   DOMParser,
   XMLSerializer,
   type Element as XmlElement,
+  type Document as XmlDocument,
 } from "@xmldom/xmldom";
 import type { EditorDocument, EditorOpcRelationship } from "@/core/model.js";
 import {
@@ -67,7 +68,9 @@ export function parseCoreTimestamp(raw: string): number | undefined {
   const value = Date.parse(raw.trim());
   return Number.isFinite(value) ? value : undefined;
 }
-function parseRoot(xml: string) {
+function parseRoot(
+  xml: string,
+): { doc: XmlDocument; root: XmlElement } | undefined {
   if (xml.length > 1_048_576 || /<!DOCTYPE|<!ENTITY/i.test(xml))
     return undefined;
   try {

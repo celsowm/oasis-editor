@@ -681,8 +681,9 @@ export function HorizontalRuler(props: HorizontalRulerProps): JSX.Element {
           />
           <For each={commonTabs()}>
             {(stop): JSX.Element => {
-              const moving = () => tabDrag()?.stop.position === stop.position;
-              const position = () =>
+              const moving = (): boolean =>
+                tabDrag()?.stop.position === stop.position;
+              const position = (): number =>
                 moving() ? tabDrag()!.position : stop.position;
               return (
                 <button

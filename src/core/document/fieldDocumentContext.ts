@@ -11,6 +11,15 @@ import {
 } from "@/core/model.js";
 import type { FieldEvaluationContext } from "./fieldEvaluation.js";
 
+/** Typed projection returned by `createDocumentFieldContext`. */
+export interface DocumentFieldContext {
+  bookmarkText: (name: string) => string | null | undefined;
+  bookmarkPage: (name: string) => number | null | undefined;
+  pageIndexAt: (paragraphId: string, offset: number) => number | undefined;
+  forPage: (pageIndex: number) => FieldEvaluationContext;
+  forPosition: (paragraphId: string, offset: number) => FieldEvaluationContext;
+}
+
 interface BodyEntry {
   paragraph: EditorParagraphNode;
   sectionIndex: number;
@@ -33,7 +42,7 @@ interface PageFacts {
 export function createDocumentFieldContext(
   document: EditorDocument,
   layout?: EditorLayoutDocument,
-) {
+): DocumentFieldContext {
   const sections = getDocumentSections(document);
   const body: BodyEntry[] = [];
   const bodyIndex = new Map<string, number>();

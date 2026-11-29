@@ -16,18 +16,19 @@ const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const STRICT_R = "http://purl.oclc.org/ooxml/officeDocument/relationships";
 const O = "urn:schemas-microsoft-com:office:office";
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-const own = (source: EditorDocxSourcePackage, path: string) =>
+const own = (source: EditorDocxSourcePackage, path: string): boolean =>
   Object.hasOwn(source.parts, path);
-const safePath = (path: string) =>
+const safePath = (path: string): boolean =>
   /^[A-Za-z0-9_.\-/]+$/.test(path) &&
   !path.startsWith("/") &&
   !path.split("/").some((s) => !s || s === "." || s === "..");
-const safeTarget = (target: string) => /^[A-Za-z0-9_.\-/]+$/.test(target);
+const safeTarget = (target: string): boolean =>
+  /^[A-Za-z0-9_.\-/]+$/.test(target);
 function parse(xml: string): XmlElement {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
     throw Error("Unsafe XML declaration");
   const root = new DOMParser({
-    onError: () => {
+    onError: (): never => {
       throw Error("Malformed XML");
     },
   }).parseFromString(xml, "application/xml").documentElement;
@@ -101,7 +102,7 @@ export function planOpaqueStoryRelocation(
     throw Error("Ambiguous original object");
   const dest = source.parts[destinationOwner]!;
   const main = source.parts[source.mainDocumentPart];
-  const supportedStory = (path: string) => {
+  const supportedStory = (path: string): boolean => {
     const part = source.parts[path];
     if (!part || part.kind !== "xml") return false;
     const root = parse(part.data);
@@ -164,7 +165,7 @@ export function planOpaqueStoryRelocation(
     Array.from(el.attributes).map((a) => a.value),
   );
   let nextId = 1;
-  const allocate = () => {
+  const allocate = (): string => {
     let id: string;
     do {
       id = "rIdOasisOpaque" + nextId++;

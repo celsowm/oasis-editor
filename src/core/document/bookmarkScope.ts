@@ -1,8 +1,11 @@
-import type { EditorDocument } from "@/core/model.js";
+import type { EditorBookmark, EditorDocument } from "@/core/model.js";
 import { getDocumentSections, getParagraphLength } from "@/core/model.js";
 
 /** Unique, unambiguous main-story bookmark by author-facing name. */
-export function findNamedBookmark(document: EditorDocument, name: string) {
+export function findNamedBookmark(
+  document: EditorDocument,
+  name: string,
+): EditorBookmark | undefined {
   const registry = document.bookmarks;
   if (!registry) return undefined;
   const matches = Object.values(registry.items).filter((b) => b.name === name);

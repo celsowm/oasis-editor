@@ -1,4 +1,4 @@
-import { DOMParser } from "@xmldom/xmldom";
+import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import type {
   EditorState,
   EditorDocument,
@@ -29,16 +29,16 @@ type Region = {
   paragraphIds: Set<string>;
   hyperlinks: boolean;
 };
-const raw = (code: readonly { kind: string; raw?: string }[]) =>
+const raw = (code: readonly { kind: string; raw?: string }[]): string =>
   code.map((p) => (p.kind === "instruction" ? (p.raw ?? "") : "")).join("");
-const safeRun = (r: EditorTextRun) =>
+const safeRun = (r: EditorTextRun): boolean =>
   ["text", "fieldChar", "fieldInstruction"].includes(r.kind) &&
   !r.revision &&
   !r.revisionRangeMarker &&
   !r.sdtWrappers?.length &&
   !r.styles?.hidden &&
   !r.styles?.rtl;
-const safeParagraph = (p: EditorParagraphNode) =>
+const safeParagraph = (p: EditorParagraphNode): boolean =>
   !p.numberingRevision &&
   !p.dropCap &&
   !p.list &&
@@ -59,7 +59,7 @@ function isTocGalleryXml(xml: string): boolean {
       "application/xml",
     ).documentElement;
     if (!root || root.localName !== "root") return false;
-    const elements = (parent: typeof root) => {
+    const elements = (parent: typeof root): XmlElement[] | undefined => {
       const out: (typeof root)[] = [];
       for (let i = 0; i < parent.childNodes.length; i++) {
         const n = parent.childNodes.item(i);

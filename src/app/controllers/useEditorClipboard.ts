@@ -190,7 +190,7 @@ function createEditorClipboardControllerImpl(deps: EditorClipboardDeps) {
       event.currentTarget.value = "";
       // Keep a real committed snapshot across awaits. The public state facade
       // can be a live Proxy whose reference never changes as the user edits.
-      return (async () => {
+      return (async (): Promise<void> => {
         let next: EditorState;
         try {
           next = await prepareOpaqueChartPaste(snapshot, manifest);

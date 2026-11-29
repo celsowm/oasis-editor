@@ -11,7 +11,7 @@ import { OPC_RELATIONSHIPS_NAMESPACE } from "@/ooxml/opc/packageXml.js";
 export function expectedOpaqueRelocation(
   source: EditorDocxSourcePackage,
   plan: OpaqueStoryRelocationPlan,
-) {
+): { original: EditorDocxOpaqueObject; expected: EditorDocxOpaqueObject } {
   const original = source.opaqueObjects?.find(
     (o) =>
       o.ownerPath === plan.sourceOwner &&
@@ -71,7 +71,7 @@ export async function applyOpaqueStoryRelocation(
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
     throw Error("Unsafe relationship XML");
   const doc = new DOMParser({
-    onError: () => {
+    onError: (): never => {
       throw Error("Malformed relationships");
     },
   }).parseFromString(xml, "application/xml");

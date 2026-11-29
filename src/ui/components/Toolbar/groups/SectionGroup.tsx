@@ -3,14 +3,19 @@ import { useI18n } from "@/i18n/I18nContext.js";
 import { Menu } from "@/ui/components/Toolbar/primitives/Menu.js";
 
 import type { JSX } from "solid-js";
-import type { ToolbarActionApi } from "@/ui/components/Toolbar/schema/items.js";
+import type {
+  ToolbarActionApi,
+  ToolbarCommandState,
+} from "@/ui/components/Toolbar/schema/items.js";
 
 /** Section page-setup panel (orientation, section breaks) — command-driven. */
 export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
   const t = useI18n();
   const api = props.api;
-  const orientation = () => api.commands.state("toggleOrientation");
-  const editable = () => api.commands.state("setOrientation").isEnabled;
+  const orientation = (): ToolbarCommandState =>
+    api.commands.state("toggleOrientation");
+  const editable = (): boolean =>
+    api.commands.state("setOrientation").isEnabled;
 
   return (
     <Menu

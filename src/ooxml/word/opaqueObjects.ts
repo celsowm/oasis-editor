@@ -30,11 +30,13 @@ const children = (e: XmlElement): XmlElement[] =>
   Array.from(e.childNodes).filter((n): n is XmlElement => n.nodeType === 1);
 const descendants = (e: XmlElement, ns: string, name: string): XmlElement[] =>
   Array.from(e.getElementsByTagNameNS(ns, name));
-const is = (e: XmlElement, ns: string, name: string) =>
+const is = (e: XmlElement, ns: string, name: string): boolean =>
   e.namespaceURI === ns && e.localName === name;
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const unique = (xs: string[]) => [...new Set(xs)].sort(compare);
-const own = (o: Record<string, unknown>, k: string) => Object.hasOwn(o, k);
+const compare = (a: string, b: string): 1 | 0 | -1 =>
+  a < b ? -1 : a > b ? 1 : 0;
+const unique = (xs: string[]): string[] => [...new Set(xs)].sort(compare);
+const own = (o: Record<string, unknown>, k: string): boolean =>
+  Object.hasOwn(o, k);
 function kindOf(e: XmlElement): EditorDocxOpaqueObject["kind"] | undefined {
   if (is(e, W, "object")) return "embedded";
   if (is(e, W, "pict")) {
@@ -145,7 +147,7 @@ function geometry(e: XmlElement): EditorDocxOpaqueObject["geometry"] {
     descendants(e, WP, "anchor")[0] ?? descendants(e, WP, "inline")[0];
   if (!box) return undefined;
   const extent = children(box).find((c) => is(c, WP, "extent"));
-  const positive = (name: string) => {
+  const positive = (name: string): number | undefined => {
     const raw = extent?.getAttribute(name);
     const v = raw ? Number(raw) : NaN;
     return Number.isSafeInteger(v) && v > 0 ? v : undefined;
@@ -166,7 +168,11 @@ export function resolveOpaqueClosure(
   source: EditorDocxSourcePackage,
   ownerPath: string,
   ids: string[],
-) {
+): {
+  edges: EditorDocxOpaqueObject["edges"];
+  partPaths: string[];
+  issues: EditorDocxDiagnostic[];
+} {
   const edges: EditorDocxOpaqueObject["edges"] = [],
     issues: EditorDocxDiagnostic[] = [],
     parts = new Set<string>(),
@@ -177,7 +183,8 @@ export function resolveOpaqueClosure(
     message: string,
     partPath: string,
     relationshipId: string,
-  ) => issues.push({ level: "error", code, message, partPath, relationshipId });
+  ): number =>
+    issues.push({ level: "error", code, message, partPath, relationshipId });
   for (let index = 0; index < queue.length; index++) {
     const item = queue[index]!,
       key = JSON.stringify([item.ownerPath, item.id]);
@@ -304,7 +311,7 @@ export function projectOpaqueRunElement(
   const kind = classifyOpaqueElement(el);
   if (!kind) return undefined;
   const g = geometry(el);
-  const px = (emu: number | undefined, fallback: number) =>
+  const px = (emu: number | undefined, fallback: number): number =>
     emu === undefined ? fallback : Math.max(1, Math.min(4096, emu / 9525));
   return {
     objectKind: kind,

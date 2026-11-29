@@ -1,4 +1,4 @@
-import { DOMParser } from "@xmldom/xmldom";
+import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import type {
   EditorDocxOpaqueObject,
   EditorDocxSourcePackage,
@@ -89,11 +89,11 @@ function safePath(value: unknown): string {
     return fail("unsafe part path");
   return p;
 }
-function parseXml(xml: string) {
+function parseXml(xml: string): XmlElement {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
     return fail("unsafe XML declaration");
   const root = new DOMParser({
-    onError: () => fail("malformed XML"),
+    onError: (): never => fail("malformed XML"),
   }).parseFromString(xml, "application/xml").documentElement;
   if (!root) return fail("missing XML root");
   return root;

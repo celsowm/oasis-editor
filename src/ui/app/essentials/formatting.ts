@@ -2,6 +2,7 @@ import {
   insertPageBreakAtSelection,
   splitBlockAtSelection,
 } from "@/core/commands/block.js";
+import type { TocConvergenceResult } from "@/core/document/tocConvergence.js";
 import {
   insertColumnBreakAtSelection,
   insertMathAtSelection,
@@ -55,7 +56,7 @@ import {
 } from "@/core/document/tocNestedPageRefs.js";
 import { getDocumentSections, getActiveSectionIndex } from "@/core/model.js";
 
-function refreshRibbonToc(state: EditorState) {
+function refreshRibbonToc(state: EditorState): TocConvergenceResult {
   const section = getDocumentSections(state.document)[
     getActiveSectionIndex(state)
   ];

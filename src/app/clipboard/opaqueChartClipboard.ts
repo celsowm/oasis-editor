@@ -32,7 +32,7 @@ export function stageOpaqueChartToken(state: EditorState): {
   let confirmed = false;
   return {
     token,
-    confirm: () => {
+    confirm: (): boolean => {
       if (confirmed || id !== sequence) return false;
       confirmed = true;
       latest = { token, manifest, expires: Date.now() + TTL_MS };

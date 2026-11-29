@@ -28,7 +28,8 @@ export function toSnapshotLines(
   topOffset: number,
   displayOffsetMap?: readonly EditorLayoutDisplayOffsetSpan[],
 ): CanvasSnapshotLine[] {
-  const offset = (n: number) => displayOffsetToSource(n, displayOffsetMap);
+  const offset = (n: number): number =>
+    displayOffsetToSource(n, displayOffsetMap);
   return lines.map((line): CanvasSnapshotLine => ({
     startOffset: offset(line.startOffset),
     endOffset: offset(line.endOffset),

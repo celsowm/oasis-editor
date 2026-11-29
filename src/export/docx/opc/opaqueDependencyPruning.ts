@@ -3,6 +3,7 @@ import {
   DOMParser,
   XMLSerializer,
   type Element as XmlElement,
+  type Document as XmlDocument,
 } from "@xmldom/xmldom";
 import type {
   EditorDocument,
@@ -47,22 +48,22 @@ const explicitTypes = new Set(
     "image",
   ].map((t) => R + t),
 );
-const own = (s: EditorDocxSourcePackage, p: string) =>
+const own = (s: EditorDocxSourcePackage, p: string): boolean =>
   Object.hasOwn(s.parts, p);
-const elementChildren = (el: XmlElement) =>
+const elementChildren = (el: XmlElement): XmlElement[] =>
   Array.from(el.childNodes).filter((n): n is XmlElement => n.nodeType === 1);
-function parse(xml: string) {
+function parse(xml: string): XmlDocument {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
     throw Error("Unsupported XML declarations");
   const doc = new DOMParser({
-    onError: () => {
+    onError: (): never => {
       throw Error("Invalid XML");
     },
   }).parseFromString(xml, "application/xml");
   if (!doc.documentElement) throw Error("Missing XML root");
   return doc;
 }
-function plainPath(path: string) {
+function plainPath(path: string): boolean {
   return (
     /^[A-Za-z0-9_.\-/]+$/.test(path) &&
     !path.startsWith("/") &&
@@ -173,7 +174,7 @@ function mentionsRelationship(xml: string, id: string): boolean {
   }
   return false;
 }
-function sameEdge(e: Edge, r: EditorOpcRelationship) {
+function sameEdge(e: Edge, r: EditorOpcRelationship): boolean {
   return (
     e.id === r.id &&
     e.type === r.type &&
@@ -300,7 +301,7 @@ export async function applyOpaqueDependencyPruning(
   if (!plan.removeParts.length && !plan.removeEdges.length) return buffer;
   const zip = await JSZip.loadAsync(buffer);
   const serializer = new XMLSerializer();
-  const read = async (path: string) => {
+  const read = async (path: string): Promise<XmlDocument> => {
     const entry = zip.file(path);
     if (!entry) throw Error("Missing planned OPC part " + path);
     return parse(await entry.async("string"));

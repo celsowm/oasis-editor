@@ -58,7 +58,7 @@ export function resolveXeBookmarkRange(
     last = byId.get(bm.end.paragraphId);
   if (first === undefined || last === undefined || first > last)
     return undefined;
-  const valid = (i: number, n: number) =>
+  const valid = (i: number, n: number): boolean =>
     Number.isSafeInteger(n) && n >= 0 && n <= getParagraphLength(body[i]!.p);
   if (
     !valid(first, bm.start.offset) ||

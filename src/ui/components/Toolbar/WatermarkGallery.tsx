@@ -65,14 +65,14 @@ function WatermarkPreview(props: { value: EditorWatermark }): JSX.Element {
     setImageSize({ width: 0, height: 0 });
     if (!src) return;
     const img = new Image();
-    img.onload = () =>
+    img.onload = (): { width: number; height: number } =>
       setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
     img.src = src;
     onCleanup(() => {
       img.onload = null;
     });
   });
-  const scale = () => props.value.scale ?? 1;
+  const scale = (): number => props.value.scale ?? 1;
   return (
     <svg
       class="oasis-editor-watermark-preview"
@@ -133,7 +133,7 @@ function WatermarkEditor(props: {
   onApply: (value: EditorWatermark) => void;
 }): JSX.Element {
   const t = props.api.t;
-  const format = (value: number) =>
+  const format = (value: number): string =>
     formatDecimal(String(value), t("number.decimalSeparator"));
   const [kind, setKind] = createSignal(props.initial.kind);
   const [text, setText] = createSignal(
@@ -176,7 +176,7 @@ function WatermarkEditor(props: {
     rotation: number(rotation(), -180, 180) ?? -45,
     scale: number(scale(), 0.1, 5) ?? 1,
   }));
-  const valid = () =>
+  const valid = (): boolean =>
     props.api.commands.state("setDocumentWatermark").isEnabled &&
     number(transparency(), 0, 100) !== null &&
     number(rotation(), -180, 180) !== null &&
@@ -201,22 +201,22 @@ function WatermarkEditor(props: {
     }
     setLoading(true);
     reader = new FileReader();
-    reader.onerror = () => {
+    reader.onerror = (): void => {
       if (ticket === generation) {
         setLoading(false);
         setImageError(true);
       }
     };
-    reader.onload = () => {
+    reader.onload = (): void => {
       const data = String(reader?.result ?? "");
       const image = new Image();
-      image.onload = () => {
+      image.onload = (): void => {
         if (ticket === generation) {
           setSrc(data);
           setLoading(false);
         }
       };
-      image.onerror = () => {
+      image.onerror = (): void => {
         if (ticket === generation) {
           setLoading(false);
           setImageError(true);
@@ -238,7 +238,7 @@ function WatermarkEditor(props: {
     set: (value: string) => void,
     min: number,
     max: number,
-  ) => (
+  ): JSX.Element => (
     <TextField
       label={label}
       aria-label={label}
@@ -250,7 +250,7 @@ function WatermarkEditor(props: {
       onChange={set}
     />
   );
-  const keyDown = (event: KeyboardEvent) => {
+  const keyDown = (event: KeyboardEvent): void => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -475,18 +475,18 @@ export function DesignWatermarkPanel(
   const current = (): EditorWatermark | null =>
     (props.api.commands.state("setDocumentWatermark").value as
       EditorWatermark | null | undefined) ?? null;
-  const editable = () =>
+  const editable = (): boolean =>
     props.api.commands.state("setDocumentWatermark").isEnabled;
   const [editing, setEditing] = createSignal(false);
   createEffect(() => {
     if (!editable()) setEditing(false);
   });
   let customButton: HTMLButtonElement | undefined;
-  const closeEditor = () => {
+  const closeEditor = (): void => {
     setEditing(false);
     queueMicrotask(() => customButton?.focus());
   };
-  const apply = (value: EditorWatermark | null) => {
+  const apply = (value: EditorWatermark | null): void => {
     if (!editable()) return;
     props.api.commands.execute("setDocumentWatermark", value);
     setEditing(false);
@@ -520,9 +520,9 @@ export function DesignWatermarkPanel(
               <div class="oasis-editor-watermark-grid">
                 <For each={group.presets}>
                   {(preset) => {
-                    const value = () =>
+                    const value = (): EditorWatermark =>
                       defaults(t(preset.key), preset.rotation);
-                    const caption = () =>
+                    const caption = (): string =>
                       preset.id === "draft-horizontal"
                         ? `${t(preset.key)} · ${t("design.watermarkHorizontal")}`
                         : t(preset.key);

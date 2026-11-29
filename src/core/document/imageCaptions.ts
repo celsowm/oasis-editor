@@ -175,7 +175,7 @@ export function updateImageCaptionParagraph(
   if (!info) return p;
   const before = p.runs.slice(0, info.begin);
   const after = p.runs.slice(info.end + 1);
-  const safe = (rs: EditorTextRun[]) =>
+  const safe = (rs: EditorTextRun[]): boolean =>
     rs.every(
       (r) =>
         r.kind === "text" &&
