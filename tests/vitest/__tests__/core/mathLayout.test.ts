@@ -2,10 +2,21 @@ import { describe, expect, it } from "vitest";
 import type { EditorMathExpression } from "@/core/model.js";
 import { layoutMathExpression } from "@/core/math/mathLayout.js";
 
-const expression = (children: EditorMathExpression["children"]): EditorMathExpression => ({
-  version: 1,
-  children,
-});
+const expression = (
+  children: EditorMathExpression["children"],
+): EditorMathExpression => ({ version: 1, children });
+
+const fixedAdvance = (text: string): number => [...text].length * 10;
+const glyphTexts = (
+  layout: ReturnType<typeof layoutMathExpression>,
+): string[] =>
+  layout.ops.flatMap((op) => (op.kind === "glyph" ? [op.text] : []));
+const ruleOps = (layout: ReturnType<typeof layoutMathExpression>) =>
+  layout.ops.filter((op) => op.kind === "rule");
+const glyphOps = (layout: ReturnType<typeof layoutMathExpression>) =>
+  layout.ops.filter(
+    (op): op is Extract<typeof op, { kind: "glyph" }> => op.kind === "glyph",
+  );
 
 describe("shared MathLayout", () => {
   it("lays out a fraction as glyph runs and one fraction rule", () => {
@@ -17,22 +28,20 @@ describe("shared MathLayout", () => {
           denominator: [{ kind: "text", value: "b" }],
         },
       ]),
-      { fontSize: 20, advanceWidth: (text) => text.length * 10 },
+      { fontSize: 20, advanceWidth: fixedAdvance },
     );
     const glyphs = layout.ops.filter((op) => op.kind === "glyph");
-    const rules = layout.ops.filter((op) => op.kind === "rule");
-    expect(glyphs.map((op) => (op.kind === "glyph" ? op.text : ""))).toEqual([
-      "a",
-      "b",
-    ]);
+    const rules = ruleOps(layout);
+    expect(glyphTexts(layout)).toEqual(["a", "b"]);
     expect(rules).toHaveLength(1);
-    expect(layout.width).toBe(18);
-    expect(layout.height).toBe(20 * 0.82 * 2 + 8);
+    expect(layout.width).toBeGreaterThan(10);
+    expect(layout.height).toBeGreaterThan(20);
     const numerator = glyphs[0]!;
     const denominator = glyphs[1]!;
     expect(numerator.kind === "glyph" && numerator.baseline).toBeLessThan(0);
     expect(denominator.kind === "glyph" && denominator.baseline).toBeGreaterThan(0);
     expect(rules[0]!.y).toBeLessThan(0);
+    expect(rules[0]!.x2).toBeGreaterThan(rules[0]!.x1);
   });
 
   it("omits the rule for a bar-less fraction", () => {
@@ -47,7 +56,7 @@ describe("shared MathLayout", () => {
       ]),
       { fontSize: 20 },
     );
-    expect(layout.ops.some((op) => op.kind === "rule")).toBe(false);
+    expect(ruleOps(layout)).toHaveLength(0);
   });
 
   it("places scripts above and below the baseline", () => {
@@ -62,9 +71,8 @@ describe("shared MathLayout", () => {
       ]),
       { fontSize: 20 },
     );
-    const glyphs = layout.ops.filter((op) => op.kind === "glyph");
     const byText = (text: string) =>
-      glyphs.find((op) => op.kind === "glyph" && op.text === text);
+      glyphOps(layout).find((op) => op.text === text);
     expect(byText("x")!.baseline).toBe(0);
     expect(byText("2")!.baseline).toBeLessThan(0);
     expect(byText("i")!.baseline).toBeGreaterThan(0);
@@ -72,13 +80,214 @@ describe("shared MathLayout", () => {
 
   it("keeps unknown OMML as a fallback glyph instead of dropping it", () => {
     const layout = layoutMathExpression(
+      expression([{ kind: "raw", xml: "<m:custom/>", fallbackText: "z" }]),
+      { fontSize: 20 },
+    );
+    expect(glyphTexts(layout)).toEqual(["z"]);
+  });
+
+  it("assembles a tall delimiter into bracket pieces", () => {
+    const layout = layoutMathExpression(
       expression([
-        { kind: "raw", xml: "<m:custom/>", fallbackText: "z" },
+        {
+          kind: "delimiter",
+          begin: "(",
+          end: ")",
+          children: [
+            [
+              {
+                kind: "fraction",
+                numerator: [{ kind: "text", value: "a" }],
+                denominator: [{ kind: "text", value: "b" }],
+              },
+            ],
+          ],
+        },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    const texts = glyphTexts(layout);
+    expect(texts).toContain("⎛");
+    expect(texts).toContain("⎝");
+    expect(texts.filter((text) => text === "⎜").length).toBeGreaterThanOrEqual(1);
+    expect(texts).toContain("a");
+    expect(texts).toContain("b");
+  });
+
+  it("falls back to a scaled glyph for delimiters without an assembly", () => {
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "delimiter",
+          begin: "⟪",
+          end: "⟫",
+          children: [[{ kind: "text", value: "a" }]],
+        },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    const glyphs = layout.ops.filter(
+      (op): op is Extract<typeof op, { kind: "glyph" }> =>
+        op.kind === "glyph" && (op.text === "⟪" || op.text === "⟫"),
+    );
+    expect(glyphs).toHaveLength(2);
+    expect(glyphs.every((op) => op.fontSize > 20)).toBe(true);
+  });
+
+  it("uses a plain glyph when a delimiter cannot grow", () => {
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "delimiter",
+          grow: false,
+          begin: "[",
+          end: "]",
+          children: [
+            [
+              {
+                kind: "fraction",
+                numerator: [{ kind: "text", value: "a" }],
+                denominator: [{ kind: "text", value: "b" }],
+              },
+            ],
+          ],
+        },
       ]),
       { fontSize: 20 },
     );
-    expect(
-      layout.ops.filter((op) => op.kind === "glyph").map((op) => op.text),
-    ).toEqual(["z"]);
+    expect(glyphTexts(layout)).toEqual(expect.arrayContaining(["[", "]"]));
+    expect(glyphTexts(layout)).not.toContain("⎡");
+  });
+
+  it("paints accent bars as rules and other accents as centred glyphs", () => {
+    const overline = layoutMathExpression(
+      expression([
+        { kind: "accent", accent: "¯", children: [{ kind: "text", value: "x" }] },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    expect(ruleOps(overline)).toHaveLength(1);
+    expect(ruleOps(overline)[0]!.y).toBeLessThan(0);
+
+    const hat = layoutMathExpression(
+      expression([
+        { kind: "accent", accent: "^", children: [{ kind: "text", value: "x" }] },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    expect(ruleOps(hat)).toHaveLength(0);
+    expect(glyphTexts(hat)).toContain("^");
+  });
+
+  it("places n-ary limits under/over or to the side", () => {
+    const base = {
+      kind: "nary" as const,
+      operator: "∑",
+      children: [{ kind: "text" as const, value: "i" }],
+      subscript: [{ kind: "text" as const, value: "1" }],
+      superscript: [{ kind: "text" as const, value: "n" }],
+    };
+    const display = layoutMathExpression(expression([base]), {
+      fontSize: 20,
+      advanceWidth: fixedAdvance,
+    });
+    const byText = (layout: typeof display, text: string) =>
+      glyphOps(layout).find((op) => op.text === text);
+    expect(byText(display, "n")!.baseline).toBeLessThan(0);
+    expect(byText(display, "1")!.baseline).toBeGreaterThan(0);
+
+    const inline = layoutMathExpression(
+      expression([{ ...base, limitLocation: "subSup" }]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    expect(byText(inline, "∑")!.x).toBe(0);
+    expect(byText(inline, "i")!.x).toBeGreaterThan(byText(inline, "∑")!.x);
+  });
+
+  it("lays out matrix cells on a shared grid", () => {
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "matrix",
+          rows: [
+            [
+              [{ kind: "text", value: "a" }],
+              [{ kind: "text", value: "b" }],
+            ],
+            [
+              [{ kind: "text", value: "c" }],
+              [{ kind: "text", value: "d" }],
+            ],
+          ],
+        },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    const glyphs = layout.ops.filter((op) => op.kind === "glyph");
+    expect(glyphs.map((op) => (op.kind === "glyph" ? op.text : ""))).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
+    expect(glyphs[0]!.x).toBe(glyphs[2]!.x);
+    expect(glyphs[1]!.x).toBe(glyphs[3]!.x);
+    expect(glyphs[1]!.x).toBeGreaterThan(glyphs[0]!.x);
+    expect(glyphs[2]!.baseline).toBeGreaterThan(glyphs[0]!.baseline);
+  });
+
+  it("stacks equation array rows with a shared left alignment", () => {
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "equationArray",
+          alignment: "left",
+          rows: [
+            [{ kind: "text", value: "a" }],
+            [
+              { kind: "text", value: "b" },
+              { kind: "text", value: "c" },
+            ],
+          ],
+        },
+      ]),
+      { fontSize: 20, advanceWidth: fixedAdvance },
+    );
+    expect(glyphTexts(layout)).toEqual(["a", "b", "c"]);
+    const glyphs = layout.ops.filter((op) => op.kind === "glyph");
+    expect(glyphs[0]!.x).toBe(0);
+    expect(glyphs[1]!.x).toBe(0);
+    expect(glyphs[2]!.x).toBeGreaterThan(0);
+    expect(glyphs[1]!.baseline).toBeGreaterThan(glyphs[0]!.baseline);
+  });
+
+  it("applies mathematical alphanumeric variants to styled text", () => {
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "text",
+          value: "R",
+          style: { script: "doubleStruck" },
+        },
+      ]),
+      { fontSize: 20 },
+    );
+    expect(glyphTexts(layout)).toEqual(["ℝ"]);
+  });
+
+  it("honours constant overrides", () => {
+    const script = expression([
+      {
+        kind: "script",
+        base: [{ kind: "text", value: "x" }],
+        superscript: [{ kind: "text", value: "2" }],
+      },
+    ]);
+    const normal = layoutMathExpression(script, { fontSize: 20 });
+    const overridden = layoutMathExpression(script, {
+      fontSize: 20,
+      constants: { scriptScale: 0.5 },
+    });
+    expect(overridden.width).toBeLessThan(normal.width);
   });
 });

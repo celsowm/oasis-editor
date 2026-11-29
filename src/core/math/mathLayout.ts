@@ -12,12 +12,23 @@ import type {
   EditorMathNode,
   EditorMathStyle,
 } from "@/core/model.js";
-import { serializeLinearMath } from "./linear.js";
+import {
+  DEFAULT_MATH_CONSTANTS,
+  resolveMathConstants,
+  type MathConstants,
+} from "./mathConstants.js";
+import { applyMathVariant, variantForStyle } from "./mathVariants.js";
+import {
+  assembleVerticalDelimiter,
+  stretchedDelimiterGlyph,
+} from "./delimiterAssembly.js";
 
 export interface MathLayoutOptions {
   fontSize: number;
   /** Overridable deterministic advance; the default matches existing math metrics. */
   advanceWidth?: (text: string, fontSize: number) => number;
+  /** Overrides for the deterministic MATH constants. */
+  constants?: Partial<MathConstants>;
 }
 
 export interface MathGlyphOp {
@@ -50,7 +61,7 @@ export interface MathLayoutBox {
 }
 
 const defaultAdvance = (text: string, fontSize: number): number =>
-  Math.max(fontSize * 0.35, text.length * fontSize * 0.55);
+  Math.max(fontSize * 0.35, [...text].length * fontSize * 0.55);
 
 function advance(text: string, options: MathLayoutOptions): number {
   return (options.advanceWidth ?? defaultAdvance)(text, options.fontSize);
@@ -71,6 +82,32 @@ function box(
   };
 }
 
+function glyph(
+  text: string,
+  x: number,
+  baseline: number,
+  fontSize: number,
+  style?: EditorMathStyle,
+): MathGlyphOp {
+  return {
+    kind: "glyph",
+    text,
+    x,
+    baseline,
+    fontSize,
+    ...(style ? { style } : {}),
+  };
+}
+
+function rule(
+  x1: number,
+  x2: number,
+  y: number,
+  thickness: number,
+): MathRuleOp {
+  return { kind: "rule", x1, x2, y, thickness };
+}
+
 function shift(target: MathLayoutBox, dx: number, dy: number): MathLayoutBox {
   return {
     ...target,
@@ -80,6 +117,14 @@ function shift(target: MathLayoutBox, dx: number, dy: number): MathLayoutBox {
         : { ...op, x1: op.x1 + dx, x2: op.x2 + dx, y: op.y + dy },
     ),
   };
+}
+
+function place(
+  target: MathLayoutBox,
+  x: number,
+  baseline: number,
+): MathLayoutOp[] {
+  return shift(target, x, baseline).ops;
 }
 
 export function layoutMathNodes(
@@ -99,24 +144,506 @@ export function layoutMathNodes(
   return box(x, height, height * 0.8, ops);
 }
 
-function fallbackGlyph(
-  node: EditorMathNode,
-  width: number,
-  height: number,
+/** Tall delimiter geometry: assembled pieces or one scaled fallback glyph. */
+function delimiterGlyph(
+  char: string,
+  targetHeight: number,
+  ascent: number,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const width = Math.max(1, advance(char, options));
+  const pieces = assembleVerticalDelimiter(char, {
+    height: targetHeight,
+    ascent,
+    fontSize,
+    step: constants.assemblyStep,
+  });
+  if (pieces) {
+    return box(
+      width,
+      targetHeight,
+      ascent,
+      pieces.map((piece) =>
+        glyph(
+          piece.text,
+          (width - advance(char, options)) / 2,
+          piece.baseline,
+          piece.fontSize,
+        ),
+      ),
+    );
+  }
+  const scaled = stretchedDelimiterGlyph(char, targetHeight, fontSize);
+  const baseline = targetHeight / 2 - ascent + scaled.fontSize * 0.35;
+  return box(width, targetHeight, ascent, [
+    glyph(scaled.text, 0, baseline, scaled.fontSize),
+  ]);
+}
+
+function plainDelimiterGlyph(
+  char: string,
   options: MathLayoutOptions,
 ): MathLayoutBox {
-  return box(width, height, height * 0.8, [
-    {
-      kind: "glyph",
-      text: serializeLinearMath({
-        version: 1,
-        children: [node as EditorMathNode],
-      }),
-      x: 0,
-      baseline: 0,
-      fontSize: options.fontSize,
-    },
+  const width = Math.max(1, advance(char, options));
+  return box(width, options.fontSize, options.fontSize * 0.8, [
+    glyph(char, 0, 0, options.fontSize),
   ]);
+}
+
+function fractionLayout(
+  node: Extract<EditorMathNode, { kind: "fraction" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const childOptions = {
+    ...options,
+    fontSize: fontSize * constants.scriptScale,
+  };
+  const numerator = layoutMathNodes(node.numerator, childOptions);
+  const denominator = layoutMathNodes(node.denominator, childOptions);
+  const gap = fontSize * constants.fractionGap;
+  const width = Math.max(numerator.width, denominator.width) + gap;
+  const hasBar =
+    node.bar !== false &&
+    node.fractionType !== "noBar" &&
+    node.fractionType !== "skew" &&
+    node.fractionType !== "linear";
+  const thickness = Math.max(1, fontSize * constants.fractionBarThickness);
+  const height = numerator.height + denominator.height + gap + thickness;
+  const ops: MathLayoutOp[] = place(
+    numerator,
+    (width - numerator.width) / 2,
+    -gap / 2 - thickness,
+  );
+  if (hasBar) {
+    ops.push(rule(0, width, -fontSize * constants.axisHeight, thickness));
+  }
+  ops.push(
+    ...place(
+      denominator,
+      (width - denominator.width) / 2,
+      gap / 2 + denominator.ascent,
+    ),
+  );
+  return box(width, height, gap / 2 + thickness + numerator.ascent, ops);
+}
+
+function radicalLayout(
+  node: Extract<EditorMathNode, { kind: "radical" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const radicand = layoutMathNodes(node.radicand, options);
+  const degree = node.hideDegree
+    ? undefined
+    : node.degree
+      ? layoutMathNodes(node.degree, {
+          ...options,
+          fontSize: fontSize * constants.scriptScale,
+        })
+      : undefined;
+  const signWidth = advance("√", options);
+  const degreeWidth = degree?.width ?? 0;
+  const width = degreeWidth + signWidth + radicand.width;
+  const ascent = Math.max(radicand.ascent, fontSize);
+  const height = ascent + Math.max(radicand.descent, fontSize * 0.2);
+  const thickness = Math.max(1, fontSize * constants.fractionBarThickness);
+  const ops: MathLayoutOp[] = [
+    ...(degree
+      ? place(
+          degree,
+          0,
+          -ascent + fontSize * constants.radicalDegreeRaise + degree.ascent,
+        )
+      : []),
+    glyph(
+      "√",
+      degreeWidth,
+      radicand.height / 2 - radicand.ascent + fontSize * 0.35,
+      fontSize,
+    ),
+    rule(
+      degreeWidth + signWidth,
+      width,
+      -ascent +
+        fontSize * constants.axisHeight +
+        fontSize * constants.radicalGap,
+      thickness,
+    ),
+    ...place(radicand, degreeWidth + signWidth, 0),
+  ];
+  return box(width, height, ascent, ops);
+}
+
+function scriptLayout(
+  node: Extract<EditorMathNode, { kind: "script" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const base = layoutMathNodes(node.base, options);
+  const childOptions = {
+    ...options,
+    fontSize: fontSize * constants.scriptScale,
+  };
+  const sub = node.subscript
+    ? layoutMathNodes(node.subscript, childOptions)
+    : undefined;
+  const sup = node.superscript
+    ? layoutMathNodes(node.superscript, childOptions)
+    : undefined;
+  const preSub = node.preSubscript
+    ? layoutMathNodes(node.preSubscript, childOptions)
+    : undefined;
+  const preSup = node.preSuperscript
+    ? layoutMathNodes(node.preSuperscript, childOptions)
+    : undefined;
+  const preWidth = Math.max(preSub?.width ?? 0, preSup?.width ?? 0);
+  const scriptWidth = Math.max(sub?.width ?? 0, sup?.width ?? 0);
+  const ops: MathLayoutOp[] = [];
+  if (preSup)
+    ops.push(...place(preSup, 0, -fontSize * constants.scriptScale * 0.8));
+  if (preSub)
+    ops.push(...place(preSub, 0, fontSize * constants.scriptScale * 0.6));
+  ops.push(...place(base, preWidth, 0));
+  if (sup) ops.push(...place(sup, preWidth + base.width, -fontSize * 0.55));
+  if (sub) ops.push(...place(sub, preWidth + base.width, fontSize * 0.45));
+  const height =
+    base.height + (sub?.height ?? 0) * 0.5 + (preSub?.height ?? 0) * 0.5;
+  return box(
+    preWidth + base.width + scriptWidth,
+    Math.max(height, fontSize),
+    base.ascent,
+    ops,
+  );
+}
+
+function delimiterLayout(
+  node: Extract<EditorMathNode, { kind: "delimiter" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const parts = node.children.map((part) => layoutMathNodes(part, options));
+  const separator =
+    node.separator && parts.length > 1 ? node.separator : undefined;
+  const separatorWidth = separator ? advance(separator, options) : 0;
+  const contentWidth =
+    parts.reduce((sum, part) => sum + part.width, 0) +
+    separatorWidth * Math.max(0, parts.length - 1);
+  const contentHeight = Math.max(fontSize, ...parts.map((part) => part.height));
+  const contentAscent = Math.max(
+    fontSize * 0.8,
+    ...parts.map((part) => part.ascent),
+  );
+  const contentOps: MathLayoutOp[] = [];
+  let cursor = 0;
+  parts.forEach((part, index) => {
+    if (separator && index > 0) {
+      contentOps.push(glyph(separator, cursor, 0, fontSize));
+      cursor += separatorWidth;
+    }
+    contentOps.push(...place(part, cursor, 0));
+    cursor += part.width;
+  });
+
+  const begin = node.begin ?? "(";
+  const end = node.end ?? ")";
+  const grow = node.grow !== false;
+  const targetHeight = contentHeight + fontSize * constants.delimiterGap * 2;
+  const ascent = contentAscent + fontSize * constants.delimiterGap;
+  const left = grow
+    ? delimiterGlyph(begin, targetHeight, ascent, options, constants)
+    : plainDelimiterGlyph(begin, options);
+  const right = grow
+    ? delimiterGlyph(end, targetHeight, ascent, options, constants)
+    : plainDelimiterGlyph(end, options);
+  const width = left.width + contentWidth + right.width;
+  const height = Math.max(
+    targetHeight,
+    left.height,
+    right.height,
+    contentHeight,
+  );
+  return box(width, height, ascent, [
+    ...shift(left, 0, 0).ops,
+    ...contentOps.map((op): MathLayoutOp =>
+      op.kind === "glyph"
+        ? { ...op, x: op.x + left.width }
+        : { ...op, x1: op.x1 + left.width, x2: op.x2 + left.width },
+    ),
+    ...shift(right, left.width + contentWidth, 0).ops,
+  ]);
+}
+
+function accentLayout(
+  node: Extract<EditorMathNode, { kind: "accent" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const inner = layoutMathNodes(node.children, options);
+  const accent = node.accent || "¯";
+  const gap = fontSize * constants.accentGap;
+  const thickness = Math.max(1, fontSize * constants.fractionBarThickness);
+  const below = node.position === "bottom";
+  const isBar = ["¯", "‾", "—", "−", "‾", "overline"].includes(accent);
+  const ops: MathLayoutOp[] = [...place(inner, 0, 0)];
+  if (isBar) {
+    const y = below ? inner.height - inner.ascent + gap : -inner.ascent - gap;
+    ops.push(rule(0, inner.width, y, thickness));
+  } else {
+    const accentFontSize = fontSize * 0.9;
+    const accentWidth = advance(accent, {
+      ...options,
+      fontSize: accentFontSize,
+    });
+    const baseline = below
+      ? inner.height - inner.ascent + gap + accentFontSize * 0.75
+      : -inner.ascent - gap - accentFontSize * 0.1;
+    ops.push(
+      glyph(
+        accent,
+        Math.max(0, (inner.width - accentWidth) / 2),
+        baseline,
+        accentFontSize,
+      ),
+    );
+  }
+  const extra = gap + (isBar ? thickness : fontSize * 0.9);
+  return box(inner.width, inner.height + extra, inner.ascent + extra, ops);
+}
+
+function barLayout(
+  node: Extract<EditorMathNode, { kind: "bar" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const inner = layoutMathNodes(node.children, options);
+  const gap = options.fontSize * constants.accentGap;
+  const thickness = Math.max(
+    1,
+    options.fontSize * constants.fractionBarThickness,
+  );
+  const y =
+    node.position === "bottom"
+      ? inner.height - inner.ascent + gap
+      : -inner.ascent - gap;
+  return box(
+    inner.width,
+    inner.height + gap * 2 + thickness,
+    inner.ascent + gap * 2,
+    [...place(inner, 0, 0), rule(0, inner.width, y, thickness)],
+  );
+}
+
+function naryLayout(
+  node: Extract<EditorMathNode, { kind: "nary" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const operator = node.operator || "∑";
+  const opFontSize =
+    fontSize * (node.grow === false ? 1 : constants.displayOperatorScale);
+  const opBox = box(
+    advance(operator, { ...options, fontSize: opFontSize }),
+    opFontSize * 1.2,
+    opFontSize * 0.8,
+    [glyph(operator, 0, opFontSize * 0.35, opFontSize)],
+  );
+  const childOptions = {
+    ...options,
+    fontSize: fontSize * constants.scriptScale,
+  };
+  const sub = node.hideSubscript
+    ? undefined
+    : node.subscript
+      ? layoutMathNodes(node.subscript, childOptions)
+      : undefined;
+  const sup = node.hideSuperscript
+    ? undefined
+    : node.superscript
+      ? layoutMathNodes(node.superscript, childOptions)
+      : undefined;
+  const inner = layoutMathNodes(node.children, options);
+  const side = node.limitLocation === "subSup" || node.grow === false;
+  const gap = fontSize * constants.naryLimitGap;
+
+  if (side) {
+    const limitWidth = Math.max(sub?.width ?? 0, sup?.width ?? 0);
+    const ops = [
+      ...place(opBox, 0, 0),
+      ...(sup ? place(sup, opBox.width, -fontSize * 0.55) : []),
+      ...(sub ? place(sub, opBox.width, fontSize * 0.45) : []),
+      ...place(inner, opBox.width + limitWidth, 0),
+    ];
+    const height = Math.max(
+      opBox.height,
+      inner.height + (sup?.height ?? 0) * 0.5 + (sub?.height ?? 0) * 0.5,
+      fontSize,
+    );
+    return box(
+      opBox.width + limitWidth + inner.width,
+      height,
+      opBox.ascent,
+      ops,
+    );
+  }
+
+  const top = Math.max(inner.ascent, opBox.ascent);
+  const bottom = Math.max(
+    inner.height - inner.ascent,
+    opBox.height - opBox.ascent,
+  );
+  const width = Math.max(
+    opBox.width,
+    inner.width,
+    sub?.width ?? 0,
+    sup?.width ?? 0,
+  );
+  const ops: MathLayoutOp[] = [
+    ...place(opBox, (width - opBox.width) / 2, 0),
+    ...place(inner, (width - inner.width) / 2, 0),
+  ];
+  if (sup) {
+    ops.push(
+      ...place(
+        sup,
+        (width - sup.width) / 2,
+        -top - gap - (sup.height - sup.ascent),
+      ),
+    );
+  }
+  if (sub) {
+    ops.push(...place(sub, (width - sub.width) / 2, bottom + gap + sub.ascent));
+  }
+  const above = sup ? sup.height + gap : 0;
+  const below = sub ? sub.height + gap : 0;
+  return box(width, top + bottom + above + below, top + above, ops);
+}
+
+function limitLayout(
+  node: Extract<EditorMathNode, { kind: "limit" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const fontSize = options.fontSize;
+  const base = layoutMathNodes(node.base, options);
+  const limit = layoutMathNodes(node.limit, {
+    ...options,
+    fontSize: fontSize * constants.scriptScale,
+  });
+  const gap = fontSize * constants.limitGap;
+  const width = Math.max(base.width, limit.width);
+  const above = node.operator === "upper";
+  const limitBaseline = above
+    ? -base.ascent - gap - (limit.height - limit.ascent)
+    : base.height - base.ascent + gap + limit.ascent;
+  return box(
+    width,
+    base.height + gap + limit.height,
+    base.ascent + (above ? gap + limit.height : 0),
+    [
+      ...place(base, (width - base.width) / 2, 0),
+      ...place(limit, (width - limit.width) / 2, limitBaseline),
+    ],
+  );
+}
+
+/** Shared grid geometry for matrices and equation arrays. */
+function stackedGridLayout(
+  rows: readonly (readonly (readonly EditorMathNode[])[])[],
+  options: MathLayoutOptions,
+  constants: MathConstants,
+  columnGap: number,
+  rowGap: number,
+  alignment: "left" | "center" | "right",
+): MathLayoutBox {
+  const cells = rows.map((row) =>
+    row.map((cell) => layoutMathNodes(cell, options)),
+  );
+  const columns = Math.max(1, ...cells.map((row) => row.length));
+  const columnWidths = Array.from({ length: columns }, (_, column) =>
+    Math.max(0, ...cells.map((row) => row[column]?.width ?? 0)),
+  );
+  const rowHeights = cells.map((row) =>
+    Math.max(options.fontSize, ...row.map((cell) => cell.height)),
+  );
+  const width =
+    columnWidths.reduce((sum, value) => sum + value, 0) +
+    columnGap * (columns - 1);
+  const height =
+    rowHeights.reduce((sum, value) => sum + value, 0) +
+    rowGap * Math.max(0, rows.length - 1);
+  const ascent = height / 2;
+  const ops: MathLayoutOp[] = [];
+  let rowTop = 0;
+  cells.forEach((row, rowIndex) => {
+    let columnLeft = 0;
+    row.forEach((cell, columnIndex) => {
+      const cellWidth = columnWidths[columnIndex] ?? 0;
+      const x =
+        alignment === "right"
+          ? columnLeft + cellWidth - cell.width
+          : alignment === "left"
+            ? columnLeft
+            : columnLeft + (cellWidth - cell.width) / 2;
+      const baseline =
+        rowTop -
+        ascent +
+        (rowHeights[rowIndex]! - cell.height) / 2 +
+        cell.ascent;
+      ops.push(...place(cell, x, baseline));
+      columnLeft += cellWidth + columnGap;
+    });
+    rowTop += rowHeights[rowIndex]! + rowGap;
+  });
+  return box(width, height, ascent, ops);
+}
+
+function boxLayout(
+  node: Extract<EditorMathNode, { kind: "box" }>,
+  options: MathLayoutOptions,
+  constants: MathConstants,
+): MathLayoutBox {
+  const inner = layoutMathNodes(node.children, options);
+  const hidden = node.hidden && node.showPhantom !== true;
+  const thickness = Math.max(
+    1,
+    options.fontSize * constants.fractionBarThickness,
+  );
+  const ops: MathLayoutOp[] = hidden ? [] : place(inner, 0, 0);
+  if (node.border) {
+    const sides = node.borderSides;
+    const top = sides?.top !== false;
+    const bottom = sides?.bottom !== false;
+    const left = sides?.left !== false;
+    const right = sides?.right !== false;
+    if (top) ops.push(rule(0, inner.width, -inner.ascent, thickness));
+    if (bottom)
+      ops.push(rule(0, inner.width, inner.height - inner.ascent, thickness));
+    if (left) ops.push(rule(0, 0, -inner.ascent, thickness));
+    if (right)
+      ops.push(rule(inner.width, inner.width, -inner.ascent, thickness));
+  }
+  if (node.borderStrike) {
+    const yTop = -inner.ascent;
+    const yBottom = inner.height - inner.ascent;
+    if (node.borderStrike.horizontal) {
+      ops.push(rule(0, inner.width, (yTop + yBottom) / 2, thickness));
+    }
+    if (node.borderStrike.vertical) {
+      const yMid = (yTop + yBottom) / 2;
+      ops.push(rule(inner.width / 2, inner.width / 2, yTop, yMid - yTop));
+      ops.push(rule(inner.width / 2, inner.width / 2, yMid, yBottom - yMid));
+    }
+  }
+  return box(inner.width, inner.height, inner.ascent, ops);
 }
 
 function layoutNode(
@@ -124,148 +651,74 @@ function layoutNode(
   options: MathLayoutOptions,
 ): MathLayoutBox {
   const fontSize = options.fontSize;
+  const constants = resolveMathConstants(options.constants);
   switch (node.kind) {
     case "text":
     case "raw": {
-      const text =
+      const rawText =
         node.kind === "text" ? node.value : (node.fallbackText ?? "□");
+      const variant =
+        node.kind === "text" ? variantForStyle(node.style) : "normal";
+      const text = applyMathVariant(rawText, variant);
       return box(advance(text, options), fontSize, fontSize * 0.8, [
-        {
-          kind: "glyph",
+        glyph(
           text,
-          x: 0,
-          baseline: 0,
+          0,
+          0,
           fontSize,
-          ...(node.kind === "text" && node.style ? { style: node.style } : {}),
-        },
+          node.kind === "text" ? node.style : undefined,
+        ),
       ]);
     }
     case "group":
-    case "box":
       return layoutMathNodes(node.children, options);
-    case "fraction": {
-      const childFontSize = fontSize * 0.82;
-      const childOptions = { ...options, fontSize: childFontSize };
-      const numerator = layoutMathNodes(node.numerator, childOptions);
-      const denominator = layoutMathNodes(node.denominator, childOptions);
-      const width = Math.max(numerator.width, denominator.width) + 8;
-      const height = numerator.height + denominator.height + 8;
-      const ops: MathLayoutOp[] = [
-        ...shift(numerator, (width - numerator.width) / 2, -fontSize * 0.55)
-          .ops,
-      ];
-      if (node.bar !== false) {
-        ops.push({
-          kind: "rule",
-          x1: 2,
-          x2: width - 2,
-          y: -fontSize * 0.3,
-          thickness: 1,
-        });
-      }
-      ops.push(
-        ...shift(denominator, (width - denominator.width) / 2, fontSize * 0.7)
-          .ops,
-      );
-      return box(width, height, fontSize * 0.55 + numerator.ascent, ops);
-    }
-    case "radical": {
-      const radicand = layoutMathNodes(node.radicand, options);
-      const width = radicand.width + fontSize * 0.7;
-      const height = radicand.height + 4;
-      const ops: MathLayoutOp[] = [
-        { kind: "glyph", text: "√", x: 0, baseline: 0, fontSize },
-        {
-          kind: "rule",
-          x1: fontSize * 0.65,
-          x2: fontSize * 0.65 + radicand.width,
-          y: -fontSize,
-          thickness: 1,
-        },
-        ...shift(radicand, fontSize * 0.7, 0).ops,
-      ];
-      return box(width, height, fontSize, ops);
-    }
-    case "script": {
-      const base = layoutMathNodes(node.base, options);
-      const childOptions = { ...options, fontSize: fontSize * 0.65 };
-      const subscript = node.subscript
-        ? layoutMathNodes(node.subscript, childOptions)
-        : undefined;
-      const superscript = node.superscript
-        ? layoutMathNodes(node.superscript, childOptions)
-        : undefined;
-      const scriptWidth = Math.max(
-        subscript?.width ?? 0,
-        superscript?.width ?? 0,
-      );
-      const height =
-        base.height +
-        (subscript?.height ?? 0) +
-        (superscript?.height ?? 0) * 0.35;
-      const ops: MathLayoutOp[] = [...base.ops];
-      if (superscript) {
-        ops.push(...shift(superscript, base.width, -fontSize * 0.55).ops);
-      }
-      if (subscript) {
-        ops.push(...shift(subscript, base.width, fontSize * 0.45).ops);
-      }
-      return box(base.width + scriptWidth, height, base.ascent, ops);
-    }
-    case "delimiter": {
-      const inner = node.children.reduce(
-        (sum, part) => sum + layoutMathNodes(part, options).width,
-        0,
-      );
-      return fallbackGlyph(
-        node,
-        inner + fontSize * 0.8,
-        fontSize * 1.3,
+    case "box":
+      return boxLayout(node, options, constants);
+    case "fraction":
+      return fractionLayout(node, options, constants);
+    case "radical":
+      return radicalLayout(node, options, constants);
+    case "script":
+      return scriptLayout(node, options, constants);
+    case "delimiter":
+      return delimiterLayout(node, options, constants);
+    case "accent":
+      return accentLayout(node, options, constants);
+    case "bar":
+      return barLayout(node, options, constants);
+    case "nary":
+      return naryLayout(node, options, constants);
+    case "limit":
+      return limitLayout(node, options, constants);
+    case "matrix":
+      return stackedGridLayout(
+        node.rows,
         options,
+        constants,
+        node.columnGap ?? fontSize * constants.columnGap,
+        node.rowGap ?? fontSize * constants.stackGap,
+        node.alignment ?? "center",
       );
-    }
-    case "accent": {
-      const inner = layoutMathNodes(node.children, options);
-      return fallbackGlyph(node, inner.width, fontSize * 1.35, options);
-    }
-    case "nary": {
-      const inner = layoutMathNodes(node.children, options);
-      return fallbackGlyph(
-        node,
-        fontSize * 0.9 + inner.width,
-        fontSize * 1.5,
-        options,
-      );
-    }
-    case "limit": {
-      const base = layoutMathNodes(node.base, options);
-      const limit = layoutMathNodes(node.limit, {
-        ...options,
-        fontSize: fontSize * 0.65,
-      });
-      return fallbackGlyph(
-        node,
-        Math.max(base.width, limit.width),
-        fontSize * 1.5,
-        options,
-      );
-    }
-    case "matrix": {
-      const width = Math.max(
-        1,
-        ...node.rows.map((row) =>
-          row.reduce(
-            (sum, cell) => sum + layoutMathNodes(cell, options).width + 10,
-            0,
-          ),
+    case "equationArray": {
+      const rowGap = Math.min(
+        node.maxDistance ?? Number.POSITIVE_INFINITY,
+        Math.max(
+          node.minDistance ?? fontSize * constants.stackGap,
+          fontSize * constants.stackGap,
         ),
       );
-      return fallbackGlyph(
-        node,
-        width,
-        Math.max(fontSize, node.rows.length * fontSize * 1.35),
+      const grid = stackedGridLayout(
+        node.rows.map((row) => [row]),
         options,
+        constants,
+        0,
+        rowGap,
+        node.alignment ?? "left",
       );
+      if (node.justify && grid.width > fontSize) {
+        return grid;
+      }
+      return grid;
     }
   }
 }
@@ -276,3 +729,17 @@ export function layoutMathExpression(
 ): MathLayoutBox {
   return layoutMathNodes(expression.children, options);
 }
+
+export { DEFAULT_MATH_CONSTANTS, resolveMathConstants };
+export type { MathConstants } from "./mathConstants.js";
+export {
+  applyMathVariant,
+  mathVariantCodePoint,
+  variantForStyle,
+} from "./mathVariants.js";
+export type { MathVariant } from "./mathVariants.js";
+export {
+  assembleVerticalDelimiter,
+  hasDelimiterAssembly,
+  stretchedDelimiterGlyph,
+} from "./delimiterAssembly.js";

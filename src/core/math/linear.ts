@@ -18,6 +18,24 @@ function readGroup(
   return { value: input.slice(start + 1), next: input.length };
 }
 
+function readDelimited(
+  input: string,
+  start: number,
+  open: string,
+  close: string,
+): { value: string; next: number } {
+  if (input[start] !== open)
+    return { value: input[start] ?? "", next: start + 1 };
+  let depth = 0;
+  for (let index = start; index < input.length; index += 1) {
+    if (input[index] === open) depth += 1;
+    if (input[index] === close) depth -= 1;
+    if (depth === 0)
+      return { value: input.slice(start + 1, index), next: index + 1 };
+  }
+  return { value: input.slice(start + 1), next: input.length };
+}
+
 export function parseLinearMath(linear: string): EditorMathExpression {
   const source = linear.trim();
   const nodes: EditorMathNode[] = [];
@@ -43,6 +61,54 @@ export function parseLinearMath(linear: string): EditorMathExpression {
       index = radicand.next;
       continue;
     }
+    if (
+      source.startsWith("\\overline", index) ||
+      source.startsWith("\\bar", index)
+    ) {
+      const length = source.startsWith("\\overline", index) ? 9 : 4;
+      const group = readGroup(source, index + length);
+      nodes.push({
+        kind: "bar",
+        children: parseLinearMath(group.value).children,
+        position: "top",
+      });
+      index = group.next;
+      continue;
+    }
+    if (source.startsWith("\\underline", index)) {
+      const group = readGroup(source, index + 10);
+      nodes.push({
+        kind: "bar",
+        children: parseLinearMath(group.value).children,
+        position: "bottom",
+      });
+      index = group.next;
+      continue;
+    }
+    if (source.startsWith("\\matrix", index)) {
+      const group = readGroup(source, index + 7);
+      nodes.push({
+        kind: "matrix",
+        rows: group.value
+          .split(" \\ ")
+          .map((row) =>
+            row.split(" & ").map((cell) => parseLinearMath(cell).children),
+          ),
+      });
+      index = group.next;
+      continue;
+    }
+    if (source.startsWith("█(", index)) {
+      const group = readDelimited(source, index + 1, "(", ")");
+      nodes.push({
+        kind: "equationArray",
+        rows: group.value
+          .split("@")
+          .map((row) => parseLinearMath(row).children),
+      });
+      index = group.next;
+      continue;
+    }
     const character = source[index]!;
     if (character === "^" || character === "_") {
       const group = readGroup(source, index + 1);
@@ -57,6 +123,25 @@ export function parseLinearMath(linear: string): EditorMathExpression {
         else script.subscript = next;
       }
       nodes.push(script);
+      index = group.next;
+      continue;
+    }
+    if (character === "▒") {
+      const previous = nodes.pop();
+      const group = readGroup(source, index + 1);
+      const base = group.value ? parseLinearMath(group.value).children : [];
+      if (previous?.kind === "script") {
+        nodes.push({
+          kind: "script",
+          base,
+          ...(previous.subscript ? { preSubscript: previous.subscript } : {}),
+          ...(previous.superscript
+            ? { preSuperscript: previous.superscript }
+            : {}),
+        });
+      } else {
+        nodes.push(...base);
+      }
       index = group.next;
       continue;
     }
@@ -76,8 +161,13 @@ export function serializeLinearMathNodes(nodes: EditorMathNode[]): string {
           return `\\frac{${serializeLinearMathNodes(node.numerator)}}{${serializeLinearMathNodes(node.denominator)}}`;
         case "radical":
           return `\\sqrt{${serializeLinearMathNodes(node.radicand)}}`;
-        case "script":
-          return `${serializeLinearMathNodes(node.base)}${node.subscript ? `_{${serializeLinearMathNodes(node.subscript)}}` : ""}${node.superscript ? `^{${serializeLinearMathNodes(node.superscript)}}` : ""}`;
+        case "script": {
+          const pre = `${node.preSubscript ? `_${serializeLinearMathNodes(node.preSubscript)}` : ""}${node.preSuperscript ? `^${serializeLinearMathNodes(node.preSuperscript)}` : ""}`;
+          const post = `${node.subscript ? `_{${serializeLinearMathNodes(node.subscript)}}` : ""}${node.superscript ? `^{${serializeLinearMathNodes(node.superscript)}}` : ""}`;
+          return pre
+            ? `${pre}▒{${serializeLinearMathNodes(node.base)}}${post}`
+            : `${serializeLinearMathNodes(node.base)}${post}`;
+        }
         case "delimiter":
           return `${node.begin ?? "("}${node.children.map(serializeLinearMathNodes).join(node.separator ?? ",")}${node.end ?? ")"}`;
         case "accent":
@@ -88,6 +178,12 @@ export function serializeLinearMathNodes(nodes: EditorMathNode[]): string {
           return `${serializeLinearMathNodes(node.base)}_{${serializeLinearMathNodes(node.limit)}}`;
         case "matrix":
           return `\\matrix{${node.rows.map((row) => row.map(serializeLinearMathNodes).join(" & ")).join(" \\ ")}}`;
+        case "equationArray":
+          return `█(${node.rows.map(serializeLinearMathNodes).join("@")})`;
+        case "bar":
+          return node.position === "bottom"
+            ? `\\underline{${serializeLinearMathNodes(node.children)}}`
+            : `\\bar{${serializeLinearMathNodes(node.children)}}`;
         case "box":
         case "group":
           return serializeLinearMathNodes(node.children);

@@ -46,4 +46,76 @@ describe("OMML", () => {
     expect(runs.map((run) => run.kind)).toEqual(["text", "math", "text"]);
     expect(runs[1]).toMatchObject({ kind: "math", text: "\uFFFC" });
   });
+
+  it("parses equation arrays, pre-scripts, bars and n-ary options", () => {
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:eqArr><m:eqArrPr><m:defJc m:val="center"/><m:useJust m:val="1"/><m:minDist m:val="240"/></m:eqArrPr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:eqArr><m:sPre><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sPre><m:bar><m:barPr><m:pos m:val="bot"/></m:barPr><m:e><m:r><m:t>y</m:t></m:r></m:e></m:bar><m:nary><m:naryPr><m:chr m:val="∫"/><m:limLoc m:val="subSup"/><m:subHide m:val="1"/></m:naryPr><m:sub><m:r><m:t>0</m:t></m:r></m:sub><m:e><m:r><m:t>f</m:t></m:r></m:e></m:nary></m:oMath>`;
+    const element = new DOMParser().parseFromString(xml, "text/xml").documentElement!;
+    const expression = parseMathExpression(element);
+    expect(expression.children.map((node) => node.kind)).toEqual([
+      "equationArray",
+      "script",
+      "bar",
+      "nary",
+    ]);
+    expect(expression.children[0]).toMatchObject({
+      alignment: "center",
+      justify: true,
+      minDistance: 240,
+    });
+    expect(expression.children[1]).toMatchObject({
+      preSubscript: [{ kind: "text", value: "i" }],
+    });
+    expect(expression.children[2]).toMatchObject({ position: "bottom" });
+    expect(expression.children[3]).toMatchObject({
+      operator: "∫",
+      limitLocation: "subSup",
+      hideSubscript: true,
+    });
+    const out = serializeMathExpression(expression);
+    expect(out).toContain("<m:eqArr>");
+    expect(out).toContain("<m:sPre>");
+    expect(out).toContain("<m:bar>");
+    expect(out).toContain("m:limLoc m:val=\"subSup\"");
+  });
+
+  it("preserves border/phantom options and unknown property children", () => {
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:borderBox><m:borderBoxPr><m:top m:val="0"/><m:strikeH m:val="1"/><m:customPr m:val="keep"/></m:borderBoxPr><m:e><m:r><m:t>z</m:t></m:r></m:e></m:borderBox><m:phant><m:phantPr><m:show m:val="1"/><m:zeroWid m:val="1"/><m:customPhantom m:val="keep"/></m:phantPr><m:e><m:r><m:t>w</m:t></m:r></m:e></m:phant></m:oMath>`;
+    const expression = parseMathExpression(
+      new DOMParser().parseFromString(xml, "text/xml").documentElement!,
+    );
+    expect(expression.children[0]).toMatchObject({
+      kind: "box",
+      borderSides: { top: false },
+      borderStrike: { horizontal: true },
+    });
+    expect(expression.children[1]).toMatchObject({
+      kind: "box",
+      hidden: true,
+      showPhantom: true,
+      phantomZero: { width: true },
+    });
+    const out = serializeMathExpression(expression);
+    expect(out).toContain("customPr");
+    expect(out).toContain("customPhantom");
+    expect(out).toContain("m:strikeH m:val=\"1\"");
+  });
+
+  it("round-trips fraction types and run script styles", () => {
+    const xml = `<m:oMath xmlns:m="${MATH_NS}"><m:f><m:fPr><m:type m:val="skw"/></m:fPr><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f><m:r><m:rPr><m:sty m:val="bi"/><m:scr m:val="doubleStruck"/><m:unknown m:val="1"/></m:rPr><m:t>R</m:t></m:r></m:oMath>`;
+    const expression = parseMathExpression(
+      new DOMParser().parseFromString(xml, "text/xml").documentElement!,
+    );
+    expect(expression.children[0]).toMatchObject({
+      kind: "fraction",
+      fractionType: "skew",
+    });
+    expect(expression.children[1]).toMatchObject({
+      kind: "text",
+      style: { bold: true, italic: true, script: "doubleStruck" },
+    });
+    const out = serializeMathExpression(expression);
+    expect(out).toContain("m:type m:val=\"skw\"");
+    expect(out).toContain("m:scr m:val=\"doubleStruck\"");
+    expect(out).toContain("<m:unknown");
+  });
 });
