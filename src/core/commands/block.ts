@@ -1,4 +1,4 @@
-import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
 import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import {
   fieldSelectionProtected,
@@ -63,7 +63,7 @@ function moveBlockToPositionImpl(
   blockId: string,
   targetPosition: EditorPosition,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   // 1. Find and remove the block from its current location
   let movedBlock: EditorBlockNode | undefined;
 
@@ -165,7 +165,7 @@ export function splitBlockAtSelection(state: EditorState): EditorState {
 }
 
 function splitBlockAtSelectionImpl(state: EditorState): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (fieldParagraphSplitProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
@@ -225,7 +225,7 @@ export function insertPageBreakAtSelection(state: EditorState): EditorState {
 }
 
 function insertPageBreakAtSelectionImpl(state: EditorState): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (fieldParagraphSplitProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
@@ -297,7 +297,7 @@ function insertSectionBreakAtSelectionImpl(
   state: EditorState,
   breakType: EditorSectionBreakType,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (fieldSelectionProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
@@ -417,7 +417,7 @@ function updateSectionSettingsImpl(
     pageSettings?: Partial<EditorPageSettings>;
   },
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const sections = getDocumentSections(state.document);
   if (sectionIndex < 0 || sectionIndex >= sections.length) {
     return state;
@@ -469,7 +469,7 @@ function setParagraphStyleImpl<K extends ValueParagraphStyleKey>(
   key: K,
   value: EditorParagraphStyle[K] | null,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   const paragraphs = getParagraphs(state);
   const startIndex = normalized.startIndex;
@@ -499,6 +499,6 @@ export function setParagraphTabStops(
   state: EditorState,
   tabs: EditorTabStop[] | null,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   return setParagraphStyle(state, "tabs", tabs);
 }

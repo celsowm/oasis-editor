@@ -1,5 +1,6 @@
 import type { EditorDocumentDesign } from "@/core/model.js";
 import { escapeXml } from "./xmlUtils.js";
+import { overlayThemeSourceWithEdits } from "./themeSourceOverlay.js";
 
 const themes: Record<
   string,
@@ -15,7 +16,15 @@ const themes: Record<
 
 export function buildThemeXml(design?: EditorDocumentDesign): string {
   const source = design?.themeData?.sourceXml;
-  if (source) return source;
+  if (source) {
+    // Imported source is kept byte-for-byte until a typed value is edited;
+    // then only the changed slots are overlaid, preserving unknown effects.
+    return (
+      (design!.themeData &&
+        overlayThemeSourceWithEdits(source, design!.themeData!)) ||
+      source
+    );
+  }
   const preset = themes[design?.themeId ?? "oasis"] ?? themes.oasis;
   const data = design?.themeData;
   const color = (slot: string, fallback: string): string =>

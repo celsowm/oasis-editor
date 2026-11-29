@@ -2,7 +2,7 @@ import {
   replaceInlineContentControlText,
   isMultilinePlainControlSelection,
 } from "@/core/document/inlineContentControlEdit.js";
-import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
 import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import {
   fieldSelectionProtected,
@@ -254,7 +254,7 @@ export function moveOrCopySelectionToPosition(
   targetPosition: EditorPosition,
   options: { copy?: boolean } = {},
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed) {
     return state;
@@ -345,7 +345,7 @@ function insertTextAtSelectionImpl(
   text: string,
   styleOverride?: EditorTextStyle,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (text.length === 0) {
     return state;
   }
@@ -425,7 +425,7 @@ export function insertMathAtSelection(
   state: EditorState,
   expression: EditorMathExpression,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (fieldSelectionProtected(state)) return state;
   const collapsedState = isSelectionCollapsed(state.selection)
     ? state
@@ -463,7 +463,7 @@ export function updateMathRun(
   runId: string,
   expression: EditorMathExpression,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   let changed = false;
   const paragraphs = getParagraphs(state).map(
     (paragraph): EditorParagraphNode => {
@@ -498,7 +498,7 @@ function insertPlainTextAtSelectionImpl(
   text: string,
   styleOverride?: EditorTextStyle,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (text.length === 0) {
     return state;
   }

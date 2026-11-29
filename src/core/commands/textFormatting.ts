@@ -1,5 +1,5 @@
 import { fieldInlineSelectionProtected } from "@/core/document/fieldMutation.js";
-import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
 import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import type {
   EditorBorderStyle,
@@ -64,7 +64,7 @@ function toggleTextStyleImpl(
   state: EditorState,
   key: ToggleableTextStyleKey,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -161,7 +161,7 @@ export function clearSelectedTextFormatting(state: EditorState): EditorState {
 }
 
 function clearSelectedTextFormattingImpl(state: EditorState): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -223,7 +223,7 @@ function applyUnderlineStyleImpl(
   state: EditorState,
   style: EditorUnderlineStyle | null,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state))
     return state;
@@ -285,7 +285,7 @@ function setTextStyleValueImpl<K extends ValueTextStyleKey>(
   key: K,
   value: EditorTextStyle[K] | null,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -345,7 +345,7 @@ export function nudgeFontSize(
 }
 
 function nudgeFontSizeImpl(state: EditorState, deltaPt: number): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
@@ -411,7 +411,7 @@ export function toggleCharacterBorder(state: EditorState): EditorState {
 }
 
 function toggleCharacterBorderImpl(state: EditorState): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;

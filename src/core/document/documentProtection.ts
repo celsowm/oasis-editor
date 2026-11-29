@@ -5,3 +5,23 @@ export function isDocumentReadOnly(state: EditorState): boolean {
   const protection = state.document.settings?.documentProtection;
   return protection?.enforcement === true && protection.edit === "readOnly";
 }
+
+/**
+ * OX-024 slice A — whether ordinary text/block/format edits are blocked.
+ *
+ * Word's `readOnly` and `comments` protection modes both forbid changing the
+ * document body; `comments` still permits comment authoring (those commands
+ * do not consult this guard). `forms` is handled separately by the content
+ * control transaction layer; `trackedChanges` does not cryptographically
+ * enforce tracking in Oasis and is reported as a limitation instead.
+ */
+export function isDocumentTextLocked(state: EditorState): boolean {
+  const protection = state.document.settings?.documentProtection;
+  return (
+    protection?.enforcement === true &&
+    (protection.edit === "readOnly" || protection.edit === "comments")
+  );
+}
+
+/** Enforcement modes Oasis deliberately does not claim to enforce. */
+export const UNENFORCED_PROTECTION_MODES = ["trackedChanges"] as const;

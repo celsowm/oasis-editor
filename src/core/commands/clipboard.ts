@@ -3,7 +3,7 @@ import {
   isMultilinePlainControlSelection,
 } from "@/core/document/inlineContentControlEdit.js";
 import { insertTextAtSelection } from "@/core/commands/textEditing.js";
-import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
 import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import { fieldSelectionProtected } from "@/core/document/fieldMutation.js";
 import { splitForFieldAdjacentInsertion } from "@/core/document/paragraphRunEdit.js";
@@ -152,7 +152,7 @@ function insertClipboardParagraphsAtSelectionImpl(
   state: EditorState,
   paragraphsSpec: EditorClipboardParagraphSpec[],
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (paragraphsSpec.length === 0 || fieldSelectionProtected(state)) {
     return state;
   }

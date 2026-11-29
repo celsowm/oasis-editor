@@ -1,5 +1,5 @@
 import { replaceInlineContentControlText } from "@/core/document/inlineContentControlEdit.js";
-import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
 import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import {
   hasFieldMarkers,
@@ -47,7 +47,7 @@ export function deleteCharsBackwardRaw(
   state: EditorState,
   count: number,
 ): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   if (count <= 0) {
     return state;
   }
@@ -91,7 +91,7 @@ export function deleteBackward(state: EditorState): EditorState {
 }
 
 function deleteBackwardImpl(state: EditorState): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const opaqueDeletion = tryDeleteOpaqueObject(state, "backward");
   if (opaqueDeletion !== undefined) return opaqueDeletion;
   if (!isSelectionCollapsed(state.selection)) {
@@ -246,7 +246,7 @@ export function deleteForward(state: EditorState): EditorState {
 }
 
 function deleteForwardImpl(state: EditorState): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const opaqueDeletion = tryDeleteOpaqueObject(state, "forward");
   if (opaqueDeletion !== undefined) return opaqueDeletion;
   if (!isSelectionCollapsed(state.selection)) {
