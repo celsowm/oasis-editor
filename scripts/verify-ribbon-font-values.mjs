@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { waitForRibbonReference } from "./ribbon-reference-ready.mjs";
-import { createSuite } from "./lib/ribbon-suite.mjs";
+import {
+  createSuite,
+  openGroup,
+  waitForRibbonSettled,
+} from "./lib/ribbon-suite.mjs";
 const { base, engine, output, sha, dirty, records, browser } =
   await createSuite("ribbon-font-values");
 async function snapshot(page) {
@@ -45,11 +49,12 @@ async function snapshot(page) {
     };
   });
 }
+// Resolve through the shared group helper: it waits for committed ribbon
+// measurements and never blind-toggles an already-open group. The old
+// locator + click pattern could close the group while it was re-measuring
+// (especially after a read-only toggle) and then time out on a hidden control.
 async function field(page, id) {
-  const control = page.locator(`[data-testid="editor-toolbar-${id}"]:visible`);
-  if (!(await control.isVisible()))
-    await page.getByTestId("editor-ribbon-group-font").click();
-  return control;
+  return openGroup(page, "font", `editor-toolbar-${id}`);
 }
 function applied(actual, before, docx = false) {
   // DOCX stores a font name, not a CSS fallback list; import adds its generic family.
@@ -89,6 +94,7 @@ try {
           `${base}/tests/browser/ribbon/?theme=${theme}&locale=${locale}`,
         );
         await waitForRibbonReference(page);
+        await waitForRibbonSettled(page);
         const measuredWidth = await page
           .locator(".oasis-editor-toolbar-view-ribbon")
           .evaluate((el) => el.getBoundingClientRect().width);
@@ -162,6 +168,7 @@ try {
         await page.evaluate(() =>
           window.ribbonReference.client.ui.setReadOnly(true),
         );
+        await waitForRibbonSettled(page);
         for (const id of ["font-size", "font-family"])
           assert.equal(await (await field(page, id)).isDisabled(), true);
         const readOnly = await snapshot(page);
@@ -175,6 +182,7 @@ try {
         await page.evaluate(() =>
           window.ribbonReference.client.ui.setReadOnly(false),
         );
+        await waitForRibbonSettled(page);
         for (const id of ["font-size", "font-family"])
           assert.equal(await (await field(page, id)).isEnabled(), true);
         const bytes = await page.evaluate(async () => {
