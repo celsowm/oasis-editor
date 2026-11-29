@@ -401,6 +401,65 @@ describe("tracked revision resolver", () => {
     expect(table.rows).toHaveLength(3);
   });
 
+  it("projects a paired move with a property revision and inverts accept/reject", () => {
+    const meta = { author: "A", date: 5 };
+    const source = documentWithBlocks([
+      paragraph("from-p", [
+        textRun("kept", "stay "),
+        textRun("moved-from", "moved", {
+          revision: { id: "move-1", type: "delete", move: "from", ...meta },
+        }),
+      ]),
+      paragraph("to-p", [
+        textRun("moved-to", "moved", {
+          revision: { id: "move-1", type: "insert", move: "to", ...meta },
+        }),
+        textRun("tail", " end"),
+      ], {
+        style: {
+          align: "right",
+          propertyRevision: {
+            id: "prop-1",
+            type: "property",
+            author: "A",
+            date: 6,
+            previous: { align: "left" },
+          },
+        },
+      }),
+    ]);
+
+    const final = projectTrackedRevisions(source, "final");
+    expect(final.complete).toBe(true);
+    const [finalFrom, finalTo] = final.document.sections![0]!
+      .blocks as EditorParagraphNode[];
+    expect(finalFrom!.runs.map((run) => run.text).join("")).toBe("stay ");
+    expect(finalTo!.runs.map((run) => run.text).join("")).toBe("moved end");
+    expect(finalTo!.style).toMatchObject({ align: "right" });
+    expect(finalTo!.style?.propertyRevision).toBeUndefined();
+
+    const original = projectTrackedRevisions(source, "original");
+    expect(original.complete).toBe(true);
+    const [originalFrom, originalTo] = original.document.sections![0]!
+      .blocks as EditorParagraphNode[];
+    expect(originalFrom!.runs.map((run) => run.text).join("")).toBe(
+      "stay moved",
+    );
+    expect(originalTo!.runs.map((run) => run.text).join("")).toBe(" end");
+    expect(originalTo!.style).toMatchObject({ align: "left" });
+
+    const accepted = resolveAllTrackedRevisions(source, "accept");
+    expect(accepted.complete).toBe(true);
+    expect(
+      (accepted.document.sections![0]!.blocks[1] as EditorParagraphNode).runs
+        .map((run) => run.text)
+        .join(""),
+    ).toBe("moved end");
+    const reversed = resolveAllTrackedRevisions(accepted.document, "reject");
+    expect(reversed.changed).toBe(false);
+    expect(source.sections![0]!.blocks).toHaveLength(2);
+  });
+
   it("removes rejected inserted cells and relocates their anchors", () => {
     const table: EditorTableNode = {
       id: "t",

@@ -127,6 +127,57 @@ describe("DOCX rich comment bodies", () => {
     ).toBe("https://example.com/rich");
   });
 
+  it("anchors a rich comment in a header story and round-trips it", async () => {
+    const zip = new JSZip();
+    const headerXml =
+      `<w:hdr xmlns:w="${W}"><w:p><w:commentRangeStart w:id="4"/>` +
+      `<w:r><w:t>Header target</w:t></w:r><w:commentRangeEnd w:id="4"/>` +
+      `<w:r><w:commentReference w:id="4"/></w:r></w:p></w:hdr>`;
+    zip.file(
+      "[Content_Types].xml",
+      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/></Types>`,
+    );
+    zip.file(
+      "_rels/.rels",
+      `<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
+    );
+    zip.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="${PKG}"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdComments" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/></Relationships>`,
+    );
+    zip.file(
+      "word/document.xml",
+      `<w:document xmlns:w="${W}" xmlns:r="${R}"><w:body><w:p><w:r><w:t>Body</w:t></w:r></w:p><w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/></w:sectPr></w:body></w:document>`,
+    );
+    zip.file("word/header1.xml", headerXml);
+    zip.file(
+      "word/comments.xml",
+      `<w:comments xmlns:w="${W}" xmlns:r="${R}"><w:comment w:id="4" w:author="Header"><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Header note</w:t></w:r></w:p></w:comment></w:comments>`,
+    );
+
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const document = await importDocxToEditorDocument(buffer);
+    const comment = onlyComment(document);
+    expect(comment.text).toBe("Header note");
+    expect(comment.blocks).toHaveLength(1);
+    expect(comment.start?.paragraphId).not.toBe(
+      document.sections![0]!.blocks[0]!.id,
+    );
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const output = await JSZip.loadAsync(exported);
+    expect(await output.file("word/header1.xml")?.async("string")).toContain(
+      "commentRangeStart",
+    );
+    const reimported = await importDocxToEditorDocument(exported);
+    const again = onlyComment(reimported);
+    expect(again.text).toBe("Header note");
+    expect(again.blocks).toHaveLength(1);
+    expect(
+      (again.blocks![0] as EditorParagraphNode).runs[0]!.styles?.bold,
+    ).toBe(true);
+  });
+
   it("falls back to canonical plain text when the compatibility projection is edited", async () => {
     const document = await importDocxToEditorDocument(
       await buildRichCommentDocx(),

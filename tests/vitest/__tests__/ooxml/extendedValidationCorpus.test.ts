@@ -8,7 +8,7 @@ import { refreshIndexConvergently } from "@/core/document/indexRefresh.js";
 import { editHeaderFooter, exitHeaderFooter, insertPageNumber } from "@/core/commands/headerFooter.js";
 import { insertTextAtSelection } from "@/core/commands/text.js";
 import { insertDateField } from "@/core/commands/fieldDate.js";
-import { insertCommentAtSelection, replyToComment } from "@/core/commands/commentAuthoring.js";
+import { insertCommentAtSelection, replyToComment, replaceCommentBody } from "@/core/commands/commentAuthoring.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 
@@ -41,6 +41,16 @@ describe.skipIf(!out)("OOXML extended characterization corpus",()=>{
     const commented=insertCommentAtSelection(selected,{id:"comment:root",author:"Reviewer",text:"Clarify this clause.",date:1760000000000});
     const threaded=replyToComment(commented,"comment:root",{id:"comment:reply",author:"Writer",text:"Clarified.",date:1760000001000});
     await save("threaded-comments.docx",threaded.document,"word/comments.xml","Clarify this clause.");
+    let richState=replaceCommentBody(threaded,"comment:root",[
+      (()=>{const q=createEditorParagraph("Bold body");q.runs[0]={...q.runs[0]!,styles:{...(q.runs[0]!.styles??{}),bold:true}};return q;})(),
+      (()=>{const q=createEditorParagraph("Linked body");q.runs[0]={...q.runs[0]!,styles:{...(q.runs[0]!.styles??{}),link:"https://example.com/oxml"}};return q;})(),
+    ]);
+    richState={...richState,document:{...richState.document,commentMetadataParts:{
+      people:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w15:people xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"/>',
+      commentsIds:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w16cid:commentsIds xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid"/>',
+      commentsExtensible:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w16cex:commentsExtensible xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex"/>',
+    }}};
+    await save("rich-comments-modern.docx",richState.document,"word/comments.xml","<w:b/>");
     async function fromMarkup(content:string,numbering?:string){
       const z=new JSZip();
       z.file("word/document.xml",`<w:document xmlns:w="${W}" xmlns:m="${M}"><w:body>${content}<w:sectPr/></w:body></w:document>`);
