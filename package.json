@@ -73,6 +73,7 @@
     "lint": "eslint src --ext .ts,.tsx",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "audit:ribbon:icons": "node scripts/audit-ribbon-icons.mjs",
+    "audit:ribbon:icons:write": "node scripts/audit-ribbon-icons.mjs --write",
     "capture:ribbon": "node scripts/capture-ribbon-reference.mjs",
     "test:ribbon:browser": "node scripts/verify-ribbon-reference.mjs",
     "test:ribbon:resize": "node scripts/verify-ribbon-resize.mjs",

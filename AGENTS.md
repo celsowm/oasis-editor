@@ -43,6 +43,12 @@ form matches the codebase.
 - Gates before push: `npm run typecheck`, `npm run lint` (clean in changed
   files), non-UI vitest, `npm run audit:ribbon`, then `git pull --rebase`, then
   push.
+- Reformatting toolbar/ribbon files (Prettier renaming, `npm run format`,
+  prettier-sweep commits) invalidates the pinned icon inventory. CI runs
+  `npm run audit:ribbon:icons`, which is not in the gate list above, so a
+  broadband reformat will pass locally and fail "Build and Deploy Demo" with
+  "Stale icon inventory". Run `npm run audit:ribbon:icons:write` in the same
+  commit as the reformat.
 - Before another push, wait for both the Build and Deploy and Publish workflows
   for the current `main` head to finish. Publish may push a release commit and
   tag after publishing to npm; racing that push can leave the published tag
