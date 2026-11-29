@@ -1778617,8 +1778617,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1778631,10 +1778631,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1784989,8 +1785014,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1785003,10 +1785028,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1791960,8 +1792010,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1791974,10 +1792024,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1798664,8 +1798739,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1798678,10 +1798753,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1805392,8 +1805492,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1805406,10 +1805506,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1811591,8 +1811716,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1811605,10 +1811730,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1818363,8 +1818513,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1818377,10 +1818527,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1824371,8 +1824546,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1824385,10 +1824560,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1830570,8 +1830770,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1830584,10 +1830784,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1836383,8 +1836608,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1836397,10 +1836622,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1842642,8 +1842892,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1842656,10 +1842906,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1849216,8 +1849491,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1849230,10 +1849505,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1855089,8 +1855389,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1855103,10 +1855403,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1861288,8 +1861613,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1861302,10 +1861627,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1867161,8 +1867511,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1867175,10 +1867525,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1873715,8 +1874090,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1873729,10 +1874104,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1880785,8 +1881185,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1880799,10 +1881199,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1887127,8 +1887552,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1887141,10 +1887566,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1892940,8 +1893390,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1892954,10 +1893404,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1899243,8 +1899718,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1899257,10 +1899732,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "parent-name-match"
         }
@@ -1905442,8 +1905942,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1905456,10 +1905956,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1912794,8 +1913319,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1912808,10 +1913333,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1918607,8 +1919157,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1918621,10 +1919171,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1924955,8 +1925530,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1924969,10 +1925544,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1930828,8 +1931428,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1930842,10 +1931442,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1936641,8 +1937266,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1936655,10 +1937280,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1943226,8 +1943876,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1943240,10 +1943890,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1949188,8 +1949863,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1949202,10 +1949877,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1955001,8 +1955701,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1955015,10 +1955715,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1960814,8 +1961539,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1960828,10 +1961553,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1966687,8 +1967437,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1966701,10 +1967451,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1972886,8 +1973661,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1972900,10 +1973675,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1978759,8 +1979559,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1978773,10 +1979573,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -1984418,8 +1985243,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -1984432,10 +1985257,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "parent-name-match"
         }
@@ -2793655,8 +2794505,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -2793669,10 +2794519,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "parent-name-match"
         }
@@ -2838751,8 +2839626,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -2838765,10 +2839640,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -2844441,8 +2845341,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -2844455,10 +2845355,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -2850131,8 +2851056,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -2850145,10 +2851070,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -2855821,8 +2856771,8 @@
           "domain": "math",
           "support": {
             "import": "partial",
-            "render": "unknown",
-            "edit": "unknown",
+            "render": "partial",
+            "edit": "missing",
             "export": "partial",
             "preserve": "unknown"
           },
@@ -2855835,10 +2856785,35 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout lays out a fraction as glyph runs and one fraction rule",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathPainter.test.ts",
+              "case": "Canvas math painting uses the shared layout for fraction rules and glyphs",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/pdfMath.test.ts",
+              "case": "PDF math rendering paints the shared fraction rule and glyph runs through the PDF writer",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Common constructs only; visual rendering and all options unverified."
+            "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
           ],
           "contextHint": "different-context"
         }
@@ -2909259,6 +2910234,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "dc96535a4014b96f87573f1d238072ff4f8f58de",
+  "sourceRef": "8c5888dfa5781846040b703dac10162094bcf733",
   "evidenceMode": "runner-results"
 }
