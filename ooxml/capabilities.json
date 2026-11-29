@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "8c5888dfa5781846040b703dac10162094bcf733",
+  "sourceRef": "c36f1cdf82385bf5cd68e4a0182e30d4a4577667",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -46,7 +46,7 @@
       "qualifiedNames": 2900,
       "attributeOccurrences": 33147,
       "enumeratedValueOccurrences": 102094,
-      "contextsWithRelatedObservations": 245,
+      "contextsWithRelatedObservations": 479,
       "unresolvedParticleLinks": 0
     }
   },
@@ -194,6 +194,117 @@
     {
       "profile": "transitional",
       "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+      "element": "borderBox",
+      "context": "oMath",
+      "domain": "math",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.omml.test.ts",
+          "case": "OMML preserves border/phantom options and unknown property children",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Border sides and strike rules are parsed, serialized and preserved, but no dedicated render case is evidenced and no Word visual oracle is asserted."
+      ],
+      "missing": [
+        "render",
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "missing",
+        "export": "partial",
+        "preserve": "partial"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+      "element": "d",
+      "context": "oMath",
+      "domain": "math",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.omml.test.ts",
+          "case": "OMML round-trips delimiter options",
+          "dimensions": [
+            "import",
+            "export"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+          "case": "shared MathLayout assembles a tall delimiter into bracket pieces",
+          "dimensions": [
+            "render"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Tall delimiters use deterministic Unicode bracket assembly with a scaled-glyph fallback; no font MATH table assembly or Word visual comparison."
+      ],
+      "missing": [
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "partial",
+        "edit": "missing",
+        "export": "partial",
+        "preserve": "unknown"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+      "element": "eqArr",
+      "context": "oMath",
+      "domain": "math",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.omml.test.ts",
+          "case": "OMML round-trips matrix and equation array rows",
+          "dimensions": [
+            "import",
+            "export"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+          "case": "shared MathLayout stacks equation array rows with a shared left alignment",
+          "dimensions": [
+            "render"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Equation arrays stack rows on a shared left/center/right alignment; column splits at &, equation numbering and greedy display wrapping are not implemented."
+      ],
+      "missing": [
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "partial",
+        "edit": "missing",
+        "export": "partial",
+        "preserve": "unknown"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
       "element": "f",
       "context": "oMath",
       "domain": "math",
@@ -231,10 +342,94 @@
             "export"
           ],
           "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/mathEditing.test.ts",
+          "case": "structured math editing inserts a structured template at the caret",
+          "dimensions": [
+            "edit"
+          ],
+          "observed": "passed"
         }
       ],
       "limitations": [
-        "First OX-014 slice: fractions, scripts, radicals, group/box and raw use one shared op tree for Canvas and PDF. Delimiters, accents, n-ary, limits and matrices still use a linear-text glyph fallback; no OpenType MATH constants/variants/assemblies or Word visual oracle are asserted."
+        "Fractions, scripts, radicals, delimiters, accents, n-ary operators, limits, matrices and equation arrays share one MathLayout op tree for Canvas and PDF. Unknown OMML and unknown m:*Pr children are preserved. No licensed font MATH table or Word visual oracle is asserted; pre-script and equation-array support uses non-standard extension elements where OMML has none."
+      ],
+      "missing": [],
+      "support": {
+        "import": "partial",
+        "render": "partial",
+        "edit": "partial",
+        "export": "partial",
+        "preserve": "unknown"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+      "element": "m",
+      "context": "oMath",
+      "domain": "math",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.omml.test.ts",
+          "case": "OMML round-trips matrix and equation array rows",
+          "dimensions": [
+            "import",
+            "export"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+          "case": "shared MathLayout lays out matrix cells on a shared grid",
+          "dimensions": [
+            "render"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Matrix cells share column widths and row heights with centred default alignment; per-cell justification tables are not applied."
+      ],
+      "missing": [
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "partial",
+        "edit": "missing",
+        "export": "partial",
+        "preserve": "unknown"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+      "element": "nary",
+      "context": "oMath",
+      "domain": "math",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.omml.test.ts",
+          "case": "OMML parses equation arrays, pre-scripts, bars and n-ary options",
+          "dimensions": [
+            "import",
+            "export"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+          "case": "shared MathLayout places n-ary limits under/over or to the side",
+          "dimensions": [
+            "render"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Integral defaults to side limits; undOvr/subSup options are honoured. No font display-operator variant or Word visual comparison."
       ],
       "missing": [
         "edit"
@@ -272,6 +467,45 @@
         "render": "unknown",
         "edit": "unknown",
         "export": "unknown",
+        "preserve": "unknown"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+      "element": "sPre",
+      "context": "oMath",
+      "domain": "math",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.omml.test.ts",
+          "case": "OMML parses equation arrays, pre-scripts, bars and n-ary options",
+          "dimensions": [
+            "import",
+            "export"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+          "case": "shared MathLayout places pre-scripts before the base",
+          "dimensions": [
+            "render"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Pre-scripts are parsed/serialized from m:sPre and laid out before the base; no Word visual comparison."
+      ],
+      "missing": [
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "partial",
+        "edit": "missing",
+        "export": "partial",
         "preserve": "unknown"
       }
     },
