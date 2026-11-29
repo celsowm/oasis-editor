@@ -4,87 +4,76 @@ import {
   parseMathTable,
 } from "@/core/math/mathTable.js";
 
+/** Synthetic MATH table using the real OpenType 1.9 record layout. */
 function buildTable(): Uint8Array {
-  const bytes = new Uint8Array(256);
+  const bytes = new Uint8Array(600);
   const view = new DataView(bytes.buffer);
   const w16 = (offset: number, value: number): void =>
     view.setUint16(offset, value);
   const i16 = (offset: number, value: number): void =>
     view.setInt16(offset, value);
 
-  // Header: version 1.0, constants at 10, glyphInfo at 74, variants at 114.
+  // Header: version 1.0, constants at 10, glyphInfo at 230, variants at 360.
   w16(0, 1);
-  w16(2, 0);
   w16(4, 10);
-  w16(6, 74);
-  w16(8, 114);
+  w16(6, 230);
+  w16(8, 360);
 
-  // MathConstants (font units, upem = 1000).
+  // MathConstants: four leading scalars then 51 MathValueRecords (4 bytes each).
   i16(10, 70); // scriptPercentScaleDown
   i16(12, 50); // scriptScriptPercentScaleDown
   w16(14, 1200); // delimitedSubFormulaMinHeight
   w16(16, 1500); // displayOperatorMinHeight
-  i16(18, 100); // mathLeading
-  i16(20, 250); // axisHeight
-  w16(22, 500); // accentBaseHeight
-  w16(24, 600); // flattenedAccentBaseHeight
-  w16(26, 420); // fractionNumeratorShiftUp
-  w16(28, 680); // display
-  w16(30, 340); // denominatorShiftDown
-  w16(32, 690); // display
-  w16(34, 40); // numeratorGapMin
-  w16(36, 120); // display gap
-  w16(38, 50); // fractionRuleThickness
-  w16(40, 40); // denominatorGapMin
-  w16(42, 120); // display gap
-  w16(44, 350); // skewedFractionHorizontalGap
-  w16(46, 100); // skewedFractionVerticalGap
-  w16(48, 150); // overbarVerticalGap
-  w16(50, 50); // overbarRuleThickness
-  w16(52, 50); // overbarExtraAscender
-  w16(54, 150); // underbarVerticalGap
-  w16(56, 50); // underbarRuleThickness
-  w16(58, 50); // underbarExtraDescender
-  w16(60, 50); // radicalVerticalGap
-  w16(62, 150); // radicalDisplayStyleVerticalGap
-  w16(64, 50); // radicalRuleThickness
-  w16(66, 50); // radicalExtraAscender
-  w16(68, 280); // radicalKernBeforeDegree
-  i16(70, -550); // radicalKernAfterDegree
+  const record = (index: number, value: number): void =>
+    i16(18 + index * 4, value);
+  record(1, 250); // axisHeight
+  record(2, 500); // accentBaseHeight
+  record(28, 420); // fractionNumeratorShiftUp
+  record(30, 340); // fractionDenominatorShiftDown
+  record(32, 40); // fractionNumeratorGapMin
+  record(34, 50); // fractionRuleThickness
+  record(35, 40); // fractionDenominatorGapMin
+  record(39, 150); // overbarVerticalGap
+  record(45, 50); // radicalVerticalGap
+  record(46, 150); // radicalDisplayStyleVerticalGap
 
-  // MathGlyphInfo: italics at +16, top accents at +32.
-  w16(74, 16);
-  w16(76, 32);
-  w16(90, 1); // coverage format
-  w16(92, 1); // count
-  w16(94, 42); // glyph
-  i16(96, 120); // italic correction
-  w16(106, 1);
-  w16(108, 1);
-  w16(110, 42);
-  w16(112, 300); // top-accent attachment
+  // MathGlyphInfo: italics at +16, top accents at +64.
+  w16(230, 16);
+  w16(232, 64);
+  w16(246, 40); // italics coverage offset (relative to 246)
+  w16(248, 1); // value count
+  i16(250, 120); // italic correction
+  w16(286, 1); // coverage format
+  w16(288, 1); // count
+  w16(290, 42); // glyph
+  w16(294, 40); // top-accent coverage offset (relative to 294)
+  w16(296, 1);
+  w16(298, 300); // top-accent attachment
+  w16(334, 1);
+  w16(336, 1);
+  w16(338, 42);
 
-  // MathVariants: coverage at +24/+32, vertical variants at +40.
-  w16(114, 30); // minConnectorOverlap
-  w16(116, 24);
-  w16(118, 32);
-  w16(120, 1); // vertical glyph count
-  w16(122, 0); // horizontal glyph count
-  w16(124, 40); // offset of glyph 40's variant table
-  w16(138, 1); // vertical coverage format
-  w16(140, 1);
-  w16(142, 40);
-  w16(146, 1); // horizontal coverage format (empty)
-  w16(148, 0);
-  w16(154, 1); // variantCount
-  w16(156, 41); // variant glyph
-  w16(158, 1000); // advance
-  i16(160, 20); // assembly italic correction
-  w16(162, 2); // partCount
-  // Two ten-byte part records.
+  // MathVariants: vertical coverage at +100, construction at +60.
+  w16(360, 30); // minConnectorOverlap
+  w16(362, 100); // vertical coverage offset (relative to 360)
+  w16(364, 120); // horizontal coverage offset
+  w16(366, 1); // vertical glyph count
+  w16(368, 0); // horizontal glyph count
+  w16(370, 60); // construction offset (relative to 360)
+  w16(420, 30); // assembly offset (relative to 420)
+  w16(422, 1); // variant count
+  w16(424, 41); // variant glyph
+  w16(426, 1000); // advance
+  i16(450, 20); // assembly italic correction
+  w16(454, 2); // part count
   [100, 10, 10, 500, 0, 101, 10, 10, 600, 1].forEach((value, index) =>
-    w16(164 + index * 2, value),
+    w16(456 + index * 2, value),
   );
+  w16(460, 1); // vertical coverage format
+  w16(462, 1);
+  w16(464, 40); // glyph
+  w16(480, 1); // horizontal coverage format (empty)
+  w16(482, 0);
   return bytes;
 }
 
@@ -125,7 +114,7 @@ describe("OpenType MATH table", () => {
     bytes[0] = 1;
     expect(parseMathTable(bytes.subarray(0, 100), 1000)).toBeUndefined();
     const badOffsets = buildTable();
-    new DataView(badOffsets.buffer).setUint16(6, 4000);
+    new DataView(badOffsets.buffer).setUint16(4, 4000);
     expect(parseMathTable(badOffsets, 1000)).toBeUndefined();
   });
 });

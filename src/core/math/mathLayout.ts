@@ -34,6 +34,8 @@ export interface MathLayoutOptions {
   mathTable?: MathTable;
   /** Maps a character to the font glyph id for variant/italic lookups. */
   glyphIdForChar?: (char: string) => number | undefined;
+  /** Reverse cmap used to keep a paintable fallback `text` for glyph-id ops. */
+  charForGlyphId?: (glyphId: number) => string | undefined;
 }
 
 export interface MathGlyphOp {
@@ -44,6 +46,8 @@ export interface MathGlyphOp {
   baseline: number;
   fontSize: number;
   style?: EditorMathStyle;
+  /** Glyph id from the bundled font's MATH table, when one was resolved. */
+  glyphId?: number;
 }
 
 export interface MathRuleOp {
@@ -119,6 +123,61 @@ function italicCorrection(
   return 0;
 }
 
+/**
+ * Vertical delimiter assembly from the font's `MathVariants`. Parts are
+ * painted through their glyph ids (with a reverse-cmap text fallback), so the
+ * geometry is real even while Canvas/PDF still draw text rather than outlines.
+ */
+function fontAssembly(
+  char: string,
+  targetHeight: number,
+  ascent: number,
+  options: MathLayoutOptions,
+): MathLayoutBox | undefined {
+  const table = options.mathTable;
+  const glyphId = options.glyphIdForChar?.(char);
+  if (!table || glyphId === undefined) return undefined;
+  const assembly = table.variants.get(glyphId)?.assembly;
+  if (!assembly || assembly.parts.length === 0) return undefined;
+  const scale = options.fontSize / table.unitsPerEm;
+  const overlap = table.minConnectorOverlap * scale;
+  const fixed = assembly.parts.filter((part) => !part.extender);
+  const extender = assembly.parts.find((part) => part.extender);
+  const fixedHeight =
+    fixed.reduce((total, part) => total + part.fullAdvance * scale, 0) -
+    overlap * Math.max(0, fixed.length - 1);
+  const extStep = extender
+    ? Math.max(1, extender.fullAdvance * scale - overlap)
+    : options.fontSize * 0.62;
+  const repeats = Math.max(
+    0,
+    Math.ceil((targetHeight - fixedHeight) / extStep),
+  );
+  const sequence = assembly.parts.flatMap((part) =>
+    part.extender ? Array.from({ length: repeats + 1 }, () => part) : [part],
+  );
+  const ops: MathLayoutOp[] = [];
+  let cursor = 0;
+  let width = 1;
+  for (const part of sequence) {
+    const advancePx = part.fullAdvance * scale;
+    width = Math.max(width, advancePx);
+    const text = options.charForGlyphId?.(part.glyphId) ?? char;
+    ops.push(
+      glyph(
+        text,
+        -width / 2,
+        -ascent + cursor + advancePx * 0.35,
+        options.fontSize,
+        undefined,
+        part.glyphId,
+      ),
+    );
+    cursor += Math.max(1, advancePx - overlap);
+  }
+  return box(width, targetHeight, ascent, ops);
+}
+
 function box(
   width: number,
   height: number,
@@ -140,6 +199,7 @@ function glyph(
   baseline: number,
   fontSize: number,
   style?: EditorMathStyle,
+  glyphId?: number,
 ): MathGlyphOp {
   return {
     kind: "glyph",
@@ -148,6 +208,7 @@ function glyph(
     baseline,
     fontSize,
     ...(style ? { style } : {}),
+    ...(glyphId === undefined ? {} : { glyphId }),
   };
 }
 
@@ -211,9 +272,18 @@ function delimiterGlyph(
     const scaledFontSize = options.fontSize * fontScale;
     const baseline = targetHeight / 2 - ascent + scaledFontSize * 0.35;
     return box(width, targetHeight, ascent, [
-      glyph(char, 0, baseline, scaledFontSize),
+      glyph(
+        char,
+        0,
+        baseline,
+        scaledFontSize,
+        undefined,
+        options.glyphIdForChar?.(char),
+      ),
     ]);
   }
+  const fontPieces = fontAssembly(char, targetHeight, ascent, options);
+  if (fontPieces) return fontPieces;
   const pieces = assembleVerticalDelimiter(char, {
     height: targetHeight,
     ascent,
@@ -467,12 +537,24 @@ function accentLayout(
     const baseline = below
       ? inner.height - inner.ascent + gap + accentFontSize * 0.75
       : -inner.ascent - gap - accentFontSize * 0.1;
+    const accentGlyphId = options.glyphIdForChar?.(accent);
+    const table = options.mathTable;
+    const attachment =
+      accentGlyphId === undefined || !table
+        ? undefined
+        : table.topAccent.get(accentGlyphId);
+    const attachmentPx =
+      attachment === undefined || !table
+        ? 0
+        : (attachment / table.unitsPerEm) * accentFontSize;
     ops.push(
       glyph(
         accent,
-        Math.max(0, (inner.width - accentWidth) / 2),
+        Math.max(0, (inner.width - accentWidth) / 2) - attachmentPx,
         baseline,
         accentFontSize,
+        undefined,
+        accentGlyphId,
       ),
     );
   }

@@ -1,10 +1,10 @@
 /**
- * Bounded reader for the OpenType `MATH` table (OpenType 1.9).
+ * Bounded reader for the OpenType `MATH` table (OpenType 1.9), modelled on the
+ * layout used by the WordCraft reference parser. Every read is checked; a
+ * truncated table, bad offset or unsupported version returns `undefined`, and
+ * the caller keeps using the deterministic `mathConstants.ts` fallback.
  *
- * The parser is deliberately fail-closed: any truncated table, out-of-range
- * offset, unsupported version or malformed subtable returns `undefined`, and
- * the caller keeps using the deterministic `mathConstants.ts` fallback. No
- * font bytes are fetched or executed here.
+ * All returned lengths stay in font units so callers can scale by font size.
  */
 import type { MathConstants } from "./mathConstants.js";
 
@@ -27,8 +27,8 @@ export interface MathGlyphVariant {
 }
 
 export interface MathGlyphVariants {
-  variants: readonly MathGlyphVariant[];
   assembly?: MathGlyphAssembly;
+  variants: readonly MathGlyphVariant[];
 }
 
 export interface MathTable {
@@ -77,6 +77,10 @@ class Reader {
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
 
+  get length(): number {
+    return this.bytes.length;
+  }
+
   u16(offset: number): number | undefined {
     if (offset < 0 || offset + 2 > this.bytes.length) return undefined;
     return this.view.getUint16(offset);
@@ -86,44 +90,79 @@ class Reader {
     if (offset < 0 || offset + 2 > this.bytes.length) return undefined;
     return this.view.getInt16(offset);
   }
+
+  /** Resolve an Offset16 from `at`, where 0 means "absent". */
+  sub(base: number, at: number): number | undefined {
+    const offset = this.u16(at);
+    if (offset === undefined || offset === 0) return undefined;
+    const resolved = base + offset;
+    return resolved < this.bytes.length ? resolved : undefined;
+  }
 }
 
+/** Coverage formats 1 and 2, returned as glyph → coverage index. */
 function readCoverage(
   reader: Reader,
-  bytes: Uint8Array,
   offset: number | undefined,
 ): Map<number, number> | undefined {
   if (offset === undefined) return undefined;
   const format = reader.u16(offset);
   const count = reader.u16(offset + 2);
-  if (format !== 1 || count === undefined) return undefined;
-  const result = new Map<number, number>();
-  for (let index = 0; index < count; index += 1) {
-    const glyph = reader.u16(offset + 4 + index * 2);
-    if (glyph === undefined) return undefined;
-    result.set(glyph, index);
+  if ((format !== 1 && format !== 2) || count === undefined || count > 65535) {
+    return undefined;
   }
-  if (offset + 4 + count * 2 > bytes.length) return undefined;
-  return result;
+  const result = new Map<number, number>();
+  if (format === 1) {
+    for (let index = 0; index < count; index += 1) {
+      const glyph = reader.u16(offset + 4 + index * 2);
+      if (glyph === undefined) return undefined;
+      result.set(glyph, index);
+    }
+  } else {
+    for (let index = 0; index < count; index += 1) {
+      const at = offset + 4 + index * 6;
+      const start = reader.u16(at);
+      const end = reader.u16(at + 2);
+      const startIndex = reader.u16(at + 4);
+      if (
+        start === undefined ||
+        end === undefined ||
+        startIndex === undefined ||
+        end < start
+      ) {
+        return undefined;
+      }
+      for (let glyph = start; glyph <= end; glyph += 1) {
+        const coverageIndex = startIndex + (glyph - start);
+        if (coverageIndex > 65535) return undefined;
+        result.set(glyph, coverageIndex);
+      }
+    }
+  }
+  return result.size > 0 ? result : undefined;
 }
 
+/**
+ * MathValueRecord array: `coverageOffset, count, [FWord value, Offset16
+ * device][count]`. Device offsets are intentionally ignored.
+ */
 function readValueMap(
   reader: Reader,
-  bytes: Uint8Array,
   offset: number | undefined,
-  signed: boolean,
 ): Map<number, number> | undefined {
   if (offset === undefined) return undefined;
-  const coverage = readCoverage(reader, bytes, offset);
+  const coverage = readCoverage(reader, reader.sub(offset, offset));
   if (!coverage) return undefined;
-  const valueOffset = offset + 4 + coverage.size * 2;
+  const count = reader.u16(offset + 2);
+  if (count === undefined) return undefined;
+  const glyphs = [...coverage.keys()].sort(
+    (a, b) => coverage.get(a)! - coverage.get(b)!,
+  );
   const result = new Map<number, number>();
-  let cursor = valueOffset;
-  for (const glyph of coverage.keys()) {
-    const value = signed ? reader.i16(cursor) : reader.u16(cursor);
+  for (let index = 0; index < Math.min(count, glyphs.length); index += 1) {
+    const value = reader.i16(offset + 4 + index * 4);
     if (value === undefined) return undefined;
-    result.set(glyph, value);
-    cursor += 2;
+    result.set(glyphs[index]!, value);
   }
   return result;
 }
@@ -133,23 +172,24 @@ function readAssembly(
   offset: number,
 ): MathGlyphAssembly | undefined {
   const italicsCorrection = reader.i16(offset);
-  const partCount = reader.u16(offset + 2);
-  if (italicsCorrection === undefined || partCount === undefined)
+  const partCount = reader.u16(offset + 4);
+  if (italicsCorrection === undefined || partCount === undefined) {
     return undefined;
+  }
   const parts: MathGlyphPart[] = [];
-  let cursor = offset + 4;
-  for (let index = 0; index < partCount; index += 1) {
-    const glyphId = reader.u16(cursor);
-    const startConnector = reader.u16(cursor + 2);
-    const endConnector = reader.u16(cursor + 4);
-    const fullAdvance = reader.u16(cursor + 6);
-    const partFlags = reader.u16(cursor + 8);
+  for (let index = 0; index < Math.min(partCount, 64); index += 1) {
+    const at = offset + 6 + index * 10;
+    const glyphId = reader.u16(at);
+    const startConnector = reader.u16(at + 2);
+    const endConnector = reader.u16(at + 4);
+    const fullAdvance = reader.u16(at + 6);
+    const flags = reader.u16(at + 8);
     if (
       glyphId === undefined ||
       startConnector === undefined ||
       endConnector === undefined ||
       fullAdvance === undefined ||
-      partFlags === undefined
+      flags === undefined
     ) {
       return undefined;
     }
@@ -158,209 +198,164 @@ function readAssembly(
       startConnector,
       endConnector,
       fullAdvance,
-      extender: (partFlags & 1) === 1,
+      extender: (flags & 1) === 1,
     });
-    cursor += 10;
   }
   return { italicsCorrection, parts };
 }
 
+/** MathGlyphVariantRecord[count] plus an optional glyph assembly. */
 function readVariants(
   reader: Reader,
   offset: number | undefined,
 ): MathGlyphVariants | undefined {
   if (offset === undefined) return undefined;
-  const variantCount = reader.u16(offset);
-  if (variantCount === undefined) return undefined;
+  const assemblyOffset = reader.u16(offset);
+  const variantCount = reader.u16(offset + 2);
+  if (assemblyOffset === undefined || variantCount === undefined) {
+    return undefined;
+  }
   const variants: MathGlyphVariant[] = [];
-  let cursor = offset + 2;
-  for (let index = 0; index < variantCount; index += 1) {
-    const glyphId = reader.u16(cursor);
-    const advance = reader.u16(cursor + 2);
+  for (let index = 0; index < Math.min(variantCount, 256); index += 1) {
+    const at = offset + 4 + index * 4;
+    const glyphId = reader.u16(at);
+    const advance = reader.u16(at + 2);
     if (glyphId === undefined || advance === undefined) return undefined;
     variants.push({ glyphId, advance });
-    cursor += 4;
   }
-  const assembly = readAssembly(reader, cursor);
+  const assembly = reader.sub(offset, offset)
+    ? readAssembly(reader, offset + assemblyOffset)
+    : undefined;
   return { variants, ...(assembly ? { assembly } : {}) };
 }
 
-function readGlyphVariants(
+function readConstructions(
   reader: Reader,
-  bytes: Uint8Array,
-  offset: number | undefined,
-  base: number,
-  coverage: ReadonlyMap<number, number>,
-): Map<number, MathGlyphVariants> | undefined {
-  if (offset === undefined) return undefined;
-  const glyphs = [...coverage.keys()];
+  variantsBase: number,
+  coverageOffsetAt: number,
+  countAt: number,
+  offsetsAt: number,
+): Map<number, MathGlyphVariants> {
   const result = new Map<number, MathGlyphVariants>();
-  let cursor = offset;
-  for (let index = 0; index < glyphs.length; index += 1) {
-    const variantOffset = reader.u16(cursor);
-    if (variantOffset === undefined) return undefined;
-    const value = readVariants(reader, base + variantOffset);
-    if (!value) return undefined;
-    result.set(glyphs[index]!, value);
-    cursor += 2;
+  const coverage = readCoverage(
+    reader,
+    reader.sub(variantsBase, coverageOffsetAt),
+  );
+  const count = reader.u16(countAt);
+  if (!coverage || count === undefined) return result;
+  const glyphs = [...coverage.keys()].sort(
+    (a, b) => coverage.get(a)! - coverage.get(b)!,
+  );
+  for (let index = 0; index < Math.min(count, glyphs.length); index += 1) {
+    const construction = reader.sub(variantsBase, offsetsAt + index * 2);
+    if (construction === undefined) continue;
+    const value = readVariants(reader, construction);
+    if (value) result.set(glyphs[index]!, value);
   }
-  if (cursor > bytes.length) return undefined;
   return result;
 }
 
-/**
- * Parse a `MATH` table blob. `unitsPerEm` comes from the font's `head` table;
- * all returned lengths remain in font units so callers can scale by font size.
- */
+/** Parse a `MATH` table blob; `unitsPerEm` comes from the face's `head`. */
 export function parseMathTable(
   input: Uint8Array,
   unitsPerEm: number,
 ): MathTable | undefined {
   if (!Number.isFinite(unitsPerEm) || unitsPerEm <= 0) return undefined;
   const reader = new Reader(input);
-  const major = reader.u16(0);
-  if (major !== 1) return undefined;
-  const constantsOffset = reader.u16(4);
-  const glyphInfoOffset = reader.u16(6);
-  const variantsOffset = reader.u16(8);
+  if (reader.u16(0) !== 1) return undefined;
+  const constants = reader.sub(0, 4);
+  if (constants === undefined) return undefined;
+
+  const value = (index: number): number | undefined =>
+    reader.i16(constants + 8 + index * 4);
+  const leading = [
+    reader.i16(constants),
+    reader.i16(constants + 2),
+    reader.u16(constants + 4),
+    reader.u16(constants + 6),
+  ];
+  const values = Array.from({ length: 51 }, (_, index) => value(index));
   if (
-    constantsOffset === undefined ||
-    glyphInfoOffset === undefined ||
-    variantsOffset === undefined
+    leading.some((entry) => entry === undefined) ||
+    values.some((entry) => entry === undefined)
   ) {
     return undefined;
   }
-
-  const c = constantsOffset;
-  const readU = (at: number): number | undefined => reader.u16(c + at);
-  const readI = (at: number): number | undefined => reader.i16(c + at);
-  const values = [
-    readI(0),
-    readI(2),
-    readU(4),
-    readU(6),
-    readI(8),
-    readI(10),
-    readU(12),
-    readU(14),
-    readU(16),
-    readU(18),
-    readU(20),
-    readU(22),
-    readU(24),
-    readU(26),
-    readU(28),
-    readU(30),
-    readU(32),
-    readU(34),
-    readU(36),
-    readU(38),
-    readU(40),
-    readU(42),
-    readU(44),
-    readU(46),
-    readU(48),
-    readU(50),
-    readU(52),
-    readU(54),
-    readU(56),
-    readU(58),
-    readI(60),
-  ];
-  if (values.some((value) => value === undefined)) return undefined;
   const v = values as number[];
 
-  const info = glyphInfoOffset;
-  const rawItalicsOffset = reader.u16(info);
-  const rawTopAccentOffset = reader.u16(info + 2);
-  const italicsOffset =
-    rawItalicsOffset === undefined ? undefined : info + rawItalicsOffset;
-  const topAccentOffset =
-    rawTopAccentOffset === undefined ? undefined : info + rawTopAccentOffset;
-  const italics = readValueMap(reader, input, italicsOffset, true);
-  const topAccent = readValueMap(reader, input, topAccentOffset, false);
-  if (!italics || !topAccent) return undefined;
-
-  const vars = variantsOffset;
-  const minConnectorOverlap = reader.u16(vars);
-  const rawVertCoverageOffset = reader.u16(vars + 2);
-  const rawHorizCoverageOffset = reader.u16(vars + 4);
-  const vertCoverageOffset =
-    rawVertCoverageOffset === undefined
-      ? undefined
-      : vars + rawVertCoverageOffset;
-  const horizCoverageOffset =
-    rawHorizCoverageOffset === undefined
-      ? undefined
-      : vars + rawHorizCoverageOffset;
-  const vertCount = reader.u16(vars + 6);
-  const horizCount = reader.u16(vars + 8);
-  if (
-    minConnectorOverlap === undefined ||
-    vertCount === undefined ||
-    horizCount === undefined
-  ) {
-    return undefined;
+  let italics = new Map<number, number>();
+  let topAccent = new Map<number, number>();
+  const glyphInfo = reader.sub(0, 6);
+  if (glyphInfo !== undefined) {
+    italics = readValueMap(reader, reader.sub(glyphInfo, glyphInfo)) ?? italics;
+    topAccent =
+      readValueMap(reader, reader.sub(glyphInfo, glyphInfo + 2)) ?? topAccent;
   }
-  const vertCoverage = readCoverage(reader, input, vertCoverageOffset);
-  const horizCoverage = readCoverage(reader, input, horizCoverageOffset);
-  if (!vertCoverage || !horizCoverage) return undefined;
-  const variantsStart = vars + 10;
-  const vertVariants = readGlyphVariants(
-    reader,
-    input,
-    variantsStart,
-    vars,
-    vertCoverage,
-  );
-  const horizVariants = readGlyphVariants(
-    reader,
-    input,
-    variantsStart + vertCount * 2,
-    vars,
-    horizCoverage,
-  );
-  if (!vertVariants || !horizVariants) return undefined;
-  const variants = new Map<number, MathGlyphVariants>(
-    [...vertCoverage.keys(), ...horizCoverage.keys()].map((glyph) => [
-      glyph,
-      vertVariants.get(glyph) ?? horizVariants.get(glyph)!,
-    ]),
-  );
+
+  let minConnectorOverlap = 0;
+  let variants = new Map<number, MathGlyphVariants>();
+  const variantsBase = reader.sub(0, 8);
+  if (variantsBase !== undefined) {
+    minConnectorOverlap = reader.u16(variantsBase) ?? 0;
+    const verticalCount = reader.u16(variantsBase + 6) ?? 0;
+    const horizontalCount = reader.u16(variantsBase + 8) ?? 0;
+    const vertical = readConstructions(
+      reader,
+      variantsBase,
+      variantsBase + 2,
+      variantsBase + 6,
+      variantsBase + 10,
+    );
+    const horizontal = readConstructions(
+      reader,
+      variantsBase,
+      variantsBase + 4,
+      variantsBase + 8,
+      variantsBase + 10 + verticalCount * 2,
+    );
+    variants = new Map([...vertical, ...horizontal]);
+    // Empty counts with non-empty coverage indicate a truncated table.
+    if (
+      (vertical.size > 0 && verticalCount === 0) ||
+      (horizontal.size > 0 && horizontalCount === 0)
+    ) {
+      return undefined;
+    }
+  }
 
   return {
     unitsPerEm,
-    scriptPercentScaleDown: v[0]!,
-    scriptScriptPercentScaleDown: v[1]!,
-    delimitedSubFormulaMinHeight: v[2]!,
-    displayOperatorMinHeight: v[3]!,
-    mathLeading: v[4]!,
-    axisHeight: v[5]!,
-    accentBaseHeight: v[6]!,
-    flattenedAccentBaseHeight: v[7]!,
-    fractionNumeratorShiftUp: v[8]!,
-    fractionNumeratorDisplayStyleShiftUp: v[9]!,
-    fractionDenominatorShiftDown: v[10]!,
-    fractionDenominatorDisplayStyleShiftDown: v[11]!,
-    fractionNumeratorGapMin: v[12]!,
-    fractionNumDisplayStyleGapMin: v[13]!,
-    fractionRuleThickness: v[14]!,
-    fractionDenominatorGapMin: v[15]!,
-    fractionDenomDisplayStyleGapMin: v[16]!,
-    skewedFractionHorizontalGap: v[17]!,
-    skewedFractionVerticalGap: v[18]!,
-    overbarVerticalGap: v[19]!,
-    overbarRuleThickness: v[20]!,
-    overbarExtraAscender: v[21]!,
-    underbarVerticalGap: v[22]!,
-    underbarRuleThickness: v[23]!,
-    underbarExtraDescender: v[24]!,
-    radicalVerticalGap: v[25]!,
-    radicalDisplayStyleVerticalGap: v[26]!,
-    radicalRuleThickness: v[27]!,
-    radicalExtraAscender: v[28]!,
-    radicalKernBeforeDegree: v[29]!,
-    radicalKernAfterDegree: v[30]!,
+    scriptPercentScaleDown: leading[0]!,
+    scriptScriptPercentScaleDown: leading[1]!,
+    delimitedSubFormulaMinHeight: leading[2]!,
+    displayOperatorMinHeight: leading[3]!,
+    mathLeading: v[0]!,
+    axisHeight: v[1]!,
+    accentBaseHeight: v[2]!,
+    flattenedAccentBaseHeight: v[3]!,
+    fractionNumeratorShiftUp: v[28]!,
+    fractionNumeratorDisplayStyleShiftUp: v[29]!,
+    fractionDenominatorShiftDown: v[30]!,
+    fractionDenominatorDisplayStyleShiftDown: v[31]!,
+    fractionNumeratorGapMin: v[32]!,
+    fractionNumDisplayStyleGapMin: v[33]!,
+    fractionRuleThickness: v[34]!,
+    fractionDenominatorGapMin: v[35]!,
+    fractionDenomDisplayStyleGapMin: v[36]!,
+    skewedFractionHorizontalGap: v[37]!,
+    skewedFractionVerticalGap: v[38]!,
+    overbarVerticalGap: v[39]!,
+    overbarRuleThickness: v[40]!,
+    overbarExtraAscender: v[41]!,
+    underbarVerticalGap: v[42]!,
+    underbarRuleThickness: v[43]!,
+    underbarExtraDescender: v[44]!,
+    radicalVerticalGap: v[45]!,
+    radicalDisplayStyleVerticalGap: v[46]!,
+    radicalRuleThickness: v[47]!,
+    radicalExtraAscender: v[48]!,
+    radicalKernBeforeDegree: v[49]!,
+    radicalKernAfterDegree: v[50]!,
     italics,
     topAccent,
     minConnectorOverlap,

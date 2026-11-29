@@ -41,7 +41,9 @@ describe("shared MathLayout", () => {
     const numerator = glyphs[0]!;
     const denominator = glyphs[1]!;
     expect(numerator.kind === "glyph" && numerator.baseline).toBeLessThan(0);
-    expect(denominator.kind === "glyph" && denominator.baseline).toBeGreaterThan(0);
+    expect(
+      denominator.kind === "glyph" && denominator.baseline,
+    ).toBeGreaterThan(0);
     expect(rules[0]!.y).toBeLessThan(0);
     expect(rules[0]!.x2).toBeGreaterThan(rules[0]!.x1);
   });
@@ -128,7 +130,9 @@ describe("shared MathLayout", () => {
     const texts = glyphTexts(layout);
     expect(texts).toContain("⎛");
     expect(texts).toContain("⎝");
-    expect(texts.filter((text) => text === "⎜").length).toBeGreaterThanOrEqual(1);
+    expect(texts.filter((text) => text === "⎜").length).toBeGreaterThanOrEqual(
+      1,
+    );
     expect(texts).toContain("a");
     expect(texts).toContain("b");
   });
@@ -181,7 +185,11 @@ describe("shared MathLayout", () => {
   it("paints accent bars as rules and other accents as centred glyphs", () => {
     const overline = layoutMathExpression(
       expression([
-        { kind: "accent", accent: "¯", children: [{ kind: "text", value: "x" }] },
+        {
+          kind: "accent",
+          accent: "¯",
+          children: [{ kind: "text", value: "x" }],
+        },
       ]),
       { fontSize: 20, advanceWidth: fixedAdvance },
     );
@@ -190,7 +198,11 @@ describe("shared MathLayout", () => {
 
     const hat = layoutMathExpression(
       expression([
-        { kind: "accent", accent: "^", children: [{ kind: "text", value: "x" }] },
+        {
+          kind: "accent",
+          accent: "^",
+          children: [{ kind: "text", value: "x" }],
+        },
       ]),
       { fontSize: 20, advanceWidth: fixedAdvance },
     );
@@ -229,14 +241,8 @@ describe("shared MathLayout", () => {
         {
           kind: "matrix",
           rows: [
-            [
-              [{ kind: "text", value: "a" }],
-              [{ kind: "text", value: "b" }],
-            ],
-            [
-              [{ kind: "text", value: "c" }],
-              [{ kind: "text", value: "d" }],
-            ],
+            [[{ kind: "text", value: "a" }], [{ kind: "text", value: "b" }]],
+            [[{ kind: "text", value: "c" }], [{ kind: "text", value: "d" }]],
           ],
         },
       ]),
@@ -300,7 +306,8 @@ describe("shared MathLayout", () => {
       { fontSize: 20, advanceWidth: fixedAdvance },
     );
     expect(glyphTexts(layout)).toEqual(["a", "b", "c", "(1)"]);
-    const byText = (text: string) => glyphOps(layout).find((op) => op.text === text);
+    const byText = (text: string) =>
+      glyphOps(layout).find((op) => op.text === text);
     expect(byText("b")!.x).toBeGreaterThan(byText("a")!.x);
     expect(byText("c")!.x).toBeGreaterThanOrEqual(0);
     expect(byText("(1)")!.x).toBeGreaterThan(byText("b")!.x);
@@ -341,9 +348,7 @@ describe("shared MathLayout", () => {
   it("uses a font size variant for a tall delimiter", () => {
     const table = {
       ...mathTableFromConstants(DEFAULT_MATH_CONSTANTS),
-      variants: new Map([
-        [40, { variants: [{ glyphId: 41, advance: 2400 }] }],
-      ]),
+      variants: new Map([[40, { variants: [{ glyphId: 41, advance: 2400 }] }]]),
     };
     const layout = layoutMathExpression(
       expression([
@@ -393,6 +398,103 @@ describe("shared MathLayout", () => {
     const supX = (layout: typeof plain) =>
       glyphOps(layout).find((op) => op.text === "2")!.x;
     expect(supX(withFont)).toBe(supX(plain) + 2);
+  });
+
+  it("emits glyph-id ops from the font's glyph assembly", () => {
+    const base = mathTableFromConstants(DEFAULT_MATH_CONSTANTS);
+    const table = {
+      ...base,
+      minConnectorOverlap: 10,
+      variants: new Map([
+        [
+          40,
+          {
+            assembly: {
+              italicsCorrection: 0,
+              parts: [
+                {
+                  glyphId: 100,
+                  startConnector: 0,
+                  endConnector: 0,
+                  fullAdvance: 500,
+                  extender: false,
+                },
+                {
+                  glyphId: 101,
+                  startConnector: 0,
+                  endConnector: 0,
+                  fullAdvance: 500,
+                  extender: true,
+                },
+                {
+                  glyphId: 102,
+                  startConnector: 0,
+                  endConnector: 0,
+                  fullAdvance: 500,
+                  extender: false,
+                },
+              ],
+            },
+            variants: [{ glyphId: 41, advance: 600 }],
+          },
+        ],
+      ]),
+    };
+    const layout = layoutMathExpression(
+      expression([
+        {
+          kind: "delimiter",
+          begin: "(",
+          end: ")",
+          children: [[{ kind: "text", value: "a" }]],
+        },
+      ]),
+      {
+        fontSize: 20,
+        mathTable: table,
+        glyphIdForChar: (char) => (char === "(" ? 40 : undefined),
+        charForGlyphId: (glyphId) => `g${glyphId}`,
+      },
+    );
+    const ids = glyphOps(layout).flatMap((op) =>
+      op.glyphId === undefined ? [] : [op.glyphId],
+    );
+    expect(ids).toContain(100);
+    expect(ids).toContain(101);
+    expect(ids).toContain(102);
+    expect(
+      glyphOps(layout).filter((op) => op.glyphId === 101).length,
+    ).toBeGreaterThan(1);
+    expect(glyphOps(layout).some((op) => op.text === "g100")).toBe(true);
+  });
+
+  it("centres an accent on the font's top-accent attachment point", () => {
+    const base = mathTableFromConstants(DEFAULT_MATH_CONSTANTS);
+    const table = {
+      ...base,
+      topAccent: new Map([[42, 300]]),
+    };
+    const nodes: EditorMathExpression["children"] = [
+      {
+        kind: "accent",
+        accent: "ˆ",
+        children: [{ kind: "text", value: "x" }],
+      },
+    ];
+    const plain = layoutMathExpression(expression(nodes), {
+      fontSize: 20,
+      glyphIdForChar: (char) => (char === "ˆ" ? 42 : undefined),
+    });
+    const withFont = layoutMathExpression(expression(nodes), {
+      fontSize: 20,
+      mathTable: table,
+      glyphIdForChar: (char) => (char === "ˆ" ? 42 : undefined),
+    });
+    const accentX = (layout: typeof plain): number =>
+      glyphOps(layout).find((op) => op.text === "ˆ")!.x;
+    // 300/1000 em of the 18 px accent font = 5.4 px.
+    expect(accentX(withFont)).toBeCloseTo(accentX(plain) - 5.4, 5);
+    expect(glyphOps(withFont).find((op) => op.text === "ˆ")!.glyphId).toBe(42);
   });
 
   it("honours constant overrides", () => {
