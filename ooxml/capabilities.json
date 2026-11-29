@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "274f756d22170af36132a68773c49f619bed88a4",
+  "sourceRef": "01101ab8ccb62b641e036ac8b51be44026515e7a",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -150,21 +150,58 @@
       "context": "graphicData",
       "domain": "charts",
       "missing": [
-        "import",
         "render",
         "edit",
         "export"
       ],
       "limitations": [
-        "Static audit: no typed chart model found; preservation of complete object under mutation is unverified."
+        "Typed read-only projection of chart kind, cached series/categories and diagram node texts from related parts; no workbook synchronization, chart editing, SmartArt layout algorithm or visual fidelity is claimed.",
+        "WordCraft oracle confirms page counts only; chart/diagram geometry fidelity remains unmeasured."
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) resolves chart and diagram relationship ids from story XML",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects cached chart series without editing the workbook",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects diagram node texts as read-only",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) fails closed on malformed or foreign parts",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
       "support": {
-        "import": "missing",
+        "import": "partial",
         "render": "missing",
         "edit": "missing",
         "export": "missing",
-        "preserve": "unknown"
+        "preserve": "partial"
       }
     },
     {
@@ -174,21 +211,58 @@
       "context": "graphicData",
       "domain": "diagrams",
       "missing": [
-        "import",
         "render",
         "edit",
         "export"
       ],
       "limitations": [
-        "Static audit: no typed diagram model found; preservation unverified."
+        "Typed read-only projection of chart kind, cached series/categories and diagram node texts from related parts; no workbook synchronization, chart editing, SmartArt layout algorithm or visual fidelity is claimed.",
+        "WordCraft oracle confirms page counts only; chart/diagram geometry fidelity remains unmeasured."
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) resolves chart and diagram relationship ids from story XML",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects cached chart series without editing the workbook",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) projects diagram node texts as read-only",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/chartDiagramProjection.test.ts",
+          "case": "chart and SmartArt projection (OX-021/022 slice A) fails closed on malformed or foreign parts",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
       "support": {
-        "import": "missing",
+        "import": "partial",
         "render": "missing",
         "edit": "missing",
         "export": "missing",
-        "preserve": "unknown"
+        "preserve": "partial"
       }
     },
     {
