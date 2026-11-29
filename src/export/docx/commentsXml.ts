@@ -8,8 +8,16 @@
  * Mirrors `bookmarksXml.ts` for the range half and the footnote body builders
  * for the part half.
  */
-import type { EditorComment, EditorDocument } from "@/core/model.js";
-import { escapeXml, WORD_NS, WORD14_NS } from "./xmlUtils.js";
+import type {
+  EditorBlockNode,
+  EditorComment,
+  EditorDocument,
+  EditorNamedStyle,
+} from "@/core/model.js";
+import { getCommentBlocksText } from "@/core/commentBodies.js";
+import type { DocContext } from "./docxTypes.js";
+import { serializeBlocksXml } from "./textXml.js";
+import { escapeXml, OFFICE_REL_NS, WORD_NS, WORD14_NS } from "./xmlUtils.js";
 
 const WORD15_NS = "http://schemas.microsoft.com/office/word/2012/wordml";
 const WORD16DU_NS =
@@ -137,7 +145,14 @@ export function serializeCommentRangeEvent(
   }
 }
 
-const COMMENTS_XMLNS = `xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}" xmlns:w15="${WORD15_NS}" xmlns:w16du="${WORD16DU_NS}"`;
+const COMMENTS_XMLNS =
+  `xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}" ` +
+  `xmlns:w15="${WORD15_NS}" xmlns:w16du="${WORD16DU_NS}" ` +
+  `xmlns:r="${OFFICE_REL_NS}" ` +
+  'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
+  'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+  'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ' +
+  'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
 
 /** Serialize one comment body paragraph, splitting on newlines via `w:br`. */
 function serializeCommentBody(text: string): string {
@@ -151,8 +166,47 @@ function serializeCommentBody(text: string): string {
   return `<w:r>${runs}</w:r>`;
 }
 
+/**
+ * Rich blocks are only emitted while their text projection still matches the
+ * compatibility `text` field. Editing `text` through an existing command falls
+ * back to the historical canonical plain-text body instead of silently
+ * re-emitting stale formatting.
+ */
+function richBlocksForExport(
+  comment: EditorComment,
+): EditorBlockNode[] | undefined {
+  return comment.blocks && getCommentBlocksText(comment.blocks) === comment.text
+    ? comment.blocks
+    : undefined;
+}
+
+/** Blocks whose images/hyperlinks need a `word/_rels/comments.xml.rels` part. */
+export function collectCommentBodyBlocksForExport(
+  plan: CommentExportPlan,
+): EditorBlockNode[] {
+  return plan.comments.flatMap(
+    ({ comment }): EditorBlockNode[] => richBlocksForExport(comment) ?? [],
+  );
+}
+
+/** Keep commentsExtended pointing at the first paragraph of the body. */
+function stampFirstParagraphParaId(xml: string, paraId: string): string {
+  const paragraph = /<w:p\b([^>]*)>/;
+  if (!paragraph.test(xml)) {
+    return `<w:p w14:paraId="${paraId}"/>${xml}`;
+  }
+  return xml.replace(paragraph, (_match, rawAttrs: string): string => {
+    const attrs = rawAttrs.replace(/\s+w14:paraId="[^"]*"/g, "");
+    return `<w:p${attrs} w14:paraId="${paraId}">`;
+  });
+}
+
 /** Build `word/comments.xml` from the assigned comments. */
-export function buildCommentsPartXml(plan: CommentExportPlan): string {
+export function buildCommentsPartXml(
+  plan: CommentExportPlan,
+  context?: DocContext,
+  styles?: Record<string, EditorNamedStyle>,
+): string {
   const body = plan.comments
     .map(({ comment, wId, paraId }): string => {
       const dateAttr =
@@ -166,9 +220,17 @@ export function buildCommentsPartXml(plan: CommentExportPlan): string {
       const initialsAttr = comment.initials
         ? ` w:initials="${escapeXml(comment.initials)}"`
         : "";
+      const richBlocks = richBlocksForExport(comment);
+      const bodyXml =
+        richBlocks && context
+          ? stampFirstParagraphParaId(
+              serializeBlocksXml(richBlocks, context, styles),
+              paraId,
+            )
+          : `<w:p w14:paraId="${paraId}">${serializeCommentBody(comment.text)}</w:p>`;
       return (
         `<w:comment w:id="${wId}" w:author="${escapeXml(comment.author)}"${dateAttr}${dateUtcAttr}${initialsAttr}>` +
-        `<w:p w14:paraId="${paraId}">${serializeCommentBody(comment.text)}</w:p>` +
+        `${bodyXml}` +
         `</w:comment>`
       );
     })

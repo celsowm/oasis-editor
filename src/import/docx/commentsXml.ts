@@ -4,10 +4,13 @@
  * the comment counterpart of `footnotes.ts`; the import driver joins these
  * bodies with the ranges resolved by `comments.ts`.
  *
- * Comment bodies in scope are single short paragraphs, so the body is flattened
- * to plain text (the shape the hover/click popup renders).
+ * Bodies are parsed through the same block/run pipeline as other stories when
+ * the caller supplies `parseBlocks`, retaining formatting, tables, links and
+ * images. `text` stays as the flat projection used by the existing UI.
  */
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
+import type { EditorBlockNode } from "@/core/model.js";
+import { getCommentBlocksText } from "@/core/commentBodies.js";
 import {
   WORD_NS,
   getChildrenByTagNameNS,
@@ -25,12 +28,19 @@ export interface ParsedCommentBody {
   /** `w16du:dateUtc` companion UTC timestamp (epoch ms). */
   dateUtc?: number;
   text: string;
+  /** Rich body from the normal block parser, when available. */
+  blocks?: EditorBlockNode[];
   resolved?: boolean;
   /** `w14:paraId` of the comment's (first) paragraph — links to commentsEx. */
   paraId?: string;
   /** Parent comment paragraph id from `w15:commentEx/@w15:paraIdParent`. */
   parentParaId?: string;
 }
+
+/** Parses a comment's `w:p`/`w:tbl` children with the shared story parser. */
+export type ParseCommentBlocks = (
+  container: XmlElement,
+) => Promise<EditorBlockNode[]>;
 
 /** Recursively collect text from `w:t` / `w:tab` / `w:br` descendants. */
 function flattenCommentText(element: XmlElement): string {
@@ -110,10 +120,11 @@ function parseCommentsExtended(
  * Parse `word/comments.xml` (+ optional `word/commentsExtended.xml`) into a map
  * keyed by the DOCX `w:id` (string) of each comment.
  */
-export function parseCommentsXml(
+export async function parseCommentsXml(
   commentsXml: string | null,
   commentsExtendedXml: string | null,
-): Map<string, ParsedCommentBody> {
+  parseBlocks?: ParseCommentBlocks,
+): Promise<Map<string, ParsedCommentBody>> {
   const byDocxId = new Map<string, ParsedCommentBody>();
   if (!commentsXml) {
     return byDocxId;
@@ -136,10 +147,15 @@ export function parseCommentsXml(
     const date = parseDate(getAttributeValue(comment, "date"));
     const dateUtc = parseDate(comment.getAttributeNS(WORD16DU_NS, "dateUtc"));
     const paragraphs = getChildrenByTagNameNS(comment, WORD_NS, "p");
-    const text = paragraphs
-      .map((p): string => flattenCommentText(p))
-      .join("\n")
-      .trim();
+    const parsedBlocks = parseBlocks ? await parseBlocks(comment) : undefined;
+    const blocks =
+      parsedBlocks && parsedBlocks.length > 0 ? parsedBlocks : undefined;
+    const text = blocks
+      ? getCommentBlocksText(blocks)
+      : paragraphs
+          .map((p): string => flattenCommentText(p))
+          .join("\n")
+          .trim();
     const paraId =
       paragraphs.length > 0
         ? (getAttributeValue(paragraphs[0]!, "paraId") ?? undefined)
@@ -153,6 +169,7 @@ export function parseCommentsXml(
       ...(date !== undefined ? { date } : {}),
       ...(dateUtc !== undefined ? { dateUtc } : {}),
       text,
+      ...(blocks ? { blocks } : {}),
       ...(extended?.resolved ? { resolved: true } : {}),
       ...(paraId ? { paraId } : {}),
       ...(extended?.parentParaId

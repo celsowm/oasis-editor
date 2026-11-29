@@ -564,7 +564,19 @@ export async function importDocxToEditorDocument(
     (await zip.file("word/comments.xml")?.async("string")) ?? null;
   const commentsExtendedXml =
     (await zip.file("word/commentsExtended.xml")?.async("string")) ?? null;
-  const commentBodies = parseCommentsXml(commentsXml, commentsExtendedXml);
+  const commentRelsMap = await loadPartRelationships(zip, "word/comments.xml");
+  const parseCommentBlocks = createNestedBlockParser(
+    numberingMaps,
+    zip,
+    commentRelsMap,
+    assets,
+    theme,
+  );
+  const commentBodies = await parseCommentsXml(
+    commentsXml,
+    commentsExtendedXml,
+    parseCommentBlocks,
+  );
   const editorComments = buildEditorComments(commentRanges, commentBodies);
 
   const shouldPreserveSections =
@@ -739,6 +751,7 @@ function buildEditorComments(
       ...(body?.resolved ? { resolved: body.resolved } : {}),
       ...(parentId ? { parentId } : {}),
       text: body?.text ?? "",
+      ...(body?.blocks ? { blocks: body.blocks } : {}),
       ...(range?.start ? { start: range.start } : {}),
       ...(range?.end ? { end: range.end } : {}),
       ...(Number.isNaN(docxIdNum) ? {} : { docxIdHint: docxIdNum }),

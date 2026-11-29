@@ -8,10 +8,17 @@
  *  - a *body* (author, date, text, resolved state) that lives out-of-band in
  *    `word/comments.xml` — modeled like footnotes/endnotes.
  *
+ * `text` remains the compatibility/UI projection. When the imported body has
+ * real block content (formatting, tables, links, images), `blocks` carries it
+ * so export can preserve it; editing only `text` keeps the historical
+ * plain-text comment behavior.
+ *
  * This is the import/display/export representation: faithful round-trip plus a
  * highlighted range and a hover/click popup. Range anchors stay live across
  * paragraph edits; comment authoring commands remain a separate concern.
  */
+
+import type { EditorBlockNode } from "./nodes.js";
 
 export interface EditorCommentAnchor {
   /** Id of the paragraph this anchor lives in (`EditorParagraphNode.id`). */
@@ -50,8 +57,10 @@ export interface EditorComment {
   resolved?: boolean;
   /** Editor-local parent comment id for a threaded reply (`w15:paraIdParent`). */
   parentId?: string;
-  /** Flattened comment body text (bodies in scope are single paragraphs). */
+  /** Plain-text projection used by current comment UI and compatibility APIs. */
   text: string;
+  /** Rich body parsed from `word/comments.xml` when available. */
+  blocks?: EditorBlockNode[];
   /** Start anchor. May be absent for a malformed import (orphan end). */
   start?: EditorCommentAnchor;
   /** End anchor. May be absent for a malformed import (orphan start). */

@@ -21,6 +21,7 @@ import {
   buildCommentExportPlan,
   buildCommentsPartXml,
   buildCommentsExtendedPartXml,
+  collectCommentBodyBlocksForExport,
 } from "./commentsXml.js";
 import {
   buildFootnoteIdMap,
@@ -388,9 +389,20 @@ async function buildDocx(
     document.endnotes?.settings !== undefined ||
     (document.documentVariables !== undefined &&
       Object.keys(document.documentVariables).length > 0);
+  // Comment bodies are their own story: build a part context so images and
+  // hyperlinks inside them get rels in `word/_rels/comments.xml.rels`.
+  const commentPartContext = commentPlan
+    ? buildPartContext(
+        collectCommentBodyBlocksForExport(commentPlan),
+        numberingContext,
+        buildState,
+        document,
+      )
+    : null;
   const allImages = [
     ...bodyContext.images,
     ...parts.flatMap((part) => part.context.images),
+    ...(commentPartContext?.images ?? []),
   ];
   // Build the footnotes part XML now so its image/hyperlink registry can be
   // merged into `allImages` (binaries are written to the same `word/media/`).
@@ -554,7 +566,27 @@ async function buildDocx(
   writeNotePart(zip, "endnotes", endnotesPart);
 
   if (commentPlan) {
-    zip.file("word/comments.xml", buildCommentsPartXml(commentPlan));
+    zip.file(
+      "word/comments.xml",
+      buildCommentsPartXml(
+        commentPlan,
+        commentPartContext ?? undefined,
+        document.styles,
+      ),
+    );
+    if (
+      commentPartContext &&
+      (commentPartContext.images.length > 0 ||
+        commentPartContext.hyperlinks.length > 0)
+    ) {
+      zip.file(
+        "word/_rels/comments.xml.rels",
+        buildPartRelationshipsXml(
+          commentPartContext.images,
+          commentPartContext.hyperlinks,
+        ),
+      );
+    }
     zip.file(
       "word/commentsExtended.xml",
       buildCommentsExtendedPartXml(commentPlan),

@@ -1,5 +1,7 @@
 import type {
   EditorBlockNode,
+  EditorComment,
+  EditorComments,
   EditorEndnote,
   EditorEndnotes,
   EditorFootnote,
@@ -179,6 +181,28 @@ export function cloneEndnotes(
   };
 }
 
+export function cloneComments(
+  comments: EditorComments | undefined,
+): EditorComments | undefined {
+  if (!comments) {
+    return undefined;
+  }
+  const items: Record<string, EditorComment> = {};
+  for (const id of comments.order) {
+    const comment = comments.items[id];
+    if (!comment) {
+      continue;
+    }
+    items[id] = {
+      ...comment,
+      start: comment.start ? { ...comment.start } : undefined,
+      end: comment.end ? { ...comment.end } : undefined,
+      blocks: comment.blocks?.map(cloneBlock),
+    };
+  }
+  return { items, order: [...comments.order] };
+}
+
 export function cloneEditorState(source: EditorState): EditorState {
   return {
     ...source,
@@ -187,6 +211,7 @@ export function cloneEditorState(source: EditorState): EditorState {
       sections: source.document.sections?.map(cloneSection),
       footnotes: cloneFootnotes(source.document.footnotes),
       endnotes: cloneEndnotes(source.document.endnotes),
+      comments: cloneComments(source.document.comments),
     },
     selection: {
       anchor: { ...source.selection.anchor },
