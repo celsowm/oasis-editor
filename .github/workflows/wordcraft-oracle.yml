@@ -1,0 +1,61 @@
+name: WordCraft Layout Oracle
+
+# OX-030 oracle powered by the pinned WordCraft checkout (no licensed Word).
+# Builds the public storytold/wordcraft source at the pinned catalog commit,
+# measures the extended DOCX corpus, and compares exact page counts with Oasis.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/export/pdf/**'
+      - 'src/core/math/**'
+      - 'src/import/docx/**'
+      - 'tests/vitest/__tests__/ooxml/wordcraftOracleCorpus.test.ts'
+      - 'scripts/ooxml/wordcraft-oracle.mjs'
+      - 'scripts/ooxml/check-wordcraft-oracle.mjs'
+      - '.github/workflows/wordcraft-oracle.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  wordcraft-oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: storytold/wordcraft
+          ref: bc0e51ee4db1f23940ac30fc626da02c09541adc
+          path: ../wordcraft
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build the WordCraft headless CLI
+        working-directory: ../wordcraft
+        run: cargo build --release -p wordcraft-cli
+      - name: Generate the extended characterization corpus
+        run: npx vitest run tests/vitest/__tests__/ooxml/extendedValidationCorpus.test.ts
+        env:
+          OOXML_VALIDATION_CORPUS: test-results/ooxml-validation/corpus
+      - name: Export Oasis PDFs with geometry manifest
+        run: npx vitest run tests/vitest/__tests__/ooxml/wordcraftOracleCorpus.test.ts
+        env:
+          OASIS_WORDCRAFT_CORPUS: test-results/ooxml-validation/corpus/extended
+          OASIS_WORDCRAFT_OUTPUT: test-results/ooxml/wordcraft-oracle
+      - name: Measure with WordCraft
+        run: node scripts/ooxml/wordcraft-oracle.mjs test-results/ooxml-validation/corpus/extended test-results/ooxml/wordcraft-oracle
+        env:
+          WORDCRAFT_ROOT: ../wordcraft
+      - name: Compare oracle page counts and text line counts
+        run: node scripts/ooxml/check-wordcraft-oracle.mjs test-results/ooxml/wordcraft-oracle/oracle.json test-results/ooxml/wordcraft-oracle/oasis-manifest.json --max-line-delta=0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wordcraft-oracle-evidence
+          path: test-results/ooxml/wordcraft-oracle

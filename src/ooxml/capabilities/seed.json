@@ -653,7 +653,8 @@
       ],
       "limitations": [
         "Bundled OFL STIX Two Math MATH/cmap tables drive constants, italic corrections, accent attachments and glyph assemblies; glyph outlines are not embedded (CFF vs TrueType subsetter), so backends still paint text with glyph ids recorded on ops.",
-        "The PDF geometry check is self-consistency, not a licensed Word visual oracle. Unknown or malformed font tables fail closed to deterministic constants."
+        "The PDF geometry check is self-consistency, not a licensed Word visual oracle. Unknown or malformed font tables fail closed to deterministic constants.",
+        "WordCraft 0.18.1 at pinned commit bc0e51ee is now measured as an independent layout oracle: 14 corpus packages had exact page-count agreement with Oasis; line counts remain informational for math assemblies and stories."
       ],
       "missing": [
         "edit"
@@ -837,6 +838,154 @@
         "render",
         "edit",
         "export"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/drawingml/2006/picture",
+      "element": "pic",
+      "context": "drawing",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+          "case": "DrawingML typed projection (OX-020 slice B) projects a picture with transform, crop and relationship id",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+          "case": "DrawingML typed projection (OX-020 slice B) projects nested groups and connectors recursively",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+          "case": "DrawingML typed projection (OX-020 slice B) projects text boxes and keeps chart payloads opaque",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Progressive typed projection covers transforms, preset geometry, solid fill/outline, picture crop/blip, text-box body properties and nested groups; chart/diagram payloads remain opaque and render fidelity is not claimed."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/drawingml/2006/main",
+      "element": "spPr",
+      "context": "pic",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+          "case": "DrawingML typed projection (OX-020 slice B) projects a picture with transform, crop and relationship id",
+          "dimensions": [
+            "import"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+          "case": "DrawingML typed projection (OX-020 slice B) projects nested groups and connectors recursively",
+          "dimensions": [
+            "import"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+          "case": "DrawingML typed projection (OX-020 slice B) projects text boxes and keeps chart payloads opaque",
+          "dimensions": [
+            "import"
+          ]
+        }
+      ],
+      "limitations": [
+        "Progressive typed projection covers transforms, preset geometry, solid fill/outline, picture crop/blip, text-box body properties and nested groups; chart/diagram payloads remain opaque and render fidelity is not claimed."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/drawingml/2006/main",
+      "element": "theme",
+      "context": "theme",
+      "domain": "themes",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/export/docxThemeEdit.test.ts",
+          "case": "theme edits survive source-backed export (OX-023 slice A) overlays edited colors and fonts without dropping unknown effects",
+          "dimensions": [
+            "export",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/export/docxThemeEdit.test.ts",
+          "case": "theme edits survive source-backed export (OX-023 slice A) keeps the imported theme byte-for-byte when nothing changed",
+          "dimensions": [
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Edited color/font slots are overlaid onto the imported theme while unmodeled effects stay verbatim; theme-driven dependent content and Word visual agreement are not claimed."
+      ],
+      "missing": [
+        "render",
+        "edit"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "documentProtection",
+      "context": "settings",
+      "domain": "protection",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/core/documentProtection.test.ts",
+          "case": "document protection enforcement (OX-024 slice A) blocks body edits in enforced comments mode like read-only mode",
+          "dimensions": [
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/core/documentProtection.test.ts",
+          "case": "document protection enforcement (OX-024 slice A) does not treat unenforced or forms protection as a text lock",
+          "dimensions": [
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxProtection.test.ts",
+          "case": "DOCX document protection imports and preserves protection metadata through rebuilt and source-backed exports",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Enforced readOnly and comments modes block body edits; forms remain in the content-control layer; trackedChanges enforcement, signatures and encryption are explicitly unenforced and unverified."
+      ],
+      "missing": [
+        "render"
       ]
     }
   ]

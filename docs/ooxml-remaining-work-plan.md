@@ -76,10 +76,14 @@ licensed Word runner where none exists.
   `scripts/ooxml/check-math-pdf-geometry.mjs` asserts a one-page math PDF with
   searchable glyphs, a horizontal fraction rule and ordered baselines
   (`pdf-size.yml`, 8 artifacts).
-- B: `scripts/ooxml/word-oracle-runner.ps1` measures page counts, PDFs, Word
-  version and line positions **only** on a licensed Windows runner; otherwise
-  it records `status: skipped`. `check-word-oracle.mjs --require-measured`
-  refuses to publish a baseline from a skip. Manual-only `word-oracle.yml`.
+- B: `scripts/ooxml/word-oracle-runner.ps1` is the licensed-Word path and
+  records `status: skipped` without Word (verified by dispatching
+  `word-oracle.yml`: `REGDB_E_CLASSNOTREG`, no fidelity claim). The **active
+  oracle is WordCraft** at the pinned catalog commit: `wordcraft-oracle.mjs`
+  builds/uses `wordcraft-cli` and measures the corpus; `wordcraft-oracle.yml`
+  checks out `storytold/wordcraft` at `bc0e51ee…`, builds the CLI and publishes
+  the evidence. Measured locally: WordCraft 0.18.1, 14 documents, exact page
+  counts against Oasis PDFs.
 - C: `scripts/ooxml/check-pdf-baseline-tolerances.mjs` pins 0.5 pt median /
   1 pt p95 on two independent controlled-font exports. This is
   self-consistency, not Word agreement. Non-blocking `pdf-baseline.yml`.
@@ -117,13 +121,27 @@ marks only already-typed paths as editable. Three exact Vitest cases and seed
 rows (`drawing`, `grpSp`, `cxnSp`) evidence the static inventory; render/edit/
 export remain `missing`. The rest of OX-020–024 and OX-031/032 stays blocked
 on licensed Word measurements; OX-030 slice B now provides the runner that
-must produce them, with explicit skip when Word is absent. OX-032 slice A
-(non-fidelity foundation) landed: `src/core/text/graphemeNavigation.ts` uses
-`Intl.Segmenter` (with a code-point fallback) to keep caret movement out of
-surrogate pairs, combining marks and emoji ZWJ clusters;
-`moveFocusHorizontally` now uses it. Four Vitest cases cover boundaries and
-real editor caret movement. Bidi shaping, CJK kinsoku and font-driven PDF
-metrics still require the oracle.
+P2 now runs under **WordCraft oracle evidence** (OX-030 A/B), not licensed
+Word. Landed slices:
+
+- OX-020 A/B: `drawingSceneInventory.ts` (static kinds/geometry/rIds/signatures)
+  and `drawingSceneProjection.ts` (typed transforms, preset geometry, solid
+  fill/outline, picture crop/blip, nested groups, connectors, text boxes;
+  chart/diagram stay opaque). Both fail closed.
+- OX-023 A: `themeSourceOverlay.ts` patches only edited theme colors/fonts onto
+  the imported source, leaving unknown effects verbatim; unchanged themes stay
+  byte-for-byte.
+- OX-024 A: enforced `comments` protection now blocks body edits alongside
+  `readOnly`; `trackedChanges` is explicitly listed as unenforced.
+- OX-032 A: `graphemeNavigation.ts` uses `Intl.Segmenter` (code-point fallback)
+  to keep caret movement out of surrogate pairs, combining marks and emoji ZWJ
+  clusters; `moveFocusHorizontally` uses it.
+
+Remaining: typed chart/SmartArt projection (OX-021/022), full DrawingML effects
+and VML mapping, theme-dependent content updates, embedded fonts, signatures
+and encryption (OX-023/024), section/pagination interactions and bidi/CJK
+shaping (OX-031/032). These need measured line/baseline deltas from WordCraft's
+Rust layout API — its CLI exposes only page/line counts today.
 
 ## Cross-cutting rules
 
