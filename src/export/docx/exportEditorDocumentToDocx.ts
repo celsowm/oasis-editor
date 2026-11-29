@@ -48,6 +48,7 @@ import { buildNumberingContext, buildNumberingXml } from "./docxNumbering.js";
 import { visitBlocks } from "./docxBlockVisitor.js";
 import { buildDocumentXml, buildHeaderFooterXml } from "./docxDocumentXml.js";
 import { renumberImageCaptionsInDocument } from "@/core/document/imageCaptions.js";
+import { COMMENT_METADATA_PARTS } from "@/ooxml/word/commentMetadataParts.js";
 import { buildThemeXml } from "./themeXml.js";
 import {
   inspectDocxOpaqueObjects,
@@ -312,6 +313,7 @@ async function buildDocx(
     ),
   );
   const hasComments = commentPlan !== undefined;
+  const commentMetadataParts = document.commentMetadataParts;
   const parts: PartDefinition[] = [];
   const sectionReferences: SectionReferenceDefinition[] = sections.map(
     (): SectionReferenceDefinition => ({}),
@@ -461,6 +463,7 @@ async function buildDocx(
       hasComments,
       hasFontTable,
       hasTheme,
+      commentMetadataParts,
     ),
   );
   zip.file("_rels/.rels", buildRootRelationshipsXml());
@@ -494,7 +497,8 @@ async function buildDocx(
     hasEndnotes ||
     hasComments ||
     hasFontTable ||
-    hasTheme
+    hasTheme ||
+    commentMetadataParts !== undefined
   ) {
     zip.file(
       "word/_rels/document.xml.rels",
@@ -510,8 +514,20 @@ async function buildDocx(
         hasComments,
         hasFontTable,
         hasTheme,
+        commentMetadataParts,
       ),
     );
+  }
+
+  if (commentMetadataParts) {
+    for (const [kind, xml] of Object.entries(commentMetadataParts) as [
+      keyof typeof commentMetadataParts,
+      string | undefined,
+    ][]) {
+      if (xml) {
+        zip.file(COMMENT_METADATA_PARTS[kind].path, xml);
+      }
+    }
   }
 
   if (hasFontTable) {

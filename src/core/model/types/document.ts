@@ -17,6 +17,7 @@ import type { EditorComments } from "./documentComments.js";
 import type { EditorReviewActivity } from "./documentReviewActivity.js";
 import type { EditorNamedStyle } from "./styles.js";
 import type { EditorDocxSourcePackage } from "./docxSourcePackage.js";
+import type { CommentMetadataParts } from "@/ooxml/word/commentMetadataParts.js";
 
 export interface EditorPageMargins {
   top: number;
@@ -292,6 +293,12 @@ export interface EditorDocument {
    * body shown in a hover/click popup.
    */
   comments?: EditorComments;
+  /**
+   * Verbatim modern comment metadata parts discovered by relationship type.
+   * Preserved through canonical export so Word identities and thread metadata
+   * are never fabricated or silently dropped.
+   */
+  commentMetadataParts?: CommentMetadataParts;
   /**
    * Local review activity for the editor document. Not a DOCX comment part,
    * authenticated server audit, or immutable event log. Part of undo/redo.

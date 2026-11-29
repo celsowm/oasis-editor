@@ -10,6 +10,7 @@ import {
   editCommentText,
   getCommentRangeForSelection,
   insertCommentAtSelection,
+  replaceCommentBody,
   replyToComment,
 } from "@/core/commands/commentAuthoring.js";
 import {
@@ -50,6 +51,36 @@ const reply = {
 };
 
 describe("document comment authoring", () => {
+  it("replaces a comment body with structured blocks and keeps the flat projection in sync", () => {
+    const { select } = fixture();
+    const withComment = insertCommentAtSelection(select(0, 5), root);
+    const rich = createEditorParagraph("Formal note");
+    rich.runs[0] = {
+      ...rich.runs[0]!,
+      styles: { ...(rich.runs[0]!.styles ?? {}), bold: true },
+    };
+    const input = [rich];
+    const next = replaceCommentBody(withComment, root.id, input);
+    const comment = next.document.comments?.items[root.id];
+    expect(comment?.text).toBe("Formal note");
+    expect(comment?.blocks).toHaveLength(1);
+    expect(
+      (comment?.blocks?.[0] as { runs: Array<{ styles?: { bold?: boolean } }> })
+        .runs[0]?.styles?.bold,
+    ).toBe(true);
+
+    // The command owns its copy: caller mutation cannot alter document state.
+    rich.runs[0]!.text = "Mutated after insertion";
+    expect(comment?.text).toBe("Formal note");
+
+    expect(replaceCommentBody(next, root.id, [])).toBe(next);
+    expect(
+      replaceCommentBody(next, root.id, [
+        { ...rich, id: "" } as typeof rich,
+      ]),
+    ).toBe(next);
+  });
+
   it("anchors a comment to the selection without changing document text", () => {
     const { state, select, paragraph } = fixture();
     const withComment = insertCommentAtSelection(select(0, 5), root);

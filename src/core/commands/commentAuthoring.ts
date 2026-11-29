@@ -4,13 +4,20 @@
  * comment parts. No parallel comment store is maintained.
  */
 import type {
+  EditorBlockNode,
   EditorComment,
   EditorCommentAnchor,
   EditorState,
 } from "@/core/model.js";
 import { getParagraphs, getParagraphText } from "@/core/model.js";
+import { cloneBlock } from "@/core/cloneState.js";
+import { getCommentBlocksText } from "@/core/commentBodies.js";
 import { normalizeSelection } from "@/core/selection.js";
 import { resolveWordSelection } from "@/core/wordBoundaries.js";
+
+/** Bounds keep a comment body from becoming a package-level resource hazard. */
+const MAX_COMMENT_BLOCKS = 200;
+const MAX_COMMENT_BODY_LENGTH = 20_000;
 
 export interface CommentContent {
   id: string;
@@ -117,6 +124,56 @@ export function replyToComment(
     text: content.text.trim(),
     parentId,
   });
+}
+
+/**
+ * Replace a comment body with a structured block story while keeping the flat
+ * `text` projection in sync. Imported rich bodies and newly authored ones use
+ * the same representation, so Word sees formatting/tables/links rather than a
+ * mangled plain-text fallback. Refuses structurally invalid or oversized input
+ * instead of partially mutating the comment.
+ */
+export function replaceCommentBody(
+  state: EditorState,
+  commentId: string,
+  blocks: readonly EditorBlockNode[],
+): EditorState {
+  const registry = state.document.comments;
+  const original = registry?.items[commentId];
+  if (!registry || !original || blocks.length === 0) {
+    return state;
+  }
+  if (blocks.length > MAX_COMMENT_BLOCKS) {
+    return state;
+  }
+  for (const block of blocks) {
+    if (
+      !block ||
+      typeof block.id !== "string" ||
+      !block.id ||
+      (block.type !== "paragraph" && block.type !== "table")
+    ) {
+      return state;
+    }
+  }
+  const cloned = blocks.map(cloneBlock);
+  const text = getCommentBlocksText(cloned);
+  if (!text.trim() || text.length > MAX_COMMENT_BODY_LENGTH) {
+    return state;
+  }
+  return {
+    ...state,
+    document: {
+      ...state.document,
+      comments: {
+        ...registry,
+        items: {
+          ...registry.items,
+          [commentId]: { ...original, blocks: cloned, text },
+        },
+      },
+    },
+  };
 }
 
 /** Render a nested discussion in document insertion order without duplicating anchors. */

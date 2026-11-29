@@ -49,6 +49,7 @@ import { renumberEndnotes } from "@/core/endnotes.js";
 import { extractBookmarksFromSections } from "./bookmarks.js";
 import { extractCommentRangesFromSections } from "./comments.js";
 import { parseCommentsXml } from "./commentsXml.js";
+import { readCommentMetadataParts } from "@/ooxml/word/commentMetadataParts.js";
 import { createEditorCommentId } from "@/core/editorState.js";
 import type { EditorComments } from "@/core/model.js";
 
@@ -76,6 +77,11 @@ export async function importDocxToEditorDocument(
     .file("word/_rels/document.xml.rels")
     ?.async("string");
   const relsMap = parseRelationshipsXml(relsXml);
+  const commentMetadataParts = await readCommentMetadataParts(
+    relsXml,
+    async (path): Promise<string | null> =>
+      (await zip.file(path)?.async("string")) ?? null,
+  );
 
   const stylesXml =
     (await zip.file("word/styles.xml")?.async("string")) ?? null;
@@ -118,6 +124,7 @@ export async function importDocxToEditorDocument(
       ...(coreTimestamps ? { coreTimestamps } : {}),
       ...(documentVariables ? { documentVariables } : {}),
       ...(documentProperties ? { documentProperties } : {}),
+      ...(commentMetadataParts ? { commentMetadataParts } : {}),
     };
   }
 
@@ -657,6 +664,9 @@ export async function importDocxToEditorDocument(
     }
     if (editorComments) {
       result.comments = editorComments;
+    }
+    if (commentMetadataParts) {
+      result.commentMetadataParts = commentMetadataParts;
     }
     return result;
   };

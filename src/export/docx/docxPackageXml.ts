@@ -1,4 +1,9 @@
 import { serializeDocumentVariables } from "@/ooxml/word/documentVariables.js";
+import {
+  COMMENT_METADATA_PARTS,
+  type CommentMetadataKind,
+  type CommentMetadataParts,
+} from "@/ooxml/word/commentMetadataParts.js";
 import type { EditorFontInfo, EditorFootnoteSettings } from "@/core/model.js";
 import { imageContentTypeDefaults } from "@/utils/imageFormats.js";
 import type { DocContext, PartDefinition } from "./docxTypes.js";
@@ -26,7 +31,17 @@ export function buildContentTypesXml(
   hasComments: boolean,
   hasFontTable: boolean,
   hasTheme = false,
+  commentMetadataParts?: CommentMetadataParts,
 ): string {
+  const commentMetadataOverrides = commentMetadataParts
+    ? (Object.keys(COMMENT_METADATA_PARTS) as CommentMetadataKind[])
+        .filter((kind) => Boolean(commentMetadataParts[kind]))
+        .map(
+          (kind): string =>
+            `<Override PartName="/${COMMENT_METADATA_PARTS[kind].path}" ContentType="${COMMENT_METADATA_PARTS[kind].contentType}"/>`,
+        )
+        .join("")
+    : "";
   const overrides = parts
     .map((part): string => {
       const contentType =
@@ -67,7 +82,7 @@ export function buildContentTypesXml(
     hasFontTable
       ? '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>'
       : ""
-  }${hasTheme ? '<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' : ""}${overrides}</Types>`;
+  }${hasTheme ? '<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' : ""}${commentMetadataOverrides}${overrides}</Types>`;
 }
 
 export function buildRootRelationshipsXml(): string {
@@ -86,6 +101,7 @@ export function buildDocumentRelationshipsXml(
   hasComments: boolean,
   hasFontTable: boolean,
   hasTheme = false,
+  commentMetadataParts?: CommentMetadataParts,
 ): string {
   let rels = "";
   if (hasStyles)
@@ -114,6 +130,17 @@ export function buildDocumentRelationshipsXml(
   if (hasComments) {
     rels += `<Relationship Id="rIdComments" Type="${OFFICE_REL_NS}/comments" Target="comments.xml"/>`;
     rels += `<Relationship Id="rIdCommentsExtended" Type="http://schemas.microsoft.com/office/2011/relationships/commentsExtended" Target="commentsExtended.xml"/>`;
+  }
+  if (commentMetadataParts) {
+    for (const kind of Object.keys(
+      COMMENT_METADATA_PARTS,
+    ) as CommentMetadataKind[]) {
+      if (!commentMetadataParts[kind]) {
+        continue;
+      }
+      const spec = COMMENT_METADATA_PARTS[kind];
+      rels += `<Relationship Id="${spec.relationshipId}" Type="${spec.relationshipType}" Target="${spec.path.slice("word/".length)}"/>`;
+    }
   }
   if (hasFontTable) {
     rels += `<Relationship Id="rIdFontTable" Type="${OFFICE_REL_NS}/fontTable" Target="fontTable.xml"/>`;
