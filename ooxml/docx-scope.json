@@ -9,7 +9,7 @@
     "qualifiedNames": 2900,
     "attributeOccurrences": 33147,
     "enumeratedValueOccurrences": 102094,
-    "contextsWithRelatedObservations": 547,
+    "contextsWithRelatedObservations": 548,
     "unresolvedParticleLinks": 0
   },
   "perProfile": {
@@ -2739800,7 +2739800,51 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "oMath",
+          "domain": "math",
+          "support": {
+            "import": "unknown",
+            "render": "partial",
+            "edit": "missing",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/ooxml/mathFontAssets.test.ts",
+              "case": "bundled OFL math font tables parses real MATH constants, corrections and variants",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+              "case": "shared MathLayout emits glyph-id ops from the font's glyph assembly",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/mathPdfGeometry.test.ts",
+              "case": "math PDF geometry oracle exports a font-driven equation with searchable text and a fraction rule",
+              "dimensions": [
+                "render",
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Bundled OFL STIX Two Math MATH/cmap tables drive constants, italic corrections, accent attachments and glyph assemblies; glyph outlines are not embedded (CFF vs TrueType subsetter), so backends still paint text with glyph ids recorded on ops.",
+            "The PDF geometry check is self-consistency, not a licensed Word visual oracle. Unknown or malformed font tables fail closed to deterministic constants."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/element:settings[427]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Settings[352]/sequence[0]/element:mailMerge[29]\\\"]\"]",
@@ -2922797,6 +2922841,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "6c3e807f53cb288c6c81a2f86014ad14eebba3c0",
+  "sourceRef": "ae549173c52840af87eada8c1078cefd1233c8bb",
   "evidenceMode": "runner-results"
 }
