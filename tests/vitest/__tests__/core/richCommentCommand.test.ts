@@ -32,10 +32,12 @@ describe("replaceCommentBody public command", () => {
       date: 1,
     });
     let readOnly = false;
+    let mayEditComment = true;
     const history: EditorState[] = [];
     const options = {
       state: () => state,
       isReadOnly: () => readOnly,
+      commentComposer: { canEditId: () => mayEditComment },
       resetTransactionGrouping: vi.fn(),
       clearPreferredColumn: vi.fn(),
       focusInput: vi.fn(),
@@ -80,6 +82,16 @@ describe("replaceCommentBody public command", () => {
       "Structured",
     );
     expect(state.document.comments?.items["comment:one"]?.blocks).toHaveLength(1);
+
+    mayEditComment = false;
+    expect(
+      registry.execute("replaceCommentBody", {
+        commentId: "comment:one",
+        blocks: [rich],
+      }),
+    ).toBe(false);
+    expect(history).toHaveLength(1);
+    mayEditComment = true;
 
     readOnly = true;
     expect(registry.canExecute("replaceCommentBody")).toBe(false);

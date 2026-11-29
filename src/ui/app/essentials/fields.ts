@@ -123,10 +123,17 @@ export function buildEssentialsFields(
     insertIndex: (p) => mutateIndex(canInsertIndex, (s) => insertIndex(s, p)),
     updateIndex: (locale) =>
       mutateIndex(canUpdateIndex, (s) => updateIndex(s, locale)),
-    replaceCommentBody: (payload: ReplaceCommentBodyPayload) =>
-      mutateField((s) =>
+    replaceCommentBody: (payload: ReplaceCommentBodyPayload): boolean => {
+      if (
+        options.commentComposer &&
+        !options.commentComposer.canEditId(payload.commentId)
+      ) {
+        return false;
+      }
+      return mutateField((s) =>
         replaceCommentBody(s, payload.commentId, payload.blocks),
-      ),
+      );
+    },
     canUpdateBodyFields,
     updateBodyFields: () => update("all"),
     updateSelectedFields: () => update("selection"),
