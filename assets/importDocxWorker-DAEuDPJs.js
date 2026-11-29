@@ -11298,7 +11298,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		return void 0 === e ? t : "0" !== e && "false" !== e;
 	}
 	function Di(e, t) {
-		if (e) return Ci(e).filter((e) => !t.includes(e.localName ?? "")).map((e) => _i.serializeToString(e)).join("") || void 0;
+		if (e) return Ci(e).filter((e) => !t.includes(e.localName ?? "")).map((e) => _i.serializeToString(e).replace(/\s+xmlns:m="[^"]*"/g, "")).join("") || void 0;
 	}
 	function Mi(e) {
 		return e ? Ci(e).map(Oi) : [];
@@ -16552,10 +16552,15 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				const t = "skew" === e.fractionType ? "skw" : "linear" === e.fractionType ? "lin" : "noBar" === e.fractionType || !1 === e.bar ? "noBar" : "bar" === e.fractionType ? "bar" : void 0;
 				return `<m:f>${ou("fPr", au("type", void 0 === e.fractionType && !1 === e.bar ? "noBar" : t), e.unknownPr)}<m:num>${su(e.numerator)}</m:num><m:den>${su(e.denominator)}</m:den></m:f>`;
 			}
-			case "radical": return `<m:rad>${ou("radPr", iu("degHide", e.hideDegree), e.unknownPr)}${e.degree ? `<m:deg>${su(e.degree)}</m:deg>` : ""}<m:e>${su(e.radicand)}</m:e></m:rad>`;
+			case "radical": {
+				const t = e.degree ?? [];
+				return `<m:rad>${ou("radPr", iu("degHide", !e.degree || e.hideDegree), e.unknownPr)}<m:deg>${su(t)}</m:deg><m:e>${su(e.radicand)}</m:e></m:rad>`;
+			}
 			case "script": {
-				const t = `<m:${cu(e.subscript, e.superscript)}><m:e>${su(e.base)}</m:e>${e.subscript ? `<m:sub>${su(e.subscript)}</m:sub>` : ""}${e.superscript ? `<m:sup>${su(e.superscript)}</m:sup>` : ""}</m:${cu(e.subscript, e.superscript)}>`;
-				return e.preSubscript || e.preSuperscript ? `<m:sPre>${ou("sPrePr", "", e.unknownPr)}${e.preSubscript ? `<m:sub>${su(e.preSubscript)}</m:sub>` : ""}${e.preSuperscript ? `<m:sup>${su(e.preSuperscript)}</m:sup>` : ""}<m:e>${t}</m:e></m:sPre>` : t;
+				const t = Boolean(e.subscript || e.superscript);
+				if (!t && !e.preSubscript && !e.preSuperscript) return su(e.base);
+				const n = t ? `<m:${cu(e.subscript, e.superscript)}><m:e>${su(e.base)}</m:e>${e.subscript ? `<m:sub>${su(e.subscript)}</m:sub>` : ""}${e.superscript ? `<m:sup>${su(e.superscript)}</m:sup>` : ""}</m:${cu(e.subscript, e.superscript)}>` : su(e.base);
+				return e.preSubscript || e.preSuperscript ? `<m:sPre>${ou("sPrePr", "", e.unknownPr)}${e.preSubscript ? `<m:sub>${su(e.preSubscript)}</m:sub>` : ""}${e.preSuperscript ? `<m:sup>${su(e.preSuperscript)}</m:sup>` : ""}<m:e>${n}</m:e></m:sPre>` : n;
 			}
 			case "delimiter": return `<m:d>${ou("dPr", `${au("begChr", e.begin)}${au("sepChr", e.separator)}${au("endChr", e.end)}${iu("grow", void 0 === e.grow ? void 0 : e.grow)}`, e.unknownPr)}${e.children.map((e) => `<m:e>${su(e)}</m:e>`).join("")}</m:d>`;
 			case "accent": return e.groupChr ? `<m:groupChr>${ou("groupChrPr", `${au("chr", e.accent)}${au("pos", e.position)}`, e.unknownPr)}<m:e>${su(e.children)}</m:e></m:groupChr>` : `<m:acc>${ou("accPr", au("chr", e.accent), e.unknownPr)}<m:e>${su(e.children)}</m:e></m:acc>`;
