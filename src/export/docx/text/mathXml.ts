@@ -168,10 +168,14 @@ function serializeNode(node: EditorMathNode): string {
   }
 }
 
+const MATH_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+
 export function serializeMathExpression(
   expression: EditorMathExpression,
 ): string {
-  const math = `<m:oMath>${content(expression.children)}</m:oMath>`;
+  // A freshly generated document.xml may not declare the math namespace; the
+  // element carries its own declaration so canonical export stays parseable.
+  const math = `<m:oMath xmlns:m="${MATH_NS}">${content(expression.children)}</m:oMath>`;
   if (!expression.display) return math;
   const paraPr = expression.displayAlignment
     ? `<m:oMathParaPr><m:jc${attr("val", expression.displayAlignment)}/></m:oMathParaPr>`
