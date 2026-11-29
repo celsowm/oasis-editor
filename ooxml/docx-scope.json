@@ -9,7 +9,7 @@
     "qualifiedNames": 2900,
     "attributeOccurrences": 33147,
     "enumeratedValueOccurrences": 102094,
-    "contextsWithRelatedObservations": 148,
+    "contextsWithRelatedObservations": 245,
     "unresolvedParticleLinks": 0
   },
   "perProfile": {
@@ -1777826,7 +1777826,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_AccPr[35]/sequence[0]/element:ctrlPr[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1782914,7 +1782950,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Acc[36]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1784102,7 +1784174,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_BarPr[37]/sequence[0]/element:ctrlPr[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1789214,7 +1789322,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Bar[38]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1790402,7 +1790546,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_BorderBoxPr[41]/sequence[0]/element:ctrlPr[8]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1796113,7 +1796293,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_BorderBox[42]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1797301,7 +1797517,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_BoxPr[39]/sequence[0]/element:ctrlPr[5]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1802745,7 +1802997,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Box[40]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1803933,7 +1804221,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_DPr[43]/sequence[0]/element:ctrlPr[5]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1809401,7 +1809725,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_D[44]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1810589,7 +1810949,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_EqArrPr[45]/sequence[0]/element:ctrlPr[5]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1815528,7 +1815924,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_EqArr[46]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1817289,7 +1817721,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_FPr[47]/sequence[0]/element:ctrlPr[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1822228,7 +1822696,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_F[48]/sequence[0]/element:den[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1828200,7 +1828704,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_F[48]/sequence[0]/element:num[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1829388,7 +1829928,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_FuncPr[49]/sequence[0]/element:ctrlPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1834327,7 +1834903,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Func[50]/sequence[0]/element:e[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1840104,7 +1840716,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Func[50]/sequence[0]/element:fName[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1841352,7 +1842000,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_GroupChrPr[51]/sequence[0]/element:ctrlPr[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1846291,7 +1846975,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_GroupChr[52]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1847854,7 +1848574,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimLowPr[53]/sequence[0]/element:ctrlPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1852793,7 +1853549,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimLow[54]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1858630,7 +1859422,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimLow[54]/sequence[0]/element:lim[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1859818,7 +1860646,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimUppPr[55]/sequence[0]/element:ctrlPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1864757,7 +1865621,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimUpp[56]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1870594,7 +1871494,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimUpp[56]/sequence[0]/element:lim[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1872077,7 +1873013,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_MPr[60]/sequence[0]/element:ctrlPr[8]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1877076,7 +1878048,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_MR[61]/sequence[0]/element:e[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1879135,7 +1880143,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_NaryPr[63]/sequence[0]/element:ctrlPr[5]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1884074,7 +1885118,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Nary[64]/sequence[0]/element:e[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1890380,7 +1891460,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Nary[64]/sequence[0]/element:sub[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1896157,7 +1897273,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Nary[64]/sequence[0]/element:sup[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1897434,7 +1898586,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_OMathArg[80]/sequence[0]/element:ctrlPr[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1902388,7 +1903576,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_OMathPara[91]/sequence[0]/element:oMath[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1903576,7 +1904800,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_PhantPr[65]/sequence[0]/element:ctrlPr[5]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1908515,7 +1909775,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Phant[66]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1910856,7 +1912152,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_RadPr[67]/sequence[0]/element:ctrlPr[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1915795,7 +1917127,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Rad[68]/sequence[0]/element:deg[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1921572,7 +1922940,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Rad[68]/sequence[0]/element:e[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1922909,7 +1924313,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SPrePr[69]/sequence[0]/element:ctrlPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1927848,7 +1929288,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SPre[70]/sequence[0]/element:e[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1933685,7 +1935161,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SPre[70]/sequence[0]/element:sub[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1939462,7 +1940974,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SPre[70]/sequence[0]/element:sup[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1940650,7 +1942198,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubPr[71]/sequence[0]/element:ctrlPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1941000,7 +1942584,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubSupPr[73]/sequence[0]/element:ctrlPr[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1945939,7 +1947559,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubSup[74]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1951865,7 +1953521,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubSup[74]/sequence[0]/element:sub[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1957642,7 +1959334,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubSup[74]/sequence[0]/element:sup[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1963419,7 +1965147,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSub[72]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1969256,7 +1971020,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSub[72]/sequence[0]/element:sub[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1970444,7 +1972244,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSupPr[75]/sequence[0]/element:ctrlPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RPr[220]/sequence[0]/element:rPr[0]\\\"]\"]",
@@ -1975383,7 +1977219,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSup[76]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1981220,7 +1983092,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSup[76]/sequence[0]/element:sup[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -1986083,7 +1987991,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/element:oMath[94]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2169859,7 +2171803,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/vml-main.xsd\\\",\\\"schema/complexType:CT_Textbox[50]/choice[0]/element:w:txbxContent[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2354642,7 +2356622,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Comments[404]/sequence[0]/element:comment[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2371340,7 +2373356,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_DocPart[425]/sequence[0]/element:docPartBody[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2375813,7 +2377865,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Document[438]/complexContent[0]/extension[0]/sequence[0]/element:body[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2382080,7 +2384168,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Endnotes[408]/sequence[0]/element:endnote[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2389212,7 +2391336,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Footnotes[406]/sequence[0]/element:footnote[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2429042,7 +2431202,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_PPrBase[136]/sequence[0]/element:numPr[6]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_NumPr[130]/sequence[0]/element:numId[1]\\\"]\"]",
@@ -2457063,7 +2459259,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_PPr[135]/complexContent[0]/extension[0]/sequence[0]/element:rPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ParaRPrTrackChanges[227]/sequence[0]/element:moveFrom[2]\\\"]\"]",
@@ -2476501,7 +2478733,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_ParaRPrChange[123]/complexContent[0]/extension[0]/sequence[0]/element:rPr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ParaRPrTrackChanges[227]/sequence[0]/element:moveFrom[2]\\\"]\"]",
@@ -2507571,7 +2509839,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Row[297]/sequence[0]/element:trPr[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_TrPr[296]/complexContent[0]/extension[0]/sequence[0]/element:trPrChange[2]\\\"]\"]",
@@ -2510722,7 +2513026,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Ruby[235]/sequence[0]/element:rt[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2514629,7 +2516969,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Ruby[235]/sequence[0]/element:rubyBase[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2519416,7 +2521792,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtBlock[262]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2525252,7 +2527664,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtCell[264]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2550918,7 +2553366,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtRow[265]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2557685,7 +2560169,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtRun[263]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2596933,7 +2599453,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Style[380]/sequence[0]/element:trPr[19]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_TrPr[296]/complexContent[0]/extension[0]/sequence[0]/element:trPrChange[2]\\\"]\"]",
@@ -2670285,7 +2672841,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_TblStylePr[378]/sequence[0]/element:trPr[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_TrPr[296]/complexContent[0]/extension[0]/sequence[0]/element:trPrChange[2]\\\"]\"]",
@@ -2710590,7 +2713182,60 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "comments.xml/comment",
+          "domain": "comments",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+              "case": "DOCX rich comment bodies imports comment paragraphs through the normal block/run pipeline",
+              "dimensions": [
+                "import",
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+              "case": "DOCX rich comment bodies exports rich paragraphs with comments-part relationships and reimports them",
+              "dimensions": [
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+              "case": "DOCX rich comment bodies anchors a rich comment in a header story and round-trips it",
+              "dimensions": [
+                "import",
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ui/commentComposerController.test.ts",
+              "case": "per-editor comment composer authors and edits a formatted comment body through the same transaction",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Flat paragraph bodies only; table/complex bodies stay read-only. Panel renders the text projection, not rich body markup. Approved gate: SDK/OPC validator corpus plus the pinned WordCraft catalog; no Word visual oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/element:document[440]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_DocumentBase[437]/sequence[0]/element:background[0]\\\"]\"]",
@@ -2714275,7 +2716920,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/element:ftr[411]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2718403,7 +2721084,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/element:hdr[410]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2735160,7 +2737877,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:customXml[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2740005,7 +2742758,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:p[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2744318,7 +2747107,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2748319,7 +2751144,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentCellContent[260]/choice[0]/element:customXml[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2752803,7 +2755664,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentCellContent[260]/choice[0]/element:tc[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2756888,7 +2759785,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRowContent[258]/choice[0]/element:customXml[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2761117,7 +2764050,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRowContent[258]/choice[0]/element:tr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2766232,7 +2769201,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2771122,7 +2774127,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:bdo[4]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2776072,7 +2779113,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:customXml[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2780962,7 +2784039,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:dir[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2789036,7 +2792149,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2794839,7 +2797988,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_MathContent[398]/choice[0]/element:m:oMath[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2799789,7 +2802974,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContentBase[126]/choice[0]/element:customXml[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2804765,7 +2807986,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContentBase[126]/choice[0]/element:fldSimple[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2809655,7 +2812912,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContentBase[126]/choice[0]/element:hyperlink[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2814631,7 +2817924,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContent[274]/choice[0]/element:fldSimple[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2819521,7 +2822850,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContent[274]/choice[0]/element:hyperlink[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2839716,7 +2843081,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:del[5]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2845370,7 +2848771,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:ins[4]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2851024,7 +2854461,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2856678,7 +2860151,43 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "r nested in w:del",
+          "domain": "revisions",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+              "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+              "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveTo[7]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\"]",
@@ -2905750,6 +2909259,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "eeba0a2727f6efee3241b987cd2b565aa2499066",
+  "sourceRef": "dc96535a4014b96f87573f1d238072ff4f8f58de",
   "evidenceMode": "runner-results"
 }

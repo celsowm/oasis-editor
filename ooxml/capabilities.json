@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "eeba0a2727f6efee3241b987cd2b565aa2499066",
+  "sourceRef": "dc96535a4014b96f87573f1d238072ff4f8f58de",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -46,7 +46,7 @@
       "qualifiedNames": 2900,
       "attributeOccurrences": 33147,
       "enumeratedValueOccurrences": 102094,
-      "contextsWithRelatedObservations": 148,
+      "contextsWithRelatedObservations": 245,
       "unresolvedParticleLinks": 0
     }
   },
@@ -60,6 +60,89 @@
     "preserve"
   ],
   "entries": [
+    {
+      "profile": "extension",
+      "namespace": "http://schemas.microsoft.com/office/word/2012/wordml",
+      "element": "people",
+      "context": "word/people.xml",
+      "domain": "comments",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts discovers parts by relationship type and re-emits them canonically",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts ignores ambiguous, external and wrong-root relationships",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Preserved verbatim; not modeled or displayed. Word author identity remains presentation data, never proof of local identity."
+      ],
+      "missing": [
+        "render",
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "missing",
+        "export": "partial",
+        "preserve": "partial"
+      }
+    },
+    {
+      "profile": "extension",
+      "namespace": "http://schemas.microsoft.com/office/word/2016/wordml/cid",
+      "element": "commentsIds",
+      "context": "word/commentsIds.xml",
+      "domain": "comments",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts discovers parts by relationship type and re-emits them canonically",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.commentMetadataParts.test.ts",
+          "case": "modern comment metadata parts keeps original metadata parts and paths on source-backed export",
+          "dimensions": [
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Raw XML is preserved verbatim; identities are never fabricated or edited. Ambiguous, external, unsafe and wrong-root parts fail closed."
+      ],
+      "missing": [
+        "render",
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "missing",
+        "export": "partial",
+        "preserve": "partial"
+      }
+    },
     {
       "profile": "transitional",
       "namespace": "http://schemas.openxmlformats.org/drawingml/2006/chart",
@@ -168,6 +251,63 @@
     {
       "profile": "transitional",
       "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "comment",
+      "context": "comments.xml/comment",
+      "domain": "comments",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+          "case": "DOCX rich comment bodies imports comment paragraphs through the normal block/run pipeline",
+          "dimensions": [
+            "import",
+            "edit"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+          "case": "DOCX rich comment bodies exports rich paragraphs with comments-part relationships and reimports them",
+          "dimensions": [
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.richComments.test.ts",
+          "case": "DOCX rich comment bodies anchors a rich comment in a header story and round-trips it",
+          "dimensions": [
+            "import",
+            "export"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ui/commentComposerController.test.ts",
+          "case": "per-editor comment composer authors and edits a formatted comment body through the same transaction",
+          "dimensions": [
+            "edit"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Flat paragraph bodies only; table/complex bodies stay read-only. Panel renders the text projection, not rich body markup. Approved gate: SDK/OPC validator corpus plus the pinned WordCraft catalog; no Word visual oracle."
+      ],
+      "missing": [
+        "render"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "partial",
+        "export": "partial",
+        "preserve": "partial"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
       "element": "dataBinding",
       "context": "sdtPr",
       "domain": "forms",
@@ -239,6 +379,46 @@
         "edit": "unknown",
         "export": "partial",
         "preserve": "unknown"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "ins",
+      "context": "r nested in w:del",
+      "domain": "revisions",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.revisions.test.ts",
+          "case": "DOCX run tracked changes preserves nested revision wrappers in source while modeling the innermost change",
+          "dimensions": [
+            "import",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/trackedRevisions.test.ts",
+          "case": "tracked revision resolver projects a paired move with a property revision and inverts accept/reject",
+          "dimensions": [
+            "edit"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "One semantic revision per run: nested wrappers survive in the source fragment, but simultaneous nested changes are not editable. numberingChange and undecodable tblPrExChange reject projections remain fail-closed with diagnostics."
+      ],
+      "missing": [
+        "render"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "partial",
+        "export": "partial",
+        "preserve": "partial"
       }
     },
     {
