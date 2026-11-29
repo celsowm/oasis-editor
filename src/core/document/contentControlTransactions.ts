@@ -8,6 +8,7 @@ import type {
   EditorSdtPr,
   EditorState,
   EditorTextRun,
+  ContentControlBindingConflictPolicy,
 } from "@/core/model.js";
 import {
   paragraphOffsetToPosition,
@@ -42,6 +43,26 @@ interface ControlPiece {
 interface Control {
   wrapper: EditorSdtBlockWrapper;
   pieces: ControlPiece[];
+}
+
+/**
+ * OX-012 binding-conflict resolution policy.
+ *
+ * `fail-closed` is the default: divergent edits reject the whole transaction,
+ * so no alias is silently overwritten. `document-order` is an explicit,
+ * deterministic opt-in: the first edited value in document order becomes the
+ * single authoritative value and is validated for every peer before it is
+ * written. Values originating only in the custom-XML store are never chosen
+ * over an explicit edit. Both modes must pass the same per-peer value
+ * validation below.
+ */
+export function resolveBindingConflict(
+  editedValues: readonly string[],
+  policy: ContentControlBindingConflictPolicy | undefined,
+): string | undefined {
+  if (editedValues.length === 0) return undefined;
+  if (policy === "document-order") return editedValues[0];
+  return new Set(editedValues).size === 1 ? editedValues[0] : undefined;
 }
 
 const controlCache = new WeakMap<EditorDocument, Map<string, Control>>();
@@ -920,7 +941,12 @@ function validateContentControlTransaction(
     return finish(proposed);
   const groups = new Map<
     string,
-    { peers: BindingPeer[]; values: Set<string>; part: string }
+    {
+      peers: BindingPeer[];
+      values: Set<string>;
+      editedValues: string[];
+      part: string;
+    }
   >();
   const unsupported = new Set<string>();
   for (const [id, control] of after) {
@@ -953,10 +979,14 @@ function validateContentControlTransaction(
     const group = groups.get(target.targetKey) ?? {
       peers: [],
       values: new Set<string>(),
+      editedValues: [],
       part: target.itemPartPath,
     };
     group.peers.push({ control, value, span });
-    if (edited && value !== null) group.values.add(value);
+    if (edited && value !== null) {
+      group.values.add(value);
+      group.editedValues.push(value);
+    }
     if (oldTarget && oldTarget.value !== target.value)
       group.values.add(target.value);
     groups.set(target.targetKey, group);
@@ -965,17 +995,29 @@ function validateContentControlTransaction(
   const edits: BindingEdit[] = [];
   const allPeers = Array.from(groups.values()).flatMap(({ peers }) => peers);
   let nextSource = source;
-  for (const [key, { peers, values, part }] of groups) {
+  const conflictPolicy =
+    previous.document.settings?.contentControlBindingPolicy ?? "fail-closed";
+  for (const [key, { peers, values, editedValues, part }] of groups) {
     if (!values.size) continue;
     const first = peers[0]!;
-    if (values.size !== 1 || unsupported.has(key)) {
+    if (unsupported.has(key)) {
       return reject(
         "sdt-binding-conflict",
         first.control,
-        "the XML target has conflicting edits or an unsupported peer control.",
+        "the XML target has an unsupported peer control.",
       );
     }
-    const value = values.values().next().value!;
+    const value =
+      values.size > 1
+        ? resolveBindingConflict(editedValues, conflictPolicy)
+        : values.values().next().value;
+    if (value === undefined) {
+      return reject(
+        "sdt-binding-conflict",
+        first.control,
+        "the XML target has divergent edits; enable document-order resolution to adopt the first edited value.",
+      );
+    }
     if (
       /[\r\t]/.test(value) ||
       (value.includes("\n") &&

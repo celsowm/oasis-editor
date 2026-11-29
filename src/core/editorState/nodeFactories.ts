@@ -24,7 +24,8 @@ export type EditorNodeKind =
   | "bookmark"
   | "comment"
   | "review-activity"
-  | "sdt";
+  | "sdt"
+  | "customXml";
 
 /**
  * Single authority for editor node IDs. Stateless and globally unique, so two

@@ -225,6 +225,10 @@ export interface EditorEndnotes {
   continuationSeparator?: EditorBlockNode[];
 }
 
+/** How divergent edits to controls sharing one custom-XML binding resolve. */
+export type ContentControlBindingConflictPolicy =
+  "fail-closed" | "document-order";
+
 export interface EditorDocument {
   /** Serialized document schema revision. Missing values are treated as v1. */
   schemaVersion?: number;
@@ -234,6 +238,14 @@ export interface EditorDocument {
   sections?: EditorSection[];
   styles?: Record<string, EditorNamedStyle>;
   settings?: {
+    /**
+     * OX-012 policy for divergent edits to controls bound to one XML value.
+     * `fail-closed` (default) rejects the whole transaction; `document-order`
+     * deterministically adopts the first edited value in document order and
+     * validates it for every peer. Source-driven value changes never win over
+     * an explicit edit.
+     */
+    contentControlBindingPolicy?: ContentControlBindingConflictPolicy;
     /** Imported Word protection mode and its original XML, including password metadata. */
     documentProtection?: {
       edit?: string;

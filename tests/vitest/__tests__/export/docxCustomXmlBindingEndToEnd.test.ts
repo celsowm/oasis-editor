@@ -900,6 +900,70 @@ it("refreshes both controls when an API transaction changes their XML store", as
   ]);
 });
 
+it("resolves divergent alias edits by document order when the policy opts in", async () => {
+  const original = await openBoundDocument({ peer: true });
+  const document: EditorDocument = {
+    ...original,
+    settings: {
+      ...original.settings,
+      contentControlBindingPolicy: "document-order",
+    },
+  };
+  const editor = createTransactions(document);
+  editor.update((state) => {
+    const next = updateBodyText(state, "Updated in body");
+    const section = next.sections![0]!;
+    const table = section.blocks[1]!;
+    if (table.type !== "table") throw new Error("Expected a table");
+    const row = table.rows[0]!;
+    const cell = row.cells[0]!;
+    const paragraph = cell.blocks[0] as EditorParagraphNode;
+    return {
+      ...next,
+      sections: [
+        {
+          ...section,
+          blocks: [
+            section.blocks[0]!,
+            {
+              ...table,
+              rows: [
+                {
+                  ...row,
+                  cells: [
+                    {
+                      ...cell,
+                      blocks: [
+                        {
+                          ...paragraph,
+                          runs: [
+                            { ...paragraph.runs[0]!, text: "Updated in table" },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            ...section.blocks.slice(2),
+          ],
+        },
+      ],
+    };
+  });
+  expect(editor.reports).toEqual([]);
+  expect(editor.paragraphs().map(getParagraphText).slice(0, 2)).toEqual([
+    "Updated in body",
+    "Updated in body",
+  ]);
+  editor.moveHistory(takeEditorUndoStep);
+  expect(editor.paragraphs().map(getParagraphText).slice(0, 2)).toEqual([
+    "Alice",
+    "Alice",
+  ]);
+});
+
 it("rejects divergent edits to a shared binding as one transaction", async () => {
   const original = await openBoundDocument({ peer: true });
   const editor = createTransactions(original);

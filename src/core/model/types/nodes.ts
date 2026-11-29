@@ -102,6 +102,8 @@ export interface EditorRunBase {
   revisionRangeMarker?: EditorMoveRangeMarker;
   /** Enclosing inline w:sdt wrappers, outermost first. */
   sdtWrappers?: EditorSdtBlockWrapper[];
+  /** Enclosing `w:customXml` wrappers, outermost first (OX-012 slice C). */
+  customXmlWrappers?: EditorCustomXmlWrapper[];
 }
 
 /**
@@ -190,6 +192,22 @@ export interface EditorDropCap {
  * is preserved as raw XML; structured-document end properties rarely carry
  * editor-meaningful data beyond run formatting that the content already supplies.
  */
+/**
+ * Typed block/inline `w:customXml` smart-tag wrapper. Word stores the binding
+ * identity in `w:uri`/`w:element` and optional `w:customXmlPr` placeholder and
+ * attributes. Unrecognized attributes and property children are kept verbatim
+ * so an extended schema round-trips without loss.
+ */
+export interface EditorCustomXmlWrapper {
+  groupId: string;
+  uri?: string;
+  element?: string;
+  /** `<w:customXmlPr>` children serialized in schema order. */
+  customXmlPrXml?: string;
+  /** Attributes on `w:customXml` that are not `w:uri`/`w:element`/namespaces. */
+  unknownAttributesXml?: string;
+}
+
 export interface EditorSdtBlockWrapper {
   groupId: string;
   /** Parsed `<w:sdtPr>` properties (alias, tag, id, lock, subtype, etc.). */
@@ -323,6 +341,8 @@ export interface EditorParagraphNode {
   dropCap?: EditorDropCap;
   /** Enclosing block-level `w:sdt` content controls, preserved for round-trip. */
   sdtWrappers?: EditorSdtBlockWrapper[];
+  /** Enclosing `w:customXml` wrappers, outermost first (OX-012 slice C). */
+  customXmlWrappers?: EditorCustomXmlWrapper[];
 }
 
 export interface EditorTableCellNode {
@@ -401,6 +421,8 @@ export interface EditorTableNode {
   gridRevision?: EditorPropertyRevision<number[]>;
   /** Enclosing block-level `w:sdt` content controls, preserved for round-trip. */
   sdtWrappers?: EditorSdtBlockWrapper[];
+  /** Enclosing `w:customXml` wrappers, outermost first (OX-012 slice C). */
+  customXmlWrappers?: EditorCustomXmlWrapper[];
 }
 
 export type EditorBlockNode = EditorParagraphNode | EditorTableNode;

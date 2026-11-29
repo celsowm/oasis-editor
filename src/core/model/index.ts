@@ -77,6 +77,7 @@ export type {
   EditorTextBoxData,
   EditorDropCap,
   EditorSdtBlockWrapper,
+  EditorCustomXmlWrapper,
   EditorSdtPr,
   EditorSdtSubtype,
   EditorSdtListItem,
@@ -173,6 +174,7 @@ export type {
   EditorWatermark,
   EditorPageBorder,
   EditorDocument,
+  ContentControlBindingConflictPolicy,
 } from "./types/document.js";
 
 export type {
