@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "ae549173c52840af87eada8c1078cefd1233c8bb",
+  "sourceRef": "dabc5c69f980bb7171f18c008a71a95c10ce3831",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -46,7 +46,7 @@
       "qualifiedNames": 2900,
       "attributeOccurrences": 33147,
       "enumeratedValueOccurrences": 102094,
-      "contextsWithRelatedObservations": 548,
+      "contextsWithRelatedObservations": 630,
       "unresolvedParticleLinks": 0
     }
   },
@@ -189,6 +189,90 @@
         "edit": "missing",
         "export": "missing",
         "preserve": "unknown"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/drawingml/2006/main",
+      "element": "cxnSp",
+      "context": "grpSp",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) classifies drawing objects without projecting or fetching targets",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) marks only typed paths as editable and keeps stable signatures",
+          "dimensions": [
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Static preservation-first inventory: kinds, EMU geometry, transforms, relationship IDs and expanded-name signatures are recorded, but no typed projection, visual fidelity or editing is claimed.",
+        "No licensed Word oracle; render, edit and export remain missing."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "missing",
+        "export": "missing",
+        "preserve": "partial"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/drawingml/2006/main",
+      "element": "grpSp",
+      "context": "drawing",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) classifies drawing objects without projecting or fetching targets",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) marks only typed paths as editable and keeps stable signatures",
+          "dimensions": [
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Static preservation-first inventory: kinds, EMU geometry, transforms, relationship IDs and expanded-name signatures are recorded, but no typed projection, visual fidelity or editing is claimed.",
+        "No licensed Word oracle; render, edit and export remain missing."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "missing",
+        "export": "missing",
+        "preserve": "partial"
       }
     },
     {
@@ -627,6 +711,58 @@
     {
       "profile": "transitional",
       "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "customXml",
+      "context": "p",
+      "domain": "forms",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/import/docxCustomXmlWrappers.test.ts",
+          "case": "DOCX typed customXml wrappers parses block-level w:customXml identity, properties and unknown attributes",
+          "dimensions": [
+            "import"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxCustomXmlWrappers.test.ts",
+          "case": "DOCX typed customXml wrappers round-trips a block wrapper with unknown attributes after an edit",
+          "dimensions": [
+            "import",
+            "edit",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxCustomXmlWrappers.test.ts",
+          "case": "DOCX typed customXml wrappers round-trips inline w:customXml around edited runs",
+          "dimensions": [
+            "import",
+            "edit",
+            "export"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Block and inline w:customXml wrappers are typed with w:uri/w:element and w:customXmlPr; unknown attributes and extension namespace declarations are re-emitted for known Office prefixes only. Unrecognized prefixes and table/row/cell wrappers remain source-backed preserve-only.",
+        "No Word open/save oracle."
+      ],
+      "missing": [
+        "render"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "partial",
+        "export": "partial",
+        "preserve": "partial"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
       "element": "dataBinding",
       "context": "sdtPr",
       "domain": "forms",
@@ -657,10 +793,20 @@
             "preserve"
           ],
           "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
+          "case": "resolves divergent alias edits by document order when the policy opts in",
+          "dimensions": [
+            "edit",
+            "preserve"
+          ],
+          "observed": "passed"
         }
       ],
       "limitations": [
-        "Live synchronization covers single-line plain-text controls using a package-local XPath subset; widget, repeating-section and Word open/save evidence remain pending."
+        "Live synchronization covers single-line plain-text controls using a package-local XPath subset.",
+        "Divergent alias edits fail closed by default; the document-order policy is an explicit opt-in that adopts the first edited value and validates it for all peers before writing. Widget, repeating-section and Word open/save evidence remain pending."
       ],
       "missing": [],
       "support": {
@@ -668,6 +814,48 @@
         "render": "unknown",
         "edit": "partial",
         "export": "partial",
+        "preserve": "partial"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "drawing",
+      "context": "p",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) classifies drawing objects without projecting or fetching targets",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) marks only typed paths as editable and keeps stable signatures",
+          "dimensions": [
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Static preservation-first inventory: kinds, EMU geometry, transforms, relationship IDs and expanded-name signatures are recorded, but no typed projection, visual fidelity or editing is claimed.",
+        "No licensed Word oracle; render, edit and export remain missing."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "missing",
+        "export": "missing",
         "preserve": "partial"
       }
     },
@@ -768,6 +956,55 @@
         "render": "unknown",
         "edit": "partial",
         "export": "partial",
+        "preserve": "partial"
+      }
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "placeholder",
+      "context": "sdtPr",
+      "domain": "forms",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/core/contentControlWidgets.test.ts",
+          "case": "content-control widgets and glossary resolution describes picture, group and glossary-backed controls",
+          "dimensions": [
+            "import"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/contentControlWidgets.test.ts",
+          "case": "content-control widgets and glossary resolution resolves a building block by docPart name without executing content",
+          "dimensions": [
+            "import",
+            "preserve"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/core/contentControlWidgets.test.ts",
+          "case": "content-control widgets and glossary resolution fails closed on missing or malformed glossary data",
+          "dimensions": [
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Descriptive widget metadata and bounded docPart-name resolution from word/glossary/document.xml are evidenced; no building-block gallery UI, relationship remapping or Word visual fidelity is claimed."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "missing",
+        "edit": "missing",
+        "export": "missing",
         "preserve": "partial"
       }
     },
