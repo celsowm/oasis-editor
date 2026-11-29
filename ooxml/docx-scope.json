@@ -9,7 +9,7 @@
     "qualifiedNames": 2900,
     "attributeOccurrences": 33147,
     "enumeratedValueOccurrences": 102094,
-    "contextsWithRelatedObservations": 630,
+    "contextsWithRelatedObservations": 636,
     "unresolvedParticleLinks": 0
   },
   "perProfile": {
@@ -1575935,7 +1575935,49 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "pic",
+          "domain": "drawings",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "missing",
+            "export": "missing",
+            "preserve": "unknown"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects a picture with transform, crop and relationship id",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects nested groups and connectors recursively",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects text boxes and keeps chart payloads opaque",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Progressive typed projection covers transforms, preset geometry, solid fill/outline, picture crop/blip, text-box body properties and nested groups; chart/diagram payloads remain opaque and render fidelity is not claimed."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/dml-main.xsd\\\",\\\"schema/complexType:CT_ObjectStyleDefaults[262]/sequence[0]/element:lnDef[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/dml-main.xsd\\\",\\\"schema/complexType:CT_DefaultShapeDefinition[261]/sequence[0]/element:style[3]\\\"]\"]",
@@ -1577039,7 +1577081,49 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "pic",
+          "domain": "drawings",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "missing",
+            "export": "missing",
+            "preserve": "unknown"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects a picture with transform, crop and relationship id",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects nested groups and connectors recursively",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects text boxes and keeps chart payloads opaque",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Progressive typed projection covers transforms, preset geometry, solid fill/outline, picture crop/blip, text-box body properties and nested groups; chart/diagram payloads remain opaque and render fidelity is not claimed."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/dml-main.xsd\\\",\\\"schema/complexType:CT_ObjectStyleDefaults[262]/sequence[0]/element:spDef[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/dml-main.xsd\\\",\\\"schema/complexType:CT_DefaultShapeDefinition[261]/sequence[0]/element:style[3]\\\"]\"]",
@@ -1578143,7 +1578227,49 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "pic",
+          "domain": "drawings",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "missing",
+            "export": "missing",
+            "preserve": "unknown"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects a picture with transform, crop and relationship id",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects nested groups and connectors recursively",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects text boxes and keeps chart payloads opaque",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Progressive typed projection covers transforms, preset geometry, solid fill/outline, picture crop/blip, text-box body properties and nested groups; chart/diagram payloads remain opaque and render fidelity is not claimed."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/dml-main.xsd\\\",\\\"schema/complexType:CT_ObjectStyleDefaults[262]/sequence[0]/element:txDef[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/dml-main.xsd\\\",\\\"schema/complexType:CT_DefaultShapeDefinition[261]/sequence[0]/element:style[3]\\\"]\"]",
@@ -2741196,7 +2741322,51 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "settings",
+          "domain": "protection",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/core/documentProtection.test.ts",
+              "case": "document protection enforcement (OX-024 slice A) blocks body edits in enforced comments mode like read-only mode",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/documentProtection.test.ts",
+              "case": "document protection enforcement (OX-024 slice A) does not treat unenforced or forms protection as a text lock",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxProtection.test.ts",
+              "case": "DOCX document protection imports and preserves protection metadata through rebuilt and source-backed exports",
+              "dimensions": [
+                "import",
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Enforced readOnly and comments modes block body edits; forms remain in the content-control layer; trackedChanges enforcement, signatures and encryption are explicitly unenforced and unverified."
+          ],
+          "contextHint": "parent-name-match"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/element:settings[427]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Settings[352]/sequence[0]/element:documentType[28]\\\"]\"]",
@@ -2742540,7 +2742710,8 @@
           ],
           "limitations": [
             "Bundled OFL STIX Two Math MATH/cmap tables drive constants, italic corrections, accent attachments and glyph assemblies; glyph outlines are not embedded (CFF vs TrueType subsetter), so backends still paint text with glyph ids recorded on ops.",
-            "The PDF geometry check is self-consistency, not a licensed Word visual oracle. Unknown or malformed font tables fail closed to deterministic constants."
+            "The PDF geometry check is self-consistency, not a licensed Word visual oracle. Unknown or malformed font tables fail closed to deterministic constants.",
+            "WordCraft 0.18.1 at pinned commit bc0e51ee is now measured as an independent layout oracle: 14 corpus packages had exact page-count agreement with Oasis; line counts remain informational for math assemblies and stories."
           ],
           "contextHint": "different-context"
         }
@@ -2894507,7 +2894678,42 @@
         }
       ],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "theme",
+          "domain": "themes",
+          "support": {
+            "import": "unknown",
+            "render": "missing",
+            "edit": "missing",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/export/docxThemeEdit.test.ts",
+              "case": "theme edits survive source-backed export (OX-023 slice A) overlays edited colors and fonts without dropping unknown effects",
+              "dimensions": [
+                "export",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/export/docxThemeEdit.test.ts",
+              "case": "theme edits survive source-backed export (OX-023 slice A) keeps the imported theme byte-for-byte when nothing changed",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Edited color/font slots are overlaid onto the imported theme while unmodeled effects stay verbatim; theme-driven dependent content and Word visual agreement are not claimed."
+          ],
+          "contextHint": "part-root-or-payload"
+        }
+      ]
     },
     {
       "id": "[null,\"[\\\"transitional\\\",\\\"transitional/dml-picture.xsd\\\",\\\"schema/element:pic[3]\\\"]\"]",
@@ -2894542,7 +2894748,52 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "drawing",
+          "domain": "drawings",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "missing",
+            "export": "missing",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects a picture with transform, crop and relationship id",
+              "dimensions": [
+                "import",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects nested groups and connectors recursively",
+              "dimensions": [
+                "import",
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/drawingSceneProjection.test.ts",
+              "case": "DrawingML typed projection (OX-020 slice B) projects text boxes and keeps chart payloads opaque",
+              "dimensions": [
+                "import",
+                "preserve"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Progressive typed projection covers transforms, preset geometry, solid fill/outline, picture crop/blip, text-box body properties and nested groups; chart/diagram payloads remain opaque and render fidelity is not claimed."
+          ],
+          "contextHint": "part-root-or-payload"
+        }
+      ]
     },
     {
       "id": "[null,\"[\\\"transitional\\\",\\\"transitional/dml-wordprocessingDrawing.xsd\\\",\\\"schema/element:anchor[36]\\\"]\"]",
@@ -2926705,6 +2926956,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "265ff32c6fdfa11762debd15c47b19b65a89eafa",
+  "sourceRef": "274f756d22170af36132a68773c49f619bed88a4",
   "evidenceMode": "runner-results"
 }
