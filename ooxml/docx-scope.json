@@ -2383041,11 +2383041,28 @@
                 "preserve"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) places the first text line at the measured left edge within 1 pt",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) keeps the first text box top within 2 pt of the WordCraft measurement",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
             "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed."
           ],
           "contextHint": "different-context"
         }
@@ -2387781,11 +2387798,28 @@
                 "preserve"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) places the first text line at the measured left edge within 1 pt",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) keeps the first text box top within 2 pt of the WordCraft measurement",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
             "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed."
           ],
           "contextHint": "different-context"
         }
@@ -2491756,11 +2491790,28 @@
                 "preserve"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) places the first text line at the measured left edge within 1 pt",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) keeps the first text box top within 2 pt of the WordCraft measurement",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
             "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed."
           ],
           "contextHint": "different-context"
         }
@@ -2580666,11 +2580717,28 @@
                 "preserve"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) places the first text line at the measured left edge within 1 pt",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/ooxml/wordcraftLineBaseline.test.ts",
+              "case": "WordCraft-measured line baseline (OX-031 fidelity) keeps the first text box top within 2 pt of the WordCraft measurement",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
             "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed."
           ],
           "contextHint": "different-context"
         }
@@ -2927426,6 +2927494,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "04e0be9f2a090cf42e75c82156fe209a4212f045",
+  "sourceRef": "ee571f7ece9e1c1139ba31cb7ac7994b3cefebb2",
   "evidenceMode": "runner-results"
 }
