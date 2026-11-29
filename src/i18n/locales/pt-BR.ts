@@ -549,6 +549,12 @@ export const ptBR = {
   "dialog.equation.structures": "Estruturas matemáticas",
   "dialog.equation.linear": "Entrada linear",
   "dialog.equation.empty": "Digite uma equação",
+  "dialog.equation.structureList": "Estrutura",
+  "dialog.equation.accessible": "Forma falada",
+  "dialog.equation.copy": "Copiar",
+  "dialog.equation.paste": "Colar",
+  "dialog.equation.delete": "Excluir",
+  "dialog.equation.insertStructure": "Inserir estrutura",
 
   // New document confirmation
   "dialog.newDocument.title": "Novo Documento",

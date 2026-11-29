@@ -544,6 +544,12 @@ export const en = {
   "dialog.equation.structures": "Math structures",
   "dialog.equation.linear": "Linear input",
   "dialog.equation.empty": "Enter an equation",
+  "dialog.equation.structureList": "Structure",
+  "dialog.equation.accessible": "Spoken form",
+  "dialog.equation.copy": "Copy",
+  "dialog.equation.paste": "Paste",
+  "dialog.equation.delete": "Delete",
+  "dialog.equation.insertStructure": "Insert structure",
 
   // New document confirmation
   "dialog.newDocument.title": "New Document",

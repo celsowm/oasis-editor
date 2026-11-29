@@ -308,6 +308,15 @@ L1–L6 chart clipboard milestone qualified within the bounded scope; [evidence 
 
 - OX-014 slice A: see [shared math layout execution](./ooxml-math-layout-execution.md). A pure MathLayout op tree now feeds both Canvas and PDF; fraction/script/radical and raw fallback use it, and the layout projection bug that dropped `fragment.math` was fixed so math reaches either painter. Complex constructs keep a shared linear-glyph fallback. Typecheck, full Vitest, import graph, ribbon/icon audits and OOXML evidence gates are green; CI pending.
 
+- OX-014 slices B–D: geometric layout for delimiters (Unicode assembly),
+  accents/bars, n-ary limits, limits, matrices and equation arrays; deterministic
+  MATH constants and Unicode variants; OMML parser/exporter coverage for
+  `eqArr`, `sPre`, `bar`, border/phantom and n-ary options with unknown `m:*Pr`
+  preservation; and a structured editing layer (cursor/selection, templates,
+  clipboard, accessible text, undo/redo) wired into the Equation dialog.
+  Capability seed rows for `m:d`, `m:nary`, `m:m`, `m:eqArr`, `m:sPre` and
+  `m:borderBox` are evidenced. Gates green; see the execution record.
+
 ### OX-013 approved residual limitations
 
 **Closed on 2026-11-29 under the decisions recorded in
