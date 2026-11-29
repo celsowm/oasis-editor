@@ -9,7 +9,7 @@
     "qualifiedNames": 2900,
     "attributeOccurrences": 33147,
     "enumeratedValueOccurrences": 102094,
-    "contextsWithRelatedObservations": 479,
+    "contextsWithRelatedObservations": 547,
     "unresolvedParticleLinks": 0
   },
   "perProfile": {
@@ -1779724,7 +1779724,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Acc[36]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1786342,7 +1786400,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Bar[38]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1793559,7 +1793675,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_BorderBox[42]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1800509,7 +1800683,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Box[40]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1807483,7 +1807715,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_D[44]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1813928,7 +1814218,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_EqArr[46]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1820946,7 +1821294,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_F[48]/sequence[0]/element:den[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1827200,7 +1827606,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_F[48]/sequence[0]/element:num[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1833645,7 +1834109,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Func[50]/sequence[0]/element:e[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1839704,7 +1840226,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Func[50]/sequence[0]/element:fName[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1846209,7 +1846789,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_GroupChr[52]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1853029,7 +1853667,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimLow[54]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1859148,7 +1859844,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimLow[54]/sequence[0]/element:lim[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1865593,7 +1866347,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimUpp[56]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1871712,7 +1872524,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_LimUpp[56]/sequence[0]/element:lim[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1878512,7 +1879382,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_MR[61]/sequence[0]/element:e[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1885828,7 +1886756,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Nary[64]/sequence[0]/element:e[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1892416,7 +1893402,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Nary[64]/sequence[0]/element:sub[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1898475,7 +1899519,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Nary[64]/sequence[0]/element:sup[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1905024,7 +1906126,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_OMathPara[91]/sequence[0]/element:oMath[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1911469,7 +1912629,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Phant[66]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1919067,7 +1920285,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Rad[68]/sequence[0]/element:deg[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1925126,7 +1926402,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_Rad[68]/sequence[0]/element:e[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1931720,7 +1933054,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SPre[70]/sequence[0]/element:e[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1937839,7 +1939231,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SPre[70]/sequence[0]/element:sub[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1943898,7 +1945348,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SPre[70]/sequence[0]/element:sup[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1950729,7 +1952237,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubSup[74]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1956937,7 +1958503,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubSup[74]/sequence[0]/element:sub[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1962996,7 +1964620,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSubSup[74]/sequence[0]/element:sup[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1969055,7 +1970737,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSub[72]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1975174,7 +1976914,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSub[72]/sequence[0]/element:sub[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1981619,7 +1983417,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSup[76]/sequence[0]/element:e[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1987738,7 +1989594,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/complexType:CT_SSup[76]/sequence[0]/element:sup[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -1993363,7 +1995277,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/shared-math.xsd\\\",\\\"schema/element:oMath[94]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -2177446,7 +2179418,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/vml-main.xsd\\\",\\\"schema/complexType:CT_Textbox[50]/choice[0]/element:w:txbxContent[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2362454,7 +2364484,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Comments[404]/sequence[0]/element:comment[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2379188,7 +2381276,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_DocPart[425]/sequence[0]/element:docPartBody[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2383697,7 +2385843,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Document[438]/complexContent[0]/extension[0]/sequence[0]/element:body[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2390000,7 +2392204,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Endnotes[408]/sequence[0]/element:endnote[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2397168,7 +2399430,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_Footnotes[406]/sequence[0]/element:footnote[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2527267,7 +2529587,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtBlock[262]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2533138,7 +2535516,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtCell[264]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentCellContent[260]/choice[0]/element:tc[0]\\\"]\"]",
@@ -2558756,7 +2561192,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtRow[265]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRowContent[258]/choice[0]/element:tr[0]\\\"]\"]",
@@ -2565089,7 +2567583,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/complexType:CT_SdtRun[263]/sequence[0]/element:sdtContent[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2722752,7 +2725304,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/element:ftr[411]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2726916,7 +2729526,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/element:hdr[410]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2743352,7 +2746020,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:customXml[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2747750,7 +2750476,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "parent-name-match"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:p[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2752497,7 +2755281,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRowContent[258]/choice[0]/element:tr[0]\\\"]\"]",
@@ -2756618,7 +2759460,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentCellContent[260]/choice[0]/element:customXml[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentCellContent[260]/choice[0]/element:tc[0]\\\"]\"]",
@@ -2761139,7 +2764039,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentCellContent[260]/choice[0]/element:tc[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentBlockContent[256]/choice[0]/element:tbl[3]\\\"]\"]",
@@ -2765175,7 +2768133,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRowContent[258]/choice[0]/element:customXml[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRowContent[258]/choice[0]/element:tr[0]\\\"]\"]",
@@ -2769524,7 +2772540,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRowContent[258]/choice[0]/element:tr[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentCellContent[260]/choice[0]/element:tc[0]\\\"]\"]",
@@ -2774121,7 +2777195,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2779047,7 +2782179,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:bdo[4]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2784033,7 +2787223,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:customXml[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2788959,7 +2792207,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:dir[3]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2797069,7 +2800375,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2803126,7 +2806490,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_MathContent[398]/choice[0]/element:m:oMath[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContentBase[127]/choice[0]/element:smartTag[0]\\\"]\"]",
@@ -2808140,7 +2811562,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContentBase[126]/choice[0]/element:customXml[0]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2813152,7 +2816632,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContentBase[126]/choice[0]/element:fldSimple[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2818078,7 +2821616,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContentBase[126]/choice[0]/element:hyperlink[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2823090,7 +2826686,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContent[274]/choice[0]/element:fldSimple[1]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2828016,7 +2831670,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_PContent[274]/choice[0]/element:hyperlink[2]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2848956,7 +2852668,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:del[5]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2854892,7 +2858662,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:ins[4]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2860828,7 +2864656,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveFrom[6]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2866764,7 +2870650,65 @@
       },
       "attributes": [],
       "values": [],
-      "observations": []
+      "observations": [
+        {
+          "context": "p",
+          "domain": "forms",
+          "support": {
+            "import": "partial",
+            "render": "missing",
+            "edit": "partial",
+            "export": "partial",
+            "preserve": "partial"
+          },
+          "evidence": [
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip preserves the w:sdtPr wrapper on the block",
+              "dimensions": [
+                "import"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip re-wraps the content in a single w:sdt on export",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/import/docxImport.sdt.test.ts",
+              "case": "DOCX block-level SDT (content control) round-trip retains malformed binding extensions when the control content changes",
+              "dimensions": [
+                "preserve"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion inserts a typed inline control at the caret with a stable group id",
+              "dimensions": [
+                "edit"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/contentControlInsertion.test.ts",
+              "case": "content control insertion round-trips an inserted control through DOCX export and import",
+              "dimensions": [
+                "export"
+              ],
+              "observed": "passed"
+            }
+          ],
+          "limitations": [
+            "Typed block/inline/row/cell wrappers and a new insertContentControl command are evidenced. Picture/group/building-block widgets and w:customXml wrappers remain preserve-only; no Word open/save oracle."
+          ],
+          "contextHint": "different-context"
+        }
+      ]
     },
     {
       "id": "[\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_RunLevelElts[401]/choice[0]/element:moveTo[7]\\\"]\",\"[\\\"transitional\\\",\\\"transitional/wml.xsd\\\",\\\"schema/group:EG_ContentRunContent[251]/choice[0]/element:smartTag[1]\\\"]\"]",
@@ -2918853,6 +2922797,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "e6b594718d47c0b2c35c3c12df22f8e7b18a856c",
+  "sourceRef": "c2a0b963ac15a0fc22fec18c4371722af7103100",
   "evidenceMode": "runner-results"
 }
