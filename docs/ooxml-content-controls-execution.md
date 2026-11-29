@@ -92,7 +92,24 @@ machinery for imported SDTs already existed. This slice adds the missing
 - `render` remains `missing` in the capability seed: browser checks prove UI
   behavior, not licensed Word visual fidelity.
 
+## Slice B — widget metadata and glossary resolution (2026-11-29)
+
+- `describeContentControlWidget()` exposes typed metadata for text, picture,
+  group, equation, list, date and glossary-backed controls. It does **not**
+  claim widget painting or Word visual fidelity.
+- `resolveGlossaryBuildingBlock()` reads an imported `word/glossary/document.xml`
+  part and resolves `w:placeholder/w:docPart/@w:val` to the matched part's text
+  without fetching external targets or executing content. Missing, unknown or
+  malformed glossary data fails closed to `undefined`.
+- Capability row `placeholder@sdtPr` records import/preserve evidence with
+  render/edit/export still `missing`.
+
+### Evidence
+
+- `tests/vitest/__tests__/core/contentControlWidgets.test.ts` — widget
+  descriptors, docPart resolution and three fail-closed cases.
+
 ### Remaining in OX-012
 
-- Editable picture/group/building-block widgets; glossary resolution.
-- Word open/save evidence for binding policy and custom-XML wrappers.
+- A building-block gallery UI, relationship remapping on insertion, and Word
+  open/save evidence for the binding policy and custom-XML wrappers.

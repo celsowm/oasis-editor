@@ -700,6 +700,144 @@
       "missing": [
         "render"
       ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "drawing",
+      "context": "p",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) classifies drawing objects without projecting or fetching targets",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) marks only typed paths as editable and keeps stable signatures",
+          "dimensions": [
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Static preservation-first inventory: kinds, EMU geometry, transforms, relationship IDs and expanded-name signatures are recorded, but no typed projection, visual fidelity or editing is claimed.",
+        "No licensed Word oracle; render, edit and export remain missing."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/drawingml/2006/main",
+      "element": "grpSp",
+      "context": "drawing",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) classifies drawing objects without projecting or fetching targets",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) marks only typed paths as editable and keeps stable signatures",
+          "dimensions": [
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Static preservation-first inventory: kinds, EMU geometry, transforms, relationship IDs and expanded-name signatures are recorded, but no typed projection, visual fidelity or editing is claimed.",
+        "No licensed Word oracle; render, edit and export remain missing."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/drawingml/2006/main",
+      "element": "cxnSp",
+      "context": "grpSp",
+      "domain": "drawings",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) classifies drawing objects without projecting or fetching targets",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/drawingSceneInventory.test.ts",
+          "case": "DrawingML scene inventory (OX-020 slice A) marks only typed paths as editable and keeps stable signatures",
+          "dimensions": [
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Static preservation-first inventory: kinds, EMU geometry, transforms, relationship IDs and expanded-name signatures are recorded, but no typed projection, visual fidelity or editing is claimed.",
+        "No licensed Word oracle; render, edit and export remain missing."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "placeholder",
+      "context": "sdtPr",
+      "domain": "forms",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/core/contentControlWidgets.test.ts",
+          "case": "content-control widgets and glossary resolution describes picture, group and glossary-backed controls",
+          "dimensions": [
+            "import"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/core/contentControlWidgets.test.ts",
+          "case": "content-control widgets and glossary resolution resolves a building block by docPart name without executing content",
+          "dimensions": [
+            "import",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/core/contentControlWidgets.test.ts",
+          "case": "content-control widgets and glossary resolution fails closed on missing or malformed glossary data",
+          "dimensions": [
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "Descriptive widget metadata and bounded docPart-name resolution from word/glossary/document.xml are evidenced; no building-block gallery UI, relationship remapping or Word visual fidelity is claimed."
+      ],
+      "missing": [
+        "render",
+        "edit",
+        "export"
+      ]
     }
   ]
 }

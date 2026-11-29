@@ -69,22 +69,31 @@ licensed Word runner where none exists.
   controlled-font fixtures; no arbitrary screenshot thresholds. Wire as a
   separate workflow, not a mandatory PR gate until baselines are witnessed.
 
-**Progress:** slice A landed — `scripts/extract-pdf-lines.mjs` now exports
-`extractPdfPages()` with text baselines and stroked rules, resets the text
-matrix at `BT`, and `scripts/ooxml/check-math-pdf-geometry.mjs` asserts a
-one-page math PDF with searchable glyphs, a horizontal fraction rule and
-ordered baselines. Wired into `pdf-size.yml` (7 artifacts). Slices B/C remain
-blocked on a licensed Windows runner with Word.
+**Progress:** all three slices landed with honest limits.
+
+- A: `scripts/extract-pdf-lines.mjs` exports `extractPdfPages()` with text
+  baselines and stroked rules, resets the text matrix at `BT`;
+  `scripts/ooxml/check-math-pdf-geometry.mjs` asserts a one-page math PDF with
+  searchable glyphs, a horizontal fraction rule and ordered baselines
+  (`pdf-size.yml`, 8 artifacts).
+- B: `scripts/ooxml/word-oracle-runner.ps1` measures page counts, PDFs, Word
+  version and line positions **only** on a licensed Windows runner; otherwise
+  it records `status: skipped`. `check-word-oracle.mjs --require-measured`
+  refuses to publish a baseline from a skip. Manual-only `word-oracle.yml`.
+- C: `scripts/ooxml/check-pdf-baseline-tolerances.mjs` pins 0.5 pt median /
+  1 pt p95 on two independent controlled-font exports. This is
+  self-consistency, not Word agreement. Non-blocking `pdf-baseline.yml`.
 
 ## 3. OX-012 continuation
 
-**Progress:** slices A, C and D landed — see
+**Progress:** all four slices landed — see
 [ooxml-content-controls-execution.md](./ooxml-content-controls-execution.md).
-The ribbon authoring tile/panel has browser qualification; typed
-`w:customXml`/`w:customXmlPr` wrappers round-trip with unknown attribute
-preservation; divergent binding aliases follow a documented `fail-closed`
-default or `document-order` opt-in. Slice B (widgets/glossary) and Word
-open/save evidence remain.
+The ribbon authoring tile/panel has browser qualification; descriptive
+picture/group/widget metadata and bounded glossary docPart resolution are
+evidenced; typed `w:customXml`/`w:customXmlPr` wrappers round-trip with unknown
+attribute preservation; divergent binding aliases follow a documented
+`fail-closed` default or `document-order` opt-in. Word open/save evidence and
+a building-block gallery UI remain absent.
 
 **Slices:**
 - **A — authoring UI.** Ribbon/menu tile and dialog for `insertContentControl`
@@ -99,9 +108,16 @@ open/save evidence remain.
 
 ## 4–5. P2 track (OX-020–024, OX-031/032)
 
-Defer until the oracle exists. Start with a preservation-first inventory of
-DrawingML scene-graph objects (OX-020 slice A), then progressive typed
-projection; do not claim visual fidelity before oracle evidence.
+Defer typed projection and fidelity claims until a **measured** Word oracle
+exists. Slice A (preservation-first inventory) landed:
+`src/ooxml/word/drawingSceneInventory.ts` classifies DrawingML objects
+(image/shape/textBox/group/connector/chart/diagram/ink/embedded/vml), records
+EMU geometry, transforms, relationship IDs and expanded-name signatures, and
+marks only already-typed paths as editable. Three exact Vitest cases and seed
+rows (`drawing`, `grpSp`, `cxnSp`) evidence the static inventory; render/edit/
+export remain `missing`. The rest of OX-020–024 and OX-031/032 stays blocked
+on licensed Word measurements; OX-030 slice B now provides the runner that
+must produce them, with explicit skip when Word is absent.
 
 ## Cross-cutting rules
 

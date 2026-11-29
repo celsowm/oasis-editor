@@ -41,10 +41,10 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           pdfs=(test-results/pdf-size/*.pdf)
-          test "${#pdfs[@]}" -eq 7
+          test "${#pdfs[@]}" -eq 8
           for file in "${pdfs[@]}"; do
             # Math geometry has its own oracle below (no Olá mundo marker).
-            if [[ "$file" == *math-geometry.pdf ]]; then continue; fi
+            if [[ "$file" == *math-geometry*.pdf ]]; then continue; fi
             stem="${file%.pdf}"
             printf '%s: ' "$file"
             wc -c < "$file"

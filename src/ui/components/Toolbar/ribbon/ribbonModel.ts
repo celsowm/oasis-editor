@@ -196,6 +196,7 @@ const RIBBON_GROUP_ORDER: Partial<Record<RibbonTabId, Record<string, number>>> =
       links: 30,
       footnotes: 40,
       accessibility: 50,
+      controls: 55,
       symbols: 60,
     },
     design: {

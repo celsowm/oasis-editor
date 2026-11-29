@@ -1,0 +1,42 @@
+name: PDF Baseline Tolerance Gate
+
+# OX-030 slice C. Separate, non-blocking workflow: the tolerances are pinned
+# from controlled-font self-consistency, not from an unlicensed Word oracle.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/core/math/**'
+      - 'src/export/pdf/**'
+      - 'scripts/extract-pdf-lines.mjs'
+      - 'scripts/ooxml/check-pdf-baseline-tolerances.mjs'
+      - 'tests/vitest/__tests__/export/mathPdfGeometry.test.ts'
+      - '.github/workflows/pdf-baseline.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Export two independent math PDFs
+        run: npx vitest run tests/vitest/__tests__/export/mathPdfGeometry.test.ts
+        env:
+          OASIS_PDF_SIZE_ARTIFACTS: '1'
+      - name: Check median/p95 baseline tolerances
+        run: node scripts/ooxml/check-pdf-baseline-tolerances.mjs test-results/pdf-size/math-geometry.pdf test-results/pdf-size/math-geometry-repeat.pdf
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pdf-baseline-evidence
+          path: test-results/pdf-size

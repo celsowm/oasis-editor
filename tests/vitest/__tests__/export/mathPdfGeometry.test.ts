@@ -64,6 +64,13 @@ describe("math PDF geometry oracle", () => {
         "test-results/pdf-size/math-geometry.pdf",
         new Uint8Array(buffer),
       );
+      const second = await (
+        await exportEditorDocumentToPdfBlob(state.document)
+      ).arrayBuffer();
+      await writeFile(
+        "test-results/pdf-size/math-geometry-repeat.pdf",
+        new Uint8Array(second),
+      );
     }
   }, 20000);
 });

@@ -1,0 +1,48 @@
+name: Word Layout Oracle (manual)
+
+# OX-030 slice B. Deliberately workflow_dispatch only: this job needs a
+# licensed Windows runner with Word installed. A runner without Word produces
+# an explicit SKIPPED record, never a passing fidelity claim.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_baseline:
+        description: "Publish a measured oracle baseline (fails on a skipped runner)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  word-oracle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Generate the extended characterization corpus
+        run: npx vitest run tests/vitest/__tests__/ooxml/extendedValidationCorpus.test.ts
+        env:
+          OOXML_VALIDATION_CORPUS: test-results/ooxml-validation/corpus
+      - name: Measure with Word COM when available
+        shell: pwsh
+        run: |
+          ./scripts/ooxml/word-oracle-runner.ps1 `
+            -Corpus test-results/ooxml-validation/corpus/extended `
+            -Output test-results/ooxml/word-oracle
+      - name: Interpret the oracle record
+        shell: bash
+        run: |
+          flags=""
+          if [ "${{ inputs.publish_baseline }}" = "true" ]; then flags="--require-measured"; fi
+          node scripts/ooxml/check-word-oracle.mjs test-results/ooxml/word-oracle/oracle.json $flags
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: word-oracle-evidence
+          path: test-results/ooxml/word-oracle
