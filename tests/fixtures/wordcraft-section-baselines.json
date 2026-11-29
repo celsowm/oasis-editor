@@ -1,0 +1,87 @@
+{
+  "oracle": {
+    "name": "WordCraft",
+    "version": "0.18.1",
+    "commit": "bc0e51ee4db1f23940ac30fc626da02c09541adc",
+    "measuredBy": "scripts/ooxml/wordcraft-oracle.mjs + crates/layout/examples/dump_geometry.rs",
+    "note": "Page counts, page numbers, section indices and line tops measured by WordCraft on controlled section-break DOCX fixtures. Not a licensed Word oracle."
+  },
+  "fixtures": {
+    "break-nextPage": {
+      "pages": 2,
+      "pageNumbers": [
+        1,
+        2
+      ],
+      "sectionIndices": [
+        0,
+        1
+      ],
+      "lineTops": [
+        72,
+        72
+      ]
+    },
+    "break-continuous": {
+      "pages": 1,
+      "pageNumbers": [
+        1
+      ],
+      "sectionIndices": [
+        0
+      ],
+      "lineTops": [
+        72,
+        72
+      ]
+    },
+    "break-evenPage": {
+      "pages": 2,
+      "pageNumbers": [
+        1,
+        2
+      ],
+      "sectionIndices": [
+        0,
+        1
+      ],
+      "lineTops": [
+        72,
+        72
+      ]
+    },
+    "break-oddPage": {
+      "pages": 3,
+      "pageNumbers": [
+        1,
+        2,
+        3
+      ],
+      "sectionIndices": [
+        0,
+        0,
+        1
+      ],
+      "lineTops": [
+        72,
+        null,
+        72
+      ]
+    },
+    "restart-page-number": {
+      "pages": 2,
+      "pageNumbers": [
+        1,
+        1
+      ],
+      "sectionIndices": [
+        0,
+        1
+      ],
+      "lineTops": [
+        72,
+        72
+      ]
+    }
+  }
+}

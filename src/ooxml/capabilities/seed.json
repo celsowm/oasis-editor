@@ -1053,6 +1053,82 @@
       "missing": [
         "render"
       ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "element": "sectPr",
+      "context": "p",
+      "domain": "sections",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+          "case": "section start page index (OX-031 slice A) maps evenPage and oddPage breaks to parity-aware page indices",
+          "dimensions": [
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/layoutProjection/sectionStartPageIndex.test.ts",
+          "case": "section start page index (OX-031 slice A) keeps continuous, nextPage and nextColumn behavior",
+          "dimensions": [
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+          "case": "DOCX section break type (w:type) starts an evenPage section on an even-numbered page",
+          "dimensions": [
+            "import",
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+          "case": "DOCX section break type (w:type) starts an oddPage section on an odd-numbered page with a filler page",
+          "dimensions": [
+            "import",
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+          "case": "DOCX section break type (w:type) inserts a filler page when evenPage follows a two-page first section",
+          "dimensions": [
+            "import",
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/import/docxImport.sectionProperties.test.ts",
+          "case": "DOCX section break type (w:type) keeps nextColumn equivalent to nextPage in a single-column document",
+          "dimensions": [
+            "import",
+            "edit"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+          "case": "section pagination matches WordCraft-measured baselines (OX-031) records the pinned WordCraft oracle provenance",
+          "dimensions": [
+            "render",
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+          "case": "section pagination matches WordCraft-measured baselines (OX-031) matches the WordCraft oddPage baseline with its filler page",
+          "dimensions": [
+            "render",
+            "preserve"
+          ]
+        }
+      ],
+      "limitations": [
+        "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
+        "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope."
+      ],
+      "missing": []
     }
   ]
 }

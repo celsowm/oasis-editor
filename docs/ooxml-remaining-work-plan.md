@@ -122,7 +122,15 @@ rows (`drawing`, `grpSp`, `cxnSp`) evidence the static inventory; render/edit/
 export remain `missing`. The rest of OX-020–024 and OX-031/032 stays blocked
 on licensed Word measurements; OX-030 slice B now provides the runner that
 P2 now runs under **WordCraft oracle evidence** (OX-030 A/B), not licensed
-Word. Landed slices:
+Word. Per-line geometry comes from a small helper added to the local WordCraft
+checkout (`crates/layout/examples/dump_geometry.rs`, run via `cargo run
+--release -p wordcraft-layout --example dump_geometry -- <file.docx>`), which
+emits page-space line tops/baselines/extents and is recorded in `oracle.json`
+when present. The pinned CI checkout does not contain that helper, so CI keeps
+page/line measurements while the geometry baselines are pinned in
+`tests/fixtures/wordcraft-section-baselines.json`.
+
+Landed slices:
 
 - OX-020 A/B: `drawingSceneInventory.ts` (static kinds/geometry/rIds/signatures)
   and `drawingSceneProjection.ts` (typed transforms, preset geometry, solid
@@ -137,11 +145,19 @@ Word. Landed slices:
   byte-for-byte.
 - OX-024 A: enforced `comments` protection now blocks body edits alongside
   `readOnly`; `trackedChanges` is explicitly listed as unenforced.
+- OX-031 A: `resolveSectionStartPageIndex()` makes `evenPage`/`oddPage`
+  section breaks insert parity filler pages; `continuous` reuses the opening
+  page and keeps its section index; single-column `nextColumn` matches
+  `nextPage`. WordCraft measured 1/2/2/3 pages for continuous/nextPage/
+  evenPage/oddPage fixtures; the pinned baseline JSON records page numbers,
+  section indices and line tops, with exact Vitest cases.
 - OX-032 A: `graphemeNavigation.ts` uses `Intl.Segmenter` (code-point fallback)
   to keep caret movement out of surrogate pairs, combining marks and emoji ZWJ
   clusters; `moveFocusHorizontally` uses it.
 
-Remaining: full DrawingML effects and VML mapping, theme-dependent content
+Remaining: column balancing and notes/tables pagination interactions,
+`nextColumn` column placement, display numbering for even/odd sections,
+full DrawingML effects and VML mapping, theme-dependent content
 updates, embedded fonts, signatures
 and encryption (OX-023/024), section/pagination interactions and bidi/CJK
 shaping (OX-031/032). These need measured line/baseline deltas from WordCraft's
