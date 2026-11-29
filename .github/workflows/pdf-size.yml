@@ -7,6 +7,10 @@ on:
       - 'src/export/pdf/**'
       - 'src/text/fonts/**'
       - 'tests/vitest/__tests__/export/pdfWriter.test.ts'
+      - 'tests/vitest/__tests__/export/mathPdfGeometry.test.ts'
+      - 'src/core/math/**'
+      - 'scripts/extract-pdf-lines.mjs'
+      - 'scripts/ooxml/check-math-pdf-geometry.mjs'
       - '.github/workflows/pdf-size.yml'
   pull_request:
     branches: [main]
@@ -26,7 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Verify PDF writer and export size budgets
-        run: npx vitest run tests/vitest/__tests__/export/pdfWriter.test.ts
+        run: npx vitest run tests/vitest/__tests__/export/pdfWriter.test.ts tests/vitest/__tests__/export/mathPdfGeometry.test.ts
         env:
           OASIS_PDF_SIZE_ARTIFACTS: '1'
       - name: Install independent PDF reader
@@ -37,8 +41,10 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           pdfs=(test-results/pdf-size/*.pdf)
-          test "${#pdfs[@]}" -eq 6
+          test "${#pdfs[@]}" -eq 7
           for file in "${pdfs[@]}"; do
+            # Math geometry has its own oracle below (no Olá mundo marker).
+            if [[ "$file" == *math-geometry.pdf ]]; then continue; fi
             stem="${file%.pdf}"
             printf '%s: ' "$file"
             wc -c < "$file"
@@ -54,6 +60,8 @@ jobs:
             pdftoppm -f 1 -l 1 -r 96 -png "$file" "$stem"
             test -s "$stem-1.png"
           done
+      - name: Verify math PDF baseline and rule geometry
+        run: node scripts/ooxml/check-math-pdf-geometry.mjs test-results/pdf-size/math-geometry.pdf
       - uses: actions/upload-artifact@v7
         if: always()
         with:

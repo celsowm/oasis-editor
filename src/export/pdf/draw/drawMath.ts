@@ -2,6 +2,7 @@ import type { EditorMathExpression } from "@/core/model.js";
 import { layoutMathExpression } from "@/core/math/mathLayout.js";
 import type { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import type { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
+import { mathFontLayoutDefaults } from "@/export/pdf/fonts/mathFont.js";
 import { pxToPt } from "../units.js";
 
 export interface DrawMathOptions {
@@ -28,7 +29,10 @@ export function drawMathExpressionToPdf(options: DrawMathOptions): void {
     fontSizePx,
     color,
   } = options;
-  const layout = layoutMathExpression(expression, { fontSize: fontSizePx });
+  const layout = layoutMathExpression(expression, {
+    fontSize: fontSizePx,
+    ...mathFontLayoutDefaults(),
+  });
   const face = fonts.resolveFontFace({
     fontFamily: "Cambria Math",
     bold: false,

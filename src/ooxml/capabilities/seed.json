@@ -611,6 +611,44 @@
       "missing": [
         "render"
       ]
+    },
+    {
+      "profile": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+      "element": "mathPr",
+      "context": "oMath",
+      "domain": "math",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/mathFontAssets.test.ts",
+          "case": "bundled OFL math font tables parses real MATH constants, corrections and variants",
+          "dimensions": [
+            "preserve"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/core/mathLayout.test.ts",
+          "case": "shared MathLayout emits glyph-id ops from the font's glyph assembly",
+          "dimensions": [
+            "render"
+          ]
+        },
+        {
+          "file": "tests/vitest/__tests__/export/mathPdfGeometry.test.ts",
+          "case": "math PDF geometry oracle exports a font-driven equation with searchable text and a fraction rule",
+          "dimensions": [
+            "render",
+            "export"
+          ]
+        }
+      ],
+      "limitations": [
+        "Bundled OFL STIX Two Math MATH/cmap tables drive constants, italic corrections, accent attachments and glyph assemblies; glyph outlines are not embedded (CFF vs TrueType subsetter), so backends still paint text with glyph ids recorded on ops.",
+        "The PDF geometry check is self-consistency, not a licensed Word visual oracle. Unknown or malformed font tables fail closed to deterministic constants."
+      ],
+      "missing": [
+        "edit"
+      ]
     }
   ]
 }

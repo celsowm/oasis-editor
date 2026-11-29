@@ -9,3 +9,9 @@ declare module "*.webp?base64" {
   const base64: string;
   export default base64;
 }
+
+// Derived sfnt tables of the bundled OFL math font (MATH, cmap).
+declare module "*.bin?base64" {
+  const base64: string;
+  export default base64;
+}

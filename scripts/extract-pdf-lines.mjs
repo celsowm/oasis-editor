@@ -1,23 +1,31 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
+import { pathToFileURL } from "node:url";
+
+/** Extract text baselines and stroked rules from a PDF's content streams. */
+export function extractPdfPages(bytes) {
+  const source = Buffer.from(bytes).toString("latin1");
+  const objects = parseObjects(source);
+  return parsePages(objects).map((page) => extractPage(page, objects));
+}
 
 function usage() {
   console.error("usage: extract-pdf-lines.mjs <pdf-path>");
   process.exit(2);
 }
 
-const pdfPath = process.argv[2];
-if (!pdfPath) {
-  usage();
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const pdfPath = process.argv[2];
+  if (!pdfPath) {
+    usage();
+  }
+  const bytes = readFileSync(pdfPath);
+  console.log(JSON.stringify({ pages: extractPdfPages(bytes) }));
 }
-
-const bytes = readFileSync(pdfPath);
-const source = bytes.toString("latin1");
-const objects = parseObjects(source);
-const pages = parsePages(objects).map((page) => extractPage(page, objects));
-
-console.log(JSON.stringify({ pages }));
 
 function parseObjects(pdf) {
   const map = new Map();
@@ -187,8 +195,10 @@ function extractPage(page, objects) {
   }
 
   const items = [];
+  const rules = [];
   for (const content of chunks) {
     items.push(...extractTextItems(content, page));
+    rules.push(...extractRuleItems(content, page));
   }
 
   const lines = mergeLineItems(items);
@@ -196,7 +206,50 @@ function extractPage(page, objects) {
     width: page.width,
     height: page.height,
     lines,
+    rules,
   };
+}
+
+/** Stroked two-point paths (`w`, `m`, `l`, `S`) from math rules and borders. */
+function extractRuleItems(content, page) {
+  const tokens = tokenize(content);
+  const operands = [];
+  const rules = [];
+  let lineWidth = 1;
+  let start = null;
+  let end = null;
+  for (const token of tokens) {
+    if (typeof token === "string" && isOperator(token)) {
+      if (token === "w") lineWidth = numberValue(operands.pop());
+      else if (token === "m") {
+        const y = numberValue(operands.pop());
+        const x = numberValue(operands.pop());
+        start = { x, y: page.height - y };
+        end = null;
+      } else if (token === "l" && start) {
+        const y = numberValue(operands.pop());
+        const x = numberValue(operands.pop());
+        end = { x, y: page.height - y };
+      } else if (token === "S" && start && end) {
+        rules.push({
+          x1: start.x,
+          y1: start.y,
+          x2: end.x,
+          y2: end.y,
+          width: lineWidth,
+        });
+        start = null;
+        end = null;
+      } else if (token === "n" || token === "f" || token === "F" || token === "B") {
+        start = null;
+        end = null;
+      }
+      operands.length = 0;
+      continue;
+    }
+    operands.push(token);
+  }
+  return rules;
 }
 
 function extractTextItems(content, page) {
@@ -245,7 +298,12 @@ function extractTextItems(content, page) {
       continue;
     }
 
-    if (token === "Tf") {
+    if (token === "BT") {
+      // Each text object starts with the identity text matrix; the writer uses
+      // relative Td, so carrying the previous object's matrix corrupts baselines.
+      textMatrix = [1, 0, 0, 1, 0, 0];
+      stack.length = 0;
+    } else if (token === "Tf") {
       fontSize = numberValue(stack.pop());
       fontName = nameValue(stack.pop());
     } else if (token === "Tm") {
@@ -399,6 +457,14 @@ function isOperator(value) {
     "TJ",
     "'",
     '"',
+    "w",
+    "m",
+    "l",
+    "S",
+    "n",
+    "f",
+    "F",
+    "B",
   ].includes(value);
 }
 

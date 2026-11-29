@@ -45,11 +45,12 @@ the documented fallback.
 bundled math face, gaps/variants come from the font; unknown/malformed tables
 fail closed to the current deterministic fallback.
 
-**Progress:** slices A+B landed — see
+**Progress:** all four slices landed — see
 [ooxml-math-font-execution.md](./ooxml-math-font-execution.md). The bounded
-parser, em-ratio conversion, font constants, size variants and italic
-corrections are in place; glyph assemblies and top-accent attachments are
-parsed but need glyph-id ops before they can be painted.
+parser reads the real OFL STIX Two Math MATH/cmap tables, font constants,
+size variants, italic corrections, glyph assemblies and top-accent attachments
+feed `MathLayout`, and glyph-id ops are emitted. Limits: glyph outlines are not
+embedded and no licensed Word visual oracle exists (documented above).
 
 ## 2. OX-030 — Word/layout oracle
 
@@ -67,6 +68,13 @@ licensed Word runner where none exists.
 - **C — tolerance gate.** Baseline median line-baseline and p95 tolerances on
   controlled-font fixtures; no arbitrary screenshot thresholds. Wire as a
   separate workflow, not a mandatory PR gate until baselines are witnessed.
+
+**Progress:** slice A landed — `scripts/extract-pdf-lines.mjs` now exports
+`extractPdfPages()` with text baselines and stroked rules, resets the text
+matrix at `BT`, and `scripts/ooxml/check-math-pdf-geometry.mjs` asserts a
+one-page math PDF with searchable glyphs, a horizontal fraction rule and
+ordered baselines. Wired into `pdf-size.yml` (7 artifacts). Slices B/C remain
+blocked on a licensed Windows runner with Word.
 
 ## 3. OX-012 continuation
 

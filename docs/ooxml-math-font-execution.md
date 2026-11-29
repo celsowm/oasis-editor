@@ -41,10 +41,49 @@ introduced. This is the explicit boundary of slices A+B.
 - Gates: typecheck, full Vitest, import graph, ribbon/icon audits and OOXML
   audit/evidence pass.
 
-### Remaining
+## Slices C+D — bundled OFL font, glyph-id ops and qualification (2026-11-29)
 
-- **C:** bundle an openly licensed math face (STIX Two Math / Latin Modern
-  Math), register it in `officeFontAssets.ts`, parse its `MATH` table in the
-  PDF path; Canvas keeps the CSS font stack.
-- **D:** support glyph-id ops so assemblies and top-accent attachments can be
-  painted, then qualify with an SDK/OPC fixture and `extract-pdf-lines.mjs`.
+`scripts/ooxml/extract-stix-math-tables.mjs` derives two small binary assets
+from the OFL STIX Two Math face: `STIXTwoMath-MATH.bin` (27 KB) and
+`STIXTwoMath-cmap.bin` (21 KB), with the full OFL notice in
+`OFL-STIXTwoMath.txt`. Only tables — not glyph outlines — are bundled: the face
+is CFF while our PDF subsetter embeds TrueType outlines, so shipping the 819 KB
+OTF would add weight without making it embeddable. Canvas keeps its CSS font
+stack; PDF keeps the resolved fallback face.
+
+`src/core/math/mathTable.ts` was corrected against the OpenType 1.9 layout
+(confirmed with the WordCraft reference parser): 51 four-byte MathValueRecords,
+Coverage formats 1 and 2, MathGlyphConstruction assembly offsets and
+four-byte variant records. It now parses the **real** STIX table. A bounded
+`src/core/math/cmap.ts` reads Unicode subtables 4/12 so glyph ids can be
+resolved and reversed. `src/export/pdf/fonts/mathFont.ts` supplies
+`mathTable`, `glyphIdForChar` and `charForGlyphId` to `drawMathExpressionToPdf`;
+anything malformed fails closed to `mathConstants.ts`.
+
+`MathGlyphOp.glyphId` now carries font glyph ids. `MathLayout` emits them for
+font size variants, glyph-assembly parts (top/extender/bottom with connector
+overlap) and top-accent attachments. Backends still paint the retained `text`
+because no CFF outline embedding exists; the geometry and glyph identity are
+font-driven and testable.
+
+### Evidence
+
+- `tests/vitest/__tests__/ooxml/mathFontAssets.test.ts` — real MATH constants,
+  889 italic corrections, 2652 accent attachments, 165 constructions and cmap
+  round-trip; malformed version/table fails closed.
+- `tests/vitest/__tests__/core/mathTable.test.ts` — real OpenType record layout
+  with synthetic fixtures; `mathLayout.test.ts` — font constants, size variants,
+  italic corrections, assembly glyph-id ops and accent attachment offsets.
+- `tests/vitest/__tests__/export/mathPdfGeometry.test.ts` plus
+  `scripts/ooxml/check-math-pdf-geometry.mjs` — one-page math PDF with
+  searchable glyphs, a horizontal fraction rule and ordered baselines
+  (OX-030 slice A self-consistency oracle, wired into `pdf-size.yml`).
+- Extended validation corpus gained `math-font-driven.docx` (14 packages, zero
+  SDK/OPC diagnostics in CI). Seed row `m:mathPr` records exact case evidence.
+
+### Remaining / limits
+
+- No licensed Word visual oracle; PDF geometry is self-consistency only.
+- Glyph outlines are not embedded, so assembly/accent glyphs use fallback text
+  while their ids and geometry come from the font. CFF embedding would need a
+  separate TrueType-converted math asset and a security/licensing review.

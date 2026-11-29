@@ -25,6 +25,8 @@ import RobotoRegular from "./assets/Roboto-Regular.woff2?base64";
 import RobotoMedium from "./assets/Roboto-Medium.woff2?base64";
 import RobotoItalic from "./assets/Roboto-Italic.woff2?base64";
 import RobotoMediumItalic from "./assets/Roboto-MediumItalic.woff2?base64";
+import StixTwoMathMath from "./assets/STIXTwoMath-MATH.bin?base64";
+import StixTwoMathCmap from "./assets/STIXTwoMath-cmap.bin?base64";
 
 export interface FontFaceFiles {
   regular: string;
@@ -164,7 +166,15 @@ const EMBEDDED_FONT_BASE64: Record<string, string> = {
   "Roboto-Medium.woff2": RobotoMedium,
   "Roboto-Italic.woff2": RobotoItalic,
   "Roboto-MediumItalic.woff2": RobotoMediumItalic,
+  // Derived tables of the OFL STIX Two Math face (see OFL-STIXTwoMath.txt).
+  // Only MATH/cmap are bundled: glyph outlines are never embedded (the PDF
+  // subsetter handles TrueType outlines, while this face is CFF-based).
+  "STIXTwoMath-MATH.bin": StixTwoMathMath,
+  "STIXTwoMath-cmap.bin": StixTwoMathCmap,
 };
+
+/** unitsPerEm of the bundled STIX Two Math face (read from its `head` table). */
+export const STIX_TWO_MATH_UNITS_PER_EM = 1000;
 
 function decodeBase64(base64: string): Uint8Array {
   // `atob` is a global in browsers, jsdom, and modern Node (used by vitest).
@@ -200,6 +210,14 @@ function getOriginalFontBytes(fileName: string): Uint8Array | null {
  * registration.
  */
 export function readOriginalFontAsset(fileName: string): Uint8Array | null {
+  return getOriginalFontBytes(fileName);
+}
+
+/**
+ * Raw sfnt table bytes of the bundled math font. These are already decoded
+ * sfnt tables (not WOFF2), so they are returned verbatim.
+ */
+export function readMathFontTable(fileName: string): Uint8Array | null {
   return getOriginalFontBytes(fileName);
 }
 
