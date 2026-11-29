@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "4111b7335ae37597598c73b9440bf24930ff0ed7",
+  "sourceRef": "0d6341cf90221de2230bc520c923570e25805863",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -180,18 +180,36 @@
             "export"
           ],
           "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
+          "case": "updates both aliases and the backing store atomically through body edits, table paste, undo, redo and DOCX round-trip",
+          "dimensions": [
+            "import",
+            "edit",
+            "export"
+          ],
+          "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/export/docxCustomXmlBindingEndToEnd.test.ts",
+          "case": "reports unresolved bindings and preserves XPath and custom XML through editing and export",
+          "dimensions": [
+            "preserve"
+          ],
+          "observed": "passed"
         }
       ],
       "limitations": [
-        "Single binding mutation; XPath and repeating-section breadth unverified."
+        "Live synchronization covers single-line plain-text controls using a package-local XPath subset; widget, repeating-section and Word open/save evidence remain pending."
       ],
       "missing": [],
       "support": {
-        "import": "unknown",
+        "import": "partial",
         "render": "unknown",
         "edit": "partial",
         "export": "partial",
-        "preserve": "unknown"
+        "preserve": "partial"
       }
     },
     {
