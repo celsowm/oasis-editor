@@ -1737,6 +1737,12 @@ Date: 2026-11-17. This closes the pre-existing `Style Gallery Browser Regression
 
 **Limits.** The fix covers the text-drag collapse path, which is the only producer that recorded a document-identical transaction; a broader guard inside `applyTransactionalState` was deliberately not added, so a future view-only producer that reaches for a transaction would still record a no-op entry. VoiceOver, touch and trusted-Safari input remain unverified.
 
+## Delivery 144 — refreshed pinned WordCraft catalog
+
+The command-catalog snapshot was stale at `05f781cfdac1d89034c0f4f5824b597ff845f2ef`. Regenerated `scripts/ribbon-parity/wordcraft-catalog.json` from the sibling checkout at `bc0e51ee4db1f23940ac30fc626da02c09541adc` and updated the feature-catalog baseline and generated matrix. The source now records **522** entries across the same 25 surfaces and 108 groups; 13 default tabs and seven contextual tabs are unchanged. All 521 previously linked crosswalk rows still resolve; the single new row is `layout.fitOnePage`, intentionally left unclassified because Oasis has no fit-to-page command (it is a UI zoom gap, not a missing command crosswalk). Historical screenshot counts in `references.json` remain tied to the earlier visual observation commit and were not rewritten.
+
+**Evidence.** `npm run audit:ribbon:wordcraft:write`, `npm run audit:ribbon:write`, then `npm run audit:ribbon:wordcraft`, `npm run audit:ribbon` and `npm run audit:ribbon:icons` all pass: 551 Oasis capability rows, 522 pinned WordCraft entries, 521 linked rows, 355 built-ins, 156 statically scanned items, 147 literal icon names with no unresolved literals.
+
 ## Remaining execution queue
 
 All requirements in the execution plan remain in scope. The next sequence is:

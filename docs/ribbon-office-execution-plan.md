@@ -25,7 +25,7 @@ The target is comparable quality, discoverability, and workflows for the selecte
 ## 2. Evidence and baseline limitations
 
 - Observed Oasis: HEAD `8aaa8985937b5c5959e2d8bc0850c0dfcd932856`, with a pre-existing local change in `ribbonModel.ts`. Reconcile that change before implementing work in this area.
-- Observed WordCraft: HEAD `05f781cfdac1d89034c0f4f5824b597ff845f2ef`.
+- Observed WordCraft: HEAD `05f781cfdac1d89034c0f4f5824b597ff845f2ef` for the visual inventory; the command catalog snapshot was refreshed to `bc0e51ee4db1f23940ac30fc626da02c09541adc` on 2026-11-29 (522 entries, one new unlinked `layout.fitOnePage` row). Screenshot counts below remain tied to the earlier visual observation.
 - Visual inventory: 64 Oasis and 153 WordCraft captures, organized into 21 tab categories and 53 menu/expansion scenes in the comparison viewer. These counts do not measure completed features.
 - Direct reference: 21 dark-theme Word web/Safari captures across seven tabs and three widths, plus one extra 1470 px Insert capture (22 total). This round did not directly validate Word desktop or its contextual tools.
 - Oasis measurements: 36 captures across nine tabs and 25 additional resize measurements. Actual content widths of 1440/1200/960 were verified; playground geometry invalidated some smaller targets.

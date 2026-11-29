@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "source": {
     "repository": "storytold/wordcraft",
-    "commit": "05f781cfdac1d89034c0f4f5824b597ff845f2ef",
+    "commit": "bc0e51ee4db1f23940ac30fc626da02c09541adc",
     "catalogPath": "crates/engine/src/catalog.rs",
-    "catalogSha256": "0d0ea247c7fefdf5177fc0c91dc00c142cd1a3a8cca97b453155b7d61ec71eba",
+    "catalogSha256": "780abe0c7ab5acac74bb93ebf86149e5be79fe86dfc3cf7dbc3295ba9161d771",
     "ribbonPath": "crates/engine/src/ribbon.rs",
     "ribbonSha256": "2c307ca095a217536abc4a03fa2213fe742b3c470d9af1187e72cc6947c12893"
   },
   "interpretation": "Source inventory only. A linked Oasis feature is an existing command crosswalk, not proof of semantic, persistence, layout, or accessibility parity. Empty links remain unclassified, not missing.",
   "counts": {
-    "features": 521,
+    "features": 522,
     "surfaces": 25,
     "defaultTabs": 13,
     "contextualTabs": 7,
@@ -86,7 +86,7 @@
       "kind": "default-tab"
     },
     "Layout": {
-      "features": 22,
+      "features": 23,
       "groups": 3,
       "kind": "default-tab"
     },
@@ -2576,6 +2576,15 @@
       "sourceLine": 227,
       "tab": "Layout",
       "group": "Page Setup",
+      "name": "Fit One Page",
+      "command": "layout.fitOnePage",
+      "oasisFeatureIds": []
+    },
+    {
+      "index": 218,
+      "sourceLine": 228,
+      "tab": "Layout",
+      "group": "Page Setup",
       "name": "Page Setup Dialog",
       "command": "layout.pageSetup",
       "oasisFeatureIds": [
@@ -2583,8 +2592,8 @@
       ]
     },
     {
-      "index": 218,
-      "sourceLine": 228,
+      "index": 219,
+      "sourceLine": 229,
       "tab": "Layout",
       "group": "Page Setup",
       "name": "Vertical Alignment",
@@ -2594,8 +2603,8 @@
       ]
     },
     {
-      "index": 219,
-      "sourceLine": 229,
+      "index": 220,
+      "sourceLine": 230,
       "tab": "Layout",
       "group": "Page Setup",
       "name": "Document Grid",
@@ -2605,8 +2614,8 @@
       ]
     },
     {
-      "index": 220,
-      "sourceLine": 230,
+      "index": 221,
+      "sourceLine": 231,
       "tab": "Layout",
       "group": "Page Setup",
       "name": "Section Direction",
@@ -2616,8 +2625,8 @@
       ]
     },
     {
-      "index": 221,
-      "sourceLine": 231,
+      "index": 222,
+      "sourceLine": 232,
       "tab": "Layout",
       "group": "Page Setup",
       "name": "Text Direction",
@@ -2627,8 +2636,8 @@
       ]
     },
     {
-      "index": 222,
-      "sourceLine": 232,
+      "index": 223,
+      "sourceLine": 233,
       "tab": "Layout",
       "group": "Paragraph",
       "name": "Indent",
@@ -2642,8 +2651,8 @@
       ]
     },
     {
-      "index": 223,
-      "sourceLine": 233,
+      "index": 224,
+      "sourceLine": 234,
       "tab": "Layout",
       "group": "Paragraph",
       "name": "Spacing",
@@ -2657,8 +2666,8 @@
       ]
     },
     {
-      "index": 224,
-      "sourceLine": 234,
+      "index": 225,
+      "sourceLine": 235,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Position",
@@ -2668,8 +2677,8 @@
       ]
     },
     {
-      "index": 225,
-      "sourceLine": 235,
+      "index": 226,
+      "sourceLine": 236,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Wrap Text",
@@ -2679,8 +2688,8 @@
       ]
     },
     {
-      "index": 226,
-      "sourceLine": 236,
+      "index": 227,
+      "sourceLine": 237,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Bring Forward",
@@ -2690,8 +2699,8 @@
       ]
     },
     {
-      "index": 227,
-      "sourceLine": 237,
+      "index": 228,
+      "sourceLine": 238,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Send Backward",
@@ -2701,8 +2710,8 @@
       ]
     },
     {
-      "index": 228,
-      "sourceLine": 238,
+      "index": 229,
+      "sourceLine": 239,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Selection Pane",
@@ -2712,8 +2721,8 @@
       ]
     },
     {
-      "index": 229,
-      "sourceLine": 239,
+      "index": 230,
+      "sourceLine": 240,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Align",
@@ -2723,8 +2732,8 @@
       ]
     },
     {
-      "index": 230,
-      "sourceLine": 240,
+      "index": 231,
+      "sourceLine": 241,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Group",
@@ -2734,8 +2743,8 @@
       ]
     },
     {
-      "index": 231,
-      "sourceLine": 241,
+      "index": 232,
+      "sourceLine": 242,
       "tab": "Layout",
       "group": "Arrange",
       "name": "Rotate",
@@ -2745,8 +2754,8 @@
       ]
     },
     {
-      "index": 232,
-      "sourceLine": 242,
+      "index": 233,
+      "sourceLine": 243,
       "tab": "References",
       "group": "Table of Contents",
       "name": "Table of Contents",
@@ -2756,8 +2765,8 @@
       ]
     },
     {
-      "index": 233,
-      "sourceLine": 243,
+      "index": 234,
+      "sourceLine": 244,
       "tab": "References",
       "group": "Table of Contents",
       "name": "Add Text",
@@ -2767,8 +2776,8 @@
       ]
     },
     {
-      "index": 234,
-      "sourceLine": 244,
+      "index": 235,
+      "sourceLine": 245,
       "tab": "References",
       "group": "Table of Contents",
       "name": "Update Table",
@@ -2778,8 +2787,8 @@
       ]
     },
     {
-      "index": 235,
-      "sourceLine": 245,
+      "index": 236,
+      "sourceLine": 246,
       "tab": "References",
       "group": "Table of Contents",
       "name": "Remove Table of Contents",
@@ -2789,8 +2798,8 @@
       ]
     },
     {
-      "index": 236,
-      "sourceLine": 246,
+      "index": 237,
+      "sourceLine": 247,
       "tab": "References",
       "group": "Footnotes",
       "name": "Insert Footnote",
@@ -2800,8 +2809,8 @@
       ]
     },
     {
-      "index": 237,
-      "sourceLine": 247,
+      "index": 238,
+      "sourceLine": 248,
       "tab": "References",
       "group": "Footnotes",
       "name": "Insert Endnote",
@@ -2811,8 +2820,8 @@
       ]
     },
     {
-      "index": 238,
-      "sourceLine": 248,
+      "index": 239,
+      "sourceLine": 249,
       "tab": "References",
       "group": "Footnotes",
       "name": "Next Footnote",
@@ -2822,8 +2831,8 @@
       ]
     },
     {
-      "index": 239,
-      "sourceLine": 249,
+      "index": 240,
+      "sourceLine": 250,
       "tab": "References",
       "group": "Footnotes",
       "name": "Show Notes",
@@ -2833,8 +2842,8 @@
       ]
     },
     {
-      "index": 240,
-      "sourceLine": 250,
+      "index": 241,
+      "sourceLine": 251,
       "tab": "References",
       "group": "Footnotes",
       "name": "Footnote Options",
@@ -2844,8 +2853,8 @@
       ]
     },
     {
-      "index": 241,
-      "sourceLine": 251,
+      "index": 242,
+      "sourceLine": 252,
       "tab": "References",
       "group": "Research",
       "name": "Researcher",
@@ -2855,8 +2864,8 @@
       ]
     },
     {
-      "index": 242,
-      "sourceLine": 252,
+      "index": 243,
+      "sourceLine": 253,
       "tab": "References",
       "group": "Citations",
       "name": "Insert Citation",
@@ -2866,8 +2875,8 @@
       ]
     },
     {
-      "index": 243,
-      "sourceLine": 253,
+      "index": 244,
+      "sourceLine": 254,
       "tab": "References",
       "group": "Citations",
       "name": "Manage Sources",
@@ -2877,8 +2886,8 @@
       ]
     },
     {
-      "index": 244,
-      "sourceLine": 254,
+      "index": 245,
+      "sourceLine": 255,
       "tab": "References",
       "group": "Citations",
       "name": "Style",
@@ -2888,8 +2897,8 @@
       ]
     },
     {
-      "index": 245,
-      "sourceLine": 255,
+      "index": 246,
+      "sourceLine": 256,
       "tab": "References",
       "group": "Citations",
       "name": "Bibliography",
@@ -2899,8 +2908,8 @@
       ]
     },
     {
-      "index": 246,
-      "sourceLine": 256,
+      "index": 247,
+      "sourceLine": 257,
       "tab": "References",
       "group": "Captions",
       "name": "Insert Caption",
@@ -2910,8 +2919,8 @@
       ]
     },
     {
-      "index": 247,
-      "sourceLine": 257,
+      "index": 248,
+      "sourceLine": 258,
       "tab": "References",
       "group": "Captions",
       "name": "Insert Table of Figures",
@@ -2921,8 +2930,8 @@
       ]
     },
     {
-      "index": 248,
-      "sourceLine": 258,
+      "index": 249,
+      "sourceLine": 259,
       "tab": "References",
       "group": "Captions",
       "name": "Update Table of Figures",
@@ -2932,8 +2941,8 @@
       ]
     },
     {
-      "index": 249,
-      "sourceLine": 259,
+      "index": 250,
+      "sourceLine": 260,
       "tab": "References",
       "group": "Captions",
       "name": "Cross-reference",
@@ -2943,8 +2952,8 @@
       ]
     },
     {
-      "index": 250,
-      "sourceLine": 260,
+      "index": 251,
+      "sourceLine": 261,
       "tab": "References",
       "group": "Index",
       "name": "Mark Entry",
@@ -2954,8 +2963,8 @@
       ]
     },
     {
-      "index": 251,
-      "sourceLine": 261,
+      "index": 252,
+      "sourceLine": 262,
       "tab": "References",
       "group": "Index",
       "name": "Insert Index",
@@ -2965,8 +2974,8 @@
       ]
     },
     {
-      "index": 252,
-      "sourceLine": 262,
+      "index": 253,
+      "sourceLine": 263,
       "tab": "References",
       "group": "Index",
       "name": "Update Index",
@@ -2976,8 +2985,8 @@
       ]
     },
     {
-      "index": 253,
-      "sourceLine": 263,
+      "index": 254,
+      "sourceLine": 264,
       "tab": "References",
       "group": "Table of Authorities",
       "name": "Mark Citation",
@@ -2987,8 +2996,8 @@
       ]
     },
     {
-      "index": 254,
-      "sourceLine": 264,
+      "index": 255,
+      "sourceLine": 265,
       "tab": "References",
       "group": "Table of Authorities",
       "name": "Insert Table of Authorities",
@@ -2998,8 +3007,8 @@
       ]
     },
     {
-      "index": 255,
-      "sourceLine": 265,
+      "index": 256,
+      "sourceLine": 266,
       "tab": "References",
       "group": "Table of Authorities",
       "name": "Update Table",
@@ -3009,8 +3018,8 @@
       ]
     },
     {
-      "index": 256,
-      "sourceLine": 266,
+      "index": 257,
+      "sourceLine": 267,
       "tab": "References",
       "group": "Fields",
       "name": "Update Fields",
@@ -3020,8 +3029,8 @@
       ]
     },
     {
-      "index": 257,
-      "sourceLine": 267,
+      "index": 258,
+      "sourceLine": 268,
       "tab": "Mailings",
       "group": "Create",
       "name": "Envelopes",
@@ -3031,8 +3040,8 @@
       ]
     },
     {
-      "index": 258,
-      "sourceLine": 268,
+      "index": 259,
+      "sourceLine": 269,
       "tab": "Mailings",
       "group": "Create",
       "name": "Labels",
@@ -3042,8 +3051,8 @@
       ]
     },
     {
-      "index": 259,
-      "sourceLine": 269,
+      "index": 260,
+      "sourceLine": 270,
       "tab": "Mailings",
       "group": "Start Mail Merge",
       "name": "Start Mail Merge",
@@ -3053,8 +3062,8 @@
       ]
     },
     {
-      "index": 260,
-      "sourceLine": 270,
+      "index": 261,
+      "sourceLine": 271,
       "tab": "Mailings",
       "group": "Start Mail Merge",
       "name": "Select Recipients",
@@ -3064,8 +3073,8 @@
       ]
     },
     {
-      "index": 261,
-      "sourceLine": 271,
+      "index": 262,
+      "sourceLine": 272,
       "tab": "Mailings",
       "group": "Start Mail Merge",
       "name": "Edit Recipient List",
@@ -3075,8 +3084,8 @@
       ]
     },
     {
-      "index": 262,
-      "sourceLine": 272,
+      "index": 263,
+      "sourceLine": 273,
       "tab": "Mailings",
       "group": "Start Mail Merge",
       "name": "Filter Recipients",
@@ -3086,8 +3095,8 @@
       ]
     },
     {
-      "index": 263,
-      "sourceLine": 273,
+      "index": 264,
+      "sourceLine": 274,
       "tab": "Mailings",
       "group": "Start Mail Merge",
       "name": "Sort Recipients",
@@ -3097,8 +3106,8 @@
       ]
     },
     {
-      "index": 264,
-      "sourceLine": 274,
+      "index": 265,
+      "sourceLine": 275,
       "tab": "Mailings",
       "group": "Write & Insert Fields",
       "name": "Highlight Merge Fields",
@@ -3108,8 +3117,8 @@
       ]
     },
     {
-      "index": 265,
-      "sourceLine": 275,
+      "index": 266,
+      "sourceLine": 276,
       "tab": "Mailings",
       "group": "Write & Insert Fields",
       "name": "Address Block",
@@ -3119,8 +3128,8 @@
       ]
     },
     {
-      "index": 266,
-      "sourceLine": 276,
+      "index": 267,
+      "sourceLine": 277,
       "tab": "Mailings",
       "group": "Write & Insert Fields",
       "name": "Greeting Line",
@@ -3130,8 +3139,8 @@
       ]
     },
     {
-      "index": 267,
-      "sourceLine": 277,
+      "index": 268,
+      "sourceLine": 278,
       "tab": "Mailings",
       "group": "Write & Insert Fields",
       "name": "Insert Merge Field",
@@ -3141,8 +3150,8 @@
       ]
     },
     {
-      "index": 268,
-      "sourceLine": 278,
+      "index": 269,
+      "sourceLine": 279,
       "tab": "Mailings",
       "group": "Write & Insert Fields",
       "name": "Rules",
@@ -3152,8 +3161,8 @@
       ]
     },
     {
-      "index": 269,
-      "sourceLine": 279,
+      "index": 270,
+      "sourceLine": 280,
       "tab": "Mailings",
       "group": "Write & Insert Fields",
       "name": "Match Fields",
@@ -3163,8 +3172,8 @@
       ]
     },
     {
-      "index": 270,
-      "sourceLine": 280,
+      "index": 271,
+      "sourceLine": 281,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "Preview Results",
@@ -3174,8 +3183,8 @@
       ]
     },
     {
-      "index": 271,
-      "sourceLine": 281,
+      "index": 272,
+      "sourceLine": 282,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "Next Record",
@@ -3185,8 +3194,8 @@
       ]
     },
     {
-      "index": 272,
-      "sourceLine": 282,
+      "index": 273,
+      "sourceLine": 283,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "Previous Record",
@@ -3196,8 +3205,8 @@
       ]
     },
     {
-      "index": 273,
-      "sourceLine": 283,
+      "index": 274,
+      "sourceLine": 284,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "First Record",
@@ -3207,8 +3216,8 @@
       ]
     },
     {
-      "index": 274,
-      "sourceLine": 284,
+      "index": 275,
+      "sourceLine": 285,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "Last Record",
@@ -3218,8 +3227,8 @@
       ]
     },
     {
-      "index": 275,
-      "sourceLine": 285,
+      "index": 276,
+      "sourceLine": 286,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "Go to Record",
@@ -3229,8 +3238,8 @@
       ]
     },
     {
-      "index": 276,
-      "sourceLine": 286,
+      "index": 277,
+      "sourceLine": 287,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "Find Recipient",
@@ -3240,8 +3249,8 @@
       ]
     },
     {
-      "index": 277,
-      "sourceLine": 287,
+      "index": 278,
+      "sourceLine": 288,
       "tab": "Mailings",
       "group": "Preview Results",
       "name": "Check for Errors",
@@ -3251,8 +3260,8 @@
       ]
     },
     {
-      "index": 278,
-      "sourceLine": 288,
+      "index": 279,
+      "sourceLine": 289,
       "tab": "Mailings",
       "group": "Finish",
       "name": "Finish & Merge",
@@ -3262,8 +3271,8 @@
       ]
     },
     {
-      "index": 279,
-      "sourceLine": 289,
+      "index": 280,
+      "sourceLine": 290,
       "tab": "Mailings",
       "group": "Finish",
       "name": "Print Documents",
@@ -3273,8 +3282,8 @@
       ]
     },
     {
-      "index": 280,
-      "sourceLine": 290,
+      "index": 281,
+      "sourceLine": 291,
       "tab": "Review",
       "group": "Proofing",
       "name": "Spelling & Grammar",
@@ -3284,8 +3293,8 @@
       ]
     },
     {
-      "index": 281,
-      "sourceLine": 291,
+      "index": 282,
+      "sourceLine": 292,
       "tab": "Review",
       "group": "Proofing",
       "name": "Thesaurus",
@@ -3295,8 +3304,8 @@
       ]
     },
     {
-      "index": 282,
-      "sourceLine": 292,
+      "index": 283,
+      "sourceLine": 293,
       "tab": "Review",
       "group": "Proofing",
       "name": "Word Count",
@@ -3306,8 +3315,8 @@
       ]
     },
     {
-      "index": 283,
-      "sourceLine": 293,
+      "index": 284,
+      "sourceLine": 294,
       "tab": "Review",
       "group": "Speech",
       "name": "Read Aloud",
@@ -3317,8 +3326,8 @@
       ]
     },
     {
-      "index": 284,
-      "sourceLine": 294,
+      "index": 285,
+      "sourceLine": 295,
       "tab": "Review",
       "group": "Accessibility",
       "name": "Check Accessibility",
@@ -3328,8 +3337,8 @@
       ]
     },
     {
-      "index": 285,
-      "sourceLine": 295,
+      "index": 286,
+      "sourceLine": 296,
       "tab": "Review",
       "group": "Accessibility",
       "name": "Alt Text",
@@ -3339,8 +3348,8 @@
       ]
     },
     {
-      "index": 286,
-      "sourceLine": 296,
+      "index": 287,
+      "sourceLine": 297,
       "tab": "Review",
       "group": "Language",
       "name": "Translate",
@@ -3350,8 +3359,8 @@
       ]
     },
     {
-      "index": 287,
-      "sourceLine": 297,
+      "index": 288,
+      "sourceLine": 298,
       "tab": "Review",
       "group": "Language",
       "name": "Language",
@@ -3361,8 +3370,8 @@
       ]
     },
     {
-      "index": 288,
-      "sourceLine": 298,
+      "index": 289,
+      "sourceLine": 299,
       "tab": "Review",
       "group": "Comments",
       "name": "New Comment",
@@ -3372,8 +3381,8 @@
       ]
     },
     {
-      "index": 289,
-      "sourceLine": 299,
+      "index": 290,
+      "sourceLine": 300,
       "tab": "Review",
       "group": "Comments",
       "name": "Delete",
@@ -3383,8 +3392,8 @@
       ]
     },
     {
-      "index": 290,
-      "sourceLine": 300,
+      "index": 291,
+      "sourceLine": 301,
       "tab": "Review",
       "group": "Comments",
       "name": "Previous",
@@ -3394,8 +3403,8 @@
       ]
     },
     {
-      "index": 291,
-      "sourceLine": 301,
+      "index": 292,
+      "sourceLine": 302,
       "tab": "Review",
       "group": "Comments",
       "name": "Next",
@@ -3405,8 +3414,8 @@
       ]
     },
     {
-      "index": 292,
-      "sourceLine": 302,
+      "index": 293,
+      "sourceLine": 303,
       "tab": "Review",
       "group": "Comments",
       "name": "Show Comments",
@@ -3416,8 +3425,8 @@
       ]
     },
     {
-      "index": 293,
-      "sourceLine": 303,
+      "index": 294,
+      "sourceLine": 304,
       "tab": "Review",
       "group": "Comments",
       "name": "Resolve",
@@ -3427,8 +3436,8 @@
       ]
     },
     {
-      "index": 294,
-      "sourceLine": 304,
+      "index": 295,
+      "sourceLine": 305,
       "tab": "Review",
       "group": "Comments",
       "name": "Reply",
@@ -3438,8 +3447,8 @@
       ]
     },
     {
-      "index": 295,
-      "sourceLine": 305,
+      "index": 296,
+      "sourceLine": 306,
       "tab": "Review",
       "group": "Tracking",
       "name": "Track Changes",
@@ -3449,8 +3458,8 @@
       ]
     },
     {
-      "index": 296,
-      "sourceLine": 306,
+      "index": 297,
+      "sourceLine": 307,
       "tab": "Review",
       "group": "Tracking",
       "name": "Display for Review",
@@ -3460,8 +3469,8 @@
       ]
     },
     {
-      "index": 297,
-      "sourceLine": 307,
+      "index": 298,
+      "sourceLine": 308,
       "tab": "Review",
       "group": "Tracking",
       "name": "Show Markup",
@@ -3471,8 +3480,8 @@
       ]
     },
     {
-      "index": 298,
-      "sourceLine": 308,
+      "index": 299,
+      "sourceLine": 309,
       "tab": "Review",
       "group": "Tracking",
       "name": "Reviewing Pane",
@@ -3482,8 +3491,8 @@
       ]
     },
     {
-      "index": 299,
-      "sourceLine": 309,
+      "index": 300,
+      "sourceLine": 310,
       "tab": "Review",
       "group": "Tracking",
       "name": "Track Changes Options",
@@ -3493,8 +3502,8 @@
       ]
     },
     {
-      "index": 300,
-      "sourceLine": 310,
+      "index": 301,
+      "sourceLine": 311,
       "tab": "Review",
       "group": "Changes",
       "name": "Accept",
@@ -3504,8 +3513,8 @@
       ]
     },
     {
-      "index": 301,
-      "sourceLine": 311,
+      "index": 302,
+      "sourceLine": 312,
       "tab": "Review",
       "group": "Changes",
       "name": "Reject",
@@ -3515,8 +3524,8 @@
       ]
     },
     {
-      "index": 302,
-      "sourceLine": 312,
+      "index": 303,
+      "sourceLine": 313,
       "tab": "Review",
       "group": "Changes",
       "name": "Accept All",
@@ -3526,8 +3535,8 @@
       ]
     },
     {
-      "index": 303,
-      "sourceLine": 313,
+      "index": 304,
+      "sourceLine": 314,
       "tab": "Review",
       "group": "Changes",
       "name": "Reject All",
@@ -3537,8 +3546,8 @@
       ]
     },
     {
-      "index": 304,
-      "sourceLine": 314,
+      "index": 305,
+      "sourceLine": 315,
       "tab": "Review",
       "group": "Changes",
       "name": "Previous Change",
@@ -3548,8 +3557,8 @@
       ]
     },
     {
-      "index": 305,
-      "sourceLine": 315,
+      "index": 306,
+      "sourceLine": 316,
       "tab": "Review",
       "group": "Changes",
       "name": "Next Change",
@@ -3559,8 +3568,8 @@
       ]
     },
     {
-      "index": 306,
-      "sourceLine": 316,
+      "index": 307,
+      "sourceLine": 317,
       "tab": "Review",
       "group": "Compare",
       "name": "Compare",
@@ -3570,8 +3579,8 @@
       ]
     },
     {
-      "index": 307,
-      "sourceLine": 317,
+      "index": 308,
+      "sourceLine": 318,
       "tab": "Review",
       "group": "Compare",
       "name": "Combine",
@@ -3581,8 +3590,8 @@
       ]
     },
     {
-      "index": 308,
-      "sourceLine": 318,
+      "index": 309,
+      "sourceLine": 319,
       "tab": "Review",
       "group": "Protect",
       "name": "Block Authors",
@@ -3592,8 +3601,8 @@
       ]
     },
     {
-      "index": 309,
-      "sourceLine": 319,
+      "index": 310,
+      "sourceLine": 320,
       "tab": "Review",
       "group": "Protect",
       "name": "Restrict Editing",
@@ -3603,8 +3612,8 @@
       ]
     },
     {
-      "index": 310,
-      "sourceLine": 320,
+      "index": 311,
+      "sourceLine": 321,
       "tab": "Review",
       "group": "Ink",
       "name": "Hide Ink",
@@ -3614,8 +3623,8 @@
       ]
     },
     {
-      "index": 311,
-      "sourceLine": 321,
+      "index": 312,
+      "sourceLine": 322,
       "tab": "View",
       "group": "Views",
       "name": "Read Mode",
@@ -3625,8 +3634,8 @@
       ]
     },
     {
-      "index": 312,
-      "sourceLine": 322,
+      "index": 313,
+      "sourceLine": 323,
       "tab": "View",
       "group": "Views",
       "name": "Print Layout",
@@ -3636,8 +3645,8 @@
       ]
     },
     {
-      "index": 313,
-      "sourceLine": 323,
+      "index": 314,
+      "sourceLine": 324,
       "tab": "View",
       "group": "Views",
       "name": "Web Layout",
@@ -3647,8 +3656,8 @@
       ]
     },
     {
-      "index": 314,
-      "sourceLine": 324,
+      "index": 315,
+      "sourceLine": 325,
       "tab": "View",
       "group": "Views",
       "name": "Outline",
@@ -3658,8 +3667,8 @@
       ]
     },
     {
-      "index": 315,
-      "sourceLine": 325,
+      "index": 316,
+      "sourceLine": 326,
       "tab": "View",
       "group": "Views",
       "name": "Draft",
@@ -3669,8 +3678,8 @@
       ]
     },
     {
-      "index": 316,
-      "sourceLine": 326,
+      "index": 317,
+      "sourceLine": 327,
       "tab": "View",
       "group": "Immersive",
       "name": "Focus",
@@ -3680,8 +3689,8 @@
       ]
     },
     {
-      "index": 317,
-      "sourceLine": 327,
+      "index": 318,
+      "sourceLine": 328,
       "tab": "View",
       "group": "Immersive",
       "name": "Immersive Reader",
@@ -3691,8 +3700,8 @@
       ]
     },
     {
-      "index": 318,
-      "sourceLine": 328,
+      "index": 319,
+      "sourceLine": 329,
       "tab": "View",
       "group": "Page Movement",
       "name": "Vertical",
@@ -3702,8 +3711,8 @@
       ]
     },
     {
-      "index": 319,
-      "sourceLine": 329,
+      "index": 320,
+      "sourceLine": 330,
       "tab": "View",
       "group": "Page Movement",
       "name": "Side to Side",
@@ -3713,8 +3722,8 @@
       ]
     },
     {
-      "index": 320,
-      "sourceLine": 330,
+      "index": 321,
+      "sourceLine": 331,
       "tab": "View",
       "group": "Show",
       "name": "Ruler",
@@ -3724,8 +3733,8 @@
       ]
     },
     {
-      "index": 321,
-      "sourceLine": 331,
+      "index": 322,
+      "sourceLine": 332,
       "tab": "View",
       "group": "Show",
       "name": "Gridlines",
@@ -3735,8 +3744,8 @@
       ]
     },
     {
-      "index": 322,
-      "sourceLine": 332,
+      "index": 323,
+      "sourceLine": 333,
       "tab": "View",
       "group": "Show",
       "name": "Navigation Pane",
@@ -3746,8 +3755,8 @@
       ]
     },
     {
-      "index": 323,
-      "sourceLine": 333,
+      "index": 324,
+      "sourceLine": 334,
       "tab": "View",
       "group": "Zoom",
       "name": "Zoom",
@@ -3757,8 +3766,8 @@
       ]
     },
     {
-      "index": 324,
-      "sourceLine": 334,
+      "index": 325,
+      "sourceLine": 335,
       "tab": "View",
       "group": "Zoom",
       "name": "100%",
@@ -3768,8 +3777,8 @@
       ]
     },
     {
-      "index": 325,
-      "sourceLine": 335,
+      "index": 326,
+      "sourceLine": 336,
       "tab": "View",
       "group": "Zoom",
       "name": "One Page",
@@ -3779,8 +3788,8 @@
       ]
     },
     {
-      "index": 326,
-      "sourceLine": 336,
+      "index": 327,
+      "sourceLine": 337,
       "tab": "View",
       "group": "Zoom",
       "name": "Multiple Pages",
@@ -3790,8 +3799,8 @@
       ]
     },
     {
-      "index": 327,
-      "sourceLine": 337,
+      "index": 328,
+      "sourceLine": 338,
       "tab": "View",
       "group": "Zoom",
       "name": "Page Width",
@@ -3801,8 +3810,8 @@
       ]
     },
     {
-      "index": 328,
-      "sourceLine": 338,
+      "index": 329,
+      "sourceLine": 339,
       "tab": "View",
       "group": "Zoom",
       "name": "Zoom In",
@@ -3812,8 +3821,8 @@
       ]
     },
     {
-      "index": 329,
-      "sourceLine": 339,
+      "index": 330,
+      "sourceLine": 340,
       "tab": "View",
       "group": "Zoom",
       "name": "Zoom Out",
@@ -3823,8 +3832,8 @@
       ]
     },
     {
-      "index": 330,
-      "sourceLine": 340,
+      "index": 331,
+      "sourceLine": 341,
       "tab": "View",
       "group": "Dark Mode",
       "name": "Switch Modes",
@@ -3834,8 +3843,8 @@
       ]
     },
     {
-      "index": 331,
-      "sourceLine": 341,
+      "index": 332,
+      "sourceLine": 342,
       "tab": "View",
       "group": "Window",
       "name": "New Window",
@@ -3845,8 +3854,8 @@
       ]
     },
     {
-      "index": 332,
-      "sourceLine": 342,
+      "index": 333,
+      "sourceLine": 343,
       "tab": "View",
       "group": "Window",
       "name": "Arrange All",
@@ -3856,8 +3865,8 @@
       ]
     },
     {
-      "index": 333,
-      "sourceLine": 343,
+      "index": 334,
+      "sourceLine": 344,
       "tab": "View",
       "group": "Window",
       "name": "Split",
@@ -3867,8 +3876,8 @@
       ]
     },
     {
-      "index": 334,
-      "sourceLine": 344,
+      "index": 335,
+      "sourceLine": 345,
       "tab": "View",
       "group": "Window",
       "name": "View Side by Side",
@@ -3878,8 +3887,8 @@
       ]
     },
     {
-      "index": 335,
-      "sourceLine": 345,
+      "index": 336,
+      "sourceLine": 346,
       "tab": "View",
       "group": "Window",
       "name": "Synchronous Scrolling",
@@ -3889,8 +3898,8 @@
       ]
     },
     {
-      "index": 336,
-      "sourceLine": 346,
+      "index": 337,
+      "sourceLine": 347,
       "tab": "View",
       "group": "Window",
       "name": "Switch Windows",
@@ -3900,8 +3909,8 @@
       ]
     },
     {
-      "index": 337,
-      "sourceLine": 347,
+      "index": 338,
+      "sourceLine": 348,
       "tab": "View",
       "group": "Macros",
       "name": "Macros",
@@ -3911,8 +3920,8 @@
       ]
     },
     {
-      "index": 338,
-      "sourceLine": 348,
+      "index": 339,
+      "sourceLine": 349,
       "tab": "View",
       "group": "Macros",
       "name": "Record Macro",
@@ -3922,8 +3931,8 @@
       ]
     },
     {
-      "index": 339,
-      "sourceLine": 349,
+      "index": 340,
+      "sourceLine": 350,
       "tab": "View",
       "group": "SharePoint",
       "name": "Properties",
@@ -3933,8 +3942,8 @@
       ]
     },
     {
-      "index": 340,
-      "sourceLine": 350,
+      "index": 341,
+      "sourceLine": 351,
       "tab": "Read Mode",
       "group": "View",
       "name": "Column Width",
@@ -3944,8 +3953,8 @@
       ]
     },
     {
-      "index": 341,
-      "sourceLine": 351,
+      "index": 342,
+      "sourceLine": 352,
       "tab": "Read Mode",
       "group": "View",
       "name": "Page Color",
@@ -3955,8 +3964,8 @@
       ]
     },
     {
-      "index": 342,
-      "sourceLine": 352,
+      "index": 343,
+      "sourceLine": 353,
       "tab": "Read Mode",
       "group": "View",
       "name": "Layout",
@@ -3966,8 +3975,8 @@
       ]
     },
     {
-      "index": 343,
-      "sourceLine": 353,
+      "index": 344,
+      "sourceLine": 354,
       "tab": "Developer",
       "group": "Controls",
       "name": "Rich Text Content Control",
@@ -3977,8 +3986,8 @@
       ]
     },
     {
-      "index": 344,
-      "sourceLine": 354,
+      "index": 345,
+      "sourceLine": 355,
       "tab": "Developer",
       "group": "Controls",
       "name": "Plain Text Content Control",
@@ -3988,8 +3997,8 @@
       ]
     },
     {
-      "index": 345,
-      "sourceLine": 355,
+      "index": 346,
+      "sourceLine": 356,
       "tab": "Developer",
       "group": "Controls",
       "name": "Picture Content Control",
@@ -3999,8 +4008,8 @@
       ]
     },
     {
-      "index": 346,
-      "sourceLine": 356,
+      "index": 347,
+      "sourceLine": 357,
       "tab": "Developer",
       "group": "Controls",
       "name": "Building Block Gallery Content Control",
@@ -4010,8 +4019,8 @@
       ]
     },
     {
-      "index": 347,
-      "sourceLine": 357,
+      "index": 348,
+      "sourceLine": 358,
       "tab": "Developer",
       "group": "Controls",
       "name": "Check Box Content Control",
@@ -4021,8 +4030,8 @@
       ]
     },
     {
-      "index": 348,
-      "sourceLine": 358,
+      "index": 349,
+      "sourceLine": 359,
       "tab": "Developer",
       "group": "Controls",
       "name": "Combo Box Content Control",
@@ -4032,8 +4041,8 @@
       ]
     },
     {
-      "index": 349,
-      "sourceLine": 359,
+      "index": 350,
+      "sourceLine": 360,
       "tab": "Developer",
       "group": "Controls",
       "name": "Drop-Down List Content Control",
@@ -4043,8 +4052,8 @@
       ]
     },
     {
-      "index": 350,
-      "sourceLine": 360,
+      "index": 351,
+      "sourceLine": 361,
       "tab": "Developer",
       "group": "Controls",
       "name": "Date Picker Content Control",
@@ -4054,8 +4063,8 @@
       ]
     },
     {
-      "index": 351,
-      "sourceLine": 361,
+      "index": 352,
+      "sourceLine": 362,
       "tab": "Developer",
       "group": "Controls",
       "name": "Repeating Section Content Control",
@@ -4065,8 +4074,8 @@
       ]
     },
     {
-      "index": 352,
-      "sourceLine": 362,
+      "index": 353,
+      "sourceLine": 363,
       "tab": "Developer",
       "group": "Controls",
       "name": "Design Mode",
@@ -4076,8 +4085,8 @@
       ]
     },
     {
-      "index": 353,
-      "sourceLine": 363,
+      "index": 354,
+      "sourceLine": 364,
       "tab": "Developer",
       "group": "Controls",
       "name": "Properties",
@@ -4087,8 +4096,8 @@
       ]
     },
     {
-      "index": 354,
-      "sourceLine": 364,
+      "index": 355,
+      "sourceLine": 365,
       "tab": "Table Design",
       "group": "Table Style Options",
       "name": "Table Style Options",
@@ -4103,8 +4112,8 @@
       ]
     },
     {
-      "index": 355,
-      "sourceLine": 365,
+      "index": 356,
+      "sourceLine": 366,
       "tab": "Table Design",
       "group": "Table Styles",
       "name": "Table Styles",
@@ -4114,8 +4123,8 @@
       ]
     },
     {
-      "index": 356,
-      "sourceLine": 366,
+      "index": 357,
+      "sourceLine": 367,
       "tab": "Table Design",
       "group": "Table Styles",
       "name": "New Table Style",
@@ -4125,8 +4134,8 @@
       ]
     },
     {
-      "index": 357,
-      "sourceLine": 367,
+      "index": 358,
+      "sourceLine": 368,
       "tab": "Table Design",
       "group": "Table Styles",
       "name": "Modify Table Style",
@@ -4136,8 +4145,8 @@
       ]
     },
     {
-      "index": 358,
-      "sourceLine": 368,
+      "index": 359,
+      "sourceLine": 369,
       "tab": "Table Design",
       "group": "Table Styles",
       "name": "Delete Table Style",
@@ -4147,8 +4156,8 @@
       ]
     },
     {
-      "index": 359,
-      "sourceLine": 369,
+      "index": 360,
+      "sourceLine": 370,
       "tab": "Table Design",
       "group": "Table Styles",
       "name": "Shading",
@@ -4158,8 +4167,8 @@
       ]
     },
     {
-      "index": 360,
-      "sourceLine": 370,
+      "index": 361,
+      "sourceLine": 371,
       "tab": "Table Design",
       "group": "Borders",
       "name": "Borders",
@@ -4169,8 +4178,8 @@
       ]
     },
     {
-      "index": 361,
-      "sourceLine": 371,
+      "index": 362,
+      "sourceLine": 372,
       "tab": "Table Design",
       "group": "Borders",
       "name": "Border Painter",
@@ -4180,8 +4189,8 @@
       ]
     },
     {
-      "index": 362,
-      "sourceLine": 372,
+      "index": 363,
+      "sourceLine": 373,
       "tab": "Table Layout",
       "group": "Table",
       "name": "Select Table",
@@ -4191,8 +4200,8 @@
       ]
     },
     {
-      "index": 363,
-      "sourceLine": 373,
+      "index": 364,
+      "sourceLine": 374,
       "tab": "Table Layout",
       "group": "Table",
       "name": "Select Row",
@@ -4202,8 +4211,8 @@
       ]
     },
     {
-      "index": 364,
-      "sourceLine": 374,
+      "index": 365,
+      "sourceLine": 375,
       "tab": "Table Layout",
       "group": "Table",
       "name": "Select Column",
@@ -4213,8 +4222,8 @@
       ]
     },
     {
-      "index": 365,
-      "sourceLine": 375,
+      "index": 366,
+      "sourceLine": 376,
       "tab": "Table Layout",
       "group": "Table",
       "name": "Select Cell",
@@ -4224,8 +4233,8 @@
       ]
     },
     {
-      "index": 366,
-      "sourceLine": 376,
+      "index": 367,
+      "sourceLine": 377,
       "tab": "Table Layout",
       "group": "Table",
       "name": "View Gridlines",
@@ -4235,8 +4244,8 @@
       ]
     },
     {
-      "index": 367,
-      "sourceLine": 377,
+      "index": 368,
+      "sourceLine": 378,
       "tab": "Table Layout",
       "group": "Table",
       "name": "Properties",
@@ -4246,8 +4255,8 @@
       ]
     },
     {
-      "index": 368,
-      "sourceLine": 378,
+      "index": 369,
+      "sourceLine": 379,
       "tab": "Table Layout",
       "group": "Table",
       "name": "Alt Text",
@@ -4257,8 +4266,8 @@
       ]
     },
     {
-      "index": 369,
-      "sourceLine": 379,
+      "index": 370,
+      "sourceLine": 380,
       "tab": "Table Layout",
       "group": "Table",
       "name": "Table Direction",
@@ -4268,8 +4277,8 @@
       ]
     },
     {
-      "index": 370,
-      "sourceLine": 380,
+      "index": 371,
+      "sourceLine": 381,
       "tab": "Table Layout",
       "group": "Draw",
       "name": "Draw Table",
@@ -4279,8 +4288,8 @@
       ]
     },
     {
-      "index": 371,
-      "sourceLine": 381,
+      "index": 372,
+      "sourceLine": 382,
       "tab": "Table Layout",
       "group": "Draw",
       "name": "Eraser",
@@ -4290,8 +4299,8 @@
       ]
     },
     {
-      "index": 372,
-      "sourceLine": 382,
+      "index": 373,
+      "sourceLine": 383,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Delete Cells",
@@ -4301,8 +4310,8 @@
       ]
     },
     {
-      "index": 373,
-      "sourceLine": 383,
+      "index": 374,
+      "sourceLine": 384,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Delete Rows",
@@ -4312,8 +4321,8 @@
       ]
     },
     {
-      "index": 374,
-      "sourceLine": 384,
+      "index": 375,
+      "sourceLine": 385,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Delete Columns",
@@ -4323,8 +4332,8 @@
       ]
     },
     {
-      "index": 375,
-      "sourceLine": 385,
+      "index": 376,
+      "sourceLine": 386,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Delete Table",
@@ -4334,8 +4343,8 @@
       ]
     },
     {
-      "index": 376,
-      "sourceLine": 386,
+      "index": 377,
+      "sourceLine": 387,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Insert Above",
@@ -4345,8 +4354,8 @@
       ]
     },
     {
-      "index": 377,
-      "sourceLine": 387,
+      "index": 378,
+      "sourceLine": 388,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Insert Below",
@@ -4356,8 +4365,8 @@
       ]
     },
     {
-      "index": 378,
-      "sourceLine": 388,
+      "index": 379,
+      "sourceLine": 389,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Insert Left",
@@ -4367,8 +4376,8 @@
       ]
     },
     {
-      "index": 379,
-      "sourceLine": 389,
+      "index": 380,
+      "sourceLine": 390,
       "tab": "Table Layout",
       "group": "Rows & Columns",
       "name": "Insert Right",
@@ -4378,8 +4387,8 @@
       ]
     },
     {
-      "index": 380,
-      "sourceLine": 390,
+      "index": 381,
+      "sourceLine": 391,
       "tab": "Table Layout",
       "group": "Merge",
       "name": "Merge Cells",
@@ -4389,8 +4398,8 @@
       ]
     },
     {
-      "index": 381,
-      "sourceLine": 391,
+      "index": 382,
+      "sourceLine": 392,
       "tab": "Table Layout",
       "group": "Merge",
       "name": "Split Cells",
@@ -4400,8 +4409,8 @@
       ]
     },
     {
-      "index": 382,
-      "sourceLine": 392,
+      "index": 383,
+      "sourceLine": 393,
       "tab": "Table Layout",
       "group": "Merge",
       "name": "Split Table",
@@ -4411,8 +4420,8 @@
       ]
     },
     {
-      "index": 383,
-      "sourceLine": 393,
+      "index": 384,
+      "sourceLine": 394,
       "tab": "Table Layout",
       "group": "Cell Size",
       "name": "AutoFit",
@@ -4422,8 +4431,8 @@
       ]
     },
     {
-      "index": 384,
-      "sourceLine": 394,
+      "index": 385,
+      "sourceLine": 395,
       "tab": "Table Layout",
       "group": "Cell Size",
       "name": "Row Height",
@@ -4433,8 +4442,8 @@
       ]
     },
     {
-      "index": 385,
-      "sourceLine": 395,
+      "index": 386,
+      "sourceLine": 396,
       "tab": "Table Layout",
       "group": "Cell Size",
       "name": "Column Width",
@@ -4444,8 +4453,8 @@
       ]
     },
     {
-      "index": 386,
-      "sourceLine": 396,
+      "index": 387,
+      "sourceLine": 397,
       "tab": "Table Layout",
       "group": "Cell Size",
       "name": "Distribute Rows",
@@ -4455,8 +4464,8 @@
       ]
     },
     {
-      "index": 387,
-      "sourceLine": 397,
+      "index": 388,
+      "sourceLine": 398,
       "tab": "Table Layout",
       "group": "Cell Size",
       "name": "Distribute Columns",
@@ -4466,8 +4475,8 @@
       ]
     },
     {
-      "index": 388,
-      "sourceLine": 398,
+      "index": 389,
+      "sourceLine": 399,
       "tab": "Table Layout",
       "group": "Alignment",
       "name": "Alignment",
@@ -4480,8 +4489,8 @@
       ]
     },
     {
-      "index": 389,
-      "sourceLine": 399,
+      "index": 390,
+      "sourceLine": 400,
       "tab": "Table Layout",
       "group": "Alignment",
       "name": "Text Direction",
@@ -4491,8 +4500,8 @@
       ]
     },
     {
-      "index": 390,
-      "sourceLine": 400,
+      "index": 391,
+      "sourceLine": 401,
       "tab": "Table Layout",
       "group": "Alignment",
       "name": "Cell Margins",
@@ -4502,8 +4511,8 @@
       ]
     },
     {
-      "index": 391,
-      "sourceLine": 401,
+      "index": 392,
+      "sourceLine": 402,
       "tab": "Table Layout",
       "group": "Data",
       "name": "Sort",
@@ -4514,8 +4523,8 @@
       ]
     },
     {
-      "index": 392,
-      "sourceLine": 402,
+      "index": 393,
+      "sourceLine": 403,
       "tab": "Table Layout",
       "group": "Data",
       "name": "Repeat Header Rows",
@@ -4525,8 +4534,8 @@
       ]
     },
     {
-      "index": 393,
-      "sourceLine": 403,
+      "index": 394,
+      "sourceLine": 404,
       "tab": "Table Layout",
       "group": "Data",
       "name": "Convert to Text",
@@ -4536,8 +4545,8 @@
       ]
     },
     {
-      "index": 394,
-      "sourceLine": 404,
+      "index": 395,
+      "sourceLine": 405,
       "tab": "Table Layout",
       "group": "Data",
       "name": "Formula",
@@ -4547,8 +4556,8 @@
       ]
     },
     {
-      "index": 395,
-      "sourceLine": 405,
+      "index": 396,
+      "sourceLine": 406,
       "tab": "Equation",
       "group": "Tools",
       "name": "Equation",
@@ -4558,8 +4567,8 @@
       ]
     },
     {
-      "index": 396,
-      "sourceLine": 406,
+      "index": 397,
+      "sourceLine": 407,
       "tab": "Equation",
       "group": "Tools",
       "name": "Ink Equation",
@@ -4569,23 +4578,11 @@
       ]
     },
     {
-      "index": 397,
-      "sourceLine": 407,
-      "tab": "Equation",
-      "group": "Conversions",
-      "name": "Unicode",
-      "command": "equation.inputFormat",
-      "oasisFeatureIds": [
-        "equation.unicodeInput",
-        "equation.latexInput"
-      ]
-    },
-    {
       "index": 398,
       "sourceLine": 408,
       "tab": "Equation",
       "group": "Conversions",
-      "name": "LaTeX",
+      "name": "Unicode",
       "command": "equation.inputFormat",
       "oasisFeatureIds": [
         "equation.unicodeInput",
@@ -4597,6 +4594,18 @@
       "sourceLine": 409,
       "tab": "Equation",
       "group": "Conversions",
+      "name": "LaTeX",
+      "command": "equation.inputFormat",
+      "oasisFeatureIds": [
+        "equation.unicodeInput",
+        "equation.latexInput"
+      ]
+    },
+    {
+      "index": 400,
+      "sourceLine": 410,
+      "tab": "Equation",
+      "group": "Conversions",
       "name": "Convert",
       "command": "equation.convert",
       "oasisFeatureIds": [
@@ -4604,8 +4613,8 @@
       ]
     },
     {
-      "index": 400,
-      "sourceLine": 410,
+      "index": 401,
+      "sourceLine": 411,
       "tab": "Equation",
       "group": "Conversions",
       "name": "Normal Text",
@@ -4615,8 +4624,8 @@
       ]
     },
     {
-      "index": 401,
-      "sourceLine": 411,
+      "index": 402,
+      "sourceLine": 412,
       "tab": "Equation",
       "group": "Symbols",
       "name": "Symbols",
@@ -4626,32 +4635,11 @@
       ]
     },
     {
-      "index": 402,
-      "sourceLine": 412,
-      "tab": "Equation",
-      "group": "Structures",
-      "name": "Fraction",
-      "command": "equation.insertStructure",
-      "oasisFeatureIds": [
-        "equation.fraction",
-        "equation.script",
-        "equation.radical",
-        "equation.integral",
-        "equation.largeOperator",
-        "equation.bracket",
-        "equation.function",
-        "equation.accent",
-        "equation.limit",
-        "equation.operator",
-        "equation.matrix"
-      ]
-    },
-    {
       "index": 403,
       "sourceLine": 413,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Script",
+      "name": "Fraction",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4672,7 +4660,7 @@
       "sourceLine": 414,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Radical",
+      "name": "Script",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4693,7 +4681,7 @@
       "sourceLine": 415,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Integral",
+      "name": "Radical",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4714,7 +4702,7 @@
       "sourceLine": 416,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Large Operator",
+      "name": "Integral",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4735,7 +4723,7 @@
       "sourceLine": 417,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Bracket",
+      "name": "Large Operator",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4756,7 +4744,7 @@
       "sourceLine": 418,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Function",
+      "name": "Bracket",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4777,7 +4765,7 @@
       "sourceLine": 419,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Accent",
+      "name": "Function",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4798,7 +4786,7 @@
       "sourceLine": 420,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Limit and Log",
+      "name": "Accent",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4819,7 +4807,7 @@
       "sourceLine": 421,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Operator",
+      "name": "Limit and Log",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4840,7 +4828,7 @@
       "sourceLine": 422,
       "tab": "Equation",
       "group": "Structures",
-      "name": "Matrix",
+      "name": "Operator",
       "command": "equation.insertStructure",
       "oasisFeatureIds": [
         "equation.fraction",
@@ -4860,6 +4848,27 @@
       "index": 413,
       "sourceLine": 423,
       "tab": "Equation",
+      "group": "Structures",
+      "name": "Matrix",
+      "command": "equation.insertStructure",
+      "oasisFeatureIds": [
+        "equation.fraction",
+        "equation.script",
+        "equation.radical",
+        "equation.integral",
+        "equation.largeOperator",
+        "equation.bracket",
+        "equation.function",
+        "equation.accent",
+        "equation.limit",
+        "equation.operator",
+        "equation.matrix"
+      ]
+    },
+    {
+      "index": 414,
+      "sourceLine": 424,
+      "tab": "Equation",
       "group": "Equation Options",
       "name": "Change to Inline / Display",
       "command": "equation.display",
@@ -4868,8 +4877,8 @@
       ]
     },
     {
-      "index": 414,
-      "sourceLine": 424,
+      "index": 415,
+      "sourceLine": 425,
       "tab": "Equation",
       "group": "Equation Options",
       "name": "Justification",
@@ -4879,8 +4888,8 @@
       ]
     },
     {
-      "index": 415,
-      "sourceLine": 425,
+      "index": 416,
+      "sourceLine": 426,
       "tab": "Equation",
       "group": "Equation Options",
       "name": "Equation Number (#)",
@@ -4890,8 +4899,8 @@
       ]
     },
     {
-      "index": 416,
-      "sourceLine": 426,
+      "index": 417,
+      "sourceLine": 427,
       "tab": "Equation",
       "group": "Equation Options",
       "name": "Structure Commands",
@@ -4901,8 +4910,8 @@
       ]
     },
     {
-      "index": 417,
-      "sourceLine": 427,
+      "index": 418,
+      "sourceLine": 428,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Promote to Heading 1",
@@ -4912,8 +4921,8 @@
       ]
     },
     {
-      "index": 418,
-      "sourceLine": 428,
+      "index": 419,
+      "sourceLine": 429,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Promote",
@@ -4923,8 +4932,8 @@
       ]
     },
     {
-      "index": 419,
-      "sourceLine": 429,
+      "index": 420,
+      "sourceLine": 430,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Outline Level",
@@ -4934,8 +4943,8 @@
       ]
     },
     {
-      "index": 420,
-      "sourceLine": 430,
+      "index": 421,
+      "sourceLine": 431,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Demote",
@@ -4945,8 +4954,8 @@
       ]
     },
     {
-      "index": 421,
-      "sourceLine": 431,
+      "index": 422,
+      "sourceLine": 432,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Demote to Body Text",
@@ -4956,8 +4965,8 @@
       ]
     },
     {
-      "index": 422,
-      "sourceLine": 432,
+      "index": 423,
+      "sourceLine": 433,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Move Up",
@@ -4967,8 +4976,8 @@
       ]
     },
     {
-      "index": 423,
-      "sourceLine": 433,
+      "index": 424,
+      "sourceLine": 434,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Move Down",
@@ -4978,8 +4987,8 @@
       ]
     },
     {
-      "index": 424,
-      "sourceLine": 434,
+      "index": 425,
+      "sourceLine": 435,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Expand",
@@ -4989,8 +4998,8 @@
       ]
     },
     {
-      "index": 425,
-      "sourceLine": 435,
+      "index": 426,
+      "sourceLine": 436,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Collapse",
@@ -5000,8 +5009,8 @@
       ]
     },
     {
-      "index": 426,
-      "sourceLine": 436,
+      "index": 427,
+      "sourceLine": 437,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Show Level",
@@ -5011,8 +5020,8 @@
       ]
     },
     {
-      "index": 427,
-      "sourceLine": 437,
+      "index": 428,
+      "sourceLine": 438,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Show Text Formatting",
@@ -5022,8 +5031,8 @@
       ]
     },
     {
-      "index": 428,
-      "sourceLine": 438,
+      "index": 429,
+      "sourceLine": 439,
       "tab": "Outlining",
       "group": "Outline Tools",
       "name": "Show First Line Only",
@@ -5033,8 +5042,8 @@
       ]
     },
     {
-      "index": 429,
-      "sourceLine": 439,
+      "index": 430,
+      "sourceLine": 440,
       "tab": "Outlining",
       "group": "Close",
       "name": "Close Outline View",
@@ -5044,8 +5053,8 @@
       ]
     },
     {
-      "index": 430,
-      "sourceLine": 440,
+      "index": 431,
+      "sourceLine": 441,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Remove Background",
@@ -5055,8 +5064,8 @@
       ]
     },
     {
-      "index": 431,
-      "sourceLine": 441,
+      "index": 432,
+      "sourceLine": 442,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Corrections",
@@ -5066,8 +5075,8 @@
       ]
     },
     {
-      "index": 432,
-      "sourceLine": 442,
+      "index": 433,
+      "sourceLine": 443,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Color",
@@ -5077,8 +5086,8 @@
       ]
     },
     {
-      "index": 433,
-      "sourceLine": 443,
+      "index": 434,
+      "sourceLine": 444,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Artistic Effects",
@@ -5088,8 +5097,8 @@
       ]
     },
     {
-      "index": 434,
-      "sourceLine": 444,
+      "index": 435,
+      "sourceLine": 445,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Transparency",
@@ -5099,8 +5108,8 @@
       ]
     },
     {
-      "index": 435,
-      "sourceLine": 445,
+      "index": 436,
+      "sourceLine": 446,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Compress Pictures",
@@ -5110,8 +5119,8 @@
       ]
     },
     {
-      "index": 436,
-      "sourceLine": 446,
+      "index": 437,
+      "sourceLine": 447,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Change Picture",
@@ -5121,8 +5130,8 @@
       ]
     },
     {
-      "index": 437,
-      "sourceLine": 447,
+      "index": 438,
+      "sourceLine": 448,
       "tab": "Picture Format",
       "group": "Adjust",
       "name": "Reset Picture",
@@ -5132,8 +5141,8 @@
       ]
     },
     {
-      "index": 438,
-      "sourceLine": 448,
+      "index": 439,
+      "sourceLine": 449,
       "tab": "Picture Format",
       "group": "Picture Styles",
       "name": "Picture Styles",
@@ -5143,8 +5152,8 @@
       ]
     },
     {
-      "index": 439,
-      "sourceLine": 449,
+      "index": 440,
+      "sourceLine": 450,
       "tab": "Picture Format",
       "group": "Picture Styles",
       "name": "Picture Border",
@@ -5154,8 +5163,8 @@
       ]
     },
     {
-      "index": 440,
-      "sourceLine": 450,
+      "index": 441,
+      "sourceLine": 451,
       "tab": "Picture Format",
       "group": "Accessibility",
       "name": "Alt Text",
@@ -5165,8 +5174,8 @@
       ]
     },
     {
-      "index": 441,
-      "sourceLine": 451,
+      "index": 442,
+      "sourceLine": 452,
       "tab": "Shape Format",
       "group": "Accessibility",
       "name": "Alt Text",
@@ -5176,8 +5185,8 @@
       ]
     },
     {
-      "index": 442,
-      "sourceLine": 452,
+      "index": 443,
+      "sourceLine": 453,
       "tab": "Picture Format",
       "group": "Size",
       "name": "Crop",
@@ -5187,8 +5196,8 @@
       ]
     },
     {
-      "index": 443,
-      "sourceLine": 453,
+      "index": 444,
+      "sourceLine": 454,
       "tab": "Picture Format",
       "group": "Size",
       "name": "Size",
@@ -5199,8 +5208,8 @@
       ]
     },
     {
-      "index": 444,
-      "sourceLine": 454,
+      "index": 445,
+      "sourceLine": 455,
       "tab": "Picture Format",
       "group": "Size",
       "name": "Rotation",
@@ -5210,8 +5219,8 @@
       ]
     },
     {
-      "index": 445,
-      "sourceLine": 455,
+      "index": 446,
+      "sourceLine": 456,
       "tab": "SmartArt Design",
       "group": "Create Graphic",
       "name": "Add Shape",
@@ -5221,8 +5230,8 @@
       ]
     },
     {
-      "index": 446,
-      "sourceLine": 456,
+      "index": 447,
+      "sourceLine": 457,
       "tab": "SmartArt Design",
       "group": "Create Graphic",
       "name": "Promote",
@@ -5232,8 +5241,8 @@
       ]
     },
     {
-      "index": 447,
-      "sourceLine": 457,
+      "index": 448,
+      "sourceLine": 458,
       "tab": "SmartArt Design",
       "group": "Create Graphic",
       "name": "Demote",
@@ -5243,8 +5252,8 @@
       ]
     },
     {
-      "index": 448,
-      "sourceLine": 458,
+      "index": 449,
+      "sourceLine": 459,
       "tab": "SmartArt Design",
       "group": "Create Graphic",
       "name": "Text Pane",
@@ -5254,8 +5263,8 @@
       ]
     },
     {
-      "index": 449,
-      "sourceLine": 459,
+      "index": 450,
+      "sourceLine": 460,
       "tab": "SmartArt Design",
       "group": "Layouts",
       "name": "Layouts",
@@ -5265,8 +5274,8 @@
       ]
     },
     {
-      "index": 450,
-      "sourceLine": 460,
+      "index": 451,
+      "sourceLine": 461,
       "tab": "SmartArt Design",
       "group": "SmartArt Styles",
       "name": "Change Colors",
@@ -5276,8 +5285,8 @@
       ]
     },
     {
-      "index": 451,
-      "sourceLine": 461,
+      "index": 452,
+      "sourceLine": 462,
       "tab": "SmartArt Design",
       "group": "Reset",
       "name": "Reset Graphic",
@@ -5287,8 +5296,8 @@
       ]
     },
     {
-      "index": 452,
-      "sourceLine": 462,
+      "index": 453,
+      "sourceLine": 463,
       "tab": "Chart Design",
       "group": "Type",
       "name": "Change Chart Type",
@@ -5298,8 +5307,8 @@
       ]
     },
     {
-      "index": 453,
-      "sourceLine": 463,
+      "index": 454,
+      "sourceLine": 464,
       "tab": "Chart Design",
       "group": "Data",
       "name": "Edit Data",
@@ -5309,8 +5318,8 @@
       ]
     },
     {
-      "index": 454,
-      "sourceLine": 464,
+      "index": 455,
+      "sourceLine": 465,
       "tab": "Chart Design",
       "group": "Chart Layouts",
       "name": "Chart Title",
@@ -5320,8 +5329,8 @@
       ]
     },
     {
-      "index": 455,
-      "sourceLine": 465,
+      "index": 456,
+      "sourceLine": 466,
       "tab": "Chart Design",
       "group": "Chart Layouts",
       "name": "Legend",
@@ -5331,8 +5340,8 @@
       ]
     },
     {
-      "index": 456,
-      "sourceLine": 466,
+      "index": 457,
+      "sourceLine": 467,
       "tab": "Chart Design",
       "group": "Chart Layouts",
       "name": "Data Labels",
@@ -5342,22 +5351,11 @@
       ]
     },
     {
-      "index": 457,
-      "sourceLine": 467,
-      "tab": "Shape Format",
-      "group": "Shape Styles",
-      "name": "Shape Fill",
-      "command": "shape.fill",
-      "oasisFeatureIds": [
-        "shape.fill"
-      ]
-    },
-    {
       "index": 458,
       "sourceLine": 468,
       "tab": "Shape Format",
       "group": "Shape Styles",
-      "name": "Shape Fill Gradient",
+      "name": "Shape Fill",
       "command": "shape.fill",
       "oasisFeatureIds": [
         "shape.fill"
@@ -5368,6 +5366,17 @@
       "sourceLine": 469,
       "tab": "Shape Format",
       "group": "Shape Styles",
+      "name": "Shape Fill Gradient",
+      "command": "shape.fill",
+      "oasisFeatureIds": [
+        "shape.fill"
+      ]
+    },
+    {
+      "index": 460,
+      "sourceLine": 470,
+      "tab": "Shape Format",
+      "group": "Shape Styles",
       "name": "Format Shape Pane",
       "command": "view.formatShapePane",
       "oasisFeatureIds": [
@@ -5375,8 +5384,8 @@
       ]
     },
     {
-      "index": 460,
-      "sourceLine": 470,
+      "index": 461,
+      "sourceLine": 471,
       "tab": "Shape Format",
       "group": "Shape Styles",
       "name": "Shape Outline",
@@ -5387,8 +5396,8 @@
       ]
     },
     {
-      "index": 461,
-      "sourceLine": 471,
+      "index": 462,
+      "sourceLine": 472,
       "tab": "Shape Format",
       "group": "Shape Styles",
       "name": "Shape Effects",
@@ -5398,8 +5407,8 @@
       ]
     },
     {
-      "index": 462,
-      "sourceLine": 472,
+      "index": 463,
+      "sourceLine": 473,
       "tab": "Shape Format",
       "group": "WordArt Styles",
       "name": "WordArt Quick Styles",
@@ -5409,8 +5418,8 @@
       ]
     },
     {
-      "index": 463,
-      "sourceLine": 473,
+      "index": 464,
+      "sourceLine": 474,
       "tab": "Shape Format",
       "group": "WordArt Styles",
       "name": "Text Fill",
@@ -5420,8 +5429,8 @@
       ]
     },
     {
-      "index": 464,
-      "sourceLine": 474,
+      "index": 465,
+      "sourceLine": 475,
       "tab": "Shape Format",
       "group": "WordArt Styles",
       "name": "Text Outline",
@@ -5431,8 +5440,8 @@
       ]
     },
     {
-      "index": 465,
-      "sourceLine": 475,
+      "index": 466,
+      "sourceLine": 476,
       "tab": "Shape Format",
       "group": "WordArt Styles",
       "name": "Text Effects Transform",
@@ -5442,8 +5451,8 @@
       ]
     },
     {
-      "index": 466,
-      "sourceLine": 476,
+      "index": 467,
+      "sourceLine": 477,
       "tab": "Shape Format",
       "group": "Text",
       "name": "Text Direction",
@@ -5453,8 +5462,8 @@
       ]
     },
     {
-      "index": 467,
-      "sourceLine": 477,
+      "index": 468,
+      "sourceLine": 478,
       "tab": "Shape Format",
       "group": "Text",
       "name": "Align Text",
@@ -5464,8 +5473,8 @@
       ]
     },
     {
-      "index": 468,
-      "sourceLine": 478,
+      "index": 469,
+      "sourceLine": 479,
       "tab": "Shape Format",
       "group": "Text",
       "name": "Create Link",
@@ -5475,8 +5484,8 @@
       ]
     },
     {
-      "index": 469,
-      "sourceLine": 479,
+      "index": 470,
+      "sourceLine": 480,
       "tab": "Header & Footer",
       "group": "Navigation",
       "name": "Go to Header",
@@ -5486,8 +5495,8 @@
       ]
     },
     {
-      "index": 470,
-      "sourceLine": 480,
+      "index": 471,
+      "sourceLine": 481,
       "tab": "Header & Footer",
       "group": "Navigation",
       "name": "Go to Footer",
@@ -5497,8 +5506,8 @@
       ]
     },
     {
-      "index": 471,
-      "sourceLine": 481,
+      "index": 472,
+      "sourceLine": 482,
       "tab": "Header & Footer",
       "group": "Navigation",
       "name": "Previous Section",
@@ -5508,8 +5517,8 @@
       ]
     },
     {
-      "index": 472,
-      "sourceLine": 482,
+      "index": 473,
+      "sourceLine": 483,
       "tab": "Header & Footer",
       "group": "Navigation",
       "name": "Next Section",
@@ -5519,8 +5528,8 @@
       ]
     },
     {
-      "index": 473,
-      "sourceLine": 483,
+      "index": 474,
+      "sourceLine": 484,
       "tab": "Header & Footer",
       "group": "Position",
       "name": "Header from Top",
@@ -5530,8 +5539,8 @@
       ]
     },
     {
-      "index": 474,
-      "sourceLine": 484,
+      "index": 475,
+      "sourceLine": 485,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Type Text",
@@ -5541,8 +5550,8 @@
       ]
     },
     {
-      "index": 475,
-      "sourceLine": 485,
+      "index": 476,
+      "sourceLine": 486,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "New Paragraph",
@@ -5552,8 +5561,8 @@
       ]
     },
     {
-      "index": 476,
-      "sourceLine": 486,
+      "index": 477,
+      "sourceLine": 487,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Line Break",
@@ -5563,8 +5572,8 @@
       ]
     },
     {
-      "index": 477,
-      "sourceLine": 487,
+      "index": 478,
+      "sourceLine": 488,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Column Break",
@@ -5574,8 +5583,8 @@
       ]
     },
     {
-      "index": 478,
-      "sourceLine": 488,
+      "index": 479,
+      "sourceLine": 489,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Tab",
@@ -5585,8 +5594,8 @@
       ]
     },
     {
-      "index": 479,
-      "sourceLine": 489,
+      "index": 480,
+      "sourceLine": 490,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Tab Character",
@@ -5596,8 +5605,8 @@
       ]
     },
     {
-      "index": 480,
-      "sourceLine": 490,
+      "index": 481,
+      "sourceLine": 491,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Backspace",
@@ -5607,8 +5616,8 @@
       ]
     },
     {
-      "index": 481,
-      "sourceLine": 491,
+      "index": 482,
+      "sourceLine": 492,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Delete",
@@ -5618,8 +5627,8 @@
       ]
     },
     {
-      "index": 482,
-      "sourceLine": 492,
+      "index": 483,
+      "sourceLine": 493,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Delete Previous Word",
@@ -5629,8 +5638,8 @@
       ]
     },
     {
-      "index": 483,
-      "sourceLine": 493,
+      "index": 484,
+      "sourceLine": 494,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Delete Next Word",
@@ -5640,8 +5649,8 @@
       ]
     },
     {
-      "index": 484,
-      "sourceLine": 494,
+      "index": 485,
+      "sourceLine": 495,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Move Paragraph Up",
@@ -5651,8 +5660,8 @@
       ]
     },
     {
-      "index": 485,
-      "sourceLine": 495,
+      "index": 486,
+      "sourceLine": 496,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Move Paragraph Down",
@@ -5662,8 +5671,8 @@
       ]
     },
     {
-      "index": 486,
-      "sourceLine": 496,
+      "index": 487,
+      "sourceLine": 497,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Promote",
@@ -5673,8 +5682,8 @@
       ]
     },
     {
-      "index": 487,
-      "sourceLine": 497,
+      "index": 488,
+      "sourceLine": 498,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Demote",
@@ -5684,8 +5693,8 @@
       ]
     },
     {
-      "index": 488,
-      "sourceLine": 498,
+      "index": 489,
+      "sourceLine": 499,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Toggle Unicode Character",
@@ -5695,8 +5704,8 @@
       ]
     },
     {
-      "index": 489,
-      "sourceLine": 499,
+      "index": 490,
+      "sourceLine": 500,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Spike",
@@ -5706,8 +5715,8 @@
       ]
     },
     {
-      "index": 490,
-      "sourceLine": 500,
+      "index": 491,
+      "sourceLine": 501,
       "tab": "Editing",
       "group": "Keyboard",
       "name": "Insert Spike",
@@ -5717,8 +5726,8 @@
       ]
     },
     {
-      "index": 491,
-      "sourceLine": 501,
+      "index": 492,
+      "sourceLine": 502,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Word Left",
@@ -5728,8 +5737,8 @@
       ]
     },
     {
-      "index": 492,
-      "sourceLine": 502,
+      "index": 493,
+      "sourceLine": 503,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Word Right",
@@ -5739,8 +5748,8 @@
       ]
     },
     {
-      "index": 493,
-      "sourceLine": 503,
+      "index": 494,
+      "sourceLine": 504,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Line Start",
@@ -5750,8 +5759,8 @@
       ]
     },
     {
-      "index": 494,
-      "sourceLine": 504,
+      "index": 495,
+      "sourceLine": 505,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Line End",
@@ -5761,8 +5770,8 @@
       ]
     },
     {
-      "index": 495,
-      "sourceLine": 505,
+      "index": 496,
+      "sourceLine": 506,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Paragraph Up",
@@ -5772,8 +5781,8 @@
       ]
     },
     {
-      "index": 496,
-      "sourceLine": 506,
+      "index": 497,
+      "sourceLine": 507,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Paragraph Down",
@@ -5783,8 +5792,8 @@
       ]
     },
     {
-      "index": 497,
-      "sourceLine": 507,
+      "index": 498,
+      "sourceLine": 508,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Document Start",
@@ -5794,8 +5803,8 @@
       ]
     },
     {
-      "index": 498,
-      "sourceLine": 508,
+      "index": 499,
+      "sourceLine": 509,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Document End",
@@ -5805,8 +5814,8 @@
       ]
     },
     {
-      "index": 499,
-      "sourceLine": 509,
+      "index": 500,
+      "sourceLine": 510,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Page Up",
@@ -5816,8 +5825,8 @@
       ]
     },
     {
-      "index": 500,
-      "sourceLine": 510,
+      "index": 501,
+      "sourceLine": 511,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Page Down",
@@ -5827,8 +5836,8 @@
       ]
     },
     {
-      "index": 501,
-      "sourceLine": 511,
+      "index": 502,
+      "sourceLine": 512,
       "tab": "Editing",
       "group": "Navigation",
       "name": "Go Back",
@@ -5838,8 +5847,8 @@
       ]
     },
     {
-      "index": 502,
-      "sourceLine": 512,
+      "index": 503,
+      "sourceLine": 513,
       "tab": "Editing",
       "group": "Selection",
       "name": "Select Word",
@@ -5849,8 +5858,8 @@
       ]
     },
     {
-      "index": 503,
-      "sourceLine": 513,
+      "index": 504,
+      "sourceLine": 514,
       "tab": "Editing",
       "group": "Selection",
       "name": "Select Sentence",
@@ -5860,8 +5869,8 @@
       ]
     },
     {
-      "index": 504,
-      "sourceLine": 514,
+      "index": 505,
+      "sourceLine": 515,
       "tab": "Editing",
       "group": "Selection",
       "name": "Select Paragraph",
@@ -5871,8 +5880,8 @@
       ]
     },
     {
-      "index": 505,
-      "sourceLine": 515,
+      "index": 506,
+      "sourceLine": 516,
       "tab": "Editing",
       "group": "Selection",
       "name": "Extend Selection (F8)",
@@ -5882,8 +5891,8 @@
       ]
     },
     {
-      "index": 506,
-      "sourceLine": 516,
+      "index": 507,
+      "sourceLine": 517,
       "tab": "Editing",
       "group": "Selection",
       "name": "Column Selection",
@@ -5893,8 +5902,8 @@
       ]
     },
     {
-      "index": 507,
-      "sourceLine": 517,
+      "index": 508,
+      "sourceLine": 518,
       "tab": "Editing",
       "group": "Fields",
       "name": "Show Field Codes",
@@ -5904,8 +5913,8 @@
       ]
     },
     {
-      "index": 508,
-      "sourceLine": 518,
+      "index": 509,
+      "sourceLine": 519,
       "tab": "Editing",
       "group": "Fields",
       "name": "Toggle Field Codes",
@@ -5915,8 +5924,8 @@
       ]
     },
     {
-      "index": 509,
-      "sourceLine": 519,
+      "index": 510,
+      "sourceLine": 520,
       "tab": "Editing",
       "group": "Fields",
       "name": "Edit Field Code",
@@ -5926,8 +5935,8 @@
       ]
     },
     {
-      "index": 510,
-      "sourceLine": 520,
+      "index": 511,
+      "sourceLine": 521,
       "tab": "Editing",
       "group": "Fields",
       "name": "Unlink Fields",
@@ -5937,8 +5946,8 @@
       ]
     },
     {
-      "index": 511,
-      "sourceLine": 521,
+      "index": 512,
+      "sourceLine": 522,
       "tab": "Editing",
       "group": "Fields",
       "name": "Lock Fields",
@@ -5948,8 +5957,8 @@
       ]
     },
     {
-      "index": 512,
-      "sourceLine": 522,
+      "index": 513,
+      "sourceLine": 523,
       "tab": "Editing",
       "group": "Fields",
       "name": "Unlock Fields",
@@ -5959,8 +5968,8 @@
       ]
     },
     {
-      "index": 513,
-      "sourceLine": 523,
+      "index": 514,
+      "sourceLine": 524,
       "tab": "Editing",
       "group": "Fields",
       "name": "Next Field",
@@ -5970,8 +5979,8 @@
       ]
     },
     {
-      "index": 514,
-      "sourceLine": 524,
+      "index": 515,
+      "sourceLine": 525,
       "tab": "Editing",
       "group": "Fields",
       "name": "Previous Field",
@@ -5981,8 +5990,8 @@
       ]
     },
     {
-      "index": 515,
-      "sourceLine": 525,
+      "index": 516,
+      "sourceLine": 526,
       "tab": "Tools",
       "group": "Proofing",
       "name": "AutoCorrect Options",
@@ -5992,8 +6001,8 @@
       ]
     },
     {
-      "index": 516,
-      "sourceLine": 526,
+      "index": 517,
+      "sourceLine": 527,
       "tab": "Tools",
       "group": "Proofing",
       "name": "Set Proofing Language",
@@ -6003,8 +6012,8 @@
       ]
     },
     {
-      "index": 517,
-      "sourceLine": 527,
+      "index": 518,
+      "sourceLine": 528,
       "tab": "Tools",
       "group": "Customize",
       "name": "Customize Ribbon",
@@ -6014,8 +6023,8 @@
       ]
     },
     {
-      "index": 518,
-      "sourceLine": 528,
+      "index": 519,
+      "sourceLine": 529,
       "tab": "Tools",
       "group": "Customize",
       "name": "Customize Keyboard",
@@ -6025,8 +6034,8 @@
       ]
     },
     {
-      "index": 519,
-      "sourceLine": 529,
+      "index": 520,
+      "sourceLine": 530,
       "tab": "Tools",
       "group": "Protection",
       "name": "Encrypt with Password",
@@ -6036,8 +6045,8 @@
       ]
     },
     {
-      "index": 520,
-      "sourceLine": 530,
+      "index": 521,
+      "sourceLine": 531,
       "tab": "Tools",
       "group": "Templates",
       "name": "Templates and Add-ins",
@@ -6047,8 +6056,8 @@
       ]
     },
     {
-      "index": 521,
-      "sourceLine": 531,
+      "index": 522,
+      "sourceLine": 532,
       "tab": "Tools",
       "group": "Views",
       "name": "Full Screen View",

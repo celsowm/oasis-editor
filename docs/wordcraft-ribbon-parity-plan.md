@@ -3,7 +3,7 @@
 > **Status:** Proposed implementation roadmap (documentation only)  
 > **Baseline date:** 2026-11-07  
 > **Oasis baseline:** `celsowm/oasis-editor`, `main` @ `3c913fdbd33db8cf59d4b1835626dbcfefeae994`  
-> **WordCraft reference:** `storytold/wordcraft`, `main` @ `e53cae3482d4e080a15dc2320eb4929ea7722db2`  
+> **WordCraft reference:** `storytold/wordcraft`, `main` @ `bc0e51ee4db1f23940ac30fc626da02c09541adc` (catalog snapshot refreshed 2026-11-29; this historical gap analysis predates the refresh)  
 > **Scope:** General-purpose document editing; Ribbon and the underlying feature stack  
 > **Relationship:** Complements `docs/ooxml-near-full-compatibility-plan.md`. That plan governs OOXML interoperability; this one governs discoverability, authoring workflows, parity, and end-to-end proof.
 
