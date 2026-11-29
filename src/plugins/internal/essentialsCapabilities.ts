@@ -11,6 +11,7 @@ import type {
   EditorWatermark,
 } from "@/core/model.js";
 import type { SectionPageNumberFormat } from "@/core/commands/pageNumber.js";
+import type { InsertContentControlOptions } from "@/core/commands/contentControlInsertion.js";
 import type { CrossReferenceType } from "@/core/commands/crossReference.js";
 import type { DesignThemeId } from "@/core/commands/design.js";
 import type { ImageBorderPatch } from "@/core/commands/image.js";
@@ -654,6 +655,9 @@ export interface EssentialsFieldsCapability {
   /** Legacy form fields. */
   setFormFieldValue?: (name: string, value: string) => boolean;
   setContentControlValue?: (groupId: string, value: string) => boolean;
+  insertContentControl?: (
+    payload: InsertContentControlOptions | undefined,
+  ) => boolean;
   mutateRepeatingSectionRow?: (
     sectionId: string,
     itemId: string,

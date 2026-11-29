@@ -18,6 +18,7 @@ import type {
 import type { DesignThemeId } from "./design.js";
 import type { ShowMarkupPayload } from "./reviewMarkup.js";
 import type { RepeatingRowOperation } from "@/core/document/repeatingSectionRows.js";
+import type { InsertContentControlOptions } from "./contentControlInsertion.js";
 
 /** Payload for the `replaceCommentBody` command (rich comment body story). */
 export interface ReplaceCommentBodyPayload {
@@ -355,6 +356,7 @@ export interface OasisCommandPayloads {
   setFormFieldValue: { name: string; value: string };
   /** Set a checkbox or list control using its wrapper group identity and stored value. */
   setContentControlValue: { groupId: string; value: string };
+  insertContentControl: InsertContentControlOptions | undefined;
   mutateRepeatingSectionRow: {
     sectionId: string;
     itemId: string;
@@ -497,6 +499,7 @@ export interface OasisCommandResults {
   updateTableOfFigures: boolean;
   setFormFieldValue: boolean;
   setContentControlValue: boolean;
+  insertContentControl: boolean;
   mutateRepeatingSectionRow: boolean;
   toggleFormCheckbox: boolean;
   documentStyles: unknown;

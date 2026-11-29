@@ -202,4 +202,47 @@ describe("content control command bridge", () => {
     ).toThrow("Command disabled");
     expect(history).toHaveLength(1);
   });
+
+  it("registers insertContentControl with payload validation and undo history", () => {
+    let state = createEditorStateFromDocument(
+      createEditorDocument([createEditorParagraph("")]),
+    );
+    let readOnly = false;
+    const history: EditorState[] = [];
+    const options = {
+      state: () => state,
+      isReadOnly: () => readOnly,
+      resetTransactionGrouping: vi.fn(),
+      clearPreferredColumn: vi.fn(),
+      focusInput: vi.fn(),
+      applyTransactionalState: (
+        producer: (current: EditorState) => EditorState,
+      ) => {
+        const next = producer(state);
+        if (next !== state) {
+          history.push(state);
+          state = next;
+        }
+      },
+    } as unknown as CreateEditorEssentialsPluginOptions;
+    const fields = buildEssentialsFields(options);
+    const registry = new CommandRegistry();
+    registry.register(
+      "insertContentControl",
+      buildFieldsCommands({
+        fields,
+        actionCommand: createActionCommandBuilder(() => !readOnly),
+      }).insertContentControl!,
+    );
+    expect(registry.execute("insertContentControl", { text: 1 })).toBe(false);
+    expect(history).toHaveLength(0);
+    expect(
+      registry.execute("insertContentControl", { kind: "text", text: "x" }),
+    ).toBe(true);
+    expect(history).toHaveLength(1);
+    readOnly = true;
+    expect(() =>
+      registry.execute("insertContentControl", { text: "y" }),
+    ).toThrow("Command disabled");
+  });
 });

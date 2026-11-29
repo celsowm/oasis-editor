@@ -38,6 +38,8 @@ import {
 } from "@/core/commands/mailMerge.js";
 import { refreshVariableFieldCaches } from "@/core/document/variableFields.js";
 import { setContentControlValue } from "@/core/document/contentControlTransactions.js";
+import { insertContentControl } from "@/core/commands/contentControlInsertion.js";
+import type { InsertContentControlOptions } from "@/core/commands/contentControlInsertion.js";
 import { mutateRepeatingSectionRow } from "@/core/document/repeatingSectionRows.js";
 import {
   setFormFieldValue,
@@ -180,6 +182,8 @@ export function buildEssentialsFields(
     },
     setFormFieldValue: (name, value) =>
       mutateField((s) => setFormFieldValue(s, name, value)),
+    insertContentControl: (payload: InsertContentControlOptions | undefined) =>
+      mutateField((s) => insertContentControl(s, payload)),
     setContentControlValue: (groupId, value) =>
       mutateField((s) => setContentControlValue(s, groupId, value)),
     mutateRepeatingSectionRow: (sectionId, itemId, operation) =>

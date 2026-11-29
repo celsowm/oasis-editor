@@ -250,6 +250,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "mergeToNewDocuments",
   "updateVariableFields",
   "setFormFieldValue",
+  "insertContentControl",
   "setContentControlValue",
   "mutateRepeatingSectionRow",
   "toggleFormCheckbox",

@@ -276,6 +276,33 @@ export function buildFieldsCommands({
         return fields.setFormFieldValue?.(v.name, v.value) ?? false;
       },
     ),
+    insertContentControl: indexCommand(
+      "insertContentControl",
+      () => !!fields.insertContentControl,
+      (payload) => {
+        if (payload === undefined) {
+          return fields.insertContentControl?.(undefined) ?? false;
+        }
+        if (!payload || typeof payload !== "object") return false;
+        const value = payload as Record<string, unknown>;
+        const textFields = ["kind", "text", "alias", "tag"];
+        if (
+          textFields.some(
+            (key) => value[key] !== undefined && typeof value[key] !== "string",
+          )
+        ) {
+          return false;
+        }
+        if (value.checked !== undefined && typeof value.checked !== "boolean") {
+          return false;
+        }
+        return (
+          fields.insertContentControl?.(
+            value as import("@/core/commands/contentControlInsertion.js").InsertContentControlOptions,
+          ) ?? false
+        );
+      },
+    ),
     setContentControlValue: indexCommand(
       "setContentControlValue",
       () => !!fields.setContentControlValue,
