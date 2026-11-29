@@ -300,11 +300,13 @@ L1–L6 chart clipboard milestone qualified within the bounded scope; [evidence 
 
 - OX-013 slice D (rich-body composer UI): the comment dialog can switch between plain text and a formatted contenteditable body. Flat imported `blocks` round-trip into HTML, the Bold/Italic controls edit the selection, and submission parses the HTML back into the block story through `replaceCommentBody` in the same review transaction. New/reply bodies can also be authored in formatted mode; table/complex bodies deliberately stay in read-only plain-text mode. `verify-ribbon-rich-comments.mjs` qualifies formatted authoring, editing and DOCX self-reimport in three theme/locale/width configurations and is wired into the Review browser suite. Typecheck, full Vitest (2718 passed), import graph, ribbon/icon audits, OOXML audit/evidence and local browser run are green; CI pending.
 
+- OX-013 slice E (nested revision qualification): a regression proves nested `w:ins`/`w:del` wrappers survive import and canonical export byte-for-byte in the paragraph source fragment while the innermost `w:del` is the only semantically modeled revision. This documents the current fail-closed boundary instead of claiming nested edit support; full simultaneous nested semantics remain a model design decision.
+
 ### OX-013 remaining scope (not closed)
 
 The model, import, export, preservation and typed authoring halves are implemented and evidenced. The following are still deliberately open:
 
 1. ~~A Word-style rich-body editing dialog/structured cursor in the comment panel; the current composer edits the `text` projection and a body text edit intentionally falls back to the canonical plain body.~~ **Implemented in slice D:** the composer now offers a formatted editor for flat paragraph bodies (bold/italic, preserved links, line breaks) backed by `replaceCommentBody`; table/complex bodies stay read-only rather than being flattened.
 2. Reconstructing previous numbering from `w:numberingChange` (only the rendered cache is stored) and previous `w:tblPrEx` from an undecodable `w:tblPrExChange`; these reject projections stay fail-closed with diagnostics rather than inventing semantics.
-3. Nested/overlapping revision ordering and canonical conflict resolution beyond the current model.
+3. Full nested/overlapping revision semantics: the model has one revision slot per run, so nested `w:ins`/`w:del` wrappers are preserved verbatim in the source fragment while only the innermost change is semantically modeled. Slice E qualifies that fail-closed behavior; resolving both changes simultaneously needs a model design decision.
 4. A licensed Word visual oracle for exact layout; the independent SDK/OPC validator corpus is the available automated gate.
