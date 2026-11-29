@@ -1,4 +1,5 @@
 import { createSignal, Show, useContext, type JSX } from "solid-js";
+import { hasControlChars } from "@/core/controlChars.js";
 import { TextField } from "@/ui/public/TextField.js";
 import { Button } from "@/ui/public/Button.js";
 import { Checkbox } from "@/ui/public/Checkbox.js";
@@ -19,8 +20,9 @@ export function IndexEntryPanel(props: {
 }): JSX.Element {
   const t = props.api.t,
     branch = useContext(PopoverBranchContext);
-  const marking = () => props.mode === "mark";
-  const command = () => (marking() ? "markIndexEntry" : "insertIndex");
+  const marking = (): boolean => props.mode === "mark";
+  const command = (): "markIndexEntry" | "insertIndex" =>
+    marking() ? "markIndexEntry" : "insertIndex";
   const [main, setMain] = createSignal(""),
     [sub, setSub] = createSignal(""),
     [type, setType] = createSignal("");
@@ -30,13 +32,15 @@ export function IndexEntryPanel(props: {
     t("locale.id") === "en" ? "en-US" : "pt-BR",
   );
   const [error, setError] = createSignal(false);
-  const enabled = () => props.api.commands.state(command()).isEnabled;
-  const validLabel = (v: string) =>
+  const enabled = (): boolean => props.api.commands.state(command()).isEnabled;
+  const validLabel = (v: string): boolean =>
     !!v.trim() &&
     v.trim().length <= 1024 &&
-    // eslint-disable-next-line no-control-regex -- reject control characters in user labels
-    !/[:;\\\u0000-\u001f\u007f]/.test(v);
-  const valid = () =>
+    !v.includes(":") &&
+    !v.includes(";") &&
+    !v.includes("\\") &&
+    !hasControlChars(v, true);
+  const valid = (): boolean =>
     enabled() &&
     (!type() || /^[A-Za-z]$/.test(type())) &&
     (!marking() ||

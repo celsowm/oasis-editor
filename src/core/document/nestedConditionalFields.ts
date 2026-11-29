@@ -1,3 +1,4 @@
+import { hasControlChars } from "@/core/controlChars.js";
 import type { EditorParagraphNode } from "@/core/model.js";
 import { parseFieldInstruction } from "@/ooxml/word/fieldInstruction.js";
 import {
@@ -13,8 +14,7 @@ import type { FieldStoryGraph, FieldStorySpan } from "./fieldStoryGraph.js";
 const MARKER = "\uE000OASISNESTED";
 const LIMIT = 4096;
 const validLiteral = (value: string): boolean =>
-  // eslint-disable-next-line no-control-regex -- reject control characters in untrusted literals
-  value.length <= LIMIT && !/[\r\n\t\u0000-\u001f]/.test(value);
+  value.length <= LIMIT && !hasControlChars(value);
 const numberPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 const literal = (token: {
   kind: string;

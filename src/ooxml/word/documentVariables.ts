@@ -1,4 +1,5 @@
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
+import { hasDisallowedXmlControls } from "@/core/controlChars.js";
 import { WORD_NS } from "@/import/docx/xmlHelpers.js";
 import { escapeXml } from "@/export/docx/xmlUtils.js";
 
@@ -15,11 +16,7 @@ function validName(name: string): boolean {
   );
 }
 function validValue(value: string): boolean {
-  return (
-    value.length <= MAX_VALUE &&
-    // eslint-disable-next-line no-control-regex -- reject control characters in untrusted variables
-    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(value)
-  );
+  return value.length <= MAX_VALUE && !hasDisallowedXmlControls(value);
 }
 function children(root: XmlElement, ns: string, local: string): XmlElement[] {
   const out: XmlElement[] = [];

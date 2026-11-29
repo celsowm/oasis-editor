@@ -1,3 +1,4 @@
+import { hasControlChars } from "@/core/controlChars.js";
 import type { PageNumberFormat } from "@/core/model.js";
 import {
   formatPageNumber,
@@ -421,10 +422,8 @@ export function evaluateField(
       right === undefined ||
       left.length > 4096 ||
       right.length > 4096 ||
-      // eslint-disable-next-line no-control-regex -- reject control characters in untrusted operands
-      /[\r\n\t\u0000-\u001f]/.test(left) ||
-      // eslint-disable-next-line no-control-regex -- reject control characters in untrusted operands
-      /[\r\n\t\u0000-\u001f]/.test(right)
+      hasControlChars(left) ||
+      hasControlChars(right)
     )
       return preserved(cachedText, "unresolved", dependencies);
     const numberPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;

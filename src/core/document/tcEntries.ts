@@ -1,3 +1,4 @@
+import { hasControlChars } from "@/core/controlChars.js";
 import type {
   EditorDocument,
   EditorLayoutDocument,
@@ -35,8 +36,7 @@ export function parseTcInstruction(raw: string): TcInstruction | undefined {
     label.kind !== "quoted" ||
     !label.value.trim() ||
     label.value.length > 4096 ||
-    // eslint-disable-next-line no-control-regex -- reject control characters in untrusted labels
-    /[\u0000-\u001f\u007f]/.test(label.value)
+    hasControlChars(label.value, true)
   )
     return undefined;
   let level = 1,

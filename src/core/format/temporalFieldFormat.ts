@@ -1,3 +1,5 @@
+import { hasControlChars } from "@/core/controlChars.js";
+
 /** Strict, bounded Gregorian Word picture subset for field evaluation.
  * The legacy authoring formatter remains compatible with its existing API. */
 const tokens = [
@@ -51,8 +53,8 @@ function parsePicture(picture: string): Part[] | undefined {
       continue;
     }
     // Unquoted alphabetic/escape/control tokens may have other Word semantics.
-    // eslint-disable-next-line no-control-regex -- control characters are not valid picture tokens
-    if (/[\p{L}\\\x00-\x1f]/u.test(ch)) return undefined;
+    if (/\p{L}/u.test(ch) || ch === "\\" || hasControlChars(ch))
+      return undefined;
     parts.push({ literal: ch });
     i++;
   }
@@ -96,17 +98,17 @@ export function formatTemporalPicture(
         .map((p) => [p.type, p.value]),
     );
     const locale = options.locale ?? "en-US";
-    const month = (length: "short" | "long") =>
+    const month = (length: "short" | "long"): string =>
       new Intl.DateTimeFormat(locale, { ...common, month: length }).format(
         date,
       );
-    const weekday = (length: "short" | "long") =>
+    const weekday = (length: "short" | "long"): string =>
       new Intl.DateTimeFormat(locale, { ...common, weekday: length }).format(
         date,
       );
     const h = Number(values.hour),
       h12 = h % 12 || 12;
-    const pad = (n: number) => String(n).padStart(2, "0");
+    const pad = (n: number): string => String(n).padStart(2, "0");
     const table: Record<string, string> = {
       d: String(Number(values.day)),
       dd: values.day!,

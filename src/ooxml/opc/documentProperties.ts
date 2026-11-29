@@ -3,7 +3,9 @@ import {
   DOMParser,
   XMLSerializer,
   type Element as XmlElement,
+  type Document as XmlDocument,
 } from "@xmldom/xmldom";
+import { hasControlChars } from "@/core/controlChars.js";
 import type { EditorDocument, EditorOpcRelationship } from "@/core/model.js";
 import { CORE_PROPERTIES_NS } from "./coreProperties.js";
 import {
@@ -51,8 +53,7 @@ const coreNames = [
   { key: "ContentStatus", ns: CORE, tag: "contentStatus", prefix: "cp" },
 ] as const;
 const goodText = (text: string): boolean =>
-  // eslint-disable-next-line no-control-regex -- reject control characters in untrusted properties
-  text.length <= MAX_VALUE && !/[\u0000-\u001f\u007f]/.test(text);
+  text.length <= MAX_VALUE && !hasControlChars(text, true);
 const goodName = (name: string): boolean =>
   name.length > 0 &&
   name.length <= MAX_NAME &&
@@ -69,7 +70,11 @@ const children = (root: XmlElement, ns: string, tag: string): XmlElement[] => {
   }
   return result;
 };
-const safeRoot = (xml: string, ns: string, tag: string) => {
+const safeRoot = (
+  xml: string,
+  ns: string,
+  tag: string,
+): { doc: XmlDocument; root: XmlElement } | undefined => {
   if (xml.length > MAX_XML || /<!DOCTYPE|<!ENTITY/i.test(xml)) return undefined;
   try {
     const doc = new DOMParser().parseFromString(xml, "application/xml");

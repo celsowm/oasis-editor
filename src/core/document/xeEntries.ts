@@ -1,3 +1,4 @@
+import { hasControlChars } from "@/core/controlChars.js";
 import type {
   EditorDocument,
   EditorLayoutDocument,
@@ -35,9 +36,8 @@ export interface XePage {
   label: string;
 }
 
-const validText = (value: string, max: number) =>
-  // eslint-disable-next-line no-control-regex -- reject control characters in untrusted labels
-  value.length <= max && !!value.trim() && !/[\u0000-\u001f\u007f]/.test(value);
+const validText = (value: string, max: number): boolean =>
+  value.length <= max && !!value.trim() && !hasControlChars(value, true);
 
 /** Bounded XE compiler. No index mutation, locale sorting or range expansion.
  * Colon-separated plain labels qualify; escaped colons, formatting within
