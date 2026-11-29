@@ -28,8 +28,8 @@ Static audit (tests were located, not executed). Each status must be confirmed b
 | Nested tables | recursive model and DOCX round-trip tests | complex pagination and story/selection parity |
 | SDTs | contentControls.ts, structuralContentControls.ts, inlineSdtXml.ts, tableStructuralSdtXml.ts | widget semantics, nesting/locking, repeating items |
 | Custom XML | src/ooxml/word/customXmlBinding.ts, synchronizeBoundContentControls.ts | richer XPath/binding semantics, conflict policy, refresh and repetition |
-| Comments | documentComments.ts, commentsXml.ts, extended/rich-source tests | semantic comment bodies still text: string; full modern parts and story behavior |
-| Revisions | trackedRevisions.ts, revisionDescriptors.ts, cellRevisions.ts and property revision tests | comprehensive projections and nested/move/property combinations |
+| Comments | documentComments.ts, commentsXml.ts, rich-body blocks, modern metadata parts, composer UI and round-trip tests | rich panel rendering and Word visual parity remain outside the approved scope |
+| Revisions | trackedRevisions.ts, revisionDescriptors.ts, cellRevisions.ts, move/property projections and nested-wrapper preservation tests | nested simultaneous edits and cache-only reject reconstructions are approved fail-closed |
 | Fields | runs.ts recognizes PAGE, NUMPAGES, DATE, REF, PAGEREF; fields and TOC commands exist | shared parser/evaluator, dirty/lock, dependency and pagination cycles |
 | Lists | listNumbering.ts, docxNumbering.ts, numberingMetadata.ts | full practical ST_NumberFormat, picture bullets, restart/override parity |
 | Math | src/import/docx/math.ts, src/core/math/linear.ts, src/ui/math/mathPainter.ts, export mathXml.ts | dedicated rendering beyond basic fractions, radicals, scripts; eqArr and structural editing |
@@ -99,7 +99,9 @@ Reuse existing SDT wrapper identities for block, inline, row, cell and nested co
 
 Acceptance: build/edit form in each story; same store-bound field updated in two controls, repeating row mutation round-trips, unsupported XPath retains original data, lock blocks keyboard/paste/API changes, malformed bindings are reported rather than removed.
 
-### OX-013: rich comments and revisions
+### OX-013: rich comments and revisions — CLOSED under approved scope
+
+See [the OX-013 qualification record](./ooxml-ox13-qualification.md) for the approved evidence gate, the fail-closed decisions, delivered slices, witnessed runs and residual limitations. Do not re-open this ticket for the accepted gaps; a new ticket is required for a multi-revision model, formatted panel rendering or a Word visual oracle.
 
 Migrate EditorComment from flattened text to common blocks/story model via explicit migration and compatibility accessor as needed. Preserve paragraph/run formatting, links, images, tables and relationships in comments.xml, thread parent/reply, resolved state, modern people/comment IDs and extensible metadata. Ensure anchors remain stable across split/merge/move, replies and copy; maintain privacy of app-specific identity vs DOCX author string. Reuse existing comment permission model and revision ribbon.
 
@@ -302,11 +304,21 @@ L1–L6 chart clipboard milestone qualified within the bounded scope; [evidence 
 
 - OX-013 slice E (nested revision qualification): a regression proves nested `w:ins`/`w:del` wrappers survive import and canonical export byte-for-byte in the paragraph source fragment while the innermost `w:del` is the only semantically modeled revision. This documents the current fail-closed boundary instead of claiming nested edit support; full simultaneous nested semantics remain a model design decision.
 
-### OX-013 remaining scope (not closed)
+- OX-013 closed (approved scope): added evidenced capability rows for rich comments, modern metadata parts and nested revision preservation; `ooxml:audit`, `ooxml:evidence` and `report --require-evidence` pass with the new rows. The WordCraft catalog was refreshed to `bc0e51ee…` (522 entries) and its audits pass. All gates green; see the qualification record for the accepted evidence gate, fail-closed decisions and residual limitations.
 
-The model, import, export, preservation and typed authoring halves are implemented and evidenced. The following are still deliberately open:
+### OX-013 approved residual limitations
 
-1. ~~A Word-style rich-body editing dialog/structured cursor in the comment panel; the current composer edits the `text` projection and a body text edit intentionally falls back to the canonical plain body.~~ **Implemented in slice D:** the composer now offers a formatted editor for flat paragraph bodies (bold/italic, preserved links, line breaks) backed by `replaceCommentBody`; table/complex bodies stay read-only rather than being flattened.
-2. Reconstructing previous numbering from `w:numberingChange` (only the rendered cache is stored) and previous `w:tblPrEx` from an undecodable `w:tblPrExChange`; these reject projections stay fail-closed with diagnostics rather than inventing semantics.
-3. Full nested/overlapping revision semantics: the model has one revision slot per run, so nested `w:ins`/`w:del` wrappers are preserved verbatim in the source fragment while only the innermost change is semantically modeled. Slice E qualifies that fail-closed behavior; resolving both changes simultaneously needs a model design decision.
-4. A licensed Word visual oracle for exact layout; the independent SDK/OPC validator corpus is the available automated gate.
+**Closed on 2026-11-29 under the decisions recorded in
+[ooxml-ox13-qualification.md](./ooxml-ox13-qualification.md).** The following
+are accepted limitations, not unfinished work on this ticket:
+
+1. Rich-body editing covers flat paragraph bodies; table/complex bodies stay
+   read-only. The discussion panel renders the plain-text projection, not
+   formatted markup.
+2. `w:numberingChange` and undecodable `w:tblPrExChange` reject projections
+   stay fail-closed with diagnostics; previous state is not reconstructed.
+3. One semantic revision per run: nested wrappers survive in source XML while
+   only the innermost change is modeled; a multi-revision run model is future
+   work.
+4. SDK/OPC validation plus the pinned WordCraft catalog are the accepted
+   evidence gate; no licensed Word open/save/PDF oracle is asserted.

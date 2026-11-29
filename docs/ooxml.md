@@ -44,8 +44,8 @@ Legend:
 | Footnotes and endnotes | Strong | Partial | Partial | Strong | Partial | Parts, references, settings and separators exist; exact split/placement/pagination semantics remain. |
 | Bookmarks and hyperlinks | Strong | Partial | Partial | Strong | Partial | Ranges and internal/external links round-trip; cross-reference evaluation remains incomplete. |
 | Complex fields | Strong preservation | Partial | Missing for most field semantics | Strong preservation | Partial | Arbitrary field markers/instructions survive; `PAGE`/`NUMPAGES` are the main evaluable cases. |
-| Comments | Partial | Partial | Partial | Partial | Partial | Ranges, metadata and resolved state exist; comment bodies must become rich stories rather than flattened text. |
-| Tracked changes | Partial | Partial | Partial | Partial | Partial | Insert/delete and several property/table revisions exist; move ranges, full property-change coverage and complete accept/reject projections remain. |
+| Comments | Strong | Text projection | Strong for flat bodies | Strong | Strong | Rich block bodies, modern metadata parts, threaded/reply state, formatted composer and source-backed round-trip are implemented. Panel markup rendering and Word visual parity are outside the approved OX-013 scope. |
+| Tracked changes | Strong | Partial | Partial | Strong | Strong | Insert/delete, paired moves, property/table/section revisions and accept/reject projections work; nested simultaneous edits and cache-only reject reconstructions are approved fail-closed. |
 | Images | Strong | Strong | Strong | Strong | Strong/Partial | Inline/floating images, crop, transform, borders and wrapping have broad support. |
 | DrawingML text boxes | Strong | Strong | Partial | Strong | Strong/Partial | Nested blocks, position, rotation and basic shape/body properties are modeled. |
 | General DrawingML shapes | Partial | Partial | Missing | Partial | Preserve only at package level for unrelated parts | A generic lossless drawing node/fallback is still required for rewritten parts. |
