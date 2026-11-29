@@ -9,8 +9,8 @@ import type {
 import type { DocContext } from "@/export/docx/docxTypes.js";
 import type { BookmarkBoundaryEvent } from "@/export/docx/bookmarksXml.js";
 import { serializeBookmarkEvent } from "@/export/docx/bookmarksXml.js";
-import type { CommentBoundaryEvent } from "@/export/docx/commentsXml.js";
-import { serializeCommentRangeEvent } from "@/export/docx/commentsXml.js";
+import type { CommentBoundaryEvent } from "@/export/docx/docxTypes.js";
+import { serializeCommentRangeEvent } from "@/export/docx/commentBoundaryXml.js";
 import { serializeTableXmlPreservingSource } from "@/export/docx/tableSourceXml.js";
 import { assertNever } from "@/core/assertNever.js";
 import { serializeParagraphProperties } from "./paragraphPropertiesXml.js";

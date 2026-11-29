@@ -13,11 +13,13 @@ import type { EditorBlockNode } from "./nodes.js";
 import type { EditorFootnote } from "./documentFootnotes.js";
 import type { EditorEndnote } from "./documentEndnotes.js";
 import type { EditorBookmarks } from "./documentBookmarks.js";
-import type { EditorComments } from "./documentComments.js";
+import type {
+  CommentMetadataParts,
+  EditorComments,
+} from "./documentComments.js";
 import type { EditorReviewActivity } from "./documentReviewActivity.js";
 import type { EditorNamedStyle } from "./styles.js";
 import type { EditorDocxSourcePackage } from "./docxSourcePackage.js";
-import type { CommentMetadataParts } from "@/ooxml/word/commentMetadataParts.js";
 
 export interface EditorPageMargins {
   top: number;

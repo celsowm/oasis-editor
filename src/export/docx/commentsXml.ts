@@ -15,25 +15,21 @@ import type {
   EditorNamedStyle,
 } from "@/core/model.js";
 import { getCommentBlocksText } from "@/core/commentBodies.js";
-import type { DocContext } from "./docxTypes.js";
+import type {
+  CommentBoundaryEvent,
+  CommentEventsByParagraph,
+} from "./docxTypes.js";
 import { serializeBlocksXml } from "./textXml.js";
+
+export type {
+  CommentBoundaryEvent,
+  CommentEventsByParagraph,
+} from "./docxTypes.js";
 import { escapeXml, OFFICE_REL_NS, WORD_NS, WORD14_NS } from "./xmlUtils.js";
 
 const WORD15_NS = "http://schemas.microsoft.com/office/word/2012/wordml";
 const WORD16DU_NS =
   "http://schemas.microsoft.com/office/word/2023/wordml/word16du";
-
-export interface CommentBoundaryEvent {
-  kind: "start" | "end" | "reference";
-  /** Character offset into the paragraph's flattened text. */
-  offset: number;
-  /** Stable emit order for boundaries that share an offset. */
-  seq: number;
-  /** Allocated DOCX `w:id`. */
-  wId: number;
-}
-
-export type CommentEventsByParagraph = Map<string, CommentBoundaryEvent[]>;
 
 interface AssignedComment {
   comment: EditorComment;
@@ -130,20 +126,7 @@ export function buildCommentExportPlan(
   return { eventsByParagraph, comments };
 }
 
-export function serializeCommentRangeEvent(
-  event: CommentBoundaryEvent,
-): string {
-  switch (event.kind) {
-    case "start":
-      return `<w:commentRangeStart w:id="${event.wId}"/>`;
-    case "end":
-      return `<w:commentRangeEnd w:id="${event.wId}"/>`;
-    case "reference":
-      // No `w:rStyle` so we never dangle a reference to an undefined style;
-      // Word supplies the CommentReference style itself.
-      return `<w:r><w:commentReference w:id="${event.wId}"/></w:r>`;
-  }
-}
+export { serializeCommentRangeEvent } from "./commentBoundaryXml.js";
 
 const COMMENTS_XMLNS =
   `xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}" ` +
@@ -204,7 +187,7 @@ function stampFirstParagraphParaId(xml: string, paraId: string): string {
 /** Build `word/comments.xml` from the assigned comments. */
 export function buildCommentsPartXml(
   plan: CommentExportPlan,
-  context?: DocContext,
+  context?: Parameters<typeof serializeBlocksXml>[1],
   styles?: Record<string, EditorNamedStyle>,
 ): string {
   const body = plan.comments

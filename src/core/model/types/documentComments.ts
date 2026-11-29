@@ -20,6 +20,17 @@
 
 import type { EditorBlockNode } from "./nodes.js";
 
+/**
+ * Verbatim modern comment metadata parts (Word people/durable-id/extensible
+ * data). Kept in the core model so the editor model has no dependency on OPC
+ * parsing; producers validate the part roots before storing them.
+ */
+export interface CommentMetadataParts {
+  people?: string;
+  commentsIds?: string;
+  commentsExtensible?: string;
+}
+
 export interface EditorCommentAnchor {
   /** Id of the paragraph this anchor lives in (`EditorParagraphNode.id`). */
   paragraphId: string;

@@ -8,6 +8,7 @@ import type {
   TableRowHeight,
 } from "./table.js";
 import type {
+  EditorBlockNode,
   EditorMathExpression,
   EditorUnderlineStyle,
   EditorPageBorder,
@@ -17,6 +18,12 @@ import type {
 import type { DesignThemeId } from "./design.js";
 import type { ShowMarkupPayload } from "./reviewMarkup.js";
 import type { RepeatingRowOperation } from "@/core/document/repeatingSectionRows.js";
+
+/** Payload for the `replaceCommentBody` command (rich comment body story). */
+export interface ReplaceCommentBodyPayload {
+  commentId: string;
+  blocks: readonly EditorBlockNode[];
+}
 
 /** Payload for the `insertTable` command. */
 export interface InsertTablePayload {
@@ -151,6 +158,7 @@ export interface OasisCommandPayloads {
   newComment: undefined;
   replyComment: undefined;
   editComment: undefined;
+  replaceCommentBody: ReplaceCommentBodyPayload;
   toggleCommentsPanel: undefined;
   resolveComment: undefined;
   reopenComment: undefined;
@@ -479,6 +487,7 @@ export interface OasisCommandResults {
   insertIndex: boolean;
   updateIndex: boolean;
   insertFieldCode: boolean;
+  replaceCommentBody: boolean;
   editFieldCode: boolean;
   toggleFieldLock: boolean;
   markAuthorityEntry: boolean;

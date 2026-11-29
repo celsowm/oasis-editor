@@ -35,6 +35,26 @@ export function buildFieldsCommands({
     };
   };
   return {
+    replaceCommentBody: indexCommand(
+      "replaceCommentBody",
+      () => !!fields.replaceCommentBody,
+      (p) => {
+        if (!p || typeof p !== "object") return false;
+        const v = p as { commentId?: unknown; blocks?: unknown };
+        if (
+          typeof v.commentId !== "string" ||
+          !v.commentId ||
+          !Array.isArray(v.blocks)
+        ) {
+          return false;
+        }
+        return (
+          fields.replaceCommentBody?.(
+            v as import("@/core/commands/publicCommandTypes.js").ReplaceCommentBodyPayload,
+          ) ?? false
+        );
+      },
+    ),
     markIndexEntry: indexCommand(
       "markIndexEntry",
       () => !!fields.markIndexEntry && !!fields.canMarkIndexEntry?.(),

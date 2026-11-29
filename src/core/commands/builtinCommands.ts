@@ -73,6 +73,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "newComment",
   "replyComment",
   "editComment",
+  "replaceCommentBody",
   "toggleCommentsPanel",
   "resolveComment",
   "reopenComment",

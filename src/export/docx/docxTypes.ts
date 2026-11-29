@@ -11,7 +11,19 @@ import type {
 } from "@/core/model.js";
 import type { EditorListOoxmlNumberingMetadata } from "@/ooxml/word/numberingMetadata.js";
 import type { BookmarkEventsByParagraph } from "./bookmarksXml.js";
-import type { CommentEventsByParagraph } from "./commentsXml.js";
+
+/** Comment range boundary projected into a paragraph's inline run stream. */
+export interface CommentBoundaryEvent {
+  kind: "start" | "end" | "reference";
+  /** Character offset into the paragraph's flattened text. */
+  offset: number;
+  /** Stable emit order for boundaries that share an offset. */
+  seq: number;
+  /** Allocated DOCX `w:id`. */
+  wId: number;
+}
+
+export type CommentEventsByParagraph = Map<string, CommentBoundaryEvent[]>;
 
 export interface NumberingLevelDefinition {
   kind: EditorParagraphListStyle["kind"];

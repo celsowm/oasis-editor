@@ -107,6 +107,11 @@ describe("tracked revision resolver", () => {
             id: "c",
             author: "A",
             text: "comment",
+            blocks: [
+              paragraph("comment-p", [
+                textRun("comment-r", "comment", { styles: { bold: true } }),
+              ]),
+            ],
             start: { paragraphId: "p1", offset: 3 },
             end: { paragraphId: "p1", offset: 4 },
           },
@@ -127,6 +132,9 @@ describe("tracked revision resolver", () => {
     expect(finalResult.document.bookmarks!.items.bm!.end?.offset).toBe(4);
     expect(finalResult.document.comments!.items.c!.start?.offset).toBe(3);
     expect(finalResult.document.comments!.items.c!.end?.offset).toBe(3);
+    expect(finalResult.document.comments!.items.c!.blocks).toEqual(
+      source.comments!.items.c!.blocks,
+    );
 
     const originalResult = projectTrackedRevisions(source, "original");
     const originalParagraph = originalResult.document.sections![0]!
@@ -137,6 +145,9 @@ describe("tracked revision resolver", () => {
     expect(originalParagraph.runs[0]!.styles?.bold).toBeUndefined();
     expect(originalParagraph.style).toMatchObject({ align: "left" });
     expect(originalResult.document.bookmarks!.items.bm!.end?.offset).toBe(3);
+    expect(originalResult.document.comments!.items.c!.blocks).toEqual(
+      source.comments!.items.c!.blocks,
+    );
 
     expect(source.sections![0]!.blocks[0]).toBe(p);
     expect(p.runs.map((run) => run.text).join("")).toBe("ABCDE");

@@ -16,7 +16,10 @@ import type { DesignThemeId } from "@/core/commands/design.js";
 import type { ImageBorderPatch } from "@/core/commands/image.js";
 import type { TextCaseMode } from "@/core/commands/text.js";
 import type { SpecialCharacterKind } from "@/core/commands/specialChar.js";
-import type { ReplaceAllPayload } from "@/core/commands/publicCommandTypes.js";
+import type {
+  ReplaceAllPayload,
+  ReplaceCommentBodyPayload,
+} from "@/core/commands/publicCommandTypes.js";
 import type { RepeatingRowOperation } from "@/core/document/repeatingSectionRows.js";
 import type {
   MarkupOptionsSnapshot,
@@ -603,6 +606,8 @@ export interface EssentialsBookmarkCapability {
 }
 
 export interface EssentialsFieldsCapability {
+  /** Rich comment body authoring; blocks are validated and cloned by core. */
+  replaceCommentBody?: (payload: ReplaceCommentBodyPayload) => boolean;
   markIndexEntry?: (
     options: import("@/core/commands/indexEntries.js").MarkIndexEntryOptions,
   ) => boolean;

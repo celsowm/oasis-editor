@@ -8,13 +8,10 @@
  * exporter needs these typed fields to avoid silently dropping them.
  */
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
+import type { CommentMetadataParts } from "@/core/model/types/documentComments.js";
 import { resolveOpcRelationshipTarget } from "../opc/packageXml.js";
 
-export interface CommentMetadataParts {
-  people?: string;
-  commentsIds?: string;
-  commentsExtensible?: string;
-}
+export type { CommentMetadataParts } from "@/core/model/types/documentComments.js";
 
 export const COMMENT_METADATA_PARTS = {
   people: {
