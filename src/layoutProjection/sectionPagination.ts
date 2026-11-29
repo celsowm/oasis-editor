@@ -54,6 +54,50 @@ export interface SectionPaginationResult {
   totalPages?: number;
 }
 
+/**
+ * OX-031 slice A — index of the first page a section may occupy.
+ *
+ * `nextFree` is the 0-based index after the previous section. Word's
+ * `evenPage`/`oddPage` breaks start at the next even/odd *page number*, so a
+ * filler page is required when parity does not match. `continuous` reuses the
+ * previous page; single-column `nextColumn` behaves like `nextPage`.
+ */
+export function resolveSectionStartPageIndex(
+  breakType: EditorSection["breakType"],
+  nextFree: number,
+): number {
+  const free = Math.max(0, nextFree);
+  switch (breakType) {
+    case "continuous":
+      return Math.max(0, free - 1);
+    case "evenPage":
+      return free % 2 === 1 ? free : free + 1;
+    case "oddPage":
+      return free % 2 === 0 ? free : free + 1;
+    case "nextColumn":
+    case "nextPage":
+    default:
+      return free;
+  }
+}
+
+/** Empty page inserted by an even/odd section break; it belongs to the previous section. */
+function createFillerPage(
+  index: number,
+  section: EditorSection,
+  pageHeight: number,
+): EditorLayoutPage {
+  return {
+    id: `page:${index + 1}`,
+    index,
+    sectionIndex: -1,
+    height: pageHeight,
+    maxHeight: pageHeight,
+    blocks: [],
+    pageSettings: section.pageSettings,
+  };
+}
+
 function getProjectedBlocksHeight(
   blocks: EditorLayoutBlock[] | undefined,
 ): number {
@@ -225,8 +269,12 @@ function calculateTotalPages(
       footerBlocks,
     );
     const pageHeight = context.maxPageHeightOverride ?? metrics.contentHeight;
-    const isContinuous =
-      section.breakType === "continuous" && activePages.length > 0;
+    const startIndex = resolveSectionStartPageIndex(
+      section.breakType,
+      currentTotal,
+    );
+    if (startIndex > currentTotal) currentTotal = startIndex;
+    const isContinuous = startIndex < currentTotal;
 
     const sectionPages = context.projectBlocks({
       blocks: section.blocks,
@@ -283,8 +331,35 @@ function projectAllPages(
     );
     const pageHeight =
       context.maxPageHeightOverride ?? sectionMetrics.contentHeight;
-    const isContinuous =
-      section.breakType === "continuous" && allPages.length > 0;
+    const nextFree = allPages.length;
+    const startIndex = resolveSectionStartPageIndex(
+      section.breakType,
+      nextFree,
+    );
+    if (startIndex > nextFree) {
+      const previousSection = context.sections[sectionIndex - 1] ?? section;
+      const previousWidth = getPageContentWidth(previousSection.pageSettings);
+      for (let index = nextFree; index < startIndex; index += 1) {
+        const filler = createFillerPage(index, previousSection, pageHeight);
+        filler.sectionIndex = Math.max(0, sectionIndex - 1);
+        filler.headerBlocks =
+          projectHeaderFooterVariant(
+            selectSectionHeaderBlocks(previousSection, index, index),
+            previousWidth,
+            index,
+            totalPages,
+          ) ?? undefined;
+        filler.footerBlocks =
+          projectHeaderFooterVariant(
+            selectSectionFooterBlocks(previousSection, index, index),
+            previousWidth,
+            index,
+            totalPages,
+          ) ?? undefined;
+        allPages.push(filler);
+      }
+    }
+    const isContinuous = startIndex < allPages.length;
     const sectionPageOffset = isContinuous
       ? allPages.length - 1
       : allPages.length;
@@ -306,12 +381,17 @@ function projectAllPages(
         context.bodyProjectionContext ?? context.projectionContext,
     });
 
+    // A continuous section shares a physical page: WordCraft attributes that
+    // page to the section that opened it, so keep the earlier section index.
+    const sharedSectionIndex = isContinuous
+      ? allPages[allPages.length - 1]?.sectionIndex
+      : undefined;
     if (isContinuous) {
       allPages.pop();
     }
 
     for (const page of sectionPages) {
-      page.sectionIndex = sectionIndex;
+      page.sectionIndex = sharedSectionIndex ?? sectionIndex;
       const pageIndexInSection = page.index - sectionPageOffset;
       const pageContentWidth = getPageContentWidth(page.pageSettings);
       const headerBlocks =

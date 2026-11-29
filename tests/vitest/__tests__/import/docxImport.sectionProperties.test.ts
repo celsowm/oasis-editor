@@ -31,14 +31,17 @@ async function importSingleSectionSectionPr(
  * inside the last paragraph's `w:pPr` (the way Word writes intermediate breaks),
  * and the second section ends with the body-direct sectPr.
  */
-async function importTwoSectionDocx(firstSectPrExtra: string) {
+async function importTwoSectionDocx(
+  firstSectPrExtra: string,
+  firstSectionPageBreak = false,
+) {
   const zip = new JSZip();
   zip.file(
     "word/document.xml",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:body>
-    <w:p><w:r><w:t>Section one</w:t></w:r></w:p>
+    <w:p><w:r><w:t>Section one</w:t></w:r>${firstSectionPageBreak ? `<w:r><w:br w:type="page"/></w:r>` : ""}</w:p>
     <w:p>
       <w:pPr>
         <w:sectPr>${firstSectPrExtra}${PG_SZ}${PG_MAR}</w:sectPr>
@@ -103,6 +106,40 @@ describe("DOCX section break type (w:type)", () => {
     expect(sections[1]!.breakType).toBe("nextPage");
     const layout = projectDocumentLayout(document);
     expect(layout.pages.length).toBe(2);
+  });
+
+  // WordCraft oracle at bc0e51ee measured nextPage=2, evenPage=2, oddPage=3,
+  // continuous=1 pages for these fixtures (scripts/ooxml/wordcraft-oracle.mjs).
+  it("starts an evenPage section on an even-numbered page", async () => {
+    const document = await importTwoSectionDocx(`<w:type w:val="evenPage"/>`);
+    const layout = projectDocumentLayout(document);
+    expect(layout.pages.map((page) => page.index)).toEqual([0, 1]);
+    expect(layout.pages[1]!.sectionIndex).toBe(1);
+  });
+
+  it("starts an oddPage section on an odd-numbered page with a filler page", async () => {
+    const document = await importTwoSectionDocx(`<w:type w:val="oddPage"/>`);
+    const layout = projectDocumentLayout(document);
+    expect(layout.pages.map((page) => page.index)).toEqual([0, 1, 2]);
+    expect(layout.pages[1]!.blocks).toHaveLength(0);
+    expect(layout.pages[1]!.sectionIndex).toBe(0);
+    expect(layout.pages[2]!.sectionIndex).toBe(1);
+  });
+
+  it("inserts a filler page when evenPage follows a two-page first section", async () => {
+    const document = await importTwoSectionDocx(
+      `<w:type w:val="evenPage"/>`,
+      true,
+    );
+    const layout = projectDocumentLayout(document);
+    expect(layout.pages.length).toBe(4);
+    expect(layout.pages[2]!.blocks).toHaveLength(0);
+    expect(layout.pages[3]!.sectionIndex).toBe(1);
+  });
+
+  it("keeps nextColumn equivalent to nextPage in a single-column document", async () => {
+    const document = await importTwoSectionDocx(`<w:type w:val="nextColumn"/>`);
+    expect(projectDocumentLayout(document).pages.length).toBe(2);
   });
 });
 
