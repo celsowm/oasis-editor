@@ -2181411,7 +2181411,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2181426,10 +2181426,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2366516,7 +2366525,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2366531,10 +2366540,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2383074,13 +2383092,54 @@
                 "edit"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) keeps a footnote in a repeated header row on every continued page",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) places each split-table footnote on the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches WordCraft's nextColumn placement for a multi-column section",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/fieldDocumentContext.test.ts",
+              "case": "document-backed field context derives display numbering across a nextColumn break measured as a page break",
+              "dimensions": [
+                "edit",
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "evenPage/oddPage breaks insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single- and multi-column sections (WordCraft 0.18.1 measured both).",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Footnotes in split table rows and repeated headers are attributed only to the pages that carry their source rows; bidi/CJK shaping remains out of scope. Column balancing and the hard w:br type=\"column\" in-page flow are implemented and exercised by docxImport.columns/layoutProjection.columnBreak tests.",
             "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed.",
-            "Display PAGE numbering is derived for nextPage/evenPage/oddPage sections; continuous and nextColumn remain conservative."
+            "Display PAGE numbering is derived for nextPage/evenPage/oddPage/nextColumn sections; continuous remains conservative because it shares a physical page."
           ],
           "contextHint": "different-context"
         }
@@ -2383652,7 +2383711,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2383667,10 +2383726,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2387849,13 +2387917,54 @@
                 "edit"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) keeps a footnote in a repeated header row on every continued page",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) places each split-table footnote on the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches WordCraft's nextColumn placement for a multi-column section",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/fieldDocumentContext.test.ts",
+              "case": "document-backed field context derives display numbering across a nextColumn break measured as a page break",
+              "dimensions": [
+                "edit",
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "evenPage/oddPage breaks insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single- and multi-column sections (WordCraft 0.18.1 measured both).",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Footnotes in split table rows and repeated headers are attributed only to the pages that carry their source rows; bidi/CJK shaping remains out of scope. Column balancing and the hard w:br type=\"column\" in-page flow are implemented and exercised by docxImport.columns/layoutProjection.columnBreak tests.",
             "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed.",
-            "Display PAGE numbering is derived for nextPage/evenPage/oddPage sections; continuous and nextColumn remain conservative."
+            "Display PAGE numbering is derived for nextPage/evenPage/oddPage/nextColumn sections; continuous remains conservative because it shares a physical page."
           ],
           "contextHint": "different-context"
         }
@@ -2388427,7 +2388536,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2388442,10 +2388551,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2394836,7 +2394954,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2394851,10 +2394969,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2402110,7 +2402237,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2402125,10 +2402252,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2491859,13 +2491995,54 @@
                 "edit"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) keeps a footnote in a repeated header row on every continued page",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) places each split-table footnote on the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches WordCraft's nextColumn placement for a multi-column section",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/fieldDocumentContext.test.ts",
+              "case": "document-backed field context derives display numbering across a nextColumn break measured as a page break",
+              "dimensions": [
+                "edit",
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "evenPage/oddPage breaks insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single- and multi-column sections (WordCraft 0.18.1 measured both).",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Footnotes in split table rows and repeated headers are attributed only to the pages that carry their source rows; bidi/CJK shaping remains out of scope. Column balancing and the hard w:br type=\"column\" in-page flow are implemented and exercised by docxImport.columns/layoutProjection.columnBreak tests.",
             "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed.",
-            "Display PAGE numbering is derived for nextPage/evenPage/oddPage sections; continuous and nextColumn remain conservative."
+            "Display PAGE numbering is derived for nextPage/evenPage/oddPage/nextColumn sections; continuous remains conservative because it shares a physical page."
           ],
           "contextHint": "different-context"
         }
@@ -2532492,7 +2532669,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2532507,10 +2532684,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2580804,13 +2580990,54 @@
                 "edit"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) keeps a footnote in a repeated header row on every continued page",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) places each split-table footnote on the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/wordcraftSectionBaseline.test.ts",
+              "case": "section pagination matches WordCraft-measured baselines (OX-031) matches WordCraft's nextColumn placement for a multi-column section",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/core/fieldDocumentContext.test.ts",
+              "case": "document-backed field context derives display numbering across a nextColumn break measured as a page break",
+              "dimensions": [
+                "edit",
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "evenPage/oddPage breaks now insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single-column sections.",
-            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Column balancing, notes/tables interactions and bidi/CJK shaping remain out of scope.",
+            "evenPage/oddPage breaks insert parity filler pages; continuous pages keep the opening section index; nextColumn matches nextPage for single- and multi-column sections (WordCraft 0.18.1 measured both).",
+            "WordCraft 0.18.1 baselines pin page counts and section boundaries; per-line geometry is recorded in tests/fixtures/wordcraft-section-baselines.json. Footnotes in split table rows and repeated headers are attributed only to the pages that carry their source rows; bidi/CJK shaping remains out of scope. Column balancing and the hard w:br type=\"column\" in-page flow are implemented and exercised by docxImport.columns/layoutProjection.columnBreak tests.",
             "A simple text fixture's left edge and box top agree with WordCraft within 1/2 pt; PDF ascent definitions differ, so exact baseline equality is not claimed.",
-            "Display PAGE numbering is derived for nextPage/evenPage/oddPage sections; continuous and nextColumn remain conservative."
+            "Display PAGE numbering is derived for nextPage/evenPage/oddPage/nextColumn sections; continuous remains conservative because it shares a physical page."
           ],
           "contextHint": "different-context"
         }
@@ -2728720,7 +2728947,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2728735,10 +2728962,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2732990,7 +2733226,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2733005,10 +2733241,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2749638,7 +2749883,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2749653,10 +2749898,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "different-context"
         }
@@ -2767849,7 +2768103,7 @@
           "domain": "tables",
           "support": {
             "import": "partial",
-            "render": "unknown",
+            "render": "partial",
             "edit": "partial",
             "export": "partial",
             "preserve": "unknown"
@@ -2767864,10 +2768118,19 @@
                 "export"
               ],
               "observed": "passed"
+            },
+            {
+              "file": "tests/vitest/__tests__/layoutProjection/noteTablePagination.test.ts",
+              "case": "notes/tables pagination interaction (OX-031 slice C) attributes a table-cell footnote only to the page holding its row",
+              "dimensions": [
+                "render"
+              ],
+              "observed": "passed"
             }
           ],
           "limitations": [
-            "Nested table structural round trip; not a pagination or full attribute test."
+            "Nested table structural round trip; not a pagination or full attribute test.",
+            "Footnote references in split table rows are collected per page segment, not from the whole source table."
           ],
           "contextHint": "parent-name-match"
         }
@@ -2927566,6 +2927829,6 @@
       "observations": []
     }
   ],
-  "sourceRef": "1720e4b06b556bf1dc62b66a903e816e1093e495",
+  "sourceRef": "1ffa6b5dc82dc18c5344ceeef77b28d976f9497f",
   "evidenceMode": "runner-results"
 }
