@@ -264,7 +264,10 @@ export function refreshBodyFieldCaches(
     Object.keys(original.document.footnotes?.items ?? {}).length ||
     Object.keys(original.document.endnotes?.items ?? {}).length ||
     sections.some(
-      (s, i) => i > 0 && s.breakType && s.breakType !== "nextPage",
+      (s, i) =>
+        i > 0 &&
+        !!s.breakType &&
+        !["nextPage", "evenPage", "oddPage"].includes(s.breakType),
     ) ||
     blocks.some((b) => b.type !== "paragraph") ||
     new Set(blocks.map((b) => b.id)).size !== blocks.length

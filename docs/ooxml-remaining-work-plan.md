@@ -148,7 +148,8 @@ Landed slices:
 - OX-031 A: `resolveSectionStartPageIndex()` makes `evenPage`/`oddPage`
   section breaks insert parity filler pages; `continuous` reuses the opening
   page and keeps its section index; single-column `nextColumn` matches
-  `nextPage`. WordCraft measured 1/2/2/3 pages for continuous/nextPage/
+  `nextPage`; display PAGE numbering is now derived for even/odd breaks and
+  honours `w:pgNumType w:start`. WordCraft measured 1/2/2/3 pages for continuous/nextPage/
   evenPage/oddPage fixtures; the pinned baseline JSON records page numbers,
   section indices and line tops, with exact Vitest cases.
 - OX-032 A: `graphemeNavigation.ts` uses `Intl.Segmenter` (code-point fallback)

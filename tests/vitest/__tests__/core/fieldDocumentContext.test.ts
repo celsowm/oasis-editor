@@ -40,6 +40,25 @@ describe("document-backed field context",()=>{
     expect(evaluateFieldInstruction("SECTIONPAGES",index.forPage(1),"old").text).toBe("2");
     expect(evaluateFieldInstruction("PAGE",index.forPosition(ps[3]!.id,1),"old").text).toBe("7");
   });
+  it("numbers pages across evenPage and oddPage section breaks",()=>{
+    const {document,layout}=fixture();
+    for (const breakType of ["evenPage","oddPage"] as const) {
+      const sectioned={...document,sections:document.sections!.map((s,i)=>i===1?{...s,breakType}:s)};
+      const ctx=createDocumentFieldContext(sectioned,layout);
+      expect(ctx.forPage(2)).toMatchObject({
+        pageNumber:7,totalPages:3,sectionNumber:2,sectionPages:1,
+      });
+      expect(ctx.forPage(0)).toMatchObject({pageNumber:1,sectionPages:2});
+      expect(evaluateFieldInstruction("PAGE",ctx.forPosition(document.sections![1]!.blocks[0]!.id,1),"old").text).toBe("7");
+    }
+  });
+  it("honours section numbering restart after a WordCraft-measured evenPage break",()=>{
+    const {document,layout}=fixture();
+    const sectioned={...document,sections:document.sections!.map((s,i)=>i===1?{...s,breakType:"evenPage" as const,pageNumbering:{start:1}}:s)};
+    const ctx=createDocumentFieldContext(sectioned,layout);
+    expect(ctx.forPage(0)).toMatchObject({pageNumber:1});
+    expect(ctx.forPage(2)).toMatchObject({pageNumber:1});
+  });
   it("extracts only the actual bookmark interval, including both endpoints",()=>{
     const {document,layout,bookmark}=fixture();
     const index=createDocumentFieldContext(document,layout);

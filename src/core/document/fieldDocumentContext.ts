@@ -122,11 +122,18 @@ export function createDocumentFieldContext(
   const facts = new Map<number, PageFacts>();
   const segments = new Map<string, PageSegment[]>();
   const sectionPages = new Map<number, number[]>();
+  // evenPage and oddPage now insert real parity filler pages (OX-031 slice A),
+  // so their display numbering is derived from the same physical page order.
+  // Continuous and nextColumn still share a page/column without a separate
+  // physical page, so their display numbering stays conservatively unknown.
   const simpleSections = sections.every(
-    (s, i) => i === 0 || !s.breakType || s.breakType === "nextPage",
+    (s, i) =>
+      i === 0 ||
+      !s.breakType ||
+      s.breakType === "nextPage" ||
+      s.breakType === "evenPage" ||
+      s.breakType === "oddPage",
   );
-  // Continuous sections share a physical page; even/odd/nextColumn breaks
-  // are not yet faithfully paginated. Avoid fabricating display numbering.
   const validPageOrder = pages.every(
     (p, i) =>
       p.index === i &&
