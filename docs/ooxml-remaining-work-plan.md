@@ -145,24 +145,34 @@ Landed slices:
   byte-for-byte.
 - OX-024 A: enforced `comments` protection now blocks body edits alongside
   `readOnly`; `trackedChanges` is explicitly listed as unenforced.
-- OX-031 A: `resolveSectionStartPageIndex()` makes `evenPage`/`oddPage`
-  section breaks insert parity filler pages; `continuous` reuses the opening
-  page and keeps its section index; single-column `nextColumn` matches
-  `nextPage`; display PAGE numbering is now derived for even/odd breaks and
-  honours `w:pgNumType w:start`. WordCraft measured 1/2/2/3 pages for continuous/nextPage/
-  evenPage/oddPage fixtures; the pinned baseline JSON records page numbers,
-  section indices and line tops, with exact Vitest cases.
+- OX-031 A–D (complete): `resolveSectionStartPageIndex()` makes `evenPage`/
+  `oddPage` section breaks insert parity filler pages; `continuous` reuses the
+  opening page and keeps its section index; `nextColumn` matches `nextPage`
+  for single- and multi-column sections (WordCraft 0.18.1 measured both).
+  Display PAGE numbering is derived for `nextPage`/`evenPage`/`oddPage`/
+  `nextColumn` breaks and honours `w:pgNumType w:start`; `continuous` stays
+  conservative because it shares a physical page. WordCraft measured 1/2/2/3
+  pages for continuous/nextPage/evenPage/oddPage fixtures; the pinned baseline
+  JSON records page numbers, section indices and line tops, with exact Vitest
+  cases. Column balancing (`columnFlow.ts`) and hard `w:br type="column"`
+  in-page flow are covered by `docxImport.columns` and
+  `layoutProjection.columnBreak` cases. Slice C fixed footnote attribution in
+  split tables: `footnotePagination.ts` now slices a table segment via
+  `buildSegmentTable` before collecting references, so a footnote in a later
+  row is no longer duplicated onto every page the table spans, while a
+  footnote in a repeated header row is still present on every continued page.
 - OX-032 A: `graphemeNavigation.ts` uses `Intl.Segmenter` (code-point fallback)
   to keep caret movement out of surrogate pairs, combining marks and emoji ZWJ
   clusters; `moveFocusHorizontally` uses it.
 
-Remaining: column balancing and notes/tables pagination interactions,
-`nextColumn` column placement, display numbering for even/odd sections,
-full DrawingML effects and VML mapping, theme-dependent content
-updates, embedded fonts, signatures
-and encryption (OX-023/024), section/pagination interactions and bidi/CJK
-shaping (OX-031/032). These need measured line/baseline deltas from WordCraft's
-Rust layout API — its CLI exposes only page/line counts today.
+OX-031 is closed: section-break parity/page placement, `nextColumn`
+placement, column balancing and in-page column breaks, display numbering, and
+notes/tables pagination interactions all have WordCraft-pinned evidence and
+exact Vitest cases. Remaining work belongs to other tickets: full DrawingML
+effects and VML mapping, theme-dependent content updates, embedded fonts,
+signatures and encryption (OX-023/024), and bidi/CJK shaping (OX-032). Those
+need measured line/baseline deltas from WordCraft's Rust layout API — its CLI
+exposes only page/line counts today.
 
 ## Cross-cutting rules
 

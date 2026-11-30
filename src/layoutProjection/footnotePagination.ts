@@ -13,6 +13,7 @@ import {
   getParagraphText,
   getRunFootnoteReference,
 } from "@/core/model.js";
+import { buildSegmentTable } from "@/core/tableLayout.js";
 import type { ITextMeasurer } from "@/core/engine.js";
 import type { HeaderFooterBlockProjector } from "./headerFooterLayoutContext.js";
 import { FOOTNOTE_MARKER_GUTTER_PX } from "./constants.js";
@@ -59,7 +60,16 @@ function collectFootnoteReferencesFromBlock(
     return result;
   }
 
-  for (const paragraph of getBlockParagraphs(block.sourceBlock)) {
+  // A paginated table appears once per physical page as a segment block whose
+  // `sourceBlock` is the whole table. Scanning that source on every segment
+  // would attribute every cell footnote to every page the table spans. Slice
+  // the table to exactly the rows (and partial cell blocks) carried by this
+  // segment before collecting references. Repeated header rows are included by
+  // buildSegmentTable, so a footnote in a header is correctly present per page.
+  const table = block.tableSegment
+    ? buildSegmentTable(block.sourceBlock, block.tableSegment)
+    : block.sourceBlock;
+  for (const paragraph of getBlockParagraphs(table)) {
     appendFromParagraph(paragraph, 0, getParagraphText(paragraph).length);
   }
   return result;

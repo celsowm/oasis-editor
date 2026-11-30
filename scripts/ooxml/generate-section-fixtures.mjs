@@ -32,6 +32,17 @@ const fixtures = {
     first: sect("nextPage"),
     last: sect("nextPage", '<w:pgNumType w:start="1"/>'),
   },
+  // WordCraft 0.18.1 measures a nextColumn *section* break as a page break,
+  // even when the owning section is multi-column. Per-paragraph hard column
+  // breaks (w:br w:type="column") are the supported in-page column flow.
+  "break-nextColumn": {
+    first: sect("nextColumn"),
+    last: sect("nextColumn"),
+  },
+  "break-nextColumn-multicolumn": {
+    first: sect("nextColumn", '<w:cols w:num="2" w:space="708"/>'),
+    last: sect("nextColumn", '<w:cols w:num="2" w:space="708"/>'),
+  },
 };
 
 for (const [name, { first, last }] of Object.entries(fixtures)) {

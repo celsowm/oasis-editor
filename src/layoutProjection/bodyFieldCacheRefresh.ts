@@ -267,7 +267,9 @@ export function refreshBodyFieldCaches(
       (s, i) =>
         i > 0 &&
         !!s.breakType &&
-        !["nextPage", "evenPage", "oddPage"].includes(s.breakType),
+        !["nextPage", "evenPage", "oddPage", "nextColumn"].includes(
+          s.breakType,
+        ),
     ) ||
     blocks.some((b) => b.type !== "paragraph") ||
     new Set(blocks.map((b) => b.id)).size !== blocks.length

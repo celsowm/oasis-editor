@@ -52,6 +52,13 @@ describe("document-backed field context",()=>{
       expect(evaluateFieldInstruction("PAGE",ctx.forPosition(document.sections![1]!.blocks[0]!.id,1),"old").text).toBe("7");
     }
   });
+  it("derives display numbering across a nextColumn break measured as a page break",()=>{
+    const {document,layout}=fixture();
+    const sectioned={...document,sections:document.sections!.map((s,i)=>i===1?{...s,breakType:"nextColumn" as const}:s)};
+    const ctx=createDocumentFieldContext(sectioned,layout);
+    expect(ctx.forPage(2)).toMatchObject({pageNumber:7,totalPages:3,sectionNumber:2});
+    expect(evaluateFieldInstruction("PAGE",ctx.forPosition(document.sections![1]!.blocks[0]!.id,1),"old").text).toBe("7");
+  });
   it("honours section numbering restart after a WordCraft-measured evenPage break",()=>{
     const {document,layout}=fixture();
     const sectioned={...document,sections:document.sections!.map((s,i)=>i===1?{...s,breakType:"evenPage" as const,pageNumbering:{start:1}}:s)};

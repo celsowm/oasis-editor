@@ -82,6 +82,36 @@
         72,
         72
       ]
+    },
+    "break-nextColumn": {
+      "pages": 2,
+      "pageNumbers": [
+        1,
+        2
+      ],
+      "sectionIndices": [
+        0,
+        1
+      ],
+      "lineTops": [
+        72,
+        72
+      ]
+    },
+    "break-nextColumn-multicolumn": {
+      "pages": 2,
+      "pageNumbers": [
+        1,
+        2
+      ],
+      "sectionIndices": [
+        0,
+        1
+      ],
+      "lineTops": [
+        72,
+        72
+      ]
     }
   }
 }
