@@ -16,6 +16,7 @@ import {
   getFocusParagraph,
   withSelection,
 } from "@/core/selection/rangeEditing.js";
+import { nextGraphemeOffset } from "@/core/text/graphemeNavigation.js";
 import {
   moveVertical,
   moveFocusHorizontally,
@@ -90,11 +91,20 @@ export function moveSelectionLeft(state: EditorState): EditorState {
       ),
     };
   }
-  if (offset > 0) {
+  const previousGrapheme = nextGraphemeOffset(
+    getParagraphText(paragraph),
+    offset,
+    -1,
+  );
+  if (previousGrapheme !== undefined && previousGrapheme >= 0) {
     return {
       ...state,
       selection: withSelection(
-        paragraphOffsetToFieldPosition(paragraph, offset - 1, "after-markers"),
+        paragraphOffsetToFieldPosition(
+          paragraph,
+          previousGrapheme,
+          "after-markers",
+        ),
       ),
     };
   }
@@ -135,11 +145,20 @@ export function moveSelectionRight(state: EditorState): EditorState {
       ),
     };
   }
-  if (offset < paragraphLength) {
+  const nextGrapheme = nextGraphemeOffset(
+    getParagraphText(paragraph),
+    offset,
+    1,
+  );
+  if (nextGrapheme !== undefined && nextGrapheme <= paragraphLength) {
     return {
       ...state,
       selection: withSelection(
-        paragraphOffsetToFieldPosition(paragraph, offset + 1, "before-markers"),
+        paragraphOffsetToFieldPosition(
+          paragraph,
+          nextGrapheme,
+          "before-markers",
+        ),
       ),
     };
   }

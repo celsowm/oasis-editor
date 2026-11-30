@@ -10,6 +10,10 @@ import {
 } from "@/core/editorState.js";
 import { paragraphOffsetToPosition } from "@/core/model.js";
 import { moveFocusHorizontally } from "@/core/selection/navigation.js";
+import {
+  moveSelectionLeft,
+  moveSelectionRight,
+} from "@/core/commands/selection.js";
 
 describe("grapheme-safe navigation (OX-032 slice A)", () => {
   it("does not split emoji ZWJ sequences or surrogate pairs", () => {
@@ -40,6 +44,22 @@ describe("grapheme-safe navigation (OX-032 slice A)", () => {
     };
     const moved = moveFocusHorizontally(state, 1);
     expect(moved.selection.focus.offset).toBe(1 + family.length);
+  });
+
+  it("moves a collapsed selection over a whole grapheme cluster", () => {
+    const family = "👨‍👩‍👧‍👦";
+    const paragraph = createEditorParagraph(`a${family}b`);
+    let state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const position = paragraphOffsetToPosition(paragraph, 1);
+    state = {
+      ...state,
+      selection: { anchor: position, focus: position },
+    };
+    const moved = moveSelectionRight(state);
+    expect(moved.selection.focus.offset).toBe(1 + family.length);
+    expect(moveSelectionLeft(moved).selection.focus.offset).toBe(1);
   });
 
   it("reports out-of-range movement deterministically", () => {
