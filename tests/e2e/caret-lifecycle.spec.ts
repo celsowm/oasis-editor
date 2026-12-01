@@ -36,13 +36,35 @@ test("Caret 2.0 navigates wrapped visual lines and keeps input anchored", async 
     Number.parseFloat((element as HTMLElement).style.top),
   );
   await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(200);
-  const secondTop = await caret(page).evaluate((element) =>
-    Number.parseFloat((element as HTMLElement).style.top),
-  );
-  expect(secondTop).toBeGreaterThan(firstTop);
+  await expect
+    .poll(
+      async () =>
+        caret(page).evaluate((element) =>
+          Number.parseFloat((element as HTMLElement).style.top),
+        ),
+      { timeout: 10_000 },
+    )
+    .toBeGreaterThan(firstTop);
 
   // At rest the hidden IME textarea and painted caret share the logical target.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const overlay = document.querySelector(
+            ".oasis-editor-caret",
+          ) as HTMLElement;
+          const input = document.querySelector(
+            "textarea.oasis-editor-input",
+          ) as HTMLTextAreaElement;
+          return Math.abs(
+            Number.parseFloat(overlay.style.top) -
+              Number.parseFloat(input.style.top),
+          );
+        }),
+      { timeout: 10_000 },
+    )
+    .toBeLessThanOrEqual(1);
   const geometry = await page.evaluate(() => {
     const overlay = document.querySelector(
       ".oasis-editor-caret",
