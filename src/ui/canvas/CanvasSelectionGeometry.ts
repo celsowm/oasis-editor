@@ -15,6 +15,7 @@ import type {
   CanvasSnapshotParagraph,
 } from "./CanvasLayoutSnapshot.js";
 import type { CanvasSnapshotSlot } from "@/ui/canvas/canvasSnapshotTypes.js";
+import { resolveCaretMetrics } from "@/ui/caret/caretMetrics.js";
 
 export interface SelectedImageSelectionBox {
   paragraphId: string;
@@ -123,10 +124,19 @@ function getParagraphSelectionRange(
   };
 }
 
+interface CaretSlotBox {
+  left: number;
+  top: number;
+  height: number;
+  baseline?: number;
+  ascent?: number;
+  descent?: number;
+}
+
 function resolveCaretSlot(
   paragraphs: CanvasSnapshotParagraph[],
   focusOffset: number,
-): { left: number; top: number; height: number } | null {
+): CaretSlotBox | null {
   if (paragraphs.length === 0) return null;
   const containingSegment =
     paragraphs.find(
@@ -138,10 +148,14 @@ function resolveCaretSlot(
     (line): CanvasSnapshotSlot[] => line.slots,
   );
   if (slots.length === 0) {
+    const height = Math.max(1, containingSegment.height || 16);
     return {
       left: containingSegment.left,
       top: containingSegment.top,
-      height: Math.max(18, containingSegment.height),
+      height,
+      baseline: containingSegment.top + height * 0.8,
+      ascent: height * 0.8,
+      descent: height * 0.2,
     };
   }
 
@@ -161,17 +175,28 @@ function resolveCaretSlot(
     focusOffset >= firstLine.startOffset &&
     focusOffset <= firstLine.endOffset &&
     best.top > containingSegment.top;
+  const baseline =
+    best.baseline ?? best.top + (best.ascent ?? best.height * 0.8);
+  const descent =
+    best.descent ?? Math.max(0, best.top + best.height - baseline);
   if (shouldIncludeSpacingBefore) {
+    const top = containingSegment.top;
     return {
       left: best.left,
-      top: containingSegment.top,
-      height: best.top + best.height - containingSegment.top,
+      top,
+      height: best.top + best.height - top,
+      baseline,
+      ascent: Math.max(1, baseline - top),
+      descent,
     };
   }
   return {
     left: best.left,
     top: best.top,
     height: best.height,
+    baseline,
+    ascent: best.ascent ?? Math.max(1, baseline - best.top),
+    descent,
   };
 }
 
@@ -474,7 +499,22 @@ export function computeCanvasSelectionGeometry(
   const caret = resolveCaretSlot(focusParagraphSegments, focusOffset);
   const caretLeft = (caret?.left ?? surfaceRect.left) - surfaceRect.left;
   const caretTop = (caret?.top ?? surfaceRect.top) - surfaceRect.top;
-  const caretHeight = Math.max(18, caret?.height ?? 28);
+  // CARET-02: derive the bar from the slot's typographic metrics instead of
+  // the old arbitrary 18 px floor / 28 px fallback. Snapshot slots carry
+  // baseline, ascent and descent from the same ratio the painter uses.
+  const caretHeight = caret
+    ? Math.max(
+        1,
+        resolveCaretMetrics({
+          left: caret.left,
+          top: caret.top,
+          height: caret.height,
+          baseline: caret.baseline,
+          ascent: caret.ascent,
+          descent: caret.descent,
+        }).height,
+      )
+    : 16;
 
   const caretBox: CaretBox = {
     left: caretLeft,

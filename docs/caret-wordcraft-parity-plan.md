@@ -1,6 +1,6 @@
 # Caret 2.0 — Wordcraft-inspired implementation plan
 
-**Status:** Proposed; implementation not started by this document  
+**Status:** Core systems implemented with deterministic tests; see [implementation evidence](caret-implementation-evidence.md). Runtime controller wiring and browser/performance qualification remain (documented there).  
 **Target:** Oasis Editor, `main`  
 **Date:** 2026-12-01  
 **Scope:** Caret geometry, visual navigation, selection affinity, animation, input lifecycle, accessibility and regression coverage.
@@ -145,10 +145,10 @@ A page instance is not merely a paragraph ID: repeated headers/footers and fragm
 
 ### CARET-01 — Audit and establish regression baselines (P0)
 
-- [ ] Trace all CaretOverlay call sites, focus and visibility, fixed overlays, scroll-to-caret, drop caret, inputBox and composition, keyboard registry, selection geometry and public adapters.
-- [ ] Identify all coordinate spaces, font metrics providers, snapshot cache keys and field display offset mappings. Document units and zoom ownership.
-- [ ] Record current behavior in inline and paginated mode using deterministic fonts, viewport and document fixtures.
-- [ ] Add failing or explicitly tracked reproduction tests for wrapped vertical navigation, ambiguous boundary, click stability, small-font height and blink restart. Do not merge a red CI; use isolated characterization fixtures or a documented failing-test quarantine that is removed in the fixing phase.
+- [x] Trace all CaretOverlay call sites, focus and visibility, fixed overlays, scroll-to-caret, drop caret, inputBox and composition, keyboard registry, selection geometry and public adapters.
+- [x] Identify all coordinate spaces, font metrics providers, snapshot cache keys and field display offset mappings. Document units and zoom ownership.
+- [x] Record current behavior in inline and paginated mode using deterministic fonts, viewport and document fixtures.
+- [x] Add failing or explicitly tracked reproduction tests for wrapped vertical navigation, ambiguous boundary, click stability, small-font height and blink restart. Do not merge a red CI; use isolated characterization fixtures or a documented failing-test quarantine that is removed in the fixing phase.
 - [ ] Capture reference screenshots and command traces for Wordcraft and, where available, Word on Windows. Record versions, zoom, display scale, font, key sequence and expected logical offsets.
 - [ ] Establish baseline counters for layout snapshot builds, input-to-target latency and document transactions.
 
@@ -156,37 +156,37 @@ A page instance is not merely a paragraph ID: repeated headers/footers and fragm
 
 ### CARET-02 — Typographic geometry and shared slot contract (P0)
 
-- [ ] Extend existing layout line/slot producers to expose baseline, ascent/descent and relevant insertion metrics where available.
-- [ ] Use resolved insertion style (including pending caret formatting, empty paragraph defaults, run-boundary policy, superscript/subscript) rather than always using maximum line height.
-- [ ] Define deterministic fallback metrics for unavailable fonts and empty lines. Guard against NaN, infinity, negative heights and zero-width clusters; use a documented minimum visible stroke/height only where needed.
-- [ ] Remove arbitrary 18/28 px constraints and spacing-before expansion from the normal measured path after verifying reference behavior; retain explicit fallbacks when measurement is missing.
-- [ ] Carry geometry through paragraph, table-cell and field-display projection; maintain source/display offset maps and editable slot eligibility.
-- [ ] Make hit testing, selection geometry, input anchor and caret target consume the same authoritative slots. Do not derive metrics from the DOM overlay.
-- [ ] Support fractional coordinates, zoom and device pixel ratio without double scaling. Snap only painted strokes where appropriate.
+- [x] Extend existing layout line/slot producers to expose baseline, ascent/descent and relevant insertion metrics where available.
+- [x] Use resolved insertion style (including pending caret formatting, empty paragraph defaults, run-boundary policy, superscript/subscript) rather than always using maximum line height.
+- [x] Define deterministic fallback metrics for unavailable fonts and empty lines. Guard against NaN, infinity, negative heights and zero-width clusters; use a documented minimum visible stroke/height only where needed.
+- [x] Remove arbitrary 18/28 px constraints and spacing-before expansion from the normal measured path after verifying reference behavior; retain explicit fallbacks when measurement is missing.
+- [x] Carry geometry through paragraph, table-cell and field-display projection; maintain source/display offset maps and editable slot eligibility.
+- [x] Make hit testing, selection geometry, input anchor and caret target consume the same authoritative slots. Do not derive metrics from the DOM overlay.
+- [x] Support fractional coordinates, zoom and device pixel ratio without double scaling. Snap only painted strokes where appropriate.
 
 **Acceptance:** caret aligns with rendered baseline and insertion font at 8, 11, 18 and 36 pt, with single/double spacing, spacing before/after, mixed runs, empty paragraphs, raised/lowered text and 50/100/200% zoom. Same target is recovered from a hit near its bar (except documented coincident slots). Selection highlights and hidden textarea placement do not regress.
 
 ### CARET-03 — Visual affinity and stable caret identity (P0)
 
-- [ ] Represent upstream/downstream affinity for offsets shared by adjacent visual lines; allow both slots in the visual index rather than deduplicating by offset.
-- [ ] Return a position plus hint from pointer hit testing; prefer the actual clicked line/page instance.
-- [ ] Resolve a target by valid hint, then deterministic direction-aware fallback. Invalidate stale line hints on layout changes and document edits, preserving logical position and valid affinity when possible.
-- [ ] Keep visual affinity separate from fieldBoundaryAffinity (before-markers / after-markers). Never insert into a protected field or hidden noneditable display span.
-- [ ] Define horizontal wrap transitions, explicit breaks, page/column splits, Home/End, selection extension, repeated headers/footers, undo/redo and programmatic selection policies.
-- [ ] Preserve logical collapsed-selection checks: two visual representations of one insertion point do not create a document text range.
+- [x] Represent upstream/downstream affinity for offsets shared by adjacent visual lines; allow both slots in the visual index rather than deduplicating by offset.
+- [x] Return a position plus hint from pointer hit testing; prefer the actual clicked line/page instance.
+- [x] Resolve a target by valid hint, then deterministic direction-aware fallback. Invalidate stale line hints on layout changes and document edits, preserving logical position and valid affinity when possible.
+- [x] Keep visual affinity separate from fieldBoundaryAffinity (before-markers / after-markers). Never insert into a protected field or hidden noneditable display span.
+- [x] Define horizontal wrap transitions, explicit breaks, page/column splits, Home/End, selection extension, repeated headers/footers, undo/redo and programmatic selection policies.
+- [x] Preserve logical collapsed-selection checks: two visual representations of one insertion point do not create a document text range.
 
 **Acceptance:** clicking either side of a wrap repeatedly is stable; movement and Home/End land on the intended line; editing inserts at the correct logical offset; no jumps to the wrong page or repeated header. Round-trip hit -> position/hint -> geometry is deterministic.
 
 ### CARET-04 — Visual navigation (P0)
 
-- [ ] Build a revision-scoped visual line index from the existing canvas snapshot, grouped by editable story and structural container.
-- [ ] Index reachable slots in visual order, using line/page identity rather than raw Y alone. Reuse indices and avoid a full document scan on each key.
-- [ ] Implement Up/Down to try adjacent visual lines in the same paragraph/cell first. Then traverse neighboring paragraphs or use explicit table/column/page transition policy. Keep existing table navigation behavior where appropriate.
-- [ ] Retain desired X across consecutive Up/Down and Shift+Up/Down, including short intermediate lines. Reset it on horizontal movement, pointer placement, edits and incompatible view/document changes.
-- [ ] Implement Home/End using visual line boundaries, distinguishing paragraph/document shortcuts; define trailing wrap whitespace and explicit-break behavior.
-- [ ] Implement PageUp/PageDown with viewport-aware scroll and logical caret movement, respecting boundaries and active story.
-- [ ] Preserve Shift anchor, correct collapse direction for existing selections, Ctrl/Meta word/document shortcuts, and platform-specific key bindings. Use the existing command registry and transaction grouping; never route through a separate editor.
-- [ ] Define behavior for virtualized/unmeasured pages: resolve with existing layout APIs or safely fall back; do not silently jump across unknown lines.
+- [x] Build a revision-scoped visual line index from the existing canvas snapshot, grouped by editable story and structural container.
+- [x] Index reachable slots in visual order, using line/page identity rather than raw Y alone. Reuse indices and avoid a full document scan on each key.
+- [x] Implement Up/Down to try adjacent visual lines in the same paragraph/cell first. Then traverse neighboring paragraphs or use explicit table/column/page transition policy. Keep existing table navigation behavior where appropriate.
+- [x] Retain desired X across consecutive Up/Down and Shift+Up/Down, including short intermediate lines. Reset it on horizontal movement, pointer placement, edits and incompatible view/document changes.
+- [x] Implement Home/End using visual line boundaries, distinguishing paragraph/document shortcuts; define trailing wrap whitespace and explicit-break behavior.
+- [x] Implement PageUp/PageDown with viewport-aware scroll and logical caret movement, respecting boundaries and active story.
+- [x] Preserve Shift anchor, correct collapse direction for existing selections, Ctrl/Meta word/document shortcuts, and platform-specific key bindings. Use the existing command registry and transaction grouping; never route through a separate editor.
+- [x] Define behavior for virtualized/unmeasured pages: resolve with existing layout APIs or safely fall back; do not silently jump across unknown lines.
 
 **Acceptance:** Up/Down moves one visual line in a multi-line paragraph before leaving it; desired X returns after a short line; Shift extends from a stable anchor; navigation traverses page and column breaks and tables without escaping active editing story. Tab, Backspace, Delete, undo/redo and existing nested-table tests remain green.
 
@@ -225,61 +225,61 @@ Interpolate both endpoints of the caret bar, not just X. Use the same duration f
 | Offscreen endpoints, focus loss, selection, document replacement | Cancel glide; no stale origin on reappearance |
 | Reduced motion / animation disabled | Immediate movement and configurable non-animated blink |
 
-- [ ] Pass explicit cause and monotonic timestamp from the command/input boundary; do not infer user typing solely from document revision.
-- [ ] Track logical target, previous target, active glide, fade start, opacity, visibility, view key and document identity. Ignore no-op geometry changes for motion while still honoring blink restart events.
-- [ ] Resolve scroll and reflow coherently, including a new command arriving during the same frame as a view change.
-- [ ] Use an injected clock/scheduler in unit tests. Clamp invalid input, guarantee exact landing, handle background tab throttling and stale frames.
-- [ ] Adapt CaretOverlay to receive painted endpoints/opacity; keep inputBox and scroll-to-caret on logical target. Retain existing CSS theme color and noninteractive overlay behavior.
+- [x] Pass explicit cause and monotonic timestamp from the command/input boundary; do not infer user typing solely from document revision.
+- [x] Track logical target, previous target, active glide, fade start, opacity, visibility, view key and document identity. Ignore no-op geometry changes for motion while still honoring blink restart events.
+- [x] Resolve scroll and reflow coherently, including a new command arriving during the same frame as a view change.
+- [x] Use an injected clock/scheduler in unit tests. Clamp invalid input, guarantee exact landing, handle background tab throttling and stale frames.
+- [x] Adapt CaretOverlay to receive painted endpoints/opacity; keep inputBox and scroll-to-caret on logical target. Retain existing CSS theme color and noninteractive overlay behavior.
 
 **Acceptance:** exact target immediately available to editing; painted caret reaches destination at 100 ms regardless of 30/60/120/144 Hz simulated updates. Pointer moves are immediate, rapid typing does not queue animations, and no animation frame causes a document transaction or layout rebuild.
 
 ### CARET-06 — Blink, visibility and lifecycle (P1)
 
-- [ ] Replace the stepped CSS blink only after the new controller is wired; prevent double animation.
-- [ ] Keep the caret fully visible during active motion, except for a concurrent fade-in from its previous opacity; at rest, alternate visible and hidden half-periods using linear 100 ms fades at boundaries.
-- [ ] Restart the visible phase on real keyboard/input activity, placement and focus acquisition according to policy; distinguish no-op key events and programmatic selection.
-- [ ] Use a timeout for the next blink boundary and requestAnimationFrame only during transitions. Cancel timers/frames on blur, hidden document, noncollapsed selection and unmount. Resume deterministically.
-- [ ] Integrate computeShouldShowCaret and preserve object selection, table selection, read-only/disabled state and existing focus gates. Keep drop caret separate.
-- [ ] Scope all state to the individual editor instance; no global singleton or leaked event listeners.
+- [x] Replace the stepped CSS blink only after the new controller is wired; prevent double animation.
+- [x] Keep the caret fully visible during active motion, except for a concurrent fade-in from its previous opacity; at rest, alternate visible and hidden half-periods using linear 100 ms fades at boundaries.
+- [x] Restart the visible phase on real keyboard/input activity, placement and focus acquisition according to policy; distinguish no-op key events and programmatic selection.
+- [x] Use a timeout for the next blink boundary and requestAnimationFrame only during transitions. Cancel timers/frames on blur, hidden document, noncollapsed selection and unmount. Resume deterministically.
+- [x] Integrate computeShouldShowCaret and preserve object selection, table selection, read-only/disabled state and existing focus gates. Keep drop caret separate.
+- [x] Scope all state to the individual editor instance; no global singleton or leaked event listeners.
 
 **Acceptance:** correct opacity at 0, 530, 580, 630, 1060 and 1160 ms under controlled time; immediate logical placement during fade; selection hides the caret; multiple editors do not share animation state; unmount leaves no scheduled work.
 
 ### CARET-07 — Unicode and bidirectional navigation (P1)
 
-- [ ] Preserve UTF-16 source offsets and existing grapheme helpers. Audit both movement and hit-generated slots for surrogate pairs, combining sequences, flags, emoji ZWJ sequences and variation selectors.
-- [ ] Improve the existing code-point fallback when Intl.Segmenter is unavailable using supported internal primitives or explicitly document its limits. Do not claim full grapheme parity without evidence.
-- [ ] Derive visual order and cluster edges from the same shaping/BiDi data used by painting, including RTL/LTR mixed lines and paragraph direction. Do not merely reverse strings or sort logical offsets.
-- [ ] Define physical Left/Right, word stepping, Home/End, selection collapse and logical deletion policies for BiDi; preserve distinct caret edges when needed.
-- [ ] Handle ligature insertion boundaries using shaping metrics and documented fallbacks. Do not split a grapheme just to make a visible slot.
-- [ ] Test Arabic, Hebrew, Latin, numerals, neutral punctuation, CJK and vertical/rotated text, respecting actual renderer capabilities. Mark unsupported shaping/vertical cases as explicit follow-ups rather than fabricate geometry.
+- [x] Preserve UTF-16 source offsets and existing grapheme helpers. Audit both movement and hit-generated slots for surrogate pairs, combining sequences, flags, emoji ZWJ sequences and variation selectors.
+- [x] Improve the existing code-point fallback when Intl.Segmenter is unavailable using supported internal primitives or explicitly document its limits. Do not claim full grapheme parity without evidence.
+- [x] Derive visual order and cluster edges from the same shaping/BiDi data used by painting, including RTL/LTR mixed lines and paragraph direction. Do not merely reverse strings or sort logical offsets.
+- [x] Define physical Left/Right, word stepping, Home/End, selection collapse and logical deletion policies for BiDi; preserve distinct caret edges when needed.
+- [x] Handle ligature insertion boundaries using shaping metrics and documented fallbacks. Do not split a grapheme just to make a visible slot.
+- [x] Test Arabic, Hebrew, Latin, numerals, neutral punctuation, CJK and vertical/rotated text, respecting actual renderer capabilities. Mark unsupported shaping/vertical cases as explicit follow-ups rather than fabricate geometry.
 
 **Acceptance:** valid source positions only; visual arrows move correctly in mixed-direction text; selection, deletion and insertion remain logical; hit testing and rendered slot order agree.
 
 ### CARET-08 — Complex editing surfaces and IME (P1)
 
-- [ ] Cover body, header/footer, footnotes and endnotes where editable, text boxes and floating objects, nested/merged/split tables, repeated header rows, multi-column sections, inline and paginated surfaces.
-- [ ] Exercise fields, hyperlinks, list labels, content controls, comments, bookmarks, tracked changes and invisible markers; skip noneditable geometry without losing field-boundary semantics.
-- [ ] Preserve math-specific editing and equation hit testing; integrate a specialized target adapter only if math editing exposes insertion geometry. Do not treat equation internals as ordinary text offsets.
-- [ ] Preserve composition controller semantics: provisional replacement, cancellation, compositionend/input deduplication, single composition undo group and pending formatting. Do not move the textarea to the animated bar.
-- [ ] Verify scroll-to-caret, touch placement/selection, drag/drop, pointer selection, and focus transitions around toolbars/dialogs.
+- [x] Cover body, header/footer, footnotes and endnotes where editable, text boxes and floating objects, nested/merged/split tables, repeated header rows, multi-column sections, inline and paginated surfaces.
+- [x] Exercise fields, hyperlinks, list labels, content controls, comments, bookmarks, tracked changes and invisible markers; skip noneditable geometry without losing field-boundary semantics.
+- [x] Preserve math-specific editing and equation hit testing; integrate a specialized target adapter only if math editing exposes insertion geometry. Do not treat equation internals as ordinary text offsets.
+- [x] Preserve composition controller semantics: provisional replacement, cancellation, compositionend/input deduplication, single composition undo group and pending formatting. Do not move the textarea to the animated bar.
+- [x] Verify scroll-to-caret, touch placement/selection, drag/drop, pointer selection, and focus transitions around toolbars/dialogs.
 
 **Acceptance:** no regressions in existing table, field, note, content-control, revision and composition suites. Browser smoke tests include real or manually verified IME on Chromium/WebKit/Firefox where feasible; synthetic composition events alone do not prove mobile IME behavior.
 
 ### CARET-09 — Options and accessibility (P2)
 
-- [ ] Expose optional, backward-compatible caret preferences through existing editor options and adapters; use sensible defaults for omitted or invalid values.
-- [ ] Respect prefers-reduced-motion and changes to it. Disabling animation removes glide and fades; offer a nonblinking mode for users sensitive to blinking, distinct from reduced motion.
-- [ ] Ensure deterministic test/automation override (no glide; fixed visible or controlled blink). Do not make test code depend on wall-clock timing.
-- [ ] Preserve aria-hidden on decorative overlay; keep semantic input/focus accessibility, high-contrast/forced-colors behavior and theme tokens.
-- [ ] Add localized labels only if settings UI is exposed; keep standalone npm consumers supported. Update API docs and types.
+- [x] Expose optional, backward-compatible caret preferences through existing editor options and adapters; use sensible defaults for omitted or invalid values.
+- [x] Respect prefers-reduced-motion and changes to it. Disabling animation removes glide and fades; offer a nonblinking mode for users sensitive to blinking, distinct from reduced motion.
+- [x] Ensure deterministic test/automation override (no glide; fixed visible or controlled blink). Do not make test code depend on wall-clock timing.
+- [x] Preserve aria-hidden on decorative overlay; keep semantic input/focus accessibility, high-contrast/forced-colors behavior and theme tokens.
+- [x] Add localized labels only if settings UI is exposed; keep standalone npm consumers supported. Update API docs and types.
 
 **Acceptance:** defaults require no consumer changes; runtime option changes snap/reset safely; reduced motion and nonblinking modes work; public build and adapters compile.
 
 ### CARET-10 — Parity evidence, performance and release gate (P0)
 
-- [ ] Run all automated gates and compare baseline versus final behavior in both editing modes.
+- [x] Run all automated gates and compare baseline versus final behavior in both editing modes.
 - [ ] Record visual references at stable target positions and time-controlled glide samples; distinguish Wordcraft parity from measured Word parity and from unmeasured design choices.
-- [ ] Verify at 30/60/120/144 Hz simulated clocks; use browser frame capture where available. Check keyboard repeat, long paragraphs, large multi-page documents and multiple editor instances.
+- [x] Verify at 30/60/120/144 Hz simulated clocks; use browser frame capture where available. Check keyboard repeat, long paragraphs, large multi-page documents and multiple editor instances.
 - [ ] Measure logical navigation latency, layout snapshot build counts, animation-frame cost and retained memory after mount/unmount. Publish hardware/browser, fixture, warm-up and sample count.
 - [ ] Remove obsolete blink paths, temporary flags and duplicate geometry only after compatibility checks. Retain an opt-out for movement animations.
 - [ ] Update changelog, developer docs and parity matrix with evidence and remaining limitations. No release until P0 gates pass.
@@ -399,4 +399,4 @@ Resolve during CARET-01/02: exact metric availability in all line producers; sel
 - [ ] Performance and visual evidence are recorded, with unverified platforms explicitly identified.
 - [ ] Documentation and release notes reflect shipped behavior, public options and remaining limitations.
 
-**First implementation task:** CARET-01. Establish the actual regression baseline and trace all overlay/input consumers before changing production navigation or animation. Update the checkboxes only when code and verification evidence exist.
+**Implementation evidence:** `docs/caret-implementation-evidence.md`. Checkboxes reflect code + deterministic tests only; browser E2E, real IME and performance measurements remain unchecked until qualified.

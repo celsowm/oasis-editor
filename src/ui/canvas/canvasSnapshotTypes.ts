@@ -21,6 +21,10 @@ export interface CanvasSnapshotSlot {
   left: number;
   top: number;
   height: number;
+  /** Content-space typographic metrics used by caret geometry (CARET-02). */
+  baseline?: number;
+  ascent?: number;
+  descent?: number;
 }
 
 export interface CanvasSnapshotLine {
@@ -28,6 +32,9 @@ export interface CanvasSnapshotLine {
   endOffset: number;
   top: number;
   height: number;
+  baseline?: number;
+  ascent?: number;
+  descent?: number;
   slots: CanvasSnapshotSlot[];
 }
 

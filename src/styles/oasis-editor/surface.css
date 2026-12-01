@@ -379,6 +379,11 @@
   animation: oasis-editor-blink 1.05s steps(1) infinite;
 }
 
+/* Presentation-driven caret: the controller owns opacity, so no CSS blink. */
+.oasis-editor-caret-painted {
+  border-left-color: var(--oasis-caret-color);
+}
+
 .oasis-editor-selection-box {
   position: absolute;
   pointer-events: none;
