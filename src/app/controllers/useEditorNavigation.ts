@@ -32,6 +32,16 @@ import { getParagraphEntries } from "@/ui/canvas/CanvasGeometry.js";
 import type { CaretBox } from "@/ui/editorUiTypes.js";
 import type { CanvasLayoutSnapshotProvider } from "@/ui/canvas/canvasLayoutSnapshotProvider.js";
 import type { CanvasSnapshotSlot } from "@/ui/canvas/canvasSnapshotTypes.js";
+import type { CanvasLayoutSnapshot } from "@/ui/canvas/canvasSnapshotTypes.js";
+import {
+  buildVisualCaretIndex,
+  resolveVisualSlot,
+  type VisualCaretIndex,
+} from "@/ui/caret/visualCaretIndex.js";
+import { moveVisualVertical } from "@/ui/caret/visualCaretNavigation.js";
+import { recordDuration } from "@/utils/performanceMetrics.js";
+import type { CaretCause } from "@/ui/caret/caretTiming.js";
+import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import { getTableOperationTargetBlocks } from "./tableOpsMutationCommands.js";
 
 export interface UseEditorNavigationProps {
@@ -55,6 +65,10 @@ export interface UseEditorNavigationProps {
    * snapshot is built zoom-aware.
    */
   zoomFactor?: () => number;
+  /** Explicit presentation cause from the keyboard boundary (CARET-05). */
+  reportCaretCause?: (cause: CaretCause) => void;
+  /** Preserve the chosen line for coincident wrap offsets (CARET-03). */
+  reportCaretVisualHint?: (hint: CaretVisualHint) => void;
 }
 
 function getCellParagraphs(cell: EditorTableCellNode): EditorParagraphNode[] {
@@ -105,10 +119,27 @@ export function createEditorNavigation(
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
+  // Snapshot identity is the layout revision; reuse the visual index rather
+  // than scanning the document again for every key press.
+  let visualRevision = 0;
+  const visualIndexCache = new WeakMap<
+    CanvasLayoutSnapshot,
+    VisualCaretIndex
+  >();
+  const visualIndexFor = (snapshot: CanvasLayoutSnapshot): VisualCaretIndex => {
+    const cached = visualIndexCache.get(snapshot);
+    if (cached) return cached;
+    const index = buildVisualCaretIndex(snapshot, ++visualRevision);
+    recordDuration("caret:visual-index", 0);
+    visualIndexCache.set(snapshot, index);
+    return index;
+  };
+
   const moveSelectionToParagraphBoundary = (
     boundary: "start" | "end",
     extend: boolean,
   ): boolean => {
+    deps.reportCaretCause?.("keyboard");
     const state = deps.state();
     const targetParagraph = getParagraphs(state).find(
       (paragraph): boolean =>
@@ -138,6 +169,7 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
     boundary: "start" | "end",
     extend: boolean,
   ): boolean => {
+    deps.reportCaretCause?.("keyboard");
     const state = deps.state();
     const paragraphs = getParagraphs(state);
     if (paragraphs.length === 0) {
@@ -238,6 +270,7 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
     direction: -1 | 1,
     extend: boolean,
   ): boolean => {
+    deps.reportCaretCause?.("keyboard");
     const state = deps.state();
     const paragraphs = getParagraphs(state);
     const currentIndex = paragraphs.findIndex(
@@ -263,6 +296,56 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
           zoomFactor: deps.zoomFactor?.(),
         })
       : null;
+    if (snapshot) {
+      const focusParagraph = paragraphs[currentIndex]!;
+      const focusOffset = positionToParagraphOffset(
+        focusParagraph,
+        state.selection.focus,
+      );
+      const index = visualIndexFor(snapshot);
+      const currentSlot = resolveVisualSlot(index, focusOffset, {
+        paragraphId: focusParagraph.id,
+      });
+      const currentZone = snapshot.paragraphsById
+        .get(focusParagraph.id)
+        ?.find(
+          (entry): boolean => entry.pageIndex === currentSlot?.pageIndex,
+        )?.zone;
+      const moved = currentSlot
+        ? moveVisualVertical(index, currentSlot, direction, desiredX)
+        : undefined;
+      const targetParagraph = moved
+        ? paragraphs.find(
+            (paragraph): boolean => paragraph.id === moved.slot.paragraphId,
+          )
+        : undefined;
+      if (
+        moved &&
+        targetParagraph &&
+        moved.slot.zone === (currentZone ?? "main")
+      ) {
+        const targetPosition = paragraphOffsetToPosition(
+          targetParagraph,
+          moved.slot.offset,
+        );
+        deps.reportCaretVisualHint?.({
+          paragraphId: targetParagraph.id,
+          offset: moved.slot.offset,
+          top: moved.slot.top,
+        });
+        deps.setPreferredColumnX(desiredX);
+        deps.resetTransactionGrouping();
+        deps.applyTransactionalState((current): EditorState =>
+          setSelection(current, {
+            anchor: extend ? current.selection.anchor : targetPosition,
+            focus: targetPosition,
+          }),
+        );
+        deps.focusInput();
+        return true;
+      }
+    }
+
     let targetIndex = currentIndex + direction;
     const tableLocation = findParagraphTablePathLocation(
       state.document,
@@ -453,6 +536,7 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
 
   return {
     isCaretAtWrappedLineStart,
+    reportCaretCause: deps.reportCaretCause,
     moveSelectionToParagraphBoundary,
     moveSelectionToDocumentBoundary,
     moveSelectionByWord,

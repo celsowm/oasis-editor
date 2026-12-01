@@ -1,6 +1,7 @@
 import type { EditorLayoutDocument, EditorState } from "@/core/model.js";
 import { buildCanvasLayoutSnapshot } from "./CanvasLayoutSnapshot.js";
 import { roundTo } from "@/utils/round.js";
+import { recordDuration } from "@/utils/performanceMetrics.js";
 import type { CanvasLayoutSnapshot } from "./canvasSnapshotTypes.js";
 
 export interface CanvasLayoutSnapshotProvider {
@@ -75,6 +76,7 @@ export function createCanvasLayoutSnapshotProvider(): CanvasLayoutSnapshotProvid
         return cache.snapshot;
       }
 
+      recordDuration("layout:snapshot", 0);
       const snapshot = buildCanvasLayoutSnapshot({
         surface: options.surface,
         state: options.state,

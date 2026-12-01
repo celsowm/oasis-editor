@@ -16,6 +16,7 @@ import type {
 } from "./CanvasLayoutSnapshot.js";
 import type { CanvasSnapshotSlot } from "@/ui/canvas/canvasSnapshotTypes.js";
 import { resolveCaretMetrics } from "@/ui/caret/caretMetrics.js";
+import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 
 export interface SelectedImageSelectionBox {
   paragraphId: string;
@@ -136,14 +137,24 @@ interface CaretSlotBox {
 function resolveCaretSlot(
   paragraphs: CanvasSnapshotParagraph[],
   focusOffset: number,
+  hint?: CaretVisualHint,
 ): CaretSlotBox | null {
   if (paragraphs.length === 0) return null;
   const containingSegment =
+    (hint
+      ? paragraphs.find(
+          (paragraph): boolean =>
+            paragraph.paragraphId === hint.paragraphId &&
+            focusOffset >= paragraph.startOffset &&
+            focusOffset <= paragraph.endOffset,
+        )
+      : undefined) ??
     paragraphs.find(
       (paragraph): boolean =>
         focusOffset >= paragraph.startOffset &&
         focusOffset <= paragraph.endOffset,
-    ) ?? paragraphs[paragraphs.length - 1]!;
+    ) ??
+    paragraphs[paragraphs.length - 1]!;
   const slots = containingSegment.lines.flatMap(
     (line): CanvasSnapshotSlot[] => line.slots,
   );
@@ -159,7 +170,14 @@ function resolveCaretSlot(
     };
   }
 
-  let best = slots[0]!;
+  const hinted =
+    hint && hint.paragraphId === containingSegment.paragraphId
+      ? slots.find(
+          (slot): boolean =>
+            slot.offset === hint.offset && Math.abs(slot.top - hint.top) < 0.5,
+        )
+      : undefined;
+  let best = hinted ?? slots[0]!;
   let bestDistance = Math.abs(focusOffset - best.offset);
   for (const slot of slots) {
     const distance = Math.abs(focusOffset - slot.offset);
@@ -173,7 +191,10 @@ function resolveCaretSlot(
     containingSegment.startOffset === 0 &&
     firstLine !== undefined &&
     focusOffset >= firstLine.startOffset &&
-    focusOffset <= firstLine.endOffset &&
+    // A wrap's end offset belongs to the next visual line. Only the final
+    // line keeps paragraph-end spacingBefore geometry (CARET-03).
+    (focusOffset < firstLine.endOffset ||
+      firstLine.endOffset === containingSegment.endOffset) &&
     best.top > containingSegment.top;
   const baseline =
     best.baseline ?? best.top + (best.ascent ?? best.height * 0.8);
@@ -246,6 +267,7 @@ function findTableById(
 export function computeCanvasSelectionGeometry(
   snapshot: CanvasLayoutSnapshot,
   state: EditorState,
+  caretHint?: CaretVisualHint,
 ): CanvasSelectionGeometryResult {
   const normalized = normalizeSelection(state);
   const selectionBoxes: SelectionBox[] = [];
@@ -496,7 +518,11 @@ export function computeCanvasSelectionGeometry(
   const focusOffset = focusParagraphNode
     ? positionToParagraphOffset(focusParagraphNode, state.selection.focus)
     : state.selection.focus.offset;
-  const caret = resolveCaretSlot(focusParagraphSegments, focusOffset);
+  const caret = resolveCaretSlot(
+    focusParagraphSegments,
+    focusOffset,
+    caretHint,
+  );
   const caretLeft = (caret?.left ?? surfaceRect.left) - surfaceRect.left;
   const caretTop = (caret?.top ?? surfaceRect.top) - surfaceRect.top;
   // CARET-02: derive the bar from the slot's typographic metrics instead of

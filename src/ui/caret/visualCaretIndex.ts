@@ -13,6 +13,14 @@ import type {
 
 export type CaretAffinity = "upstream" | "downstream";
 
+/** Runtime handoff from navigation/hit-testing to caret geometry. */
+export interface CaretVisualHint {
+  paragraphId: string;
+  offset: number;
+  /** Snapshot-space line top disambiguates coincident wrap offsets. */
+  top: number;
+}
+
 export interface VisualCaretSlot {
   /** Document paragraph offset (source space). */
   offset: number;
@@ -148,15 +156,19 @@ export function resolveVisualSlot(
     lineKey?: string;
     affinity?: CaretAffinity;
     pageIndex?: number;
+    paragraphId?: string;
   },
 ): VisualCaretSlot | undefined {
   const candidates = index.slotsByOffset.get(offset) ?? [];
   if (candidates.length === 0) return undefined;
   const ordered = (slot: VisualCaretSlot): number =>
     index.orderedLineKeys.indexOf(slot.lineKey);
-  const filtered = hint?.lineKey
-    ? candidates.filter((slot) => slot.lineKey === hint.lineKey)
+  const byParagraph = hint?.paragraphId
+    ? candidates.filter((slot) => slot.paragraphId === hint.paragraphId)
     : candidates;
+  const filtered = hint?.lineKey
+    ? byParagraph.filter((slot) => slot.lineKey === hint.lineKey)
+    : byParagraph;
   const byAffinity =
     hint?.affinity && filtered.length > 1
       ? filtered.filter((slot) => slot.affinity === hint.affinity)

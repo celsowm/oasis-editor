@@ -62,6 +62,8 @@ export interface EditorViewOverlayInput {
   selectedTableBox: Accessor<SelectedTableBox | null>;
   layoutOptions: LayoutOptionsOverlay;
   caretBox: Accessor<CaretBox>;
+  caretOpacity?: Accessor<number>;
+  paintedCaretBox?: Accessor<CaretBox>;
   inputBox: Accessor<InputBox>;
   hoveredRevision: Accessor<RevisionBox | null>;
   focused: Accessor<boolean>;
@@ -179,6 +181,8 @@ export function buildEditorViewProps(
     selectedTableBox: overlayInput.selectedTableBox,
     layoutOptions: overlayInput.layoutOptions,
     caretBox: overlayInput.caretBox,
+    caretOpacity: overlayInput.caretOpacity,
+    paintedCaretBox: overlayInput.paintedCaretBox,
     inputBox: overlayInput.inputBox,
     hoveredRevision: overlayInput.hoveredRevision,
     focused: overlayInput.focused,

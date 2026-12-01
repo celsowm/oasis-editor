@@ -91,7 +91,8 @@
     "ooxml:evidence": "node scripts/ooxml/run-evidence.mjs",
     "ooxml:report": "node scripts/ooxml/report.mjs",
     "ooxml:inventory": "node scripts/ooxml/report.mjs",
-    "ooxml:schemas": "python3 scripts/ooxml/fetch-ecma-schemas.py"
+    "ooxml:schemas": "python3 scripts/ooxml/fetch-ecma-schemas.py",
+    "test:caret:e2e": "npm run build && playwright test --config playwright.caret.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

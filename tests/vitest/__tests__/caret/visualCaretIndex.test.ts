@@ -119,10 +119,10 @@ describe("visual caret index and navigation (CARET-03/04)", () => {
     const first = index.slotsByOffset.get(0)![0]!;
     const second = moveVisualVertical(index, first, 1, 40)!;
     expect(second.slot.lineKey).toBe(index.lines[1]!.key);
-    expect(second.goalX).toBe(20);
+    expect(second.goalX).toBe(40);
     const third = moveVisualVertical(index, second.slot, 1, second.goalX)!;
     expect(third.slot.lineKey).toBe(index.lines[2]!.key);
-    expect(third.goalX).toBe(20);
+    expect(third.goalX).toBe(40);
     expect(moveVisualVertical(index, third.slot, 1, third.goalX)).toBeUndefined();
   });
 

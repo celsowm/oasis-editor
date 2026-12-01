@@ -44,6 +44,8 @@ export interface EditorInteractionWiringContext {
   surfaceRef: () => HTMLDivElement | undefined;
   viewportRef: () => HTMLDivElement | undefined;
   caretBox: NavigationParams["caretBox"];
+  reportCaretCause: NavigationParams["reportCaretCause"];
+  reportCaretVisualHint: NavigationParams["reportCaretVisualHint"];
   preferredColumnX: NavigationParams["preferredColumnX"];
   setPreferredColumnX: NavigationParams["setPreferredColumnX"];
   zoomFactor: NavigationParams["zoomFactor"];
@@ -178,6 +180,8 @@ export function useEditorInteractionWiring(
     applyTransactionalState: ctx.applyTransactionalState,
     surfaceRef: (): HTMLDivElement | null => ctx.surfaceRef() ?? null,
     caretBox: ctx.caretBox,
+    reportCaretCause: ctx.reportCaretCause,
+    reportCaretVisualHint: ctx.reportCaretVisualHint,
     preferredColumnX: ctx.preferredColumnX,
     setPreferredColumnX: ctx.setPreferredColumnX,
     clearPreferredColumn: ctx.clearPreferredColumn,

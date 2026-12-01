@@ -506,18 +506,6 @@
   gap: 10px;
 }
 
-@keyframes oasis-editor-blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
 /* The review drawer is local to an editor shell, not a global viewport modal. */
 .oasis-editor-app { position: relative; }
 .oasis-review-comments-panel {

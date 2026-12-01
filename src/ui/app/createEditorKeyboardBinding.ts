@@ -141,6 +141,7 @@ export function createEditorKeyboardBinding(deps: EditorKeyboardBindingDeps): {
   ): void => {
     if (NAVIGATION_KEYS.includes(event.key)) {
       styleController.clearPendingCaretTextStyle();
+      navigation.reportCaretCause?.("keyboard");
     }
     const mods = [
       event.ctrlKey ? "Ctrl" : null,

@@ -48,6 +48,41 @@ export class CaretBlink {
     return this.phaseStartMs;
   }
 
+  /** True during the 100 ms fade at a half-period boundary. */
+  isFading(nowMs: number): boolean {
+    const { enabled, nonBlinking, halfPeriodMs, fadeMs, reducedMotion } =
+      this.opts;
+    if (!enabled || nonBlinking || reducedMotion) return false;
+    const since = nowMs - this.phaseStartMs;
+    if (!Number.isFinite(since) || since < halfPeriodMs) return false;
+    const period = Math.max(2 * halfPeriodMs, CARET_BLINK_FULL_PERIOD_MS);
+    const phase = ((since % period) + period) % period;
+    const into = phase < halfPeriodMs ? phase : phase - halfPeriodMs;
+    return into < fadeMs;
+  }
+
+  /** Next time the blink opacity starts changing; Infinity when steady. */
+  nextTransitionMs(nowMs: number): number {
+    const { enabled, nonBlinking, halfPeriodMs, fadeMs, reducedMotion } =
+      this.opts;
+    if (!enabled || nonBlinking || reducedMotion)
+      return Number.POSITIVE_INFINITY;
+    const since = nowMs - this.phaseStartMs;
+    if (!Number.isFinite(since) || since < halfPeriodMs) {
+      return this.phaseStartMs + halfPeriodMs;
+    }
+    const period = Math.max(2 * halfPeriodMs, CARET_BLINK_FULL_PERIOD_MS);
+    const elapsedPeriods = Math.floor(since / period);
+    const phase = since - elapsedPeriods * period;
+    const turningOn = phase < halfPeriodMs;
+    const into = turningOn ? phase : phase - halfPeriodMs;
+    const base = this.phaseStartMs + elapsedPeriods * period;
+    if (into < fadeMs) {
+      return base + (turningOn ? 0 : halfPeriodMs) + fadeMs;
+    }
+    return base + (turningOn ? halfPeriodMs : period);
+  }
+
   opacity(nowMs: number): number {
     const { enabled, reducedMotion, nonBlinking, halfPeriodMs, fadeMs } =
       this.opts;

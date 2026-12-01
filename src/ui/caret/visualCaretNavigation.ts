@@ -64,7 +64,9 @@ export function moveVisualVertical(
       : all[position + direction];
   if (!target) return undefined;
   const slot = slotAtGoalX(target, goalX);
-  return { slot, goalX: slot.x };
+  // Return the goal itself, not the short line's actual x. Keeping it lets the
+  // next vertical move return to the original column (Wordcraft goal_x).
+  return { slot, goalX };
 }
 
 /** Home/End use visual line boundaries, not paragraph boundaries. */

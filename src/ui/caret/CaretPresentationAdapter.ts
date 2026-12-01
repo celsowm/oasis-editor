@@ -7,11 +7,14 @@
 import { CaretPresentation } from "./CaretPresentation.js";
 import type { CaretPresentationLook } from "./CaretPresentation.js";
 import type { CaretCause, CaretRect } from "./caretTiming.js";
+import { recordDuration } from "@/utils/performanceMetrics.js";
 
 export interface CaretScheduler {
   now(): number;
   requestFrame(callback: () => void): number;
   cancelFrame(handle: number): void;
+  requestTimeout(callback: () => void, delayMs: number): number;
+  cancelTimeout(handle: number): void;
 }
 
 export interface CaretPlacement {
@@ -42,20 +45,42 @@ export function createCaretPresentationAdapter(
   scheduler: CaretScheduler,
 ): CaretAdapter {
   let frame: number | undefined;
+  let timer: number | undefined;
   let listener: ((look: CaretPresentationLook) => void) | undefined;
 
   const stop = (): void => {
-    if (frame !== undefined) {
-      scheduler.cancelFrame(frame);
-      frame = undefined;
+    if (frame !== undefined) scheduler.cancelFrame(frame);
+    if (timer !== undefined) scheduler.cancelTimeout(timer);
+    frame = undefined;
+    timer = undefined;
+  };
+
+  const scheduleNext = (now: number, moving: boolean): void => {
+    // rAF only during motion/fades; a timeout is enough at rest.
+    if (moving || presentation.isBlinkFading(now)) {
+      if (frame === undefined) frame = scheduler.requestFrame(tick);
+      return;
+    }
+    const delay = presentation.nextBlinkTransitionMs(now) - now;
+    if (
+      timer === undefined &&
+      Number.isFinite(delay) &&
+      delay >= 0 &&
+      Number.isFinite(delay)
+    ) {
+      timer = scheduler.requestTimeout(tick, delay);
     }
   };
 
   const tick = (): void => {
     frame = undefined;
-    const look = presentation.look(scheduler.now());
+    timer = undefined;
+    const started = scheduler.now();
+    const now = started;
+    const look = presentation.look(now);
     listener?.(look);
-    if (look.moving) frame = scheduler.requestFrame(tick);
+    recordDuration("caret:presentation", scheduler.now() - started);
+    scheduleNext(now, look.moving);
   };
 
   return {
@@ -63,6 +88,7 @@ export function createCaretPresentationAdapter(
       listener = next;
     },
     place(placement: CaretPlacement): void {
+      stop();
       const now = scheduler.now();
       presentation.place(placement.bar, placement.cause, now, {
         visible: placement.visible,
@@ -74,15 +100,15 @@ export function createCaretPresentationAdapter(
       });
       const look = presentation.look(now);
       listener?.(look);
-      if (look.moving && frame === undefined)
-        frame = scheduler.requestFrame(tick);
+      scheduleNext(now, look.moving);
     },
     hide(): void {
+      stop();
       presentation.hide(scheduler.now());
-      const look = presentation.look(scheduler.now());
+      const now = scheduler.now();
+      const look = presentation.look(now);
       listener?.(look);
-      if (look.moving && frame === undefined)
-        frame = scheduler.requestFrame(tick);
+      scheduleNext(now, look.moving);
     },
     stop,
     dispose(): void {
@@ -90,7 +116,7 @@ export function createCaretPresentationAdapter(
       listener = undefined;
     },
     get isScheduled(): boolean {
-      return frame !== undefined;
+      return frame !== undefined || timer !== undefined;
     },
   };
 }
@@ -107,6 +133,14 @@ export function createDefaultScheduler(): CaretScheduler {
     cancelFrame: (handle): void => {
       if (typeof cancelAnimationFrame === "function")
         cancelAnimationFrame(handle);
+    },
+    requestTimeout: (callback, delayMs): number =>
+      globalThis.setTimeout(
+        callback,
+        Math.max(0, delayMs),
+      ) as unknown as number,
+    cancelTimeout: (handle): void => {
+      globalThis.clearTimeout(handle);
     },
   };
 }

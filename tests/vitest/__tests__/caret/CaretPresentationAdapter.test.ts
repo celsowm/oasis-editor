@@ -9,28 +9,42 @@ import type { CaretPresentationLook } from "@/ui/caret/CaretPresentation.js";
 function fakeScheduler() {
   let time = 0;
   let next = 1;
-  const queue = new Map<number, () => void>();
+  const frames = new Map<number, () => void>();
+  const timers = new Map<number, { callback: () => void; at: number }>();
   const scheduler: CaretScheduler = {
     now: () => time,
     requestFrame: (callback): number => {
       const handle = next++;
-      queue.set(handle, callback);
+      frames.set(handle, callback);
       return handle;
     },
     cancelFrame: (handle): void => {
-      queue.delete(handle);
+      frames.delete(handle);
+    },
+    requestTimeout: (callback, delayMs): number => {
+      const handle = next++;
+      timers.set(handle, { callback, at: time + delayMs });
+      return handle;
+    },
+    cancelTimeout: (handle): void => {
+      timers.delete(handle);
     },
   };
   return {
     scheduler,
     advance(toMs: number): void {
       time = toMs;
-      const due = [...queue.entries()];
-      queue.clear();
-      for (const [, callback] of due) callback();
+      const dueFrames = [...frames.values()];
+      frames.clear();
+      const dueTimers = [...timers.entries()].filter(
+        ([, timer]) => timer.at <= toMs,
+      );
+      for (const [handle] of dueTimers) timers.delete(handle);
+      for (const callback of dueFrames) callback();
+      for (const [, timer] of dueTimers) timer.callback();
     },
     get pending(): number {
-      return queue.size;
+      return frames.size + timers.size;
     },
   };
 }
@@ -55,16 +69,39 @@ describe("caret scheduler adapter (CARET-05/06)", () => {
     const looks: CaretPresentationLook[] = [];
     adapter.setListener((look): void => { looks.push(look); });
     adapter.place(placement(10, "programmatic"));
-    expect(clock.pending).toBe(0);
+    // At rest only the next blink boundary is scheduled, not a rAF loop.
+    expect(clock.pending).toBe(1);
     clock.advance(100);
     adapter.place(placement(110, "keyboard"));
     expect(clock.pending).toBe(1);
     clock.advance(150);
     expect(looks.at(-1)?.moving).toBe(true);
     clock.advance(200);
-    expect(clock.pending).toBe(0);
+    expect(clock.pending).toBe(1);
     expect(looks.at(-1)?.bar).toEqual(bar(110));
     adapter.dispose();
+  });
+
+  it("advances blink fades and schedules the next boundary at rest", () => {
+    const clock = fakeScheduler();
+    const adapter = createCaretPresentationAdapter(
+      new CaretPresentation({}, false, 0),
+      clock.scheduler,
+    );
+    const looks: CaretPresentationLook[] = [];
+    adapter.setListener((look): void => {
+      looks.push(look);
+    });
+    adapter.place(placement(10, "programmatic"));
+    expect(looks.at(-1)?.opacity).toBe(1);
+    clock.advance(580);
+    expect(looks.at(-1)?.opacity).toBeCloseTo(0.5, 2);
+    clock.advance(630);
+    expect(looks.at(-1)?.opacity).toBe(0);
+    clock.advance(1085);
+    expect(looks.at(-1)?.opacity).toBeCloseTo(0.25, 2);
+    adapter.dispose();
+    expect(clock.pending).toBe(0);
   });
 
   it("cancels pending frames on dispose", () => {

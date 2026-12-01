@@ -581,9 +581,17 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
             <Show when={overlays().showCaret()}>
               <CaretOverlay
                 active={overlays().focused()}
-                left={overlays().caretBox().left}
-                top={overlays().caretBox().top}
-                height={overlays().caretBox().height}
+                left={
+                  (overlays().paintedCaretBox?.() ?? overlays().caretBox()).left
+                }
+                top={
+                  (overlays().paintedCaretBox?.() ?? overlays().caretBox()).top
+                }
+                height={
+                  (overlays().paintedCaretBox?.() ?? overlays().caretBox())
+                    .height
+                }
+                opacity={overlays().caretOpacity?.()}
               />
             </Show>
 

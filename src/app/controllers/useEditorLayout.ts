@@ -19,6 +19,14 @@ import {
 import { createCanvasLayoutSnapshotProvider } from "@/ui/canvas/canvasLayoutSnapshotProvider.js";
 import { canvasTextMeasurer } from "@/ui/canvas/canvasTextMeasurer.js";
 import { createLayoutIdentityStabilizer } from "@/ui/layoutIdentity.js";
+import { type CaretMotionPreferences } from "@/ui/caret/caretOptions.js";
+import { CaretPresentation } from "@/ui/caret/CaretPresentation.js";
+import {
+  createCaretPresentationAdapter,
+  createDefaultScheduler,
+} from "@/ui/caret/CaretPresentationAdapter.js";
+import type { CaretCause } from "@/ui/caret/caretTiming.js";
+import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import type {
   CaretBox,
   ChangeBarBox,
@@ -120,6 +128,56 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     height: 28,
     visible: false,
   });
+  // CARET-05/06: the presentation controller is the sole caret painter.
+  // Preferences are optional and backward-compatible (CARET-09).
+  const [caretOpacity, setCaretOpacity] = createSignal(1);
+  const [paintedCaretBox, setPaintedCaretBox] = createSignal<CaretBox>({
+    left: 0,
+    top: 0,
+    height: 28,
+    visible: false,
+  });
+  let caretVisualHint: CaretVisualHint | undefined;
+  const reportCaretVisualHint = (hint: CaretVisualHint): void => {
+    caretVisualHint = hint;
+  };
+  let caretSurfaceOrigin = { left: 0, top: 0 };
+  const caretPresentation = new CaretPresentation(
+    {} satisfies CaretMotionPreferences,
+  );
+  const caretAdapter = createCaretPresentationAdapter(
+    caretPresentation,
+    createDefaultScheduler(),
+  );
+  caretAdapter.setListener((look): void => {
+    setCaretOpacity(look.opacity);
+    setPaintedCaretBox({
+      left: look.bar.start.x - caretSurfaceOrigin.left,
+      top: look.bar.start.y - caretSurfaceOrigin.top,
+      height: Math.max(1, look.bar.end.y - look.bar.start.y),
+      visible: caretBox().visible,
+    });
+  });
+  onCleanup((): void => caretAdapter.dispose());
+
+  let reportedCaretCause: CaretCause | undefined;
+  const reportCaretCause = (cause: CaretCause): void => {
+    reportedCaretCause = cause;
+  };
+
+  const causeForSyncReason = (reason: LayoutSyncReason): CaretCause => {
+    switch (reason) {
+      case "scroll":
+        return "scroll";
+      case "content-change":
+        return "typing";
+      case "resize":
+      case "import":
+        return "view";
+      default:
+        return "programmatic";
+    }
+  };
   const [preferredColumnX, setPreferredColumnX] = createSignal<number | null>(
     null,
   );
@@ -156,7 +214,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
 
   let syncRequestId = 0;
 
-  const syncInputBox = (_reason: LayoutSyncReason = "selection"): void => {
+  const syncInputBox = (reason: LayoutSyncReason = "selection"): void => {
     const surface = props.surfaceRef();
     if (!surface) {
       setSelectionBoxes([]);
@@ -226,7 +284,11 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       return;
     }
 
-    const geometry = computeCanvasSelectionGeometry(snapshot, props.state);
+    const geometry = computeCanvasSelectionGeometry(
+      snapshot,
+      props.state,
+      caretVisualHint,
+    );
     setChangeBarBoxes([]);
     setSelectionBoxes(geometry.selectionBoxes);
     setRevisionMarkupBoxes(
@@ -245,6 +307,34 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     setSelectedTableBox(geometry.selectedTableBox);
     setInputBox(geometry.inputBox);
     setCaretBox(geometry.caretBox);
+    caretVisualHint = undefined;
+    caretSurfaceOrigin = {
+      left: snapshot.surfaceRect.left,
+      top: snapshot.surfaceRect.top,
+    };
+    if (geometry.caretBox.visible) {
+      const box = geometry.caretBox;
+      const originX = snapshot.surfaceRect.left;
+      const originY = snapshot.surfaceRect.top;
+      caretAdapter.place({
+        bar: {
+          start: { x: box.left + originX, y: box.top + originY },
+          end: { x: box.left + originX, y: box.top + originY + box.height },
+        },
+        cause: reportedCaretCause ?? causeForSyncReason(reason),
+        visible: true,
+        onscreen: true,
+        viewKey: `zoom:${props.zoomFactor?.() ?? 1}`,
+        documentId: props.state.document.id,
+        viewport: {
+          left: originX,
+          top: originY,
+          right: originX + snapshot.surfaceRect.width,
+          bottom: originY + snapshot.surfaceRect.height,
+        },
+      });
+      reportedCaretCause = undefined;
+    }
   };
 
   const requestInputBoxSync = (
@@ -402,6 +492,10 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     selectedTextBoxBox,
     selectedTableBox,
     caretBox,
+    caretOpacity,
+    paintedCaretBox,
+    reportCaretCause,
+    reportCaretVisualHint,
     preferredColumnX,
     setPreferredColumnX,
     clearPreferredColumn,

@@ -94,6 +94,14 @@ export class CaretPresentation {
     this.animator.suppress();
   }
 
+  isBlinkFading(nowMs: number): boolean {
+    return this.blink.isFading(nowMs);
+  }
+
+  nextBlinkTransitionMs(nowMs: number): number {
+    return this.blink.nextTransitionMs(nowMs);
+  }
+
   look(nowMs: number): CaretPresentationLook {
     const look = this.animator.sample(nowMs);
     if (this.animator.isSuppressed) return { ...look, opacity: 0 };

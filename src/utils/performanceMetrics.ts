@@ -243,9 +243,54 @@ export function computePercentiles(durations: number[]): {
   };
 }
 
+export interface PerformanceMetricsSnapshot {
+  inputToLayout: ReturnType<typeof computePercentiles>;
+  inputText: ReturnType<typeof computePercentiles>;
+  layoutSync: ReturnType<typeof computePercentiles>;
+  longTasks: ReturnType<typeof computePercentiles>;
+  caretPresentation: ReturnType<typeof computePercentiles>;
+  caretVisualIndex: ReturnType<typeof computePercentiles>;
+  layoutSnapshot: ReturnType<typeof computePercentiles>;
+}
+
+/** Machine-readable counterpart of __OASIS_PERF_REPORT for qualification. */
+export function getPerformanceMetricsSnapshot(): PerformanceMetricsSnapshot {
+  const durations = (name: string): number[] =>
+    marks
+      .filter((mark): boolean => mark.name === name)
+      .map((mark) => mark.duration);
+  return {
+    inputToLayout: computePercentiles(
+      marks
+        .filter((mark): boolean => mark.name === "input-to-layout")
+        .map((mark) => mark.duration),
+    ),
+    inputText: computePercentiles(durations("input:text")),
+    layoutSync: computePercentiles(
+      marks
+        .filter((mark): boolean => mark.name.startsWith("layout:"))
+        .map((mark) => mark.duration),
+    ),
+    longTasks: computePercentiles(longTasks.map((task) => task.duration)),
+    caretPresentation: computePercentiles(durations("caret:presentation")),
+    caretVisualIndex: computePercentiles(durations("caret:visual-index")),
+    layoutSnapshot: computePercentiles(durations("layout:snapshot")),
+  };
+}
+
+/** Reset measured samples between warm-up and the measured fixture. */
+export function resetPerformanceMetrics(): void {
+  marks.length = 0;
+  longTasks.length = 0;
+}
+
 // --- Global report (on-demand) ---
 
 export function installGlobalReport(): void {
+  (window as unknown as Record<string, unknown>).__OASIS_PERF_DATA =
+    getPerformanceMetricsSnapshot;
+  (window as unknown as Record<string, unknown>).__OASIS_PERF_RESET =
+    resetPerformanceMetrics;
   (window as unknown as Record<string, unknown>).__OASIS_PERF_REPORT =
     (): void => {
       const layoutDurations = marks

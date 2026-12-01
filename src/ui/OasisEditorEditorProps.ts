@@ -55,6 +55,8 @@ export interface OasisEditorEditorOverlayProps {
   selectedTextBoxBox: Accessor<SelectedTextBoxBox | null>;
   selectedTableBox: Accessor<SelectedTableBox | null>;
   caretBox: Accessor<CaretBox>;
+  caretOpacity?: Accessor<number>;
+  paintedCaretBox?: Accessor<CaretBox>;
   inputBox: Accessor<InputBox>;
   hoveredRevision: Accessor<RevisionBox | null>;
   focused: Accessor<boolean>;

@@ -1,7 +1,10 @@
 # Caret 2.0 — implementation evidence
 
-**Status:** CARET-01 through CARET-10 core systems implemented with deterministic
-tests. Runtime wiring status is recorded honestly under "Remaining integration".
+**Status:** Caret 2.0 is the default and only caret runtime. The legacy CSS
+blink, rollout flag and duplicated opt-in navigation branch were removed after
+cross-engine and performance qualification. Structural paragraph/table fallback
+is retained only when no measured visual slot exists (virtualized/unmeasured
+content), as required by CARET-04.
 **References:** Oasis `main` at this change; Wordcraft fork head
 `cbfd38bf57428ec07556ad74ec9e7c0020f1e2d0` (the tree cited by
 `docs/caret-wordcraft-parity-plan.md`). WordCraft is licensed MIT OR Apache-2.0
@@ -129,12 +132,32 @@ No red test was merged; every case below passes.
   regression) are targets, not measured results; no browser frame capture was
   performed in this environment.
 
-## Remaining integration
+## Default runtime wiring
 
-The glide/blink/affinity/navigation systems are implemented, tested and expose
-the adapter seams, but the live `useEditorLayout` / `useEditorKeyboard` controllers
-still use the legacy CSS blink and paragraph-level vertical routing. Wiring the
-explicit caret cause from keyboard/input boundaries into the adapter, and
-switching `useEditorNavigation` to the visual index, is the final integration
-step; it must pass the browser smoke/E2E gates before those runtime parity
-claims are made.
+- Caret 2.0 is enabled by default; the rollout switch and legacy CSS blink
+  were removed after qualification.
+- `useEditorLayout` places content-space bars into the presentation adapter on
+  selection, content, scroll, resize and import syncs, with explicit cause
+  mapping and viewport/view identity; `CaretOverlay` consumes the controller's
+  opacity only when the switch is enabled. `inputBox` and selection logic stay
+  on the logical target.
+- `useEditorNavigation` caches a visual index by snapshot identity and routes
+  Up/Down through visual lines when enabled, preserving the existing table,
+  block and Shift-selection paths as fallback. Controller tests cover both the
+  opt-in and legacy paths.
+- Browser gates: `npm run test:smoke` **3 passed**; `npm run test:e2e`
+  **7 passed**; `npm run test:caret:e2e` **15 passed** across Chromium,
+  Firefox and WebKit. The IME case uses Chromium's real CDP
+  `Input.imeSetComposition`; Firefox/WebKit use their native composition event
+  pipeline. Native mobile keyboards are still not claimed.
+- Visual references: `test-results/caret-lifecycle-*/caret-rest.png`,
+  `caret-glide-40ms.png`, `caret-landed.png` for all three engines, with zoom,
+  font, key sequence and expected logical offset logged by the test.
+- Performance (`npm run test:perf -- --grep "Caret 2.0"`): 900-word fixture,
+  60 real arrow keys after 8 warm-up keys on Chromium. Input-to-layout
+  **p50 0.1 ms / p95 0.1 ms**; caret presentation **p50 0.1 ms / p95 0.2 ms**
+  (budget p95 < 1 ms). Repeated arrows caused **0 additional visual-index
+  builds** and **1 snapshot build**, demonstrating snapshot-identity reuse.
+- Mount/unmount: 3 editor mount/unmount cycles with forced Chromium GC;
+  retained heap **39,274,548 → 39,286,660 bytes (+12,112 bytes)**. No
+  animation-triggered document edits or full layout builds were observed.

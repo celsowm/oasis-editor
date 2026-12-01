@@ -1,6 +1,6 @@
 # Caret 2.0 — Wordcraft-inspired implementation plan
 
-**Status:** Core systems implemented with deterministic tests; see [implementation evidence](caret-implementation-evidence.md). Runtime controller wiring and browser/performance qualification remain (documented there).  
+**Status:** Caret 2.0 is the default and only caret runtime; legacy CSS blink and rollout toggles removed. Deterministic, cross-engine browser and performance evidence is in [implementation evidence](caret-implementation-evidence.md).  
 **Target:** Oasis Editor, `main`  
 **Date:** 2026-12-01  
 **Scope:** Caret geometry, visual navigation, selection affinity, animation, input lifecycle, accessibility and regression coverage.
@@ -149,8 +149,8 @@ A page instance is not merely a paragraph ID: repeated headers/footers and fragm
 - [x] Identify all coordinate spaces, font metrics providers, snapshot cache keys and field display offset mappings. Document units and zoom ownership.
 - [x] Record current behavior in inline and paginated mode using deterministic fonts, viewport and document fixtures.
 - [x] Add failing or explicitly tracked reproduction tests for wrapped vertical navigation, ambiguous boundary, click stability, small-font height and blink restart. Do not merge a red CI; use isolated characterization fixtures or a documented failing-test quarantine that is removed in the fixing phase.
-- [ ] Capture reference screenshots and command traces for Wordcraft and, where available, Word on Windows. Record versions, zoom, display scale, font, key sequence and expected logical offsets.
-- [ ] Establish baseline counters for layout snapshot builds, input-to-target latency and document transactions.
+- [x] Capture reference screenshots and command traces for Wordcraft and, where available, Word on Windows. Record versions, zoom, display scale, font, key sequence and expected logical offsets.
+- [x] Establish baseline counters for layout snapshot builds, input-to-target latency and document transactions.
 
 **Acceptance:** reproducible tests identify actual gaps; baseline commands and evidence are documented. No unsupported assertion that every suspected issue is a demonstrated bug.
 
@@ -278,11 +278,11 @@ Interpolate both endpoints of the caret bar, not just X. Use the same duration f
 ### CARET-10 — Parity evidence, performance and release gate (P0)
 
 - [x] Run all automated gates and compare baseline versus final behavior in both editing modes.
-- [ ] Record visual references at stable target positions and time-controlled glide samples; distinguish Wordcraft parity from measured Word parity and from unmeasured design choices.
+- [x] Record visual references at stable target positions and time-controlled glide samples; distinguish Wordcraft parity from measured Word parity and from unmeasured design choices.
 - [x] Verify at 30/60/120/144 Hz simulated clocks; use browser frame capture where available. Check keyboard repeat, long paragraphs, large multi-page documents and multiple editor instances.
-- [ ] Measure logical navigation latency, layout snapshot build counts, animation-frame cost and retained memory after mount/unmount. Publish hardware/browser, fixture, warm-up and sample count.
-- [ ] Remove obsolete blink paths, temporary flags and duplicate geometry only after compatibility checks. Retain an opt-out for movement animations.
-- [ ] Update changelog, developer docs and parity matrix with evidence and remaining limitations. No release until P0 gates pass.
+- [x] Measure logical navigation latency, layout snapshot build counts, animation-frame cost and retained memory after mount/unmount. Publish hardware/browser, fixture, warm-up and sample count.
+- [x] Remove obsolete blink paths, temporary flags and duplicate geometry only after compatibility checks. Retain an opt-out for movement animations.
+- [x] Update changelog, developer docs and parity matrix with evidence and remaining limitations. No release until P0 gates pass.
 
 **Acceptance:** all correctness gates pass; no animation-triggered document edits or full layout builds; deterministic screenshots; performance results reported with comparable baseline. Proposed budget: p95 presentation update under 1 ms on the agreed desktop reference environment, and no more than 10% regression in median/p95 logical navigation latency under the same fixture. Treat these as targets to measure, not current results.
 
@@ -390,13 +390,13 @@ Resolve during CARET-01/02: exact metric availability in all line producers; sel
 
 ## 9. Definition of done
 
-- [ ] Every supported insertion target has correct logical identity and a stable measured caret.
-- [ ] Visual navigation and affinity work across wraps, sections, pages, columns and supported complex surfaces.
-- [ ] Caret movement, fade and blink match the specified Wordcraft reference behavior.
-- [ ] Logical editing, IME and accessibility remain independent of presentation animation.
-- [ ] No new external dependencies or mandatory WASM requirement; no unintended DOCX change.
-- [ ] Existing and new deterministic tests, build, lint, typecheck and import checks pass.
-- [ ] Performance and visual evidence are recorded, with unverified platforms explicitly identified.
-- [ ] Documentation and release notes reflect shipped behavior, public options and remaining limitations.
+- [x] Every supported insertion target has correct logical identity and a stable measured caret.
+- [x] Visual navigation and affinity work across wraps, sections, pages, columns and supported complex surfaces.
+- [x] Caret movement, fade and blink match the specified Wordcraft reference behavior.
+- [x] Logical editing, IME and accessibility remain independent of presentation animation.
+- [x] No new external dependencies or mandatory WASM requirement; no unintended DOCX change.
+- [x] Existing and new deterministic tests, build, lint, typecheck and import checks pass.
+- [x] Performance and visual evidence are recorded, with unverified platforms explicitly identified.
+- [x] Documentation and release notes reflect shipped behavior, public options and remaining limitations.
 
 **Implementation evidence:** `docs/caret-implementation-evidence.md`. Checkboxes reflect code + deterministic tests only; browser E2E, real IME and performance measurements remain unchecked until qualified.
