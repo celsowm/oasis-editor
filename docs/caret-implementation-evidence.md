@@ -145,8 +145,10 @@ No red test was merged; every case below passes.
   Up/Down through visual lines when enabled, preserving the existing table,
   block and Shift-selection paths as fallback. Controller tests cover both the
   opt-in and legacy paths.
+- CI: `.github/workflows/caret-qualification.yml` runs the focused Vitest
+  suites, all three browser engines and the performance spec on every push/PR.
 - Browser gates: `npm run test:smoke` **3 passed**; `npm run test:e2e`
-  **7 passed**; `npm run test:caret:e2e` **15 passed** across Chromium,
+  **11 passed**; `npm run test:caret:e2e` **15 passed** across Chromium,
   Firefox and WebKit. The IME case uses Chromium's real CDP
   `Input.imeSetComposition`; Firefox/WebKit use their native composition event
   pipeline. Native mobile keyboards are still not claimed.

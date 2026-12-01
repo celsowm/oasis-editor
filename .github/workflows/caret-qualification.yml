@@ -1,0 +1,38 @@
+name: Caret 2.0 Qualification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  caret:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Caret unit and controller suites
+        run: npx vitest run tests/vitest/__tests__/caret/ tests/vitest/__tests__/app/visualCaretNavigationController.test.ts
+
+      - name: Install all three browser engines
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Cross-engine lifecycle, visual references and IME
+        run: npm run test:caret:e2e
+
+      - name: Presentation, navigation and mount/unmount performance
+        run: npm run test:perf -- --grep "Caret 2.0"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: caret-qualification
+          path: test-results
