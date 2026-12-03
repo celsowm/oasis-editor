@@ -896,6 +896,23 @@ const TableAlignRightIcon: CustomIconRenderer = (): JSX.Element => (
   </SvgIcon>
 );
 
+/** Table direction — grid with a right-pointing header arrow. */
+const TableDirectionIcon: CustomIconRenderer = (): JSX.Element => (
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.75}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <rect x="4" y="4" width="16" height="16" rx="1" />
+    <path d="M12 4v16M4 12h16" />
+    <path
+      d="M17.5 8.2H14M15.6 6.6 14 8.2l1.6 1.6"
+      stroke="var(--oasis-accent, #1a73e8)"
+    />
+  </SvgIcon>
+);
+
 /** Table properties — Table grid with clean bottom-right sliders badge. */
 const TablePropertiesIcon: CustomIconRenderer = (): JSX.Element => (
   <SvgIcon
@@ -1692,6 +1709,7 @@ const CUSTOM_ICONS: Record<string, CustomIconRenderer> = {
   sortDescending: SortDescendingIcon,
   deleteTable: DeleteTableIcon,
   repeatHeaderRow: RepeatHeaderRowIcon,
+  tableDirection: TableDirectionIcon,
   tableBorders: TableBordersIcon,
   tableNoBorders: TableNoBordersIcon,
   // Distribution/AutoFit/Alignment (refined)

@@ -441,6 +441,9 @@ export const ptBR = {
     "Classifica as linhas da tabela em ordem decrescente",
   "table.deleteTable": "Excluir Tabela",
   "table.deleteTableTooltip": "Exclui a tabela ativa",
+  "table.direction": "Direção da Tabela",
+  "table.directionTooltip":
+    "Alternar a tabela entre colunas da esquerda para a direita e da direita para a esquerda",
   "table.repeatHeaderRows": "Repetir Linha de Cabeçalho",
   "table.repeatHeaderRowsTooltip":
     "Repete a primeira linha como cabeçalho em cada página",

@@ -759,6 +759,12 @@ export interface EssentialsTableCapability {
   isRepeatHeaderRowsActive: () => boolean;
   /** Word's Repeat Header Rows: toggle the active table's repeating header row. */
   toggleRepeatHeaderRows: () => void;
+  /** True when the caret sits inside a table whose direction can be set. */
+  canToggleTableRtl: () => boolean;
+  /** True when the active table's columns run right to left. */
+  isTableRtlActive: () => boolean;
+  /** Word's Table Direction: toggle the active table's right-to-left layout. */
+  toggleTableRtl: () => void;
   merge: () => void;
   split: () => void;
   insertColumnBefore: () => void;

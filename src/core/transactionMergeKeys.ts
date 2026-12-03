@@ -60,6 +60,7 @@ export const MERGE_KEYS = {
   deleteTableCell: "deleteTableCell",
   tableAutoFit: "tableAutoFit",
   tableRepeatHeaderRows: "tableRepeatHeaderRows",
+  tableRtl: "tableRtl",
   tableCellMargins: "tableCellMargins",
   tableFormula: "tableFormula",
   tableRowHeight: "tableRowHeight",

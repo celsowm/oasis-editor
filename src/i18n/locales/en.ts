@@ -439,6 +439,9 @@ export const en = {
   "table.sortDescendingTooltip": "Sort the table rows in descending order",
   "table.deleteTable": "Delete Table",
   "table.deleteTableTooltip": "Delete the active table",
+  "table.direction": "Table Direction",
+  "table.directionTooltip":
+    "Switch the table between left-to-right and right-to-left column order",
   "table.repeatHeaderRows": "Repeat Header Rows",
   "table.repeatHeaderRowsTooltip":
     "Repeat the first row as a header on each page",

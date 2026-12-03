@@ -24,6 +24,9 @@ import {
   canToggleRepeatHeaderRows,
   isRepeatHeaderRowsActive,
   toggleRepeatHeaderRows,
+  canSetActiveTableRtl,
+  isActiveTableRtl,
+  setActiveTableRtl,
   canSetTableCellMargins,
   setActiveTableCellMargins,
   type TableCellMargins,
@@ -325,6 +328,13 @@ export function buildEssentialsTable(
       apply(
         (current): EditorState => toggleRepeatHeaderRows(current),
         MERGE_KEYS.tableRepeatHeaderRows,
+      ),
+    canToggleTableRtl: (): boolean => canSetActiveTableRtl(options.state()),
+    isTableRtlActive: (): boolean => isActiveTableRtl(options.state()),
+    toggleTableRtl: (): void =>
+      apply(
+        (current): EditorState => setActiveTableRtl(current),
+        MERGE_KEYS.tableRtl,
       ),
     merge: (): void =>
       apply(

@@ -1532,6 +1532,17 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     tooltipKey: "table.repeatHeaderRowsTooltip",
   });
 
+  // Table Direction (Word's right-to-left table): mirrors the column order.
+  items.push({
+    type: "toggle",
+    id: "editor-toolbar-tbl-direction",
+    testId: "editor-toolbar-tbl-direction",
+    iconName: "tableDirection",
+    command: "tableToggleRtl",
+    labelKey: "table.direction",
+    tooltipKey: "table.directionTooltip",
+  });
+
   // Cell vertical alignment (Word's Align Top / Center / Bottom) on the
   // Layout tab's alignment group. These are payload commands so they are
   // surfaced explicitly rather than through TABLE_LAYOUT_BUTTONS.

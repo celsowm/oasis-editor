@@ -5036,11 +5036,15 @@
     {
       "id": "table.direction",
       "wordcraftCommand": "table.rtl",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "tableToggleRtl",
+      "ribbonId": "editor-toolbar-tbl-direction",
+      "tab": "tableLayout",
+      "group": "alignment",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Table Direction: No table-direction command or UI changes cell/document flow direction for a table. Paragraph RTL support is not table direction."
+      "notes": "Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification."
     },
     {
       "id": "table.eraser",

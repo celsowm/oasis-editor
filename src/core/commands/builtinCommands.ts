@@ -302,6 +302,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "tableSortDescending",
   "tableDelete",
   "tableRepeatHeaderRows",
+  "tableToggleRtl",
   "tableSetCellMargins",
   "tableSetCellSpacing",
   "tableSetTableIndent",

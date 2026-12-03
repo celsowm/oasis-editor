@@ -110,6 +110,15 @@ export function buildTableCommands({
         isActive: table.isRepeatHeaderRowsActive(),
       }),
     ),
+    tableToggleRtl: actionCommand(
+      "tableToggleRtl",
+      (): void => table.toggleTableRtl(),
+      (): { isEnabled: boolean; isActive: boolean } => ({
+        isEnabled:
+          gate.isCommandEnabled("tableToggleRtl") && table.canToggleTableRtl(),
+        isActive: table.isTableRtlActive(),
+      }),
+    ),
     tableInsertColumnBefore: actionCommand(
       "tableInsertColumnBefore",
       (): void => table.insertColumnBefore(),

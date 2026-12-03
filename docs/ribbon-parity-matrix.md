@@ -439,7 +439,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `table.newStyle` | `table.newStyle` | — | — | missing | missing | missing | unverified |
 | `table.modifyStyle` | `table.modifyStyle` | — | — | missing | missing | missing | unverified |
 | `table.deleteStyle` | `table.deleteStyle` | — | — | missing | missing | missing | unverified |
-| `table.direction` | `table.rtl` | — | — | missing | missing | missing | unverified |
+| `table.direction` | `table.rtl` | `tableToggleRtl` | `tableLayout/alignment` | partial | partial | partial | unverified |
 | `table.eraser` | `table.eraser` | — | — | missing | missing | missing | unverified |
 | `headerFooter.previousSection` | `hf.previous` | — | — | missing | missing | missing | unverified |
 | `headerFooter.nextSection` | `hf.next` | — | — | missing | missing | missing | unverified |
@@ -993,7 +993,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 426. **table.newStyle:** New Table Style: The Table Design gallery applies bundled styles, but no user-defined table-style creation workflow is exposed.
 427. **table.modifyStyle:** Modify Table Style: The Table Design gallery applies bundled styles, but no table-style definition editor is exposed.
 428. **table.deleteStyle:** Delete Table Style: No table-style management surface deletes a user-defined style from the default app.
-429. **table.direction:** Table Direction: No table-direction command or UI changes cell/document flow direction for a table. Paragraph RTL support is not table direction.
+429. **table.direction:** Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification.
 430. **table.eraser:** Table Eraser: No table border/cell eraser mode is exposed. Border presets and direct cell formatting are different workflows.
 431. **headerFooter.previousSection:** Previous Section: The header/footer editor exposes no navigation command to move to the previous section story.
 432. **headerFooter.nextSection:** Next Section: The header/footer editor exposes no navigation command to move to the next section story.

@@ -88,6 +88,7 @@
     "tableBorders",
     "tableDeleteColumn",
     "tableDeleteRow",
+    "tableDirection",
     "tableDistributeColumns",
     "tableDistributeRows",
     "tableDrawBorders",
@@ -1073,7 +1074,14 @@
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1543,
+      "line": 1540,
+      "role": "iconName",
+      "name": "tableDirection",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
+      "line": 1554,
       "role": "iconName",
       "name": "tableVerticalAlign",
       "origin": "oasis"
