@@ -11,6 +11,11 @@ import {
 import {
   applyTableBorderPreset,
   createTableStyle,
+  evaluateActiveTableFormula,
+  resolveEraserPair,
+  selectEraserPair,
+  setTableCellAlignment,
+  setTableCellBorders,
   deleteTableStyle,
   modifyTableStyle,
   distributeSelectedTableColumns,
@@ -328,5 +333,98 @@ describe("table structural edits survive DOCX export and re-import", () => {
     );
     const xml = (await zip.file("word/styles.xml")?.async("string")) ?? "";
     expect(xml).not.toContain("Short Lived");
+  });
+
+  it("keeps cell alignment, painted borders, formula results and eraser merges", async () => {
+    let state = start();
+    state = setTableCellAlignment(state, "center", "middle");
+    state = setTableCellBorders(state, {
+      width: 2,
+      type: "dashed",
+      color: "#ff0000",
+    });
+    state = caretIn(state, 0, 1);
+    state = setTableCellStyleValue(state, "horizontalAlign", "right");
+    // Formula: put numbers in column 2 and sum them into the last row.
+    const numeric = (value: string): EditorState => {
+      const table = tableOf(state);
+      return {
+        ...state,
+        document: {
+          ...state.document,
+          sections: getDocumentSectionsCanonical(state.document).map(
+            (section) => ({
+              ...section,
+              blocks: section.blocks.map((block) =>
+                block === table
+                  ? {
+                      ...table,
+                      rows: table.rows.map((row, r) => ({
+                        ...row,
+                        cells: row.cells.map((cell, c) =>
+                          c === 2 && r < 2
+                            ? {
+                                ...cell,
+                                blocks: [createEditorParagraph(value)],
+                              }
+                            : cell,
+                        ),
+                      })),
+                    }
+                  : block,
+              ),
+            }),
+          ),
+        },
+      };
+    };
+    state = numeric("4");
+    state = caretIn(state, 2, 2);
+    state = evaluateActiveTableFormula(state, "=SUM(ABOVE)");
+    const sumText = (table: EditorTableNode): string =>
+      getParagraphText(table.rows[2]!.cells[2]!.blocks[0] as never);
+    expect(sumText(tableOf(state))).toBe("8");
+
+    // Eraser: merge across the border between (0,0) and (0,1).
+    const pair = resolveEraserPair(
+      tableOf(state),
+      { rowIndex: 0, cellIndex: 0 },
+      "right",
+    )!;
+    state = ops.mergeSelectedTable(
+      selectEraserPair(state, tableOf(state), pair),
+    );
+
+    const after = getDocumentSectionsCanonical(
+      await importDocxToEditorDocument(
+        await exportEditorDocumentToDocx(state.document),
+      ),
+    )[0]!.blocks[0] as EditorTableNode;
+    expect(after.rows[0]!.cells[0]!.colSpan).toBe(2);
+    expect(sumText(after)).toBe("8");
+    const lower = after.rows[0]!.cells[0]!.style;
+    expect(lower?.borderTop?.type).toBe("dashed");
+    expect(lower?.borderTop?.color.toLowerCase()).toContain("ff0000");
+    const para = after.rows[0]!.cells[0]!.blocks[0] as {
+      style?: { align?: string; alignment?: string };
+    };
+    expect(
+      lower?.horizontalAlign ?? para.style?.align ?? para.style?.alignment,
+    ).toBe("center");
+    expect(lower?.verticalAlign).toBe("middle");
+  });
+
+  it("keeps a row shortened by Delete Cells", async () => {
+    const state = deleteActiveTableCell(caretIn(start(), 1, 1));
+    expect(tableOf(state).rows[1]!.cells).toHaveLength(2);
+    const after = getDocumentSectionsCanonical(
+      await importDocxToEditorDocument(
+        await exportEditorDocumentToDocx(state.document),
+      ),
+    )[0]!.blocks[0] as EditorTableNode;
+    expect(after.rows.map((row) => row.cells.length)).toEqual([3, 2, 3]);
+    expect(getParagraphText(after.rows[1]!.cells[1]!.blocks[0] as never)).toBe(
+      "r1c2",
+    );
   });
 });

@@ -3015,8 +3015,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Border Painter button toggles Oasis's table-border drawing mode. Pointer targeting, selected border presets, keyboard behavior, undo and DOCX output need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Border Painter button toggles Oasis's table-border drawing mode. Pointer targeting, selected border presets, keyboard behavior, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts (the painter mode itself is transient; the borders it writes are asserted)."
     },
     {
       "id": "table.properties",
@@ -3064,8 +3064,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "Oasis registers a cell-deletion command but no default Ribbon, menu or dialog path was found. Delete mode choices, selected-cell handling, content recovery, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "Oasis registers a cell-deletion command but no default Ribbon, menu or dialog path was found. Delete mode choices, selected-cell handling, content recovery, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.rowHeight",
@@ -3152,7 +3152,7 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
+      "persistence": "complete",
       "uiPath": "Table Layout > Alignment matrix",
       "uiEvidence": {
         "file": "src/ui/components/Toolbar/controls/TableCellAlignmentMatrix.tsx",
@@ -3206,8 +3206,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "Oasis registers a formula evaluator for the active cell but no default UI path was found. Supported formulas, cell references, number formatting, recalculation, undo and DOCX field behavior need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "Oasis registers a formula evaluator for the active cell but no default UI path was found. Supported formulas, cell references, number formatting, recalculation, undo and DOCX field behavior need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.viewGridlines",
@@ -5072,8 +5072,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; Esc exits the mode; the pointer path has no browser e2e yet (UI-driven spec could not be made reliable here). Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; Esc exits the mode; the pointer path has no browser e2e yet (UI-driven spec could not be made reliable here). Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "headerFooter.previousSection",
