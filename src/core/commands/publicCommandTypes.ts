@@ -4,6 +4,7 @@ import type { SectionPageNumberFormat } from "./pageNumber.js";
 import type { TextCaseMode } from "./text.js";
 import type {
   TableAltTextPayload,
+  TableStyleSpec,
   TableBorderPreset,
   TableCellAlignment,
   TableRowHeight,
@@ -419,6 +420,9 @@ export interface OasisCommandPayloads {
   tableSetCellMargins: undefined;
   tableSetCellSpacing: number | null;
   tableSetAltText: TableAltTextPayload;
+  tableNewStyle: TableStyleSpec & { name: string };
+  tableModifyStyle: TableStyleSpec & { style?: string };
+  tableDeleteStyle: { style?: string } | undefined;
   tableSetTableIndent: number | null;
   tableSetAlignment: "left" | "center" | "right" | null;
   tableFormula: undefined;

@@ -35,6 +35,7 @@ import type {
   TableCellMargins,
   TableRowHeight,
   TableAltTextPayload,
+  TableStyleSpec,
 } from "@/core/commands/table.js";
 import type { EditorMathExpression, EditorTabStop } from "@/core/model.js";
 
@@ -824,6 +825,13 @@ export interface EssentialsTableCapability {
   /** Word's Cell Margins: set per-edge padding on the selected cells. */
   setCellMargins: (margins: TableCellMargins) => void;
   /** True when the caret sits inside a table whose cell spacing can be set. */
+  /** Create a custom table style (optionally applying it to the active table). */
+  newTableStyle: (spec: TableStyleSpec & { name: string }) => void;
+  canModifyTableStyle: (styleId?: string) => boolean;
+  /** Edit a custom table style; the active table's style when `style` omitted. */
+  modifyTableStyle: (spec: TableStyleSpec, styleId?: string) => void;
+  /** Delete a custom table style; the active table's style when omitted. */
+  deleteTableStyle: (styleId?: string) => void;
   canSetAltText: () => boolean;
   /** Set the active table's accessibility title/description. */
   setAltText: (payload: TableAltTextPayload) => void;

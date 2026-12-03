@@ -62,6 +62,7 @@ export const MERGE_KEYS = {
   tableRepeatHeaderRows: "tableRepeatHeaderRows",
   tableRtl: "tableRtl",
   tableAltText: "tableAltText",
+  tableStyleDefinition: "tableStyleDefinition",
   tableCellMargins: "tableCellMargins",
   tableFormula: "tableFormula",
   tableRowHeight: "tableRowHeight",

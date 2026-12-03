@@ -2,6 +2,7 @@ import type { OasisPlugin } from "@/core/plugin.js";
 import type {
   TableAltTextPayload,
   TableCellAlignmentState,
+  TableStyleSpec,
 } from "@/core/commands/table.js";
 import type {
   ActionCommandBuilder,
@@ -25,6 +26,11 @@ function altTextOrEmpty(payload: unknown): TableAltTextPayload {
     title: read(source.title),
     description: read(source.description),
   };
+}
+
+function styleSpecOrNull(payload: unknown): TableStyleSpec | null {
+  if (!payload || typeof payload !== "object") return null;
+  return payload as TableStyleSpec;
 }
 
 interface TableGroupDeps {
@@ -330,6 +336,46 @@ export function buildTableCommands({
         isEnabled:
           gate.isCommandEnabled("tableSetCellMargins") &&
           table.canSetCellMargins(),
+      }),
+    ),
+    tableNewStyle: actionCommand(
+      "tableNewStyle",
+      (p): void => {
+        const spec = styleSpecOrNull(p);
+        if (spec && spec.name)
+          table.newTableStyle({ ...spec, name: spec.name });
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: gate.isCommandEnabled("tableNewStyle"),
+      }),
+    ),
+    tableModifyStyle: actionCommand(
+      "tableModifyStyle",
+      (p): void => {
+        const spec = styleSpecOrNull(p);
+        if (!spec) return;
+        const target = (p as { style?: unknown } | null)?.style;
+        table.modifyTableStyle(
+          spec,
+          typeof target === "string" ? target : undefined,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled:
+          gate.isCommandEnabled("tableModifyStyle") &&
+          table.canModifyTableStyle(),
+      }),
+    ),
+    tableDeleteStyle: actionCommand(
+      "tableDeleteStyle",
+      (p): void => {
+        const target = (p as { style?: unknown } | null | undefined)?.style;
+        table.deleteTableStyle(typeof target === "string" ? target : undefined);
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled:
+          gate.isCommandEnabled("tableDeleteStyle") &&
+          table.canModifyTableStyle(),
       }),
     ),
     tableSetAltText: actionCommand(

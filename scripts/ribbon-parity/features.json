@@ -5009,29 +5009,41 @@
     {
       "id": "table.newStyle",
       "wordcraftCommand": "table.newStyle",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "tableNewStyle",
+      "ribbonId": null,
+      "tab": "tableDesign",
+      "group": "tableStyles",
+      "status": "core-only",
+      "exposure": "core-only",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "New Table Style: The Table Design gallery applies bundled styles, but no user-defined table-style creation workflow is exposed."
+      "notes": "The tableNewStyle command creates a custom table style (name, basedOn, regions, band size, optional apply). Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification."
     },
     {
       "id": "table.modifyStyle",
       "wordcraftCommand": "table.modifyStyle",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "tableModifyStyle",
+      "ribbonId": null,
+      "tab": "tableDesign",
+      "group": "tableStyles",
+      "status": "core-only",
+      "exposure": "core-only",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Modify Table Style: The Table Design gallery applies bundled styles, but no table-style definition editor is exposed."
+      "notes": "The tableModifyStyle command edits a custom table style by id or the active table's style. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification."
     },
     {
       "id": "table.deleteStyle",
       "wordcraftCommand": "table.deleteStyle",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "tableDeleteStyle",
+      "ribbonId": null,
+      "tab": "tableDesign",
+      "group": "tableStyles",
+      "status": "core-only",
+      "exposure": "core-only",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Delete Table Style: No table-style management surface deletes a user-defined style from the default app."
+      "notes": "The tableDeleteStyle command deletes a custom table style, resets tables using it and re-parents dependent styles. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification."
     },
     {
       "id": "table.direction",

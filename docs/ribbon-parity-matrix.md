@@ -436,9 +436,9 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `view.onePage` | `view.onePage` | — | Status bar > zoom slider | ui-only | ui-only | partial | not-applicable |
 | `view.multiplePages` | `view.multiplePages` | — | Status bar > zoom slider | ui-only | ui-only | partial | not-applicable |
 | `view.pageWidth` | `view.pageWidth` | — | Status bar > zoom slider | ui-only | ui-only | partial | not-applicable |
-| `table.newStyle` | `table.newStyle` | — | — | missing | missing | missing | unverified |
-| `table.modifyStyle` | `table.modifyStyle` | — | — | missing | missing | missing | unverified |
-| `table.deleteStyle` | `table.deleteStyle` | — | — | missing | missing | missing | unverified |
+| `table.newStyle` | `table.newStyle` | `tableNewStyle` | — | core-only | core-only | partial | unverified |
+| `table.modifyStyle` | `table.modifyStyle` | `tableModifyStyle` | — | core-only | core-only | partial | unverified |
+| `table.deleteStyle` | `table.deleteStyle` | `tableDeleteStyle` | — | core-only | core-only | partial | unverified |
 | `table.direction` | `table.rtl` | `tableToggleRtl` | `tableLayout/alignment` | partial | partial | partial | unverified |
 | `table.eraser` | `table.eraser` | — | — | missing | missing | missing | unverified |
 | `headerFooter.previousSection` | `hf.previous` | — | — | missing | missing | missing | unverified |
@@ -990,9 +990,9 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 423. **view.onePage:** One Page: Oasis permits arbitrary zoom percentages but has no fit-one-page command or preset. Page-fit behavior and keyboard access remain unverified.
 424. **view.multiplePages:** Multiple Pages: Oasis permits arbitrary zoom percentages but has no fit-multiple-pages command or page-layout preset.
 425. **view.pageWidth:** Page Width: Oasis permits arbitrary zoom percentages but has no fit-page-width command or preset; responsive canvas width is not a width-fit action.
-426. **table.newStyle:** New Table Style: The Table Design gallery applies bundled styles, but no user-defined table-style creation workflow is exposed.
-427. **table.modifyStyle:** Modify Table Style: The Table Design gallery applies bundled styles, but no table-style definition editor is exposed.
-428. **table.deleteStyle:** Delete Table Style: No table-style management surface deletes a user-defined style from the default app.
+426. **table.newStyle:** The tableNewStyle command creates a custom table style (name, basedOn, regions, band size, optional apply). Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification.
+427. **table.modifyStyle:** The tableModifyStyle command edits a custom table style by id or the active table's style. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification.
+428. **table.deleteStyle:** The tableDeleteStyle command deletes a custom table style, resets tables using it and re-parents dependent styles. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification.
 429. **table.direction:** Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification.
 430. **table.eraser:** Table Eraser: No table border/cell eraser mode is exposed. Border presets and direct cell formatting are different workflows.
 431. **headerFooter.previousSection:** Previous Section: The header/footer editor exposes no navigation command to move to the previous section story.

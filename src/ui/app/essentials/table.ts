@@ -25,6 +25,10 @@ import {
   isRepeatHeaderRowsActive,
   toggleRepeatHeaderRows,
   canSetActiveTableAltText,
+  canModifyTableStyle,
+  createTableStyle,
+  deleteTableStyle,
+  modifyTableStyle,
   setActiveTableAltText,
   type TableAltTextPayload,
   canSetActiveTableRtl,
@@ -500,6 +504,23 @@ export function buildEssentialsTable(
       apply(
         (current): EditorState => setActiveTableCellMargins(current, margins),
         MERGE_KEYS.tableCellMargins,
+      ),
+    newTableStyle: (spec): void =>
+      apply(
+        (current): EditorState => createTableStyle(current, spec).state,
+        MERGE_KEYS.tableStyleDefinition,
+      ),
+    canModifyTableStyle: (styleId?: string): boolean =>
+      canModifyTableStyle(options.state(), styleId),
+    modifyTableStyle: (spec, styleId?: string): void =>
+      apply(
+        (current): EditorState => modifyTableStyle(current, spec, styleId),
+        MERGE_KEYS.tableStyleDefinition,
+      ),
+    deleteTableStyle: (styleId?: string): void =>
+      apply(
+        (current): EditorState => deleteTableStyle(current, styleId),
+        MERGE_KEYS.tableStyleDefinition,
       ),
     canSetAltText: (): boolean => canSetActiveTableAltText(options.state()),
     setAltText: (payload: TableAltTextPayload): void =>
