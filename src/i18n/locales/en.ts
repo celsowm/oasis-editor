@@ -723,6 +723,7 @@ export const en = {
   "ribbon.group.section": "Section",
   "ribbon.group.sort": "Sort",
   "ribbon.group.select": "Select",
+  "ribbon.group.dimensions": "Dimensions",
   "ribbon.group.general": "General",
   "ribbon.group.tableStyleOptions": "Table Style Options",
   "ribbon.group.tableStyles": "Table Styles",
