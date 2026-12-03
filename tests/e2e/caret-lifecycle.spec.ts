@@ -117,14 +117,16 @@ test("Caret 2.0 glides after a real ArrowRight and lands exactly", async ({
       });
     };
     read();
-    for (const delay of [16, 50, 100, 180]) {
-      await new Promise<void>((resolve) => {
-        setTimeout(() => {
-          read();
-          resolve();
-        }, delay);
-      });
-    }
+    // Sample every frame for the whole glide window; fixed timeouts can all
+    // miss the animation on a slow runner.
+    await new Promise<void>((resolve) => {
+      const tick = (): void => {
+        read();
+        if (performance.now() - started >= 600) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     return samples;
   });
   await page.keyboard.press("ArrowRight");
@@ -237,7 +239,20 @@ test("Caret 2.0 PageDown moves by a viewport and PageUp returns", async ({
   await expect
     .poll(scrollTop, { timeout: 10_000 })
     .toBeGreaterThanOrEqual(startScroll);
-  const downScroll = await scrollTop();
+  // Wait for the scroll to settle: the poll above is already satisfied at the
+  // start offset, and WebKit applies the scroll a frame or more later.
+  let downScroll = await scrollTop();
+  await expect
+    .poll(
+      async () => {
+        const next = await scrollTop();
+        const settled = next === downScroll;
+        downScroll = next;
+        return settled;
+      },
+      { timeout: 10_000, intervals: [150] },
+    )
+    .toBe(true);
 
   await page.keyboard.press("PageUp");
   await expect.poll(read, { timeout: 10_000 }).toBeLessThanOrEqual(1);
