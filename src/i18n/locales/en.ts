@@ -464,6 +464,10 @@ export const en = {
   "table.textDirection.horizontal": "Horizontal",
   "table.textDirection.rotateRight": "Rotate all text 90°",
   "table.textDirection.rotateLeft": "Rotate all text 270°",
+  "table.cellMarginsTooltip": "Set the cell margins of the active table",
+  "table.cellMargins.narrow": "Narrow",
+  "table.cellMargins.normal": "Normal",
+  "table.cellMargins.wide": "Wide",
   "table.direction": "Table Direction",
   "table.directionTooltip":
     "Switch the table between left-to-right and right-to-left column order",

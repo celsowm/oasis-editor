@@ -1643,6 +1643,20 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     ],
   });
 
+  items.push({
+    type: "select",
+    id: "editor-toolbar-tbl-cell-margins",
+    testId: "editor-toolbar-tbl-cell-margins",
+    width: "small",
+    tooltipKey: "table.cellMarginsTooltip",
+    placeholder: t("table.cellMargins"),
+    command: "tableSetCellMargins",
+    options: () => [
+      { value: "narrow", label: t("table.cellMargins.narrow") },
+      { value: "normal", label: t("table.cellMargins.normal") },
+      { value: "wide", label: t("table.cellMargins.wide") },
+    ],
+  });
   // Eraser: toggles a mode where a border click merges the neighbouring cells.
   items.push({
     type: "toggle",

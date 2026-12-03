@@ -1,3 +1,13 @@
+/** Word's cell-margin presets for the inline Table Layout control. */
+const CELL_MARGIN_PRESETS: Record<
+  string,
+  import("@/core/commands/table.js").TableCellMargins
+> = {
+  narrow: { top: 0, bottom: 0, left: 2, right: 2 },
+  normal: { top: 0, bottom: 0, left: 7, right: 7 },
+  wide: { top: 4, bottom: 4, left: 14, right: 14 },
+};
+
 import type { OasisPlugin } from "@/core/plugin.js";
 import { QUICK_TABLE_KINDS } from "@/core/commands/table.js";
 import type {
@@ -342,7 +352,10 @@ export function buildTableCommands({
       "tableSetCellMargins",
       (p): void =>
         table.setCellMargins(
-          (p as import("@/core/commands/table.js").TableCellMargins) ?? {},
+          typeof p === "string"
+            ? (CELL_MARGIN_PRESETS[p] ?? {})
+            : ((p as import("@/core/commands/table.js").TableCellMargins) ??
+                {}),
         ),
       (): { isEnabled: boolean } => ({
         isEnabled:

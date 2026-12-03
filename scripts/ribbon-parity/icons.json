@@ -1124,28 +1124,21 @@
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1651,
+      "line": 1665,
       "role": "iconName",
       "name": "tableEraser",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1662,
+      "line": 1676,
       "role": "iconName",
       "name": "table",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1671,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1680,
+      "line": 1685,
       "role": "iconName",
       "name": "table",
       "origin": "lucide"
@@ -1153,6 +1146,13 @@
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
       "line": 1694,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
+      "line": 1708,
       "role": "iconName",
       "name": "tableVerticalAlign",
       "origin": "oasis"

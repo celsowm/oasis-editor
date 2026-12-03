@@ -258,7 +258,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `table.cellAlignBottom` | `table.cellAlign` | `tableSetCellVerticalAlign` | `tableLayout/alignment` | partial | partial | partial | complete |
 | `table.cellAlignMatrix` | `table.cellAlign` | `tableSetCellAlignment` | Table Layout > Alignment matrix | partial | partial | partial | complete |
 | `table.textDirection` | `table.textDirection` | `tableSetCellTextDirection` | Editor context menu > Table Properties > Cell > Text Direction | partial | partial | partial | complete |
-| `table.cellMargins` | `table.cellMargins` | `tableSetCellMargins` | Editor context menu > Table Properties > Cell > Margins | menu-only | menu-only | partial | complete |
+| `table.cellMargins` | `table.cellMargins` | `tableSetCellMargins` | Editor context menu > Table Properties > Cell > Margins | partial | partial | partial | complete |
 | `table.formula` | `table.formula` | `tableFormula` | `tableLayout/sort` | partial | partial | partial | complete |
 | `table.viewGridlines` | `table.viewGridlines` | `toggleTableGridlines` | `tableDesign/borders` | partial | partial | partial | not-applicable |
 | `table.selectCell` | `table.selectCell` | `tableSelectCell` | `tableLayout/select` | partial | partial | partial | not-applicable |

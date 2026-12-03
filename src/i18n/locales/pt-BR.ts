@@ -466,6 +466,10 @@ export const ptBR = {
   "table.textDirection.horizontal": "Horizontal",
   "table.textDirection.rotateRight": "Girar todo o texto 90°",
   "table.textDirection.rotateLeft": "Girar todo o texto 270°",
+  "table.cellMarginsTooltip": "Definir as margens das células da tabela ativa",
+  "table.cellMargins.narrow": "Estreita",
+  "table.cellMargins.normal": "Normal",
+  "table.cellMargins.wide": "Larga",
   "table.direction": "Direção da Tabela",
   "table.directionTooltip":
     "Alternar a tabela entre colunas da esquerda para a direita e da direita para a esquerda",
