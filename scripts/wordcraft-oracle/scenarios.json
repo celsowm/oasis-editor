@@ -1,0 +1,214 @@
+{
+  "autofit_short": {
+    "commands": [
+      [
+        "text.insert",
+        {
+          "text": "a\tbb\tccc"
+        }
+      ],
+      [
+        "text.newParagraph",
+        {}
+      ],
+      [
+        "text.insert",
+        {
+          "text": "dd\te\tf"
+        }
+      ],
+      [
+        "select.all",
+        {}
+      ],
+      [
+        "table.fromText",
+        {
+          "separator": "tab"
+        }
+      ],
+      [
+        "table.autofit",
+        {
+          "mode": "contents"
+        }
+      ]
+    ]
+  },
+  "autofit_one_wide": {
+    "commands": [
+      [
+        "text.insert",
+        {
+          "text": "a\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\tc"
+        }
+      ],
+      [
+        "text.newParagraph",
+        {}
+      ],
+      [
+        "text.insert",
+        {
+          "text": "x\ty\tz"
+        }
+      ],
+      [
+        "select.all",
+        {}
+      ],
+      [
+        "table.fromText",
+        {
+          "separator": "tab"
+        }
+      ],
+      [
+        "table.autofit",
+        {
+          "mode": "contents"
+        }
+      ]
+    ]
+  },
+  "autofit_overflow": {
+    "commands": [
+      [
+        "text.insert",
+        {
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\tyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\tzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        }
+      ],
+      [
+        "select.all",
+        {}
+      ],
+      [
+        "table.fromText",
+        {
+          "separator": "tab"
+        }
+      ],
+      [
+        "table.autofit",
+        {
+          "mode": "contents"
+        }
+      ]
+    ]
+  },
+  "autofit_words": {
+    "commands": [
+      [
+        "text.insert",
+        {
+          "text": "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor\tshort\tmid mid mid"
+        }
+      ],
+      [
+        "select.all",
+        {}
+      ],
+      [
+        "table.fromText",
+        {
+          "separator": "tab"
+        }
+      ],
+      [
+        "table.autofit",
+        {
+          "mode": "contents"
+        }
+      ]
+    ]
+  },
+  "autofit_window": {
+    "commands": [
+      [
+        "text.insert",
+        {
+          "text": "a\tbb\tccc"
+        }
+      ],
+      [
+        "select.all",
+        {}
+      ],
+      [
+        "table.fromText",
+        {
+          "separator": "tab"
+        }
+      ],
+      [
+        "table.autofit",
+        {
+          "mode": "window"
+        }
+      ]
+    ]
+  },
+  "autofit_fixed": {
+    "commands": [
+      [
+        "text.insert",
+        {
+          "text": "a\tbb\tccc"
+        }
+      ],
+      [
+        "select.all",
+        {}
+      ],
+      [
+        "table.fromText",
+        {
+          "separator": "tab"
+        }
+      ],
+      [
+        "table.autofit",
+        {
+          "mode": "fixed"
+        }
+      ]
+    ]
+  },
+  "autofit_empty": {
+    "commands": [
+      [
+        "text.insert",
+        {
+          "text": "\t\t"
+        }
+      ],
+      [
+        "text.newParagraph",
+        {}
+      ],
+      [
+        "text.insert",
+        {
+          "text": "\t\t"
+        }
+      ],
+      [
+        "select.all",
+        {}
+      ],
+      [
+        "table.fromText",
+        {
+          "separator": "tab"
+        }
+      ],
+      [
+        "table.autofit",
+        {
+          "mode": "contents"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "autofit_short": [
+    {
+      "grid": [
+        501,
+        501,
+        603
+      ],
+      "tblW": "<w:tblW w:w=\"0\" w:type=\"auto\"/>",
+      "layout": "",
+      "rows": [
+        {
+          "height": "",
+          "cells": [
+            501,
+            501,
+            603
+          ]
+        },
+        {
+          "height": "",
+          "cells": [
+            501,
+            501,
+            603
+          ]
+        }
+      ]
+    }
+  ],
+  "autofit_one_wide": [
+    {
+      "grid": [
+        456,
+        5909,
+        456
+      ],
+      "tblW": "<w:tblW w:w=\"0\" w:type=\"auto\"/>",
+      "layout": "",
+      "rows": [
+        {
+          "height": "",
+          "cells": [
+            456,
+            5909,
+            456
+          ]
+        },
+        {
+          "height": "",
+          "cells": [
+            456,
+            5909,
+            456
+          ]
+        }
+      ]
+    }
+  ],
+  "autofit_overflow": [
+    {
+      "grid": [
+        7675,
+        7416,
+        7128
+      ],
+      "tblW": "<w:tblW w:w=\"0\" w:type=\"auto\"/>",
+      "layout": "",
+      "rows": [
+        {
+          "height": "",
+          "cells": [
+            7675,
+            7416,
+            7128
+          ]
+        }
+      ]
+    }
+  ],
+  "autofit_words": [
+    {
+      "grid": [
+        7225,
+        763,
+        1372
+      ],
+      "tblW": "<w:tblW w:w=\"0\" w:type=\"auto\"/>",
+      "layout": "",
+      "rows": [
+        {
+          "height": "",
+          "cells": [
+            7225,
+            763,
+            1372
+          ]
+        }
+      ]
+    }
+  ],
+  "autofit_window": [
+    {
+      "grid": [
+        3120,
+        3120,
+        3120
+      ],
+      "tblW": "<w:tblW w:w=\"5000\" w:type=\"pct\"/>",
+      "layout": "",
+      "rows": [
+        {
+          "height": "",
+          "cells": [
+            3120,
+            3120,
+            3120
+          ]
+        }
+      ]
+    }
+  ],
+  "autofit_fixed": [
+    {
+      "grid": [
+        3120,
+        3120,
+        3120
+      ],
+      "tblW": "<w:tblW w:w=\"0\" w:type=\"auto\"/>",
+      "layout": "<w:tblLayout w:type=\"fixed\"/>",
+      "rows": [
+        {
+          "height": "",
+          "cells": [
+            3120,
+            3120,
+            3120
+          ]
+        }
+      ]
+    }
+  ],
+  "autofit_empty": [
+    {
+      "grid": [
+        456,
+        456,
+        456
+      ],
+      "tblW": "<w:tblW w:w=\"0\" w:type=\"auto\"/>",
+      "layout": "",
+      "rows": [
+        {
+          "height": "",
+          "cells": [
+            456,
+            456,
+            456
+          ]
+        },
+        {
+          "height": "",
+          "cells": [
+            456,
+            456,
+            456
+          ]
+        }
+      ]
+    }
+  ]
+}
