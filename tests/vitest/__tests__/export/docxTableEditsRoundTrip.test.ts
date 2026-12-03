@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import {
   createEditorDocument,
@@ -9,6 +10,9 @@ import {
 } from "@/core/editorState.js";
 import {
   applyTableBorderPreset,
+  createTableStyle,
+  deleteTableStyle,
+  modifyTableStyle,
   distributeSelectedTableColumns,
   distributeSelectedTableRows,
   sortActiveTable,
@@ -250,5 +254,79 @@ describe("table structural edits survive DOCX export and re-import", () => {
         ),
       )[0]!.blocks.some((block) => block.type === "table"),
     ).toBe(false);
+  });
+
+  it("keeps ascending sort, bottom alignment and the remaining look flags", async () => {
+    let state = start();
+    state = setTableCellStyleValue(state, "verticalAlign", "bottom");
+    state = setActiveTableStyleValue(state, tableOf(state).id, "tblLook", {
+      firstRow: false,
+      lastRow: false,
+      firstCol: false,
+      lastCol: true,
+      noHBand: true,
+      noVBand: false,
+    });
+    state = caretIn(state, 0, 0);
+    state = sortActiveTable(state, "ascending");
+    const doc = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(state.document),
+    );
+    const after = getDocumentSectionsCanonical(doc)[0]!
+      .blocks[0] as EditorTableNode;
+    expect(after.style?.tblLook?.lastCol).toBe(true);
+    expect(after.style?.tblLook?.noHBand).toBe(true);
+    expect(after.rows[0]!.cells[0]!.style?.verticalAlign).toBe("bottom");
+    expect(
+      after.rows.map((row) =>
+        row.cells[0]!.blocks.map((b) =>
+          b.type === "paragraph" ? getParagraphText(b) : "",
+        ).join(""),
+      ),
+    ).toEqual(
+      tableOf(state).rows.map((row) =>
+        row.cells[0]!.blocks.map((b) =>
+          b.type === "paragraph" ? getParagraphText(b) : "",
+        ).join(""),
+      ),
+    );
+  });
+
+  it("persists a custom table style definition and its modification", async () => {
+    const created = createTableStyle(start(), {
+      name: "Parity Style",
+      headerRow: { fill: "#112233", bold: true },
+    });
+    expect(created.styleId).not.toBeNull();
+    const state = modifyTableStyle(
+      created.state,
+      { bandedRows: { fill: "#eeeeee" } },
+      created.styleId!,
+    );
+    const exported = await exportEditorDocumentToDocx(state.document);
+    const xml =
+      (await (
+        await JSZip.loadAsync(exported)
+      )
+        .file("word/styles.xml")
+        ?.async("string")) ?? "";
+    expect(xml).toContain("Parity Style");
+    expect(xml).toMatch(/112233/i);
+    const reimported = await importDocxToEditorDocument(exported);
+    expect(
+      Object.values(reimported.styles ?? {}).some(
+        (style) => style.name === "Parity Style" && style.type === "table",
+      ),
+    ).toBe(true);
+  });
+
+  it("drops a deleted custom table style from the exported package", async () => {
+    const created = createTableStyle(start(), { name: "Short Lived" });
+    const gone = deleteTableStyle(created.state, created.styleId!);
+    const zip = await JSZip.loadAsync(
+      await exportEditorDocumentToDocx(gone.document),
+    );
+    const xml = (await zip.file("word/styles.xml")?.async("string")) ?? "";
+    expect(xml).not.toContain("Short Lived");
   });
 });

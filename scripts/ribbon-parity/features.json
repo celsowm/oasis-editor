@@ -2859,8 +2859,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Sort Ascending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Sort Ascending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.sortDescending",
@@ -2924,8 +2924,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Style Options control toggles banded-row formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Style Options control toggles banded-row formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.lookFirstColumn",
@@ -2950,8 +2950,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Style Options control toggles last-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Style Options control toggles last-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.lookBandedColumns",
@@ -3139,8 +3139,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Align Bottom button sets selected cell content to bottom alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Align Bottom button sets selected cell content to bottom alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.cellAlignMatrix",
@@ -5020,8 +5020,8 @@
       "status": "core-only",
       "exposure": "core-only",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The tableNewStyle command creates a custom table style (name, basedOn, regions, band size, optional apply). Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The tableNewStyle command creates a custom table style (name, basedOn, regions, band size, optional apply). Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.modifyStyle",
@@ -5033,8 +5033,8 @@
       "status": "core-only",
       "exposure": "core-only",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The tableModifyStyle command edits a custom table style by id or the active table's style. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The tableModifyStyle command edits a custom table style by id or the active table's style. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.deleteStyle",
@@ -5046,8 +5046,8 @@
       "status": "core-only",
       "exposure": "core-only",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The tableDeleteStyle command deletes a custom table style, resets tables using it and re-parents dependent styles. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The tableDeleteStyle command deletes a custom table style, resets tables using it and re-parents dependent styles. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.direction",
