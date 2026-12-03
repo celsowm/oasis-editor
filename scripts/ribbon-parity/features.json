@@ -2703,8 +2703,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Insert Above button inserts before the active row. Caret/selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Insert Above button inserts before the active row. Caret/selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.insertRowBelow",
@@ -2742,8 +2742,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Insert Left button inserts before the active column. Selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Insert Left button inserts before the active column. Selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.insertColumnRight",
@@ -2781,8 +2781,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Split Table button splits at the active caret row. Boundary rows, copied table properties, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Split Table button splits at the active caret row. Boundary rows, copied table properties, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.autoFit",
@@ -2807,8 +2807,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Distribute Rows button equalizes selected table row heights. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Distribute Rows button equalizes selected table row heights. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.distributeColumns",
@@ -2820,8 +2820,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Distribute Columns button equalizes selected table column widths. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Distribute Columns button equalizes selected table column widths. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.deleteTable",
@@ -2833,8 +2833,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Delete Table button removes the active table. Caret resolution, surrounding paragraph preservation, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Delete Table button removes the active table. Caret resolution, surrounding paragraph preservation, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.repeatHeaderRows",
@@ -2872,8 +2872,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Sort Descending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Sort Descending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.convertToText",
@@ -2885,8 +2885,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Convert to Text button flattens the active table to body paragraphs. Delimiter choice, nested content, selection, undo and formatting retention need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Convert to Text button flattens the active table to body paragraphs. Delimiter choice, nested content, selection, undo and formatting retention need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.lookHeaderRow",
@@ -3113,8 +3113,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Align Top button sets selected cell content to top alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Align Top button sets selected cell content to top alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.cellAlignMiddle",

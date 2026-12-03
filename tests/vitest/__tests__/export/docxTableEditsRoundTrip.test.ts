@@ -9,6 +9,13 @@ import {
 } from "@/core/editorState.js";
 import {
   applyTableBorderPreset,
+  distributeSelectedTableColumns,
+  distributeSelectedTableRows,
+  sortActiveTable,
+  splitActiveTableAtRow,
+  deleteActiveTableCell,
+  convertActiveTableToText,
+  deleteActiveTable,
   setActiveTableCellMargins,
   setActiveTableStyleValue,
   setActiveTableColumnWidth,
@@ -18,6 +25,7 @@ import {
 } from "@/core/commands/table.js";
 import {
   getDocumentSectionsCanonical,
+  getParagraphText,
   paragraphOffsetToPosition,
   type EditorState,
   type EditorTableNode,
@@ -161,5 +169,86 @@ describe("table structural edits survive DOCX export and re-import", () => {
     expect(after.style?.tblLook?.firstCol).toBe(true);
     expect(after.style?.tblLook?.noVBand).toBe(true);
     expect(after.style?.styleId).toBe("TableGrid");
+  });
+
+  it("keeps row/column inserts, distribution, sort, split table and cell deletion", async () => {
+    let state = start();
+    state = ops.insertSelectedTableRow(state, -1);
+    state = caretIn(state, 1, 1);
+    state = ops.insertSelectedTableColumn(state, -1);
+    state = distributeSelectedTableRows(state);
+    state = distributeSelectedTableColumns(state);
+    state = setTableCellStyleValue(state, "verticalAlign", "top");
+    state = caretIn(state, 1, 0);
+    state = sortActiveTable(state, "descending");
+    const sorted = tableOf(state);
+    state = caretIn(state, 2, 0);
+    state = splitActiveTableAtRow(state);
+
+    const doc = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(state.document),
+    );
+    const blocks = getDocumentSectionsCanonical(doc)[0]!.blocks;
+    const tables = blocks.filter(
+      (block): block is EditorTableNode => block.type === "table",
+    );
+    expect(tables.length).toBe(
+      getDocumentSectionsCanonical(state.document)[0]!.blocks.filter(
+        (block) => block.type === "table",
+      ).length,
+    );
+    expect(tables.length).toBeGreaterThanOrEqual(2);
+    expect(tables[0]!.rows[0]!.cells).toHaveLength(
+      sorted.rows[0]!.cells.length,
+    );
+    expect(tables[0]!.gridCols).toHaveLength(sorted.gridCols!.length);
+    const text = (table: EditorTableNode): string[] =>
+      table.rows.map((row) =>
+        row.cells
+          .map((cell) =>
+            cell.blocks
+              .map((b) => (b.type === "paragraph" ? getParagraphText(b) : ""))
+              .join(""),
+          )
+          .join("|"),
+      );
+    const original = getDocumentSectionsCanonical(state.document)[0]!
+      .blocks.filter(
+        (block): block is EditorTableNode => block.type === "table",
+      )
+      .map(text);
+    expect(tables.map(text)).toEqual(original);
+  });
+
+  it("converts a table to text and deletes cells/tables without leaving a broken file", async () => {
+    let state = start();
+    const withCellDeleted = deleteActiveTableCell(state);
+    const reimported = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(withCellDeleted.document),
+    );
+    expect(
+      getDocumentSectionsCanonical(reimported)[0]!.blocks.length,
+    ).toBeGreaterThan(0);
+
+    state = convertActiveTableToText(state);
+    const asText = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(state.document),
+    );
+    const blocks = getDocumentSectionsCanonical(asText)[0]!.blocks;
+    expect(blocks.some((block) => block.type === "table")).toBe(false);
+    expect(
+      blocks
+        .map((b) => (b.type === "paragraph" ? getParagraphText(b) : ""))
+        .join("\n"),
+    ).toContain("r0c0");
+
+    const removed = deleteActiveTable(start());
+    expect(
+      getDocumentSectionsCanonical(
+        await importDocxToEditorDocument(
+          await exportEditorDocumentToDocx(removed.document),
+        ),
+      )[0]!.blocks.some((block) => block.type === "table"),
+    ).toBe(false);
   });
 });
