@@ -1,5 +1,8 @@
 import type { OasisPlugin } from "@/core/plugin.js";
-import type { TableCellAlignmentState } from "@/core/commands/table.js";
+import type {
+  TableAltTextPayload,
+  TableCellAlignmentState,
+} from "@/core/commands/table.js";
 import type {
   ActionCommandBuilder,
   ValueCommandBuilder,
@@ -13,6 +16,16 @@ import type {
   EssentialsFeatureGate,
   EssentialsTableCapability,
 } from "../essentialsCapabilities.js";
+
+function altTextOrEmpty(payload: unknown): TableAltTextPayload {
+  const source = (payload ?? {}) as Record<string, unknown>;
+  const read = (value: unknown): string | null | undefined =>
+    value === undefined ? undefined : strOrNull(value);
+  return {
+    title: read(source.title),
+    description: read(source.description),
+  };
+}
 
 interface TableGroupDeps {
   gate: EssentialsFeatureGate;
@@ -317,6 +330,14 @@ export function buildTableCommands({
         isEnabled:
           gate.isCommandEnabled("tableSetCellMargins") &&
           table.canSetCellMargins(),
+      }),
+    ),
+    tableSetAltText: actionCommand(
+      "tableSetAltText",
+      (p): void => table.setAltText(altTextOrEmpty(p)),
+      (): { isEnabled: boolean } => ({
+        isEnabled:
+          gate.isCommandEnabled("tableSetAltText") && table.canSetAltText(),
       }),
     ),
     tableSetCellSpacing: actionCommand(

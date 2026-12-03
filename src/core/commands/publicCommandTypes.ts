@@ -3,6 +3,7 @@ import type { EditorPageMargins, EditorPosition } from "@/core/model.js";
 import type { SectionPageNumberFormat } from "./pageNumber.js";
 import type { TextCaseMode } from "./text.js";
 import type {
+  TableAltTextPayload,
   TableBorderPreset,
   TableCellAlignment,
   TableRowHeight,
@@ -417,6 +418,7 @@ export interface OasisCommandPayloads {
   tableToggleRtl: undefined;
   tableSetCellMargins: undefined;
   tableSetCellSpacing: number | null;
+  tableSetAltText: TableAltTextPayload;
   tableSetTableIndent: number | null;
   tableSetAlignment: "left" | "center" | "right" | null;
   tableFormula: undefined;

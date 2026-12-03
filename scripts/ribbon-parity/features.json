@@ -3039,12 +3039,12 @@
     {
       "id": "table.altText",
       "wordcraftCommand": "table.altText",
-      "oasisCommand": null,
+      "oasisCommand": "tableSetAltText",
       "ribbonId": null,
       "tab": "tableLayout",
       "group": "table",
-      "status": "ui-only",
-      "exposure": "ui-only",
+      "status": "menu-only",
+      "exposure": "menu-only",
       "semantics": "partial",
       "persistence": "unverified",
       "uiPath": "Editor context menu > Table Properties > Alt Text",
@@ -3052,7 +3052,7 @@
         "file": "src/ui/components/Dialogs/table-properties/AltTextTabPanel.tsx",
         "token": "editor-table-properties-alt-title"
       },
-      "notes": "The Table Properties dialog exposes table alternative-text title and description fields, with no dedicated Oasis alt-text command. Accessibility naming, apply/undo, screen-reader behavior and DOCX preservation need workflow verification."
+      "notes": "The Table Properties dialog exposes table alternative-text title and description fields, and the tableSetAltText command (title/description payload, track-changes aware, undoable) sets the same fields; the dialog still applies through its aggregate update rather than dispatching it. Accessibility naming, apply/undo, screen-reader behavior and DOCX preservation need workflow verification."
     },
     {
       "id": "table.deleteCells",

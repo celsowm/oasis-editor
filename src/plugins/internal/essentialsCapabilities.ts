@@ -34,6 +34,7 @@ import type {
   TableCellAlignmentState,
   TableCellMargins,
   TableRowHeight,
+  TableAltTextPayload,
 } from "@/core/commands/table.js";
 import type { EditorMathExpression, EditorTabStop } from "@/core/model.js";
 
@@ -823,6 +824,9 @@ export interface EssentialsTableCapability {
   /** Word's Cell Margins: set per-edge padding on the selected cells. */
   setCellMargins: (margins: TableCellMargins) => void;
   /** True when the caret sits inside a table whose cell spacing can be set. */
+  canSetAltText: () => boolean;
+  /** Set the active table's accessibility title/description. */
+  setAltText: (payload: TableAltTextPayload) => void;
   canSetCellSpacing: () => boolean;
   /** Word's Cell Spacing: set the gap between adjacent cells on the active table. */
   setCellSpacing: (value: number | null) => void;

@@ -249,7 +249,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `table.borders` | `table.borders` | `tableApplyBorderPreset` | `tableDesign/borders` | partial | partial | partial | unverified |
 | `table.borderPainter` | `table.borderPainter` | `toggleTableDrawBorders` | `tableDesign/borders` | partial | partial | partial | unverified |
 | `table.properties` | `table.properties` | `tableProperties` | Editor context menu > Table Properties | menu-only | menu-only | partial | not-applicable |
-| `table.altText` | `table.altText` | — | Editor context menu > Table Properties > Alt Text | ui-only | ui-only | partial | unverified |
+| `table.altText` | `table.altText` | `tableSetAltText` | Editor context menu > Table Properties > Alt Text | menu-only | menu-only | partial | unverified |
 | `table.deleteCells` | `table.deleteCells` | `tableDeleteCells` | — | core-only | core-only | partial | unverified |
 | `table.rowHeight` | `table.rowHeight` | `tableSetRowHeight` | Editor context menu > Table Properties > Row > Height | menu-only | menu-only | partial | unverified |
 | `table.columnWidth` | `table.columnWidth` | `tableSetColumnWidth` | Editor context menu > Table Properties > Column > Width | menu-only | menu-only | partial | unverified |
@@ -803,7 +803,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 236. **table.borders:** The Table Design Borders menu applies named border presets to the active cell selection. Side selection, styles, colors, mixed cells, undo and DOCX output need workflow verification.
 237. **table.borderPainter:** The Table Design Border Painter button toggles Oasis's table-border drawing mode. Pointer targeting, selected border presets, keyboard behavior, undo and DOCX output need workflow verification.
 238. **table.properties:** The context menu opens the Table Properties dialog, and the registered tableProperties command opens the same dialog. The menu currently invokes the dialog bridge directly; focus, active tab, selection, apply/undo and keyboard behavior need workflow verification.
-239. **table.altText:** The Table Properties dialog exposes table alternative-text title and description fields, with no dedicated Oasis alt-text command. Accessibility naming, apply/undo, screen-reader behavior and DOCX preservation need workflow verification.
+239. **table.altText:** The Table Properties dialog exposes table alternative-text title and description fields, and the tableSetAltText command (title/description payload, track-changes aware, undoable) sets the same fields; the dialog still applies through its aggregate update rather than dispatching it. Accessibility naming, apply/undo, screen-reader behavior and DOCX preservation need workflow verification.
 240. **table.deleteCells:** Oasis registers a cell-deletion command but no default Ribbon, menu or dialog path was found. Delete mode choices, selected-cell handling, content recovery, undo and DOCX round-trip need workflow verification.
 241. **table.rowHeight:** The Row tab exposes height and automatic/at-least/exact rules. The dialog applies through an aggregate state update rather than dispatching tableSetRowHeight; rules, units, row selection, pagination, undo and DOCX behavior need workflow verification.
 242. **table.columnWidth:** The Column tab exposes a width field. The dialog applies through an aggregate state update rather than dispatching tableSetColumnWidth; units, selected columns, autofit, undo and DOCX layout need workflow verification.
