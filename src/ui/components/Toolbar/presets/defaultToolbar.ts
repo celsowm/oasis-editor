@@ -1598,6 +1598,51 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     tooltipKey: "table.selectTableTooltip",
   });
 
+  // Inline Table Layout size/direction controls (the Table Properties dialog
+  // stays available for arbitrary values).
+  items.push({
+    type: "select",
+    id: "editor-toolbar-tbl-row-height",
+    testId: "editor-toolbar-tbl-row-height",
+    width: "small",
+    tooltipKey: "table.rowHeightTooltip",
+    placeholder: t("table.rowHeight"),
+    command: "tableSetRowHeight",
+    options: () =>
+      [18, 24, 36, 48, 72, 108].map((pt) => ({
+        value: String(pt),
+        label: `${pt} pt`,
+      })),
+  });
+  items.push({
+    type: "select",
+    id: "editor-toolbar-tbl-column-width",
+    testId: "editor-toolbar-tbl-column-width",
+    width: "small",
+    tooltipKey: "table.columnWidthTooltip",
+    placeholder: t("table.columnWidth"),
+    command: "tableSetColumnWidth",
+    options: () =>
+      [36, 54, 72, 108, 144, 216].map((pt) => ({
+        value: `${pt}pt`,
+        label: `${pt} pt`,
+      })),
+  });
+  items.push({
+    type: "select",
+    id: "editor-toolbar-tbl-text-direction",
+    testId: "editor-toolbar-tbl-text-direction",
+    width: "small",
+    tooltipKey: "table.textDirectionTooltip",
+    placeholder: t("table.textDirection"),
+    command: "tableSetCellTextDirection",
+    options: () => [
+      { value: "lrTb", label: t("table.textDirection.horizontal") },
+      { value: "tbRl", label: t("table.textDirection.rotateRight") },
+      { value: "btLr", label: t("table.textDirection.rotateLeft") },
+    ],
+  });
+
   // Eraser: toggles a mode where a border click merges the neighbouring cells.
   items.push({
     type: "toggle",

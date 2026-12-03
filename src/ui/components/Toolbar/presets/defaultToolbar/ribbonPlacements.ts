@@ -331,6 +331,21 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "select",
     row: 3,
   },
+  "editor-toolbar-tbl-row-height": {
+    tab: "tableLayout",
+    group: "cellSize",
+    row: 2,
+  },
+  "editor-toolbar-tbl-column-width": {
+    tab: "tableLayout",
+    group: "cellSize",
+    row: 3,
+  },
+  "editor-toolbar-tbl-text-direction": {
+    tab: "tableLayout",
+    group: "alignment",
+    row: 3,
+  },
   "editor-toolbar-tbl-eraser": { tab: "tableLayout", group: "merge", row: 3 },
   "editor-toolbar-quick-table-calendar": {
     tab: "insert",

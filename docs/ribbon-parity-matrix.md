@@ -251,13 +251,13 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `table.properties` | `table.properties` | `tableProperties` | Editor context menu > Table Properties | menu-only | menu-only | partial | not-applicable |
 | `table.altText` | `table.altText` | `tableSetAltText` | Editor context menu > Table Properties > Alt Text | menu-only | menu-only | partial | complete |
 | `table.deleteCells` | `table.deleteCells` | `tableDeleteCells` | `tableLayout/rowsColumns` | partial | partial | partial | unverified |
-| `table.rowHeight` | `table.rowHeight` | `tableSetRowHeight` | Editor context menu > Table Properties > Row > Height | menu-only | menu-only | partial | unverified |
-| `table.columnWidth` | `table.columnWidth` | `tableSetColumnWidth` | Editor context menu > Table Properties > Column > Width | menu-only | menu-only | partial | unverified |
+| `table.rowHeight` | `table.rowHeight` | `tableSetRowHeight` | Editor context menu > Table Properties > Row > Height | partial | partial | partial | unverified |
+| `table.columnWidth` | `table.columnWidth` | `tableSetColumnWidth` | Editor context menu > Table Properties > Column > Width | partial | partial | partial | unverified |
 | `table.cellAlignTop` | `table.cellAlign` | `tableSetCellVerticalAlign` | `tableLayout/alignment` | partial | partial | partial | unverified |
 | `table.cellAlignMiddle` | `table.cellAlign` | `tableSetCellVerticalAlign` | `tableLayout/alignment` | partial | partial | partial | unverified |
 | `table.cellAlignBottom` | `table.cellAlign` | `tableSetCellVerticalAlign` | `tableLayout/alignment` | partial | partial | partial | unverified |
 | `table.cellAlignMatrix` | `table.cellAlign` | `tableSetCellAlignment` | Table Layout > Alignment matrix | partial | partial | partial | unverified |
-| `table.textDirection` | `table.textDirection` | `tableSetCellTextDirection` | Editor context menu > Table Properties > Cell > Text Direction | menu-only | menu-only | partial | unverified |
+| `table.textDirection` | `table.textDirection` | `tableSetCellTextDirection` | Editor context menu > Table Properties > Cell > Text Direction | partial | partial | partial | unverified |
 | `table.cellMargins` | `table.cellMargins` | `tableSetCellMargins` | Editor context menu > Table Properties > Cell > Margins | menu-only | menu-only | partial | unverified |
 | `table.formula` | `table.formula` | `tableFormula` | `tableLayout/sort` | partial | partial | partial | unverified |
 | `table.viewGridlines` | `table.viewGridlines` | `toggleTableGridlines` | `tableDesign/borders` | partial | partial | partial | not-applicable |

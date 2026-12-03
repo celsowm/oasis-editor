@@ -460,6 +460,12 @@ export const ptBR = {
   "table.selectTable": "Selecionar tabela",
   "table.selectTableTooltip": "Selecionar a tabela inteira",
   "table.deleteCellsTooltip": "Excluir as células selecionadas",
+  "table.rowHeightTooltip": "Definir a altura da linha ativa",
+  "table.columnWidthTooltip": "Definir a largura da coluna ativa",
+  "table.textDirectionTooltip": "Definir a direção do texto da célula ativa",
+  "table.textDirection.horizontal": "Horizontal",
+  "table.textDirection.rotateRight": "Girar todo o texto 90°",
+  "table.textDirection.rotateLeft": "Girar todo o texto 270°",
   "table.direction": "Direção da Tabela",
   "table.directionTooltip":
     "Alternar a tabela entre colunas da esquerda para a direita e da direita para a esquerda",

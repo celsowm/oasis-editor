@@ -281,9 +281,11 @@ export function buildTableCommands({
       "tableSetRowHeight",
       (p): void =>
         table.setActiveTableRowHeight(
-          (p as import("@/core/commands/table.js").TableRowHeight) ?? {
-            height: null,
-          },
+          typeof p === "string" || typeof p === "number"
+            ? { height: Number.isNaN(Number(p)) ? p : Number(p) }
+            : ((p as import("@/core/commands/table.js").TableRowHeight) ?? {
+                height: null,
+              }),
         ),
       (): { isEnabled: boolean } => ({
         isEnabled:

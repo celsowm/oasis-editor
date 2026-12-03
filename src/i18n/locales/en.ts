@@ -458,6 +458,12 @@ export const en = {
   "table.selectTable": "Select Table",
   "table.selectTableTooltip": "Select the whole table",
   "table.deleteCellsTooltip": "Delete the selected cells",
+  "table.rowHeightTooltip": "Set the height of the active row",
+  "table.columnWidthTooltip": "Set the width of the active column",
+  "table.textDirectionTooltip": "Set the text direction of the active cell",
+  "table.textDirection.horizontal": "Horizontal",
+  "table.textDirection.rotateRight": "Rotate all text 90°",
+  "table.textDirection.rotateLeft": "Rotate all text 270°",
   "table.direction": "Table Direction",
   "table.directionTooltip":
     "Switch the table between left-to-right and right-to-left column order",
