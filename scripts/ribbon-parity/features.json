@@ -2690,8 +2690,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Split button dispatches tableSplit. Split dimensions, selected-cell behavior, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Split button dispatches tableSplit. Split dimensions, selected-cell behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.insertRowAbove",
@@ -2729,8 +2729,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Delete Row button dispatches tableDeleteRow. Multi-row selection, last-row behavior, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Delete Row button dispatches tableDeleteRow. Multi-row selection, last-row behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.insertColumnLeft",
@@ -2768,8 +2768,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout Delete Column button dispatches tableDeleteColumn. Multi-column selection, last-column behavior, undo and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Layout Delete Column button dispatches tableDeleteColumn. Multi-column selection, last-column behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.splitTable",
@@ -2898,8 +2898,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Style Options control toggles the table header-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Style Options control toggles the table header-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.lookTotalRow",
@@ -2911,8 +2911,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Style Options control toggles the table total-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Style Options control toggles the table total-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.lookBandedRows",
@@ -2937,8 +2937,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Style Options control toggles first-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Style Options control toggles first-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.lookLastColumn",
@@ -2963,8 +2963,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Style Options control toggles banded-column formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Style Options control toggles banded-column formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.styleGallery",
@@ -2976,8 +2976,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design gallery applies a named table style. Preview accuracy, style availability, conditional formatting, selection and DOCX round-trip need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design gallery applies a named table style. Preview accuracy, style availability, conditional formatting, selection and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.shading",
@@ -2989,8 +2989,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design shading color control sets cell fill on the active cell selection. Mixed cells, clearing, theme colors, table-style precedence, undo and DOCX output need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design shading color control sets cell fill on the active cell selection. Mixed cells, clearing, theme colors, table-style precedence, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.borders",
@@ -3002,8 +3002,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Design Borders menu applies named border presets to the active cell selection. Side selection, styles, colors, mixed cells, undo and DOCX output need workflow verification. Persistence unverified: no DOCX export/re-import test covers this command yet; the editing behavior is unit-tested but its serialized form is not asserted."
+      "persistence": "complete",
+      "notes": "The Table Design Borders menu applies named border presets to the active cell selection. Side selection, styles, colors, mixed cells, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
     },
     {
       "id": "table.borderPainter",
@@ -3170,7 +3170,7 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
+      "persistence": "complete",
       "uiPath": "Editor context menu > Table Properties > Cell > Text Direction",
       "uiEvidence": {
         "file": "src/ui/components/Dialogs/table-properties/CellTabPanel.tsx",

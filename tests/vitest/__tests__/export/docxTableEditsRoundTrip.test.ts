@@ -8,7 +8,9 @@ import {
   createEditorTableRow,
 } from "@/core/editorState.js";
 import {
+  applyTableBorderPreset,
   setActiveTableCellMargins,
+  setActiveTableStyleValue,
   setActiveTableColumnWidth,
   setActiveTableRowHeight,
   setTableCellStyleValue,
@@ -109,5 +111,55 @@ describe("table structural edits survive DOCX export and re-import", () => {
     expect(cell?.paddingTop).toBeCloseTo(5, 0);
     expect(cell?.paddingLeft).toBeCloseTo(8, 0);
     expect(cell?.verticalAlign).toBe("middle");
+  });
+
+  it("keeps shading, borders, look flags, direction, deletions and cell splits", async () => {
+    let state = start();
+    state = setTableCellStyleValue(state, "shading", "#ffcc00");
+    state = setTableCellStyleValue(state, "textDirection", "tbRl");
+    state = applyTableBorderPreset(state, "all");
+    state = setActiveTableStyleValue(state, tableOf(state).id, "tblLook", {
+      firstRow: true,
+      lastRow: true,
+      firstCol: true,
+      lastCol: false,
+      noHBand: false,
+      noVBand: true,
+    });
+    state = setActiveTableStyleValue(
+      state,
+      tableOf(state).id,
+      "styleId",
+      "TableGrid",
+    );
+    state = caretIn(state, 2, 2);
+    state = ops.deleteSelectedTableRow(state);
+    state = caretIn(state, 0, 2);
+    state = ops.deleteSelectedTableColumn(state);
+    state = caretIn(state, 1, 1);
+    state = ops.splitSelectedTableCell(state);
+    const before = tableOf(state);
+
+    const reimported = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(state.document),
+    );
+    const after = getDocumentSectionsCanonical(reimported)[0]!
+      .blocks[0] as EditorTableNode;
+
+    expect(after.rows).toHaveLength(before.rows.length);
+    expect(after.rows.map((r) => r.cells.length)).toEqual(
+      before.rows.map((r) => r.cells.length),
+    );
+    const first = after.rows[0]!.cells[0]!.style;
+    expect(first?.shading?.toLowerCase()).toContain("ffcc00");
+    expect(first?.textDirection).toBe("tbRl");
+    expect(first?.borderTop?.type).toBe(
+      before.rows[0]!.cells[0]!.style?.borderTop?.type,
+    );
+    expect(after.style?.tblLook?.firstRow).toBe(true);
+    expect(after.style?.tblLook?.lastRow).toBe(true);
+    expect(after.style?.tblLook?.firstCol).toBe(true);
+    expect(after.style?.tblLook?.noVBand).toBe(true);
+    expect(after.style?.styleId).toBe("TableGrid");
   });
 });
