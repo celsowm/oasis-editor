@@ -418,6 +418,7 @@ export interface OasisCommandPayloads {
   tableDelete: undefined;
   tableRepeatHeaderRows: undefined;
   tableToggleRtl: undefined;
+  tableEraser: undefined;
   tableSetCellMargins: undefined;
   tableSetCellSpacing: number | null;
   tableSetAltText: TableAltTextPayload;

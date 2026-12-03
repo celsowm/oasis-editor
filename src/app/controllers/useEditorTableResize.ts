@@ -3,6 +3,7 @@ import { createPointerGesture } from "./pointerGesture.js";
 import type { Accessor } from "solid-js";
 import type { EditorLayoutDocument, EditorState } from "@/core/model.js";
 import { buildTableCellLayout } from "@/core/tableLayout.js";
+import { resolveEraserPair, selectEraserPair } from "@/core/commands/table.js";
 import type { CanvasLayoutSnapshotProvider } from "@/ui/canvas/canvasLayoutSnapshotProvider.js";
 import type {
   TableResizeOps,
@@ -46,6 +47,11 @@ export function createEditorTableResize(deps: {
   canvasSnapshotProvider: CanvasLayoutSnapshotProvider;
   /** Visual zoom factor `z`; resize pointer deltas are divided by it. */
   zoomFactor?: () => number;
+  /** Eraser mode: when active a border click merges instead of resizing. */
+  eraser?: {
+    active: () => boolean;
+    merge: (state: EditorState) => EditorState;
+  };
 }): TableResizeOps {
   const [resizing, setResizing] = createSignal<TableResizeState | null>(null);
   let hoverFrameHandle: number | null = null;
@@ -116,6 +122,23 @@ export function createEditorTableResize(deps: {
       deps.zoomFactor?.(),
     );
     if (!info) return false;
+
+    if (deps.eraser?.active()) {
+      const pair = resolveEraserPair(
+        info.tableNode,
+        { rowIndex: info.rowIndex, cellIndex: info.cellIndex },
+        info.side,
+      );
+      if (pair) {
+        deps.applyTransactionalState((current): EditorState => {
+          const selected = selectEraserPair(current, info.tableNode, pair);
+          return selected === current ? current : deps.eraser!.merge(selected);
+        });
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      return true;
+    }
 
     const state = deps.state();
     const tableLayout = buildTableCellLayout(info.tableNode);

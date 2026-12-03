@@ -97,6 +97,10 @@ export function useEditorInteractionWiring(
     zoomFactor: ctx.zoomFactor,
     documentLayout: ctx.documentLayout,
     canvasSnapshotProvider: ctx.canvasSnapshotProvider,
+    eraser: {
+      active: ctx.tableOps.eraserActive,
+      merge: ctx.tableOps.mergeSelectedTable,
+    },
   });
 
   const tableCornerResize = createEditorTableCornerResize({

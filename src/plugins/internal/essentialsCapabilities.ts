@@ -763,6 +763,9 @@ export interface EssentialsTableCapability {
   /** Word's Repeat Header Rows: toggle the active table's repeating header row. */
   toggleRepeatHeaderRows: () => void;
   /** True when the caret sits inside a table whose direction can be set. */
+  /** Table Eraser mode: a border click merges the cells it separates. */
+  toggleTableEraser: () => void;
+  isTableEraserActive: () => boolean;
   canToggleTableRtl: () => boolean;
   /** True when the active table's columns run right to left. */
   isTableRtlActive: () => boolean;

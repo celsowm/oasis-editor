@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js";
 import { MERGE_KEYS, type MergeKey } from "@/core/transactionMergeKeys.js";
 import { type EditorState } from "@/core/model.js";
 import { insertTableAtSelection } from "@/core/commands/table.js";
@@ -127,7 +128,12 @@ function createEditorTableOperationsImpl(deps: EditorTableOperationsDeps) {
     deps.focusInput();
   };
 
+  /** Word's Eraser: while on, a click on an internal border merges its cells. */
+  const [eraserActive, setEraserActive] = createSignal(false);
+
   return {
+    eraserActive,
+    setEraserActive,
     resolveTableCellRangeSelection,
     resolveHorizontalTableCellRange,
     resolveVerticalTableCellRange,

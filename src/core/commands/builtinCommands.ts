@@ -308,6 +308,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "tableSetAltText",
   "tableNewStyle",
   "insertQuickTable",
+  "tableEraser",
   "tableModifyStyle",
   "tableDeleteStyle",
   "tableSetTableIndent",

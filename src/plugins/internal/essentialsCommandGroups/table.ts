@@ -131,6 +131,14 @@ export function buildTableCommands({
         isActive: table.isRepeatHeaderRowsActive(),
       }),
     ),
+    tableEraser: actionCommand(
+      "tableEraser",
+      (): void => table.toggleTableEraser(),
+      (): { isEnabled: boolean; isActive: boolean } => ({
+        isEnabled: gate.isCommandEnabled("tableEraser"),
+        isActive: table.isTableEraserActive(),
+      }),
+    ),
     tableToggleRtl: actionCommand(
       "tableToggleRtl",
       (): void => table.toggleTableRtl(),

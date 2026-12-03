@@ -337,6 +337,10 @@ export function buildEssentialsTable(
         (current): EditorState => toggleRepeatHeaderRows(current),
         MERGE_KEYS.tableRepeatHeaderRows,
       ),
+    toggleTableEraser: (): void => {
+      options.tableOps.setEraserActive(!options.tableOps.eraserActive());
+    },
+    isTableEraserActive: (): boolean => options.tableOps.eraserActive(),
     canToggleTableRtl: (): boolean => canSetActiveTableRtl(options.state()),
     isTableRtlActive: (): boolean => isActiveTableRtl(options.state()),
     toggleTableRtl: (): void =>

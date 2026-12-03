@@ -5065,11 +5065,15 @@
     {
       "id": "table.eraser",
       "wordcraftCommand": "table.eraser",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "tableEraser",
+      "ribbonId": null,
+      "tab": "tableLayout",
+      "group": "draw",
+      "status": "core-only",
+      "exposure": "core-only",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Table Eraser: No table border/cell eraser mode is exposed. Border presets and direct cell formatting are different workflows."
+      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. No ribbon button or Esc exit yet, and no browser e2e."
     },
     {
       "id": "headerFooter.previousSection",
