@@ -614,7 +614,9 @@ describe("layout projection", () => {
         const segment = page.blocks[0]!.tableSegment!;
         const segmentTable = buildSegmentTable(table, segment);
         return segmentTable.rows[0]!.cells[0]!.blocks.flatMap((block) =>
-          block.type === "paragraph" ? block.runs.map((run: { text: string }) => run.text) : [],
+          block.type === "paragraph"
+            ? block.runs.map((run: { text: string }) => run.text)
+            : [],
         ).join("");
       });
       const [firstText, secondText] = segmentTexts;
@@ -641,6 +643,40 @@ describe("layout projection", () => {
 
       expect(pages).toHaveLength(1);
       expect(pages[0]!.blocks[0]!.tableSegment).toBeUndefined();
+    });
+
+    it("repeats the header row at the top of every continuation page", () => {
+      const cellRow = (text: string, header = false) => {
+        const row = createEditorTableRow([
+          createEditorTableCell([createEditorParagraph(text)]),
+        ]);
+        if (header) row.style = { isHeader: true };
+        return row;
+      };
+      const table = createEditorTable([
+        cellRow("Header", true),
+        ...Array.from({ length: 30 }, (_, index) => cellRow(`row ${index}`)),
+      ]);
+
+      const pages = projectBlocksLayout({
+        blocks: [table],
+        pageSettings: A4,
+        maxPageHeight: 120,
+      });
+
+      expect(pages.length).toBeGreaterThan(2);
+      for (const page of pages) {
+        const segment = page.blocks[0]!.tableSegment!;
+        const rendered = buildSegmentTable(table, segment);
+        expect(
+          rendered.rows[0]!.cells[0]!.blocks[0] &&
+            (
+              rendered.rows[0]!.cells[0]!.blocks[0] as {
+                runs: { text: string }[];
+              }
+            ).runs[0]!.text,
+        ).toBe("Header");
+      }
     });
   });
 
