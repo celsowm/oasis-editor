@@ -2794,8 +2794,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The Table Layout AutoFit toggle switches between fixed and autofit sizing. WordCraft's content/window sizing choices are not established by this toggle; width recalculation, undo and DOCX layout need workflow verification."
+      "persistence": "complete",
+      "notes": "The Table Layout AutoFit toggle switches between fixed and autofit sizing. WordCraft's content/window sizing choices are not established by this toggle; width recalculation, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts."
     },
     {
       "id": "table.distributeRows",
@@ -3046,7 +3046,7 @@
       "status": "menu-only",
       "exposure": "menu-only",
       "semantics": "partial",
-      "persistence": "unverified",
+      "persistence": "complete",
       "uiPath": "Editor context menu > Table Properties > Alt Text",
       "uiEvidence": {
         "file": "src/ui/components/Dialogs/table-properties/AltTextTabPanel.tsx",
@@ -3730,8 +3730,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). Three Insert-tab buttons (calendar, list, matrix) stand in for the gallery; DOCX round-trip and style rendering need workflow verification."
+      "persistence": "complete",
+      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). Three Insert-tab buttons (calendar, list, matrix) stand in for the gallery; DOCX round-trip and style rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts."
     },
     {
       "id": "insert.onlinePictures",
@@ -5059,8 +5059,8 @@
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
-      "persistence": "unverified",
-      "notes": "Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification."
+      "persistence": "complete",
+      "notes": "Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts."
     },
     {
       "id": "table.eraser",
