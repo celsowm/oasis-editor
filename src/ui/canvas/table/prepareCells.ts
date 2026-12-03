@@ -57,10 +57,6 @@ function resolveCellVerticalMode(
   return resolveVerticalMode(direction);
 }
 
-function hasNestedTable(cell: EditorTableCellNode): boolean {
-  return cell.blocks.some((block): boolean => block.type === "table");
-}
-
 function estimateNestedTableHeight(table: EditorTableNode): number {
   return table.rows.reduce((tableHeight, row): number => {
     const rowHeight = Math.max(
@@ -182,10 +178,8 @@ export function prepareCells(options: {
       };
       const effectiveRow = formatting.rowStyle;
       const rowSpan = Math.max(1, cell.rowSpan ?? 1);
-      if (rowSpan > 1) unsupported.push("unsupported:v-span");
-      if (cell.vMerge === "continue" || cell.vMerge === "restart")
-        unsupported.push("unsupported:v-merge");
-      if (hasNestedTable(cell)) unsupported.push("unsupported:nested-table");
+      // Row spans, vertical merges and nested tables are laid out and
+      // hit-tested by this pipeline, so they are not reported as unsupported.
 
       const visualCol = entry.visualColumnIndex;
       const colSpan = Math.max(1, entry.colSpan);
