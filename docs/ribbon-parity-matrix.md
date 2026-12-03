@@ -306,7 +306,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `insert.drawTable` | `table.draw` | — | — | missing | missing | missing | unverified |
 | `insert.convertTextToTable` | `table.fromText` | — | — | missing | missing | missing | unverified |
 | `insert.excelSpreadsheet` | `insert.spreadsheet` | — | — | missing | missing | missing | unverified |
-| `insert.quickTables` | `table.quick` | `insertQuickTable` | — | core-only | core-only | partial | unverified |
+| `insert.quickTables` | `table.quick` | `insertQuickTable` | `insert/tables` | partial | partial | partial | unverified |
 | `insert.onlinePictures` | `insert.onlinePicture` | — | — | missing | missing | missing | unverified |
 | `insert.models3d` | `insert.model3d` | — | — | missing | missing | missing | unverified |
 | `insert.smartArt` | `insert.smartArt` | — | — | missing | missing | missing | unverified |
@@ -440,7 +440,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `table.modifyStyle` | `table.modifyStyle` | `tableModifyStyle` | — | core-only | core-only | partial | unverified |
 | `table.deleteStyle` | `table.deleteStyle` | `tableDeleteStyle` | — | core-only | core-only | partial | unverified |
 | `table.direction` | `table.rtl` | `tableToggleRtl` | `tableLayout/alignment` | partial | partial | partial | unverified |
-| `table.eraser` | `table.eraser` | `tableEraser` | — | core-only | core-only | partial | unverified |
+| `table.eraser` | `table.eraser` | `tableEraser` | `tableLayout/merge` | partial | partial | partial | unverified |
 | `headerFooter.previousSection` | `hf.previous` | — | — | missing | missing | missing | unverified |
 | `headerFooter.nextSection` | `hf.next` | — | — | missing | missing | missing | unverified |
 | `headerFooter.position` | `hf.position` | — | — | missing | missing | missing | unverified |
@@ -860,7 +860,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 293. **insert.drawTable:** Draw Table: The table grid inserts a selected row/column count, but no freehand table-drawing mode is exposed in the default UI.
 294. **insert.convertTextToTable:** Convert Text to Table: No command converts delimited document text into a table in the default app. The Insert table grid creates an empty table and is a different task.
 295. **insert.excelSpreadsheet:** Excel Spreadsheet: No embedded spreadsheet insertion or Excel integration is exposed in the default app.
-296. **insert.quickTables:** The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). The Insert tab has no Quick Tables gallery yet; DOCX round-trip and style rendering need workflow verification.
+296. **insert.quickTables:** The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). Three Insert-tab buttons (calendar, list, matrix) stand in for the gallery; DOCX round-trip and style rendering need workflow verification.
 297. **insert.onlinePictures:** Online Pictures: Oasis can insert a local image, but no online image search/source picker is exposed in the default app.
 298. **insert.models3d:** 3D Models: No 3D model importer, viewer or insertion workflow is exposed.
 299. **insert.smartArt:** SmartArt: No SmartArt diagram model or insertion workflow is exposed in the default app.
@@ -994,7 +994,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 427. **table.modifyStyle:** The tableModifyStyle command edits a custom table style by id or the active table's style. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification.
 428. **table.deleteStyle:** The tableDeleteStyle command deletes a custom table style, resets tables using it and re-parents dependent styles. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification.
 429. **table.direction:** Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification.
-430. **table.eraser:** The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. No ribbon button or Esc exit yet, and no browser e2e.
+430. **table.eraser:** The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; there is no Esc exit yet, and no browser e2e.
 431. **headerFooter.previousSection:** Previous Section: The header/footer editor exposes no navigation command to move to the previous section story.
 432. **headerFooter.nextSection:** Next Section: The header/footer editor exposes no navigation command to move to the next section story.
 433. **headerFooter.position:** Header from Top: Header distance is preserved in document data, but no default control changes the header’s distance from the page top.

@@ -305,6 +305,22 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "merge",
     row: 1,
   },
+  "editor-toolbar-tbl-eraser": { tab: "tableLayout", group: "merge", row: 3 },
+  "editor-toolbar-quick-table-calendar": {
+    tab: "insert",
+    group: "tables",
+    row: 2,
+  },
+  "editor-toolbar-quick-table-tabular": {
+    tab: "insert",
+    group: "tables",
+    row: 3,
+  },
+  "editor-toolbar-quick-table-matrix": {
+    tab: "insert",
+    group: "tables",
+    row: 3,
+  },
   "editor-toolbar-tbl-direction": {
     tab: "tableLayout",
     group: "alignment",

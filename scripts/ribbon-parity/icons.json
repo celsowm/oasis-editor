@@ -92,6 +92,7 @@
     "tableDistributeColumns",
     "tableDistributeRows",
     "tableDrawBorders",
+    "tableEraser",
     "tableGridlines",
     "tableInsertColumnLeft",
     "tableInsertColumnRight",
@@ -1081,7 +1082,35 @@
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1554,
+      "line": 1551,
+      "role": "iconName",
+      "name": "tableEraser",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
+      "line": 1562,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
+      "line": 1571,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
+      "line": 1580,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
+      "line": 1594,
       "role": "iconName",
       "name": "tableVerticalAlign",
       "origin": "oasis"

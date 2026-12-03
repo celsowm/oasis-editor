@@ -1543,6 +1543,46 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     tooltipKey: "table.directionTooltip",
   });
 
+  // Eraser: toggles a mode where a border click merges the neighbouring cells.
+  items.push({
+    type: "toggle",
+    id: "editor-toolbar-tbl-eraser",
+    testId: "editor-toolbar-tbl-eraser",
+    iconName: "tableEraser",
+    command: "tableEraser",
+    labelKey: "table.eraser",
+    tooltipKey: "table.eraserTooltip",
+  });
+
+  // Quick Tables: ready-made calendar / list / matrix tables (Insert tab).
+  items.push({
+    type: "button",
+    id: "editor-toolbar-quick-table-calendar",
+    testId: "editor-toolbar-quick-table-calendar",
+    iconName: "table",
+    command: { name: "insertQuickTable", payload: { kind: "calendar" } },
+    labelKey: "table.quick.calendar",
+    tooltipKey: "table.quick.calendarTooltip",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-quick-table-tabular",
+    testId: "editor-toolbar-quick-table-tabular",
+    iconName: "table",
+    command: { name: "insertQuickTable", payload: { kind: "tabular" } },
+    labelKey: "table.quick.tabular",
+    tooltipKey: "table.quick.tabularTooltip",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-quick-table-matrix",
+    testId: "editor-toolbar-quick-table-matrix",
+    iconName: "table",
+    command: { name: "insertQuickTable", payload: { kind: "matrix" } },
+    labelKey: "table.quick.matrix",
+    tooltipKey: "table.quick.matrixTooltip",
+  });
+
   // Cell vertical alignment (Word's Align Top / Center / Bottom) on the
   // Layout tab's alignment group. These are payload commands so they are
   // surfaced explicitly rather than through TABLE_LAYOUT_BUTTONS.

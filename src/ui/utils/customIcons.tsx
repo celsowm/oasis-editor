@@ -913,6 +913,22 @@ const TableDirectionIcon: CustomIconRenderer = (): JSX.Element => (
   </SvgIcon>
 );
 
+/** Table eraser — grid with a diagonal eraser block. */
+const TableEraserIcon: CustomIconRenderer = (): JSX.Element => (
+  <SvgIcon
+    stroke="currentColor"
+    stroke-width={1.75}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M4 4h16v7M4 4v16h7M4 12h7M12 4v7" />
+    <path
+      d="m13.5 20 6-6 2 2-4 4h-4zM15.5 18l2 2"
+      stroke="var(--oasis-accent, #1a73e8)"
+    />
+  </SvgIcon>
+);
+
 /** Table properties — Table grid with clean bottom-right sliders badge. */
 const TablePropertiesIcon: CustomIconRenderer = (): JSX.Element => (
   <SvgIcon
@@ -1710,6 +1726,7 @@ const CUSTOM_ICONS: Record<string, CustomIconRenderer> = {
   deleteTable: DeleteTableIcon,
   repeatHeaderRow: RepeatHeaderRowIcon,
   tableDirection: TableDirectionIcon,
+  tableEraser: TableEraserIcon,
   tableBorders: TableBordersIcon,
   tableNoBorders: TableNoBordersIcon,
   // Distribution/AutoFit/Alignment (refined)

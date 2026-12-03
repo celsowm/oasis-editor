@@ -3724,14 +3724,14 @@
       "id": "insert.quickTables",
       "wordcraftCommand": "table.quick",
       "oasisCommand": "insertQuickTable",
-      "ribbonId": null,
+      "ribbonId": "editor-toolbar-quick-table-calendar",
       "tab": "insert",
       "group": "tables",
-      "status": "core-only",
-      "exposure": "core-only",
+      "status": "partial",
+      "exposure": "partial",
       "semantics": "partial",
       "persistence": "unverified",
-      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). The Insert tab has no Quick Tables gallery yet; DOCX round-trip and style rendering need workflow verification."
+      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). Three Insert-tab buttons (calendar, list, matrix) stand in for the gallery; DOCX round-trip and style rendering need workflow verification."
     },
     {
       "id": "insert.onlinePictures",
@@ -5066,14 +5066,14 @@
       "id": "table.eraser",
       "wordcraftCommand": "table.eraser",
       "oasisCommand": "tableEraser",
-      "ribbonId": null,
+      "ribbonId": "editor-toolbar-tbl-eraser",
       "tab": "tableLayout",
-      "group": "draw",
-      "status": "core-only",
-      "exposure": "core-only",
+      "group": "merge",
+      "status": "partial",
+      "exposure": "partial",
       "semantics": "partial",
       "persistence": "unverified",
-      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. No ribbon button or Esc exit yet, and no browser e2e."
+      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; there is no Esc exit yet, and no browser e2e."
     },
     {
       "id": "headerFooter.previousSection",
