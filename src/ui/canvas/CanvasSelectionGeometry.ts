@@ -140,20 +140,49 @@ function resolveCaretSlot(
   hint?: CaretVisualHint,
 ): CaretSlotBox | null {
   if (paragraphs.length === 0) return null;
+  const tableCellKey = (
+    paragraph: CanvasSnapshotParagraph,
+  ): string | undefined => {
+    const cell = paragraph.tableCell;
+    return cell
+      ? `${cell.tableId}:${cell.rowIndex}:${cell.cellIndex}`
+      : undefined;
+  };
+  const inRange = (paragraph: CanvasSnapshotParagraph): boolean =>
+    focusOffset >= paragraph.startOffset && focusOffset <= paragraph.endOffset;
+  // Repeated headers/footers, column fragments and repeated table-cell content
+  // share a paragraph id. The navigation hint carries the page/column/cell
+  // occurrence so the painted caret does not jump to the first instance.
+  const matchesHint = (paragraph: CanvasSnapshotParagraph): boolean => {
+    if (!hint || paragraph.paragraphId !== hint.paragraphId) return false;
+    if (
+      hint.pageIndex !== undefined &&
+      paragraph.pageIndex !== hint.pageIndex
+    ) {
+      return false;
+    }
+    if (
+      hint.columnIndex !== undefined &&
+      paragraph.columnIndex !== hint.columnIndex
+    ) {
+      return false;
+    }
+    if (
+      hint.tableCellKey !== undefined &&
+      tableCellKey(paragraph) !== hint.tableCellKey
+    ) {
+      return false;
+    }
+    return true;
+  };
   const containingSegment =
     (hint
       ? paragraphs.find(
-          (paragraph): boolean =>
-            paragraph.paragraphId === hint.paragraphId &&
-            focusOffset >= paragraph.startOffset &&
-            focusOffset <= paragraph.endOffset,
+          (paragraph): boolean => matchesHint(paragraph) && inRange(paragraph),
         )
       : undefined) ??
-    paragraphs.find(
-      (paragraph): boolean =>
-        focusOffset >= paragraph.startOffset &&
-        focusOffset <= paragraph.endOffset,
-    ) ??
+    (hint ? paragraphs.find(matchesHint) : undefined) ??
+    paragraphs.find(inRange) ??
     paragraphs[paragraphs.length - 1]!;
   const slots = containingSegment.lines.flatMap(
     (line): CanvasSnapshotSlot[] => line.slots,
@@ -523,24 +552,27 @@ export function computeCanvasSelectionGeometry(
     focusOffset,
     caretHint,
   );
-  const caretLeft = (caret?.left ?? surfaceRect.left) - surfaceRect.left;
-  const caretTop = (caret?.top ?? surfaceRect.top) - surfaceRect.top;
   // CARET-02: derive the bar from the slot's typographic metrics instead of
-  // the old arbitrary 18 px floor / 28 px fallback. Snapshot slots carry
-  // baseline, ascent and descent from the same ratio the painter uses.
-  const caretHeight = caret
-    ? Math.max(
-        1,
-        resolveCaretMetrics({
-          left: caret.left,
-          top: caret.top,
-          height: caret.height,
-          baseline: caret.baseline,
-          ascent: caret.ascent,
-          descent: caret.descent,
-        }).height,
-      )
-    : 16;
+  // the old arbitrary 18 px floor / 28 px fallback. The bar is anchored at the
+  // real ascent above the shared painter baseline, so its top can differ from
+  // the line box; `inputBox` follows the same bar for IME placement.
+  const caretMetrics = caret
+    ? resolveCaretMetrics({
+        left: caret.left,
+        top: caret.top,
+        height: caret.height,
+        baseline: caret.baseline,
+        ascent: caret.ascent,
+        descent: caret.descent,
+      })
+    : null;
+  const caretLeft =
+    (caretMetrics?.bar.start.x ?? caret?.left ?? surfaceRect.left) -
+    surfaceRect.left;
+  const caretTop =
+    (caretMetrics?.bar.start.y ?? caret?.top ?? surfaceRect.top) -
+    surfaceRect.top;
+  const caretHeight = caretMetrics ? Math.max(1, caretMetrics.height) : 16;
 
   const caretBox: CaretBox = {
     left: caretLeft,

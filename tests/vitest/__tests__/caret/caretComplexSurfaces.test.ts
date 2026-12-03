@@ -95,7 +95,7 @@ describe("caret across complex editing surfaces (CARET-08)", () => {
     );
     const index = buildVisualCaretIndex(snapshotOf([outer]), "rev-1");
     expect(index.lines).toHaveLength(1);
-    expect(index.lines[0]!.key).toContain(":0:");
+    expect(index.lines[0]!.key).toContain(":tt1:r0:c0:l0");
     const slot = index.slotsByOffset.get(1)![0]!;
     expect(moveVisualVertical(index, slot, 1)).toBeUndefined();
   });

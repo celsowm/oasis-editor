@@ -181,6 +181,19 @@ export class SfntFontProgram implements ParsedFontProgram {
     );
   }
 
+  /**
+   * The face's real `hhea` ascent/descent in CSS px. `descent` is returned as
+   * a positive distance below the baseline. Used for caret insertion height so
+   * the bar spans the font's actual em ascent/descent instead of a fixed ratio.
+   */
+  verticalMetricsPx(fontSizePx: number): { ascent: number; descent: number } {
+    return {
+      ascent: (this.verticalMetrics.ascent / this.unitsPerEm) * fontSizePx,
+      descent:
+        (Math.abs(this.verticalMetrics.descent) / this.unitsPerEm) * fontSizePx,
+    };
+  }
+
   private parseMetadata(
     reader: BinaryReader,
     head: { offset: number; length: number },

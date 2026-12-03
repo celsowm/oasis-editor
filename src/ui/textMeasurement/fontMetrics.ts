@@ -154,3 +154,21 @@ export function resolveRenderedLineHeightPx(
   const normalLineHeight = measureNormalLineHeight(styles, fontSize);
   return normalLineHeight * lineHeightMultiple;
 }
+
+/**
+ * Real `hhea` ascent/descent for a run's effective font, in CSS px. Returns
+ * `null` when no parsed metric face is available (CJK/emoji/remote fonts), so
+ * callers keep their deterministic ratio fallback.
+ */
+export function resolveFontVerticalMetrics(
+  styles: EditorTextStyle | undefined,
+  fallbackFontSize: number,
+): { ascent: number; descent: number } | null {
+  const fontSize = getMeasuredFontSize(styles, fallbackFontSize);
+  return getFontMetricsProvider().getVerticalMetricsPx(
+    styles?.fontFamily,
+    styles?.bold ?? false,
+    styles?.italic ?? false,
+    fontSize,
+  );
+}

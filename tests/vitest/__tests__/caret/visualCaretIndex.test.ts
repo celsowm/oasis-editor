@@ -10,9 +10,10 @@ import {
   type VisualCaretSlot,
 } from "@/ui/caret/visualCaretIndex.js";
 import {
+  moveVisualPage,
   moveVisualVertical,
   visualLineBoundary,
-  visualLineBounds,
+  visualLineForSlot,
 } from "@/ui/caret/visualCaretNavigation.js";
 
 interface LineSpec {
@@ -134,7 +135,6 @@ describe("visual caret index and navigation (CARET-03/04)", () => {
     const line = index.lines[0]!;
     expect(visualLineBoundary(index, line, false)?.offset).toBe(0);
     expect(visualLineBoundary(index, line, true)?.offset).toBe(4);
-    expect(visualLineBounds(line)).toEqual({ start: 0, end: 4, last: false });
   });
 
   it("distinguishes repeated header instances by page", () => {
@@ -148,4 +148,253 @@ describe("visual caret index and navigation (CARET-03/04)", () => {
     expect(new Set(index.lines.map((line) => line.key)).size).toBe(2);
     expect(index.lines[0]!.instanceKey).not.toBe(index.lines[1]!.instanceKey);
   });
+
+  it("keeps same-page column fragments with the same paragraph id distinct", () => {
+    const index = buildVisualCaretIndex(
+      fragmentSnapshot([
+        {
+          paragraphId: "flow",
+          pageIndex: 0,
+          columnIndex: 0,
+          lines: [{ start: 0, end: 2, top: 10, xs: [0, 20] }],
+        },
+        {
+          paragraphId: "flow",
+          pageIndex: 0,
+          columnIndex: 1,
+          lines: [{ start: 2, end: 4, top: 10, xs: [0, 20] }],
+        },
+      ]),
+      "rev-1",
+    );
+    expect(index.lines).toHaveLength(2);
+    expect(index.lines[0]!.key).not.toBe(index.lines[1]!.key);
+    expect(index.lines[0]!.fragmentKey).not.toBe(index.lines[1]!.fragmentKey);
+  });
+
+  it("does not share affinity across repeated header fragments", () => {
+    const index = buildVisualCaretIndex(
+      fragmentSnapshot([
+        {
+          paragraphId: "header",
+          pageIndex: 0,
+          zone: "header",
+          lines: [{ start: 0, end: 1, top: 0, xs: [0, 20] }],
+        },
+        {
+          paragraphId: "header",
+          pageIndex: 1,
+          zone: "header",
+          lines: [{ start: 0, end: 1, top: 0, xs: [0, 20] }],
+        },
+      ]),
+      "rev-1",
+    );
+    const slots = index.slotsByPosition.get("header:0")!;
+    expect(slots).toHaveLength(2);
+    // Each fragment has a single representation, so neither is labelled.
+    expect(slots.every((slot): boolean => slot.affinity === undefined)).toBe(
+      true,
+    );
+  });
+
+  it("resolves a repeated offset by the hinted page and line top", () => {
+    const index = buildVisualCaretIndex(
+      fragmentSnapshot([
+        {
+          paragraphId: "header",
+          pageIndex: 0,
+          zone: "header",
+          lines: [{ start: 0, end: 1, top: 0, xs: [0, 20] }],
+        },
+        {
+          paragraphId: "header",
+          pageIndex: 1,
+          zone: "header",
+          lines: [{ start: 0, end: 1, top: 400, xs: [0, 20] }],
+        },
+      ]),
+      "rev-1",
+    );
+    const resolved = resolveVisualSlot(index, 0, {
+      paragraphId: "header",
+      pageIndex: 1,
+      top: 400,
+    });
+    expect(resolved?.pageIndex).toBe(1);
+    expect(resolved?.top).toBe(400);
+  });
+
+  it("crosses to the next column only after the current column's last line", () => {
+    const index = buildVisualCaretIndex(
+      fragmentSnapshot([
+        {
+          paragraphId: "col0",
+          pageIndex: 0,
+          columnIndex: 0,
+          lines: [
+            { start: 0, end: 2, top: 10, xs: [0, 20] },
+            { start: 2, end: 4, top: 30, xs: [0, 20] },
+          ],
+        },
+        {
+          paragraphId: "col1",
+          pageIndex: 0,
+          columnIndex: 1,
+          lines: [{ start: 0, end: 2, top: 10, xs: [300, 320] }],
+        },
+      ]),
+      "rev-1",
+    );
+    const first = index.slotsByPosition.get("col0:0")![0]!;
+    const second = moveVisualVertical(index, first, 1, 0)!;
+    expect(second.slot.lineKey).toBe(index.lines[1]!.key);
+    const nextColumn = moveVisualVertical(index, second.slot, 1, 0)!;
+    expect(nextColumn.slot.paragraphId).toBe("col1");
+    expect(nextColumn.slot.top).toBe(10);
+  });
+
+  it("resolves a coincident offset in the hinted column", () => {
+    const index = buildVisualCaretIndex(
+      fragmentSnapshot([
+        {
+          paragraphId: "flow",
+          pageIndex: 0,
+          columnIndex: 0,
+          lines: [{ start: 0, end: 2, top: 10, xs: [0, 20, 40] }],
+        },
+        {
+          paragraphId: "flow",
+          pageIndex: 0,
+          columnIndex: 1,
+          lines: [{ start: 2, end: 4, top: 10, xs: [300, 320, 340] }],
+        },
+      ]),
+      "rev-1",
+    );
+    const byDefault = resolveVisualSlot(index, 2, {
+      paragraphId: "flow",
+      top: 10,
+    });
+    expect(byDefault?.columnIndex).toBe(0);
+    const byColumn = resolveVisualSlot(index, 2, {
+      paragraphId: "flow",
+      top: 10,
+      columnIndex: 1,
+    });
+    expect(byColumn?.columnIndex).toBe(1);
+    expect(byColumn?.x).toBe(300);
+  });
+
+  it("never joins different table cells during vertical movement", () => {
+    const index = buildVisualCaretIndex(
+      fragmentSnapshot([
+        {
+          paragraphId: "a",
+          pageIndex: 0,
+          tableCell: { tableId: "t", rowIndex: 0, cellIndex: 0 },
+          lines: [{ start: 0, end: 1, top: 10, xs: [0, 20] }],
+        },
+        {
+          paragraphId: "b",
+          pageIndex: 0,
+          tableCell: { tableId: "t", rowIndex: 0, cellIndex: 1 },
+          lines: [{ start: 0, end: 1, top: 10, xs: [100, 120] }],
+        },
+        {
+          paragraphId: "c",
+          pageIndex: 0,
+          tableCell: { tableId: "t", rowIndex: 1, cellIndex: 0 },
+          lines: [{ start: 0, end: 1, top: 40, xs: [0, 20] }],
+        },
+      ]),
+      "rev-1",
+    );
+    const first = index.slotsByPosition.get("a:0")![0]!;
+    expect(moveVisualVertical(index, first, 1, 0)).toBeUndefined();
+  });
+
+  it("resolves the visual line of a slot whose snapshot key was renumbered", () => {
+    const index = buildVisualCaretIndex(
+      snapshotOf([{ start: 0, end: 4, top: 10, xs: [0, 30, 60, 90, 120] }]),
+      "rev-1",
+    );
+    const line = index.lines[0]!;
+    // A new snapshot can shift the fragment ordinal embedded in the key.
+    const stale = { ...line.slots[2]!, lineKey: `${line.fragmentKey}:l99` };
+    expect(visualLineForSlot(index, stale)?.key).toBe(line.key);
+  });
+
+  it("page movement never falls back to a line behind the caret", () => {
+    const index = buildVisualCaretIndex(
+      snapshotOf([{ start: 0, end: 2, top: 10, xs: [0, 20] }]),
+      "rev-1",
+    );
+    const current = index.slotsByOffset.get(0)![0]!;
+    expect(moveVisualPage(index, current, 1, 0, 100)).toBeUndefined();
+  });
 });
+
+interface FragmentSpec {
+  paragraphId: string;
+  pageIndex: number;
+  zone?: string;
+  columnIndex?: number;
+  tableCell?: { tableId: string; rowIndex: number; cellIndex: number };
+  lines: LineSpec[];
+}
+
+function fragmentSnapshot(fragments: FragmentSpec[]): CanvasLayoutSnapshot {
+  const paragraphs = fragments.map((fragment, index) => {
+    const lines = fragment.lines.map((spec) => ({
+      startOffset: spec.start,
+      endOffset: spec.end,
+      top: spec.top,
+      height: 16,
+      slots: spec.xs.map((x, offset) => ({
+        offset: spec.start + offset,
+        left: x,
+        top: spec.top,
+        height: 16,
+      })),
+    }));
+    return {
+      paragraphId: fragment.paragraphId,
+      paragraphIndex: index,
+      zone: fragment.zone ?? "main",
+      pageIndex: fragment.pageIndex,
+      columnIndex: fragment.columnIndex,
+      startOffset: fragment.lines[0]?.start ?? 0,
+      endOffset: fragment.lines.at(-1)?.end ?? 0,
+      textLength: fragment.lines.at(-1)?.end ?? 0,
+      left: 0,
+      top: fragment.lines[0]?.top ?? 0,
+      width: 600,
+      height: 16,
+      lines,
+      ...(fragment.tableCell
+        ? {
+            tableCell: {
+              ...fragment.tableCell,
+              left: 0,
+              top: fragment.lines[0]?.top ?? 0,
+              width: 100,
+              height: 16,
+              anchorPosition: {
+                paragraphId: fragment.paragraphId,
+                runId: "",
+                offset: 0,
+              },
+            },
+          }
+        : {}),
+    } as unknown as CanvasSnapshotParagraph;
+  });
+  const paragraphsById = new Map<string, CanvasSnapshotParagraph[]>();
+  for (const paragraph of paragraphs) {
+    const entries = paragraphsById.get(paragraph.paragraphId) ?? [];
+    entries.push(paragraph);
+    paragraphsById.set(paragraph.paragraphId, entries);
+  }
+  return { paragraphs, paragraphsById } as unknown as CanvasLayoutSnapshot;
+}

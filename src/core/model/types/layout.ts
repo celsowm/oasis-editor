@@ -23,6 +23,10 @@ export interface EditorCaretSlot {
   left: number;
   top: number;
   height: number;
+  /** Content-space typographic metrics for caret geometry (CARET-02/2.1). */
+  baseline?: number;
+  ascent?: number;
+  descent?: number;
 }
 
 export interface EditorLayoutFragmentChar {
@@ -60,6 +64,10 @@ export interface EditorLayoutLine {
   endOffset: number;
   top: number;
   height: number;
+  /** Content-space typographic metrics shared by the line's slots. */
+  baseline?: number;
+  ascent?: number;
+  descent?: number;
   slots: EditorCaretSlot[];
   fragments: EditorLayoutFragment[];
   availableWidth?: number;

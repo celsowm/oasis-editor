@@ -51,9 +51,13 @@ describe("CaretPresentation (CARET-05/06/09)", () => {
   it("hides without mutating the logical target", () => {
     const p = new CaretPresentation({}, false, 0);
     p.place(bar(10), "keyboard", 0, ctx);
-    p.suppress();
+    p.hide(10);
     expect(p.look(10).opacity).toBe(0);
+    expect(p.look(10).moving).toBe(false);
     expect(p.logicalTarget).toEqual(bar(10));
+    // A later placement resumes a visible, scheduled caret.
+    p.place(bar(10), "keyboard", 20, ctx);
+    expect(p.look(20).opacity).toBe(1);
   });
 
   it("honours reduced-motion options resolved from the system", () => {

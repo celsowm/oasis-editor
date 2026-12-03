@@ -60,6 +60,18 @@ export interface FontMetricsProvider {
     italic: boolean,
     fontSizePx: number,
   ): number | null;
+
+  /**
+   * The face's real `hhea` ascent/descent in CSS pixels, or `null` when no
+   * metric face is available. `descent` is a positive distance below the
+   * baseline. Caret geometry uses these instead of a fixed 0.8/0.2 split.
+   */
+  getVerticalMetricsPx(
+    family: string | null | undefined,
+    bold: boolean,
+    italic: boolean,
+    fontSizePx: number,
+  ): { ascent: number; descent: number } | null;
 }
 
 const familyFileCache = new Map<string, FontFaceFiles>();
@@ -209,6 +221,21 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
     const fileName = resolveFaceFiles(family)[faceStyleKey(bold, italic)];
     const font = this.getFont(fileName);
     return font ? font.wordTextTopOffsetPx(fontSizePx) : null;
+  }
+
+  getVerticalMetricsPx(
+    family: string | null | undefined,
+    bold: boolean,
+    italic: boolean,
+    fontSizePx: number,
+  ): { ascent: number; descent: number } | null {
+    const precise = getPreciseFontProgram(family, bold, italic);
+    if (precise) {
+      return precise.verticalMetricsPx(fontSizePx);
+    }
+    const fileName = resolveFaceFiles(family)[faceStyleKey(bold, italic)];
+    const font = this.getFont(fileName);
+    return font ? font.verticalMetricsPx(fontSizePx) : null;
   }
 
   /** Parses and caches already-loaded bytes (used by the browser preloader). */

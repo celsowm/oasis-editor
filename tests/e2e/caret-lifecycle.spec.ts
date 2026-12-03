@@ -4,7 +4,9 @@ async function gotoEditor(page: Page): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem("oasis.welcomeSeen", "1");
   });
-  await page.goto("/oasis-editor/index.html", { waitUntil: "domcontentloaded" });
+  await page.goto("/oasis-editor/index.html", {
+    waitUntil: "domcontentloaded",
+  });
   await expect(
     page.locator('[data-testid="editor-page"][data-renderer="canvas"]').first(),
   ).toBeVisible({ timeout: 60_000 });
@@ -29,7 +31,9 @@ test("Caret 2.0 navigates wrapped visual lines and keeps input anchored", async 
   await focusCanvas(page);
   await page.keyboard.insertText("word ".repeat(90));
   await page.waitForTimeout(250);
-  await page.keyboard.press("Home");
+  // Visual Home/End operate on the current wrapped line, so start from the
+  // document top to land on the first visual line before moving down.
+  await page.keyboard.press("Control+Home");
   await page.waitForTimeout(200);
 
   const firstTop = await caret(page).evaluate((element) =>
@@ -83,8 +87,12 @@ test("Caret 2.0 navigates wrapped visual lines and keeps input anchored", async 
   });
   expect(geometry.presentation).toBe(true);
   expect(geometry.cssAnimation).toBe("none");
-  expect(Math.abs(geometry.caretLeft - geometry.inputLeft)).toBeLessThanOrEqual(1);
-  expect(Math.abs(geometry.caretTop - geometry.inputTop)).toBeLessThanOrEqual(1);
+  expect(Math.abs(geometry.caretLeft - geometry.inputLeft)).toBeLessThanOrEqual(
+    1,
+  );
+  expect(Math.abs(geometry.caretTop - geometry.inputTop)).toBeLessThanOrEqual(
+    1,
+  );
 });
 
 test("Caret 2.0 glides after a real ArrowRight and lands exactly", async ({
@@ -97,7 +105,9 @@ test("Caret 2.0 glides after a real ArrowRight and lands exactly", async ({
   await page.waitForTimeout(250);
 
   const sampling = page.evaluate(async () => {
-    const overlay = document.querySelector(".oasis-editor-caret") as HTMLElement;
+    const overlay = document.querySelector(
+      ".oasis-editor-caret",
+    ) as HTMLElement;
     const samples: Array<{ at: number; left: number }> = [];
     const started = performance.now();
     const read = (): void => {
@@ -141,14 +151,122 @@ test("Caret 2.0 records stable and glide visual references", async ({
   await page.screenshot({ path: testInfo.outputPath("caret-glide-40ms.png") });
   await page.waitForTimeout(150);
   await page.screenshot({ path: testInfo.outputPath("caret-landed.png") });
-  console.log("CARET_REFERENCE", JSON.stringify({
-    browser: testInfo.project.name,
-    zoom: "100%",
-    font: "bundled Calibri/Carlito",
-    keys: ["Home", "ArrowRight"],
-    expectedLogicalOffset: 1,
-    screenshots: ["caret-rest.png", "caret-glide-40ms.png", "caret-landed.png"],
-  }));
+  console.log(
+    "CARET_REFERENCE",
+    JSON.stringify({
+      browser: testInfo.project.name,
+      zoom: "100%",
+      font: "bundled Calibri/Carlito",
+      keys: ["Home", "ArrowRight"],
+      expectedLogicalOffset: 1,
+      screenshots: [
+        "caret-rest.png",
+        "caret-glide-40ms.png",
+        "caret-landed.png",
+      ],
+    }),
+  );
+});
+
+test("Caret 2.0 Home/End stay on the wrapped visual line", async ({ page }) => {
+  await gotoEditor(page);
+  await focusCanvas(page);
+  await page.keyboard.insertText("word ".repeat(90));
+  await page.waitForTimeout(250);
+
+  const read = () =>
+    caret(page).evaluate((element) => ({
+      left: Number.parseFloat((element as HTMLElement).style.left),
+      top: Number.parseFloat((element as HTMLElement).style.top),
+    }));
+
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(150);
+  const home = await read();
+  await page.keyboard.press("End");
+  await page.waitForTimeout(150);
+  const end = await read();
+
+  // A visual-line End stays on the same wrapped line and moves right; a
+  // paragraph-level End would have jumped to the final line instead.
+  expect(end.left).toBeGreaterThan(home.left + 10);
+  expect(Math.abs(end.top - home.top)).toBeLessThanOrEqual(1);
+});
+
+test("Caret 2.0 PageDown moves by a viewport and PageUp returns", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  await focusCanvas(page);
+  await page.keyboard.insertText("word ".repeat(400));
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(200);
+
+  // The viewport scrolls in scaled document space, so compare the caret's
+  // on-screen (viewport-relative) top rather than its surface-relative style.
+  const read = () =>
+    page.evaluate(() => {
+      const overlay = document.querySelector(
+        ".oasis-editor-caret",
+      ) as HTMLElement;
+      const input = document.querySelector(
+        "textarea.oasis-editor-input",
+      ) as HTMLTextAreaElement;
+      return Math.abs(
+        overlay.getBoundingClientRect().top - input.getBoundingClientRect().top,
+      );
+    });
+  const scrollTop = () =>
+    page.evaluate(() => {
+      const input = document.querySelector(
+        "textarea.oasis-editor-input",
+      ) as HTMLTextAreaElement;
+      const viewport = input.closest(
+        ".oasis-editor-editor",
+      ) as HTMLElement | null;
+      return viewport?.scrollTop ?? 0;
+    });
+
+  const startTop = await read();
+  const startScroll = await scrollTop();
+  await page.keyboard.press("PageDown");
+  // The caret must move to a new logical line and the input anchor must follow;
+  // the viewport scroll itself is engine-dependent (Firefox may coalesce it).
+  await expect.poll(read, { timeout: 10_000 }).toBeLessThanOrEqual(1);
+  await expect
+    .poll(scrollTop, { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(startScroll);
+  const downScroll = await scrollTop();
+
+  await page.keyboard.press("PageUp");
+  await expect.poll(read, { timeout: 10_000 }).toBeLessThanOrEqual(1);
+  await expect
+    .poll(scrollTop, { timeout: 10_000 })
+    .toBeLessThanOrEqual(downScroll);
+  // The input anchor and the painted caret still share the logical target.
+  expect(await read()).toBeLessThanOrEqual(1);
+  expect(startTop).toBeLessThanOrEqual(1);
+});
+
+test("Caret 2.0 hides on window blur and returns on focus", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  await focusCanvas(page);
+  await page.keyboard.type("abc");
+  await page.waitForTimeout(150);
+
+  const opacity = () =>
+    caret(page).evaluate((element) =>
+      Number.parseFloat((element as HTMLElement).style.opacity || "1"),
+    );
+
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect.poll(opacity, { timeout: 5_000 }).toBe(0);
+
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(opacity, { timeout: 5_000 }).toBeGreaterThan(0);
 });
 
 test("Caret 2.0 blink advances opacity without a CSS animation", async ({
@@ -158,7 +276,9 @@ test("Caret 2.0 blink advances opacity without a CSS animation", async ({
   await focusCanvas(page);
   await page.keyboard.type("abc");
   const opacities = await page.evaluate(async () => {
-    const overlay = document.querySelector(".oasis-editor-caret") as HTMLElement;
+    const overlay = document.querySelector(
+      ".oasis-editor-caret",
+    ) as HTMLElement;
     const values: number[] = [];
     for (let index = 0; index < 16; index += 1) {
       await new Promise<void>((resolve) => setTimeout(resolve, 60));

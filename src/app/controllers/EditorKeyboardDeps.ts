@@ -59,6 +59,7 @@ export interface EditorKeyboardDeps
   performRedo: () => void;
   moveVerticalSelection: (direction: -1 | 1, extend: boolean) => boolean;
   moveVerticalByBlock: (direction: -1 | 1) => boolean;
+  movePageSelection: (direction: -1 | 1, extend: boolean) => boolean;
   resolveAdjacentTableCellPosition: (
     document: EditorDocument,
     paragraphId: string,

@@ -24,8 +24,14 @@ import { CaretPresentation } from "@/ui/caret/CaretPresentation.js";
 import {
   createCaretPresentationAdapter,
   createDefaultScheduler,
+  type CaretAdapter,
 } from "@/ui/caret/CaretPresentationAdapter.js";
 import type { CaretCause } from "@/ui/caret/caretTiming.js";
+import {
+  CARET_OFFSCREEN_SLACK_PX,
+  caretBarWithinRect,
+} from "@/ui/caret/caretTiming.js";
+import { roundTo } from "@/utils/round.js";
 import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import type {
   CaretBox,
@@ -48,6 +54,11 @@ interface UseEditorLayoutProps {
   isImporting?: () => boolean;
   /** Current visual zoom factor; the snapshot stays zoom-invariant. */
   zoomFactor?: () => number;
+  /**
+   * Host caret preferences (CARET-09). Read reactively; undefined keeps the
+   * documented defaults and follows the OS reduced-motion signal.
+   */
+  caretPreferences?: () => CaretMotionPreferences | undefined;
 }
 
 type LayoutSyncReason =
@@ -128,8 +139,9 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     height: 28,
     visible: false,
   });
-  // CARET-05/06: the presentation controller is the sole caret painter.
-  // Preferences are optional and backward-compatible (CARET-09).
+  // CARET-05/06/09: the presentation controller is the sole caret painter.
+  // Preferences come from the host plus the OS reduced-motion signal; omitted
+  // values resolve to the documented defaults.
   const [caretOpacity, setCaretOpacity] = createSignal(1);
   const [paintedCaretBox, setPaintedCaretBox] = createSignal<CaretBox>({
     left: 0,
@@ -142,23 +154,77 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     caretVisualHint = hint;
   };
   let caretSurfaceOrigin = { left: 0, top: 0 };
-  const caretPresentation = new CaretPresentation(
-    {} satisfies CaretMotionPreferences,
+  const reducedMotionQuery =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+  const [systemReducedMotion, setSystemReducedMotion] = createSignal(
+    reducedMotionQuery?.matches ?? false,
   );
-  const caretAdapter = createCaretPresentationAdapter(
-    caretPresentation,
-    createDefaultScheduler(),
-  );
-  caretAdapter.setListener((look): void => {
-    setCaretOpacity(look.opacity);
-    setPaintedCaretBox({
-      left: look.bar.start.x - caretSurfaceOrigin.left,
-      top: look.bar.start.y - caretSurfaceOrigin.top,
-      height: Math.max(1, look.bar.end.y - look.bar.start.y),
-      visible: caretBox().visible,
+  let caretAdapter: CaretAdapter | undefined;
+  let caretAdapterSignature = "";
+  const buildCaretAdapter = (): void => {
+    const preferences = props.caretPreferences?.();
+    const signature = `${JSON.stringify(preferences ?? null)}|${systemReducedMotion()}`;
+    if (signature === caretAdapterSignature) return;
+    caretAdapterSignature = signature;
+    const presentation = new CaretPresentation(
+      preferences ?? {},
+      systemReducedMotion(),
+    );
+    const adapter = createCaretPresentationAdapter(
+      presentation,
+      createDefaultScheduler(),
+    );
+    adapter.setListener((look): void => {
+      setCaretOpacity(look.opacity);
+      setPaintedCaretBox({
+        left: look.bar.start.x - caretSurfaceOrigin.left,
+        top: look.bar.start.y - caretSurfaceOrigin.top,
+        height: Math.max(1, look.bar.end.y - look.bar.start.y),
+        visible: caretBox().visible,
+      });
     });
-  });
-  onCleanup((): void => caretAdapter.dispose());
+    const previous = caretAdapter;
+    caretAdapter = adapter;
+    previous?.dispose();
+  };
+  buildCaretAdapter();
+  onCleanup((): void => caretAdapter?.dispose());
+
+  const hidePaintedCaret = (): void => {
+    caretAdapter?.hide();
+    setCaretOpacity(0);
+    setPaintedCaretBox((current): CaretBox => ({
+      ...current,
+      visible: false,
+    }));
+  };
+
+  // View identity for the glide state machine: zoom, viewport size, document
+  // replacement and page geometry must never interpolate between unrelated
+  // frames. Content reflow is deliberately excluded — typing may legitimately
+  // move the caret while the layout object is rebuilt (CARET-05/2.1).
+  const layoutViewSignature = (layout: EditorLayoutDocument): string => {
+    const page = layout.pages[0];
+    if (!page) return "empty";
+    const settings = page.pageSettings;
+    const margins = settings.margins;
+    const columns = settings.columns;
+    return [
+      roundTo(settings.width, 2),
+      roundTo(settings.height, 2),
+      settings.orientation ?? "portrait",
+      roundTo(margins.top, 2),
+      roundTo(margins.right, 2),
+      roundTo(margins.bottom, 2),
+      roundTo(margins.left, 2),
+      roundTo(margins.gutter, 2),
+      columns
+        ? `${columns.count}x${roundTo(columns.space, 2)}${columns.separator ? "s" : ""}`
+        : "1",
+    ].join(",");
+  };
 
   let reportedCaretCause: CaretCause | undefined;
   const reportCaretCause = (cause: CaretCause): void => {
@@ -232,6 +298,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
           visible: false,
         }),
       );
+      hidePaintedCaret();
       return;
     }
 
@@ -257,7 +324,18 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
           visible: false,
         }),
       );
+      hidePaintedCaret();
       return;
+    }
+
+    // A hint only describes one paragraph occurrence. Drop it when the logical
+    // focus moved to another paragraph; same-paragraph syncs (typing, scroll,
+    // resize) keep the page/column/cell instance.
+    if (
+      caretVisualHint &&
+      caretVisualHint.paragraphId !== props.state.selection.focus.paragraphId
+    ) {
+      caretVisualHint = undefined;
     }
 
     // In resolved (final/original/simple) views the geometry of the raw
@@ -281,6 +359,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
           ? computeChangeBars(snapshot, props.state)
           : [],
       );
+      hidePaintedCaret();
       return;
     }
 
@@ -307,7 +386,6 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     setSelectedTableBox(geometry.selectedTableBox);
     setInputBox(geometry.inputBox);
     setCaretBox(geometry.caretBox);
-    caretVisualHint = undefined;
     caretSurfaceOrigin = {
       left: snapshot.surfaceRect.left,
       top: snapshot.surfaceRect.top,
@@ -316,24 +394,43 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       const box = geometry.caretBox;
       const originX = snapshot.surfaceRect.left;
       const originY = snapshot.surfaceRect.top;
-      caretAdapter.place({
-        bar: {
-          start: { x: box.left + originX, y: box.top + originY },
-          end: { x: box.left + originX, y: box.top + originY + box.height },
-        },
+      const bar = {
+        start: { x: box.left + originX, y: box.top + originY },
+        end: { x: box.left + originX, y: box.top + originY + box.height },
+      };
+      // The visible viewport, in the same client-space coordinates as the bar.
+      // Falling back to the surface rect keeps single-page/inline shells sane.
+      const viewportElement = props.viewportRef();
+      const viewportRect = viewportElement?.getBoundingClientRect();
+      const visibleRect = viewportRect
+        ? {
+            left: viewportRect.left,
+            top: viewportRect.top,
+            right: viewportRect.right,
+            bottom: viewportRect.bottom,
+          }
+        : {
+            left: originX,
+            top: originY,
+            right: originX + snapshot.surfaceRect.width,
+            bottom: originY + snapshot.surfaceRect.height,
+          };
+      caretAdapter?.place({
+        bar,
         cause: reportedCaretCause ?? causeForSyncReason(reason),
         visible: true,
-        onscreen: true,
-        viewKey: `zoom:${props.zoomFactor?.() ?? 1}`,
+        onscreen: caretBarWithinRect(
+          bar,
+          visibleRect,
+          CARET_OFFSCREEN_SLACK_PX,
+        ),
+        viewKey: `z:${props.zoomFactor?.() ?? 1}|w:${roundTo(visibleRect.right - visibleRect.left, 2)}|h:${roundTo(visibleRect.bottom - visibleRect.top, 2)}|g:${layoutViewSignature(documentLayout())}`,
         documentId: props.state.document.id,
-        viewport: {
-          left: originX,
-          top: originY,
-          right: originX + snapshot.surfaceRect.width,
-          bottom: originY + snapshot.surfaceRect.height,
-        },
+        viewport: visibleRect,
       });
       reportedCaretCause = undefined;
+    } else {
+      hidePaintedCaret();
     }
   };
 
@@ -348,6 +445,49 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       syncInputBox(reason);
     });
   };
+
+  // CARET-09: follow OS reduced-motion changes without reloading the editor.
+  if (reducedMotionQuery) {
+    const handleReducedMotionChange = (): void => {
+      setSystemReducedMotion(reducedMotionQuery.matches);
+      buildCaretAdapter();
+      requestInputBoxSync("resize");
+    };
+    reducedMotionQuery.addEventListener?.("change", handleReducedMotionChange);
+    onCleanup((): void =>
+      reducedMotionQuery.removeEventListener?.(
+        "change",
+        handleReducedMotionChange,
+      ),
+    );
+  }
+
+  // Host preference changes rebuild the (pure) presentation controller; the
+  // logical caret target is re-resolved on the next sync.
+  createEffect((): void => {
+    props.caretPreferences?.();
+    buildCaretAdapter();
+    requestInputBoxSync("resize");
+  });
+
+  // CARET-06: blur and tab visibility stop presentation frames; focus and a
+  // returning tab re-place from the authoritative logical selection.
+  createEffect((): void => {
+    const handleWindowBlur = (): void => hidePaintedCaret();
+    const handleWindowFocus = (): void => requestInputBoxSync("resize");
+    const handleVisibilityChange = (): void => {
+      if (document.hidden) hidePaintedCaret();
+      else requestInputBoxSync("resize");
+    };
+    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleWindowFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    onCleanup((): void => {
+      window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleWindowFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    });
+  });
 
   const syncMeasuredLayoutMetrics = (
     reason: LayoutSyncReason = "content-change",
@@ -495,6 +635,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     caretOpacity,
     paintedCaretBox,
     reportCaretCause,
+    caretHint: (): CaretVisualHint | undefined => caretVisualHint,
     reportCaretVisualHint,
     preferredColumnX,
     setPreferredColumnX,

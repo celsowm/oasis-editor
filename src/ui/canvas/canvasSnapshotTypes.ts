@@ -60,6 +60,8 @@ export interface CanvasSnapshotParagraph {
   zone: EditorEditingZone;
   footnoteId?: string;
   pageIndex: number;
+  /** Newspaper column (0-based) when the block was flowed into one. */
+  columnIndex?: number;
   startOffset: number;
   endOffset: number;
   textLength: number;

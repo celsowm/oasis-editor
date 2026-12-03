@@ -231,6 +231,7 @@ export function collectSnapshotParagraph(
     zone,
     footnoteId: blockFootnoteId,
     pageIndex: page.index,
+    columnIndex: block.columnIndex,
     startOffset: block.layout.startOffset ?? 0,
     endOffset: block.layout.displayOffsetMap
       ? getParagraphText(paragraphNode).length
@@ -441,6 +442,7 @@ export function collectSnapshotTable(
         zone,
         footnoteId: blockFootnoteId,
         pageIndex: page.index,
+        columnIndex: block.columnIndex,
         startOffset: 0,
         endOffset: textLength,
         textLength,

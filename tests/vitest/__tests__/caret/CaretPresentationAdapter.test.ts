@@ -117,4 +117,24 @@ describe("caret scheduler adapter (CARET-05/06)", () => {
     expect(adapter.isScheduled).toBe(false);
     expect(clock.pending).toBe(0);
   });
+
+  it("hides immediately and stops scheduling until the next placement", () => {
+    const clock = fakeScheduler();
+    const adapter = createCaretPresentationAdapter(
+      new CaretPresentation({}, false, 0),
+      clock.scheduler,
+    );
+    const looks: CaretPresentationLook[] = [];
+    adapter.setListener((look): void => {
+      looks.push(look);
+    });
+    adapter.place(placement(10, "programmatic"));
+    adapter.hide();
+    expect(looks.at(-1)?.opacity).toBe(0);
+    expect(adapter.isScheduled).toBe(false);
+    expect(clock.pending).toBe(0);
+    adapter.place(placement(10, "programmatic"));
+    expect(looks.at(-1)?.opacity).toBe(1);
+    adapter.dispose();
+  });
 });

@@ -116,6 +116,7 @@ export function createEditorKeyboardBinding(deps: EditorKeyboardBindingDeps): {
     performRedo: historyActions.performRedo,
     moveVerticalSelection: navigation.moveVerticalSelection,
     moveVerticalByBlock: navigation.moveVerticalByBlock,
+    movePageSelection: navigation.movePageSelection,
     resolveAdjacentTableCellPosition: tableOps.resolveAdjacentTableCellPosition,
     resolveTableTabTarget: tableOps.resolveTableTabTarget,
     appendTableRowForTab: tableOps.appendTableRowForTab,

@@ -64,6 +64,20 @@ function lineStart(line: ReturnType<typeof measure>[number]): number {
 }
 
 describe("composeMeasuredParagraphLines alignment", () => {
+  it("attaches real font ascent/descent to caret slots", () => {
+    const paragraph = createEditorParagraph("Hello");
+    const lines = measure(paragraph, 600);
+    const slot = lines[0]!.slots[0]!;
+    expect(slot.ascent).toBeGreaterThan(0);
+    expect(slot.descent).toBeGreaterThanOrEqual(0);
+    expect(slot.baseline).toBeCloseTo(
+      slot.top + slot.height * 0.8,
+      5,
+    );
+    // The bundled metric faces give a real em box, not the old 0.8/0.2 split.
+    expect(slot.ascent).not.toBeCloseTo(slot.height * 0.8, 3);
+  });
+
   it("honors explicit narrow content widths for table-cell wrapping", () => {
     const paragraph = createEditorParagraph("Linha 1 Col 4");
     const lines = measure(paragraph, 45);

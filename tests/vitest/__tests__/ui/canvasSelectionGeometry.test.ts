@@ -555,4 +555,149 @@ describe("canvas selection geometry", () => {
     expect(geometry.selectedTextBoxBox?.width).toBe(160);
     expect(geometry.selectionBoxes).toEqual([]);
   });
+
+  it("anchors the caret bar at the real ascent above the shared baseline", () => {    const paragraph = createEditorParagraph("abc");
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const node = getParagraphs(state)[0]!;
+    const top = 100;
+    const height = 20;
+    // The painter keeps its 0.8 baseline; real metrics may place the bar's top
+    // above the line box when the face's ascent is larger than 0.8 × height.
+    const baseline = top + height * 0.8;
+    const ascent = 15;
+    const descent = 5;
+    const slots = Array.from({ length: 4 }, (_, offset) => ({
+      offset,
+      left: 120 + offset * 10,
+      top,
+      height,
+      baseline,
+      ascent,
+      descent,
+    }));
+    const snapshotParagraph = {
+      paragraph: node,
+      paragraphId: node.id,
+      paragraphIndex: 0,
+      zone: "main",
+      pageIndex: 0,
+      startOffset: 0,
+      endOffset: 3,
+      textLength: 3,
+      left: 120,
+      top,
+      width: 400,
+      height,
+      lines: [
+        {
+          startOffset: 0,
+          endOffset: 3,
+          top,
+          height,
+          baseline,
+          ascent,
+          descent,
+          slots,
+        },
+      ],
+    };
+    const snapshot = {
+      surfaceRect: { left: 0, top: 0, width: 900, height: 700 } as DOMRect,
+      pages: [],
+      paragraphs: [snapshotParagraph],
+      paragraphsById: new Map([[node.id, [snapshotParagraph]]]),
+      inlineImages: [],
+      unsupportedRegions: [],
+    } as unknown as CanvasLayoutSnapshot;
+    const position = paragraphOffsetToPosition(node, 1);
+    const geometry = computeCanvasSelectionGeometry(snapshot, {
+      ...state,
+      selection: { anchor: position, focus: position },
+    });
+
+    expect(geometry.caretBox).toMatchObject({
+      top: baseline - ascent,
+      height: ascent + descent,
+    });
+    // IME placement follows the same bar instead of the line box.
+    expect(geometry.inputBox).toMatchObject({
+      top: baseline - ascent,
+      height: ascent + descent,
+    });
+  });
+
+  it("uses the page/column hint for repeated paragraph instances", () => {
+    const paragraph = createEditorParagraph("ab");
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const node = getParagraphs(state)[0]!;
+    const segment = (
+      pageIndex: number,
+      top: number,
+      left: number,
+    ): CanvasSnapshotParagraph => {
+      const baseline = top + 16;
+      return {
+        paragraph: node,
+        paragraphId: node.id,
+        paragraphIndex: 0,
+        zone: "header",
+        pageIndex,
+        startOffset: 0,
+        endOffset: 2,
+        textLength: 2,
+        left,
+        top,
+        width: 300,
+        height: 20,
+        lines: [
+          {
+            startOffset: 0,
+            endOffset: 2,
+            top,
+            height: 20,
+            baseline,
+            ascent: 15,
+            descent: 5,
+            slots: [0, 1, 2].map((offset) => ({
+              offset,
+              left: left + offset * 10,
+              top,
+              height: 20,
+              baseline,
+              ascent: 15,
+              descent: 5,
+            })),
+          },
+        ],
+      } as unknown as CanvasSnapshotParagraph;
+    };
+    const first = segment(0, 100, 120);
+    const second = segment(1, 500, 120);
+    const snapshot = {
+      surfaceRect: { left: 0, top: 0, width: 900, height: 700 } as DOMRect,
+      pages: [],
+      paragraphs: [first, second],
+      paragraphsById: new Map([[node.id, [first, second]]]),
+      inlineImages: [],
+      unsupportedRegions: [],
+    } as unknown as CanvasLayoutSnapshot;
+    const position = paragraphOffsetToPosition(node, 1);
+
+    const withoutHint = computeCanvasSelectionGeometry(snapshot, {
+      ...state,
+      selection: { anchor: position, focus: position },
+    });
+    expect(withoutHint.caretBox.top).toBe(101);
+
+    const withHint = computeCanvasSelectionGeometry(
+      snapshot,
+      { ...state, selection: { anchor: position, focus: position } },
+      { paragraphId: node.id, offset: 1, top: 500, pageIndex: 1 },
+    );
+    expect(withHint.caretBox.top).toBe(501);
+  });
 });

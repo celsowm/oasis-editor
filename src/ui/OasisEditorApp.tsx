@@ -202,6 +202,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     surfaceRef,
     viewportRef,
     zoomFactor: zoom.zoomFactor,
+    caretPreferences: () => ui().caret,
     getImageOps: () => interaction.imageOps,
   });
   const {
@@ -221,6 +222,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     caretBox,
     caretOpacity,
     paintedCaretBox,
+    caretHint,
     reportCaretCause,
     reportCaretVisualHint,
     preferredColumnX,
@@ -270,6 +272,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     resetTransactionGrouping,
     updateHistoryState,
     caretBox,
+    caretHint,
     reportCaretCause,
     reportCaretVisualHint,
     preferredColumnX,

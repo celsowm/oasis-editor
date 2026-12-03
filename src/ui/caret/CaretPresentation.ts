@@ -86,8 +86,10 @@ export class CaretPresentation {
   }
 
   /** Blur, selection, offscreen or document replacement hides the caret. */
-  hide(nowMs: number, fadeFrom?: number): void {
-    this.animator.cancel(nowMs, fadeFrom ?? this.look(nowMs).opacity);
+  hide(_nowMs: number, _fadeFrom?: number): void {
+    // `suppress` (not `cancel`) is the hiding primitive: it keeps the logical
+    // target for the next placement but reports opacity 0 and no motion.
+    this.animator.suppress();
   }
 
   suppress(): void {

@@ -11,6 +11,7 @@ import type {
 } from "@/core/model.js";
 import type { Editor } from "@/core/Editor.js";
 import type { ToolbarCommandState } from "@/ui/components/Toolbar/schema/items.js";
+import type { CaretMotionPreferences } from "@/ui/caret/caretOptions.js";
 import type {
   InsertTablePayload,
   SetFontSizePayload,
@@ -64,6 +65,11 @@ export interface OasisEditorUiState {
   };
   viewportHeight?: number | string;
   readOnly?: boolean;
+  /**
+   * Caret motion/blink preferences. Omitted values follow the documented
+   * defaults and the OS `prefers-reduced-motion` signal.
+   */
+  caret?: CaretMotionPreferences;
 }
 
 /** Events emitted by the editor client lifecycle. */

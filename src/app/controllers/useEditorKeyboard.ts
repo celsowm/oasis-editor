@@ -25,6 +25,7 @@ import {
   EditorState,
 } from "@/core/model.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
+import { logicalHorizontalDirection } from "@/ui/caret/bidiCaret.js";
 import {
   findPreviousWordBoundary,
   findNextWordBoundary,
@@ -379,29 +380,41 @@ function createEditorKeyboardControllerImpl(deps: EditorKeyboardDeps) {
         handleDocumentTab(deps, currentState, event);
         return;
       case "ArrowLeft":
+      case "ArrowRight": {
         event.preventDefault();
         deps.resetTransactionGrouping();
+        const physical = event.key === "ArrowLeft" ? "left" : "right";
+        const focusParagraph = getParagraphs(currentState).find(
+          (paragraph): boolean =>
+            paragraph.id === currentState.selection.focus.paragraphId,
+        );
+        const direction = focusParagraph
+          ? logicalHorizontalDirection(
+              getParagraphText(focusParagraph),
+              positionToParagraphOffset(
+                focusParagraph,
+                currentState.selection.focus,
+              ),
+              physical,
+            )
+          : physical;
+        deps.clearPreferredColumn();
         if (event.shiftKey) {
-          deps.clearPreferredColumn();
-          deps.applyState(extendSelectionLeft(currentState));
+          deps.applyState(
+            direction === "left"
+              ? extendSelectionLeft(currentState)
+              : extendSelectionRight(currentState),
+          );
         } else {
-          deps.clearPreferredColumn();
-          deps.applyState(moveSelectionLeft(currentState));
+          deps.applyState(
+            direction === "left"
+              ? moveSelectionLeft(currentState)
+              : moveSelectionRight(currentState),
+          );
         }
         deps.focusInput();
         return;
-      case "ArrowRight":
-        event.preventDefault();
-        deps.resetTransactionGrouping();
-        if (event.shiftKey) {
-          deps.clearPreferredColumn();
-          deps.applyState(extendSelectionRight(currentState));
-        } else {
-          deps.clearPreferredColumn();
-          deps.applyState(moveSelectionRight(currentState));
-        }
-        deps.focusInput();
-        return;
+      }
       case "ArrowUp":
         event.preventDefault();
         deps.resetTransactionGrouping();
@@ -428,6 +441,16 @@ function createEditorKeyboardControllerImpl(deps: EditorKeyboardDeps) {
           deps.focusInput();
         }
         return;
+      case "PageUp":
+      case "PageDown": {
+        // Let native scrolling run when there is no measured target (for
+        // example at a document boundary or an unmeasured surface).
+        const direction = event.key === "PageUp" ? -1 : 1;
+        if (deps.movePageSelection(direction, event.shiftKey)) {
+          event.preventDefault();
+        }
+        return;
+      }
       default:
         return;
     }

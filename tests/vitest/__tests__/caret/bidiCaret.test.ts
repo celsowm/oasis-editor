@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   bidiCaretEdge,
+  bidiRunsForText,
   caretClusterStops,
   isRtlParagraph,
+  logicalHorizontalDirection,
 } from "@/ui/caret/bidiCaret.js";
 
 describe("BiDi caret edge policy (CARET-07)", () => {
@@ -50,5 +52,26 @@ describe("BiDi caret edge policy (CARET-07)", () => {
       edge: "leading",
       needsShaping: false,
     });
+  });
+
+  it("keeps neutrals inside the surrounding run", () => {
+    expect(bidiRunsForText("abc def")).toEqual([
+      { start: 0, end: 7, rtl: false },
+    ]);
+    expect(bidiRunsForText("abc שלום def")).toEqual([
+      { start: 0, end: 3, rtl: false },
+      { start: 3, end: 8, rtl: true },
+      { start: 8, end: 12, rtl: false },
+    ]);
+  });
+
+  it("maps physical arrows to logical movement inside RTL runs", () => {
+    expect(logicalHorizontalDirection("abc", 1, "right")).toBe("right");
+    expect(logicalHorizontalDirection("abc", 1, "left")).toBe("left");
+    expect(logicalHorizontalDirection("שלום", 1, "right")).toBe("left");
+    expect(logicalHorizontalDirection("שלום", 1, "left")).toBe("right");
+    // A direction-transition boundary is left to conventional logical movement
+    // until shaping metadata can disambiguate the two visual edges.
+    expect(logicalHorizontalDirection("שלוםabc", 4, "right")).toBe("right");
   });
 });

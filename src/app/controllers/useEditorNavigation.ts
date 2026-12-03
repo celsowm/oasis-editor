@@ -38,7 +38,12 @@ import {
   resolveVisualSlot,
   type VisualCaretIndex,
 } from "@/ui/caret/visualCaretIndex.js";
-import { moveVisualVertical } from "@/ui/caret/visualCaretNavigation.js";
+import {
+  moveVisualPage,
+  moveVisualVertical,
+  visualLineBoundary,
+  visualLineForSlot,
+} from "@/ui/caret/visualCaretNavigation.js";
 import { recordDuration } from "@/utils/performanceMetrics.js";
 import type { CaretCause } from "@/ui/caret/caretTiming.js";
 import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
@@ -51,6 +56,9 @@ export interface UseEditorNavigationProps {
     producer: (current: EditorState) => EditorState,
   ) => void;
   surfaceRef: () => HTMLDivElement | null;
+  viewportRef?: () => HTMLDivElement | null;
+  /** Current visual affinity hint owned by the layout controller. */
+  caretHint?: () => CaretVisualHint | undefined;
   caretBox: () => CaretBox;
   preferredColumnX: () => number | null;
   setPreferredColumnX: (x: number | null) => void;
@@ -135,6 +143,64 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
     return index;
   };
 
+  // Affinity survives layout re-syncs: the hint lives in `useEditorLayout` and
+  // reaches this controller through `caretHint`, so a layout rebuild cannot
+  // silently fall back to the first wrapped occurrence. It is invalidated when
+  // the logical selection changes by any path other than visual navigation.
+  let lastHintSelectionKey: string | undefined;
+  const selectionKey = (state: EditorState): string =>
+    JSON.stringify(state.selection);
+  const rememberVisualHint = (hint: CaretVisualHint): void => {
+    lastHintSelectionKey = selectionKey(deps.state());
+    deps.reportCaretVisualHint?.(hint);
+  };
+  const currentVisualHint = (
+    paragraph: EditorParagraphNode,
+    offset: number,
+    top?: number,
+  ): CaretVisualHint | undefined => {
+    const hint = deps.caretHint?.();
+    if (!hint) return undefined;
+    if (lastHintSelectionKey !== selectionKey(deps.state())) return undefined;
+    if (hint.paragraphId !== paragraph.id) return undefined;
+    if (hint.offset !== offset) return undefined;
+    // A stale hint from a previous layout can outlive a reflow; only trust it
+    // while its line top still matches the painted caret.
+    if (
+      top !== undefined &&
+      Number.isFinite(top) &&
+      Math.abs(hint.top - top) > 0.5
+    ) {
+      return undefined;
+    }
+    return hint;
+  };
+  const resolveCurrentSlot = (
+    index: VisualCaretIndex,
+    snapshot: CanvasLayoutSnapshot,
+    paragraph: EditorParagraphNode,
+    offset: number,
+  ): ReturnType<typeof resolveVisualSlot> => {
+    // `caretBox` tracks the focus slot even while a non-collapsed selection
+    // hides the painted bar, so its top disambiguates wrapped occurrences for
+    // Home/End over a selection too. The box is surface-relative; slots are
+    // screen-anchored, and the snapshot's surface top already bakes in the
+    // scroll offset.
+    const caret = deps.caretBox();
+    const top = caret.top + (snapshot.surfaceRect?.top ?? 0);
+    const hint = currentVisualHint(paragraph, offset, top);
+    return resolveVisualSlot(index, offset, {
+      paragraphId: paragraph.id,
+      lineKey: hint?.lineKey,
+      affinity: hint?.affinity,
+      pageIndex: hint?.pageIndex,
+      columnIndex: hint?.columnIndex,
+      tableCellKey: hint?.tableCellKey,
+      visualEdge: hint?.visualEdge,
+      top: hint?.top ?? top,
+    });
+  };
+
   const moveSelectionToParagraphBoundary = (
     boundary: "start" | "end",
     extend: boolean,
@@ -149,12 +215,71 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
       return false;
     }
 
+    // Home/End operate on the current visual line whenever measured geometry
+    // exists. Paragraph boundaries remain the fallback for virtualized or
+    // otherwise unmeasured content.
+    const surface = deps.surfaceRef();
+    const snapshot = surface
+      ? deps.canvasSnapshotProvider.getCanvasLayoutSnapshot({
+          surface,
+          state,
+          documentLayout: deps.documentLayout(),
+          zoomFactor: deps.zoomFactor?.(),
+        })
+      : null;
+    if (snapshot) {
+      const focusOffset = positionToParagraphOffset(
+        targetParagraph,
+        state.selection.focus,
+      );
+      const index = visualIndexFor(snapshot);
+      const currentSlot = resolveCurrentSlot(
+        index,
+        snapshot,
+        targetParagraph,
+        focusOffset,
+      );
+      const line = currentSlot
+        ? visualLineForSlot(index, currentSlot)
+        : undefined;
+      const boundarySlot =
+        line && visualLineBoundary(index, line, boundary === "end");
+      if (line && boundarySlot) {
+        const targetPosition = paragraphOffsetToPosition(
+          targetParagraph,
+          boundarySlot.offset,
+        );
+        deps.clearPreferredColumn();
+        // Publish the target hint before the state change so the following
+        // layout sync paints the boundary slot on the intended line.
+        rememberVisualHint({
+          paragraphId: targetParagraph.id,
+          offset: boundarySlot.offset,
+          top: boundarySlot.top,
+          lineKey: boundarySlot.lineKey,
+          affinity: boundarySlot.affinity,
+          pageIndex: boundarySlot.pageIndex,
+          columnIndex: boundarySlot.columnIndex,
+          tableCellKey: boundarySlot.tableCellKey,
+          visualEdge: boundarySlot.visualEdge,
+        });
+        deps.applyState(
+          setSelection(state, {
+            anchor: extend ? state.selection.anchor : targetPosition,
+            focus: targetPosition,
+          }),
+        );
+        return true;
+      }
+    }
+
     const targetOffset =
       boundary === "start" ? 0 : getParagraphText(targetParagraph).length;
     const targetPosition = paragraphOffsetToPosition(
       targetParagraph,
       targetOffset,
     );
+    lastHintSelectionKey = undefined;
     deps.clearPreferredColumn();
     deps.applyState(
       setSelection(state, {
@@ -272,6 +397,11 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
   ): boolean => {
     deps.reportCaretCause?.("keyboard");
     const state = deps.state();
+    // A non-extending vertical move over an existing selection collapses to
+    // the directional edge through the core fallback, not from the focus.
+    if (!extend && !isSelectionCollapsed(state.selection)) {
+      return false;
+    }
     const paragraphs = getParagraphs(state);
     const currentIndex = paragraphs.findIndex(
       (paragraph): boolean =>
@@ -303,14 +433,12 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
         state.selection.focus,
       );
       const index = visualIndexFor(snapshot);
-      const currentSlot = resolveVisualSlot(index, focusOffset, {
-        paragraphId: focusParagraph.id,
-      });
-      const currentZone = snapshot.paragraphsById
-        .get(focusParagraph.id)
-        ?.find(
-          (entry): boolean => entry.pageIndex === currentSlot?.pageIndex,
-        )?.zone;
+      const currentSlot = resolveCurrentSlot(
+        index,
+        snapshot,
+        focusParagraph,
+        focusOffset,
+      );
       const moved = currentSlot
         ? moveVisualVertical(index, currentSlot, direction, desiredX)
         : undefined;
@@ -319,22 +447,26 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
             (paragraph): boolean => paragraph.id === moved.slot.paragraphId,
           )
         : undefined;
-      if (
-        moved &&
-        targetParagraph &&
-        moved.slot.zone === (currentZone ?? "main")
-      ) {
+      if (moved && targetParagraph && moved.slot.zone === currentSlot?.zone) {
         const targetPosition = paragraphOffsetToPosition(
           targetParagraph,
           moved.slot.offset,
         );
-        deps.reportCaretVisualHint?.({
+        deps.setPreferredColumnX(desiredX);
+        deps.resetTransactionGrouping();
+        // Publish the target hint before the state change so the layout sync
+        // that follows paints the target line, not the previous one.
+        rememberVisualHint({
           paragraphId: targetParagraph.id,
           offset: moved.slot.offset,
           top: moved.slot.top,
+          lineKey: moved.slot.lineKey,
+          affinity: moved.slot.affinity,
+          pageIndex: moved.slot.pageIndex,
+          columnIndex: moved.slot.columnIndex,
+          tableCellKey: moved.slot.tableCellKey,
+          visualEdge: moved.slot.visualEdge,
         });
-        deps.setPreferredColumnX(desiredX);
-        deps.resetTransactionGrouping();
         deps.applyTransactionalState((current): EditorState =>
           setSelection(current, {
             anchor: extend ? current.selection.anchor : targetPosition,
@@ -507,6 +639,92 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
     return true;
   };
 
+  const movePageSelection = (direction: -1 | 1, extend: boolean): boolean => {
+    deps.reportCaretCause?.("keyboard");
+    const state = deps.state();
+    const surface = deps.surfaceRef();
+    const viewport = deps.viewportRef?.() ?? null;
+    if (!surface || !viewport) return false;
+    const snapshot = deps.canvasSnapshotProvider.getCanvasLayoutSnapshot({
+      surface,
+      state,
+      documentLayout: deps.documentLayout(),
+      zoomFactor: deps.zoomFactor?.(),
+    });
+    if (!snapshot) return false;
+
+    const focusParagraph = getParagraphs(state).find(
+      (paragraph): boolean =>
+        paragraph.id === state.selection.focus.paragraphId,
+    );
+    if (!focusParagraph) return false;
+    const focusOffset = positionToParagraphOffset(
+      focusParagraph,
+      state.selection.focus,
+    );
+    const index = visualIndexFor(snapshot);
+    const currentSlot = resolveCurrentSlot(
+      index,
+      snapshot,
+      focusParagraph,
+      focusOffset,
+    );
+    if (!currentSlot) return false;
+    const preferredX = deps.preferredColumnX();
+    const desiredX =
+      preferredX === null
+        ? deps.caretBox().left + snapshot.surfaceRect.left
+        : preferredX;
+    const zoom = deps.zoomFactor?.() ?? 1;
+    const pageHeight = viewport.clientHeight / (zoom > 0 ? zoom : 1);
+    const moved = moveVisualPage(
+      index,
+      currentSlot,
+      direction,
+      desiredX,
+      pageHeight,
+    );
+    if (!moved) return false;
+    const targetParagraph = getParagraphs(state).find(
+      (paragraph): boolean => paragraph.id === moved.slot.paragraphId,
+    );
+    if (!targetParagraph) return false;
+
+    const targetPosition = paragraphOffsetToPosition(
+      targetParagraph,
+      moved.slot.offset,
+    );
+    deps.setPreferredColumnX(desiredX);
+    deps.resetTransactionGrouping();
+    // Publish the target hint before the state change (see moveVerticalSelection).
+    rememberVisualHint({
+      paragraphId: targetParagraph.id,
+      offset: moved.slot.offset,
+      top: moved.slot.top,
+      lineKey: moved.slot.lineKey,
+      affinity: moved.slot.affinity,
+      pageIndex: moved.slot.pageIndex,
+      columnIndex: moved.slot.columnIndex,
+      tableCellKey: moved.slot.tableCellKey,
+      visualEdge: moved.slot.visualEdge,
+    });
+    deps.applyTransactionalState((current): EditorState =>
+      setSelection(current, {
+        anchor: extend ? current.selection.anchor : targetPosition,
+        focus: targetPosition,
+      }),
+    );
+    // Move the viewport by the same amount the caret travelled so the target
+    // remains under the eyes on the next Page key. Logical selection was set
+    // before scrolling, so no edit is driven by painted geometry.
+    viewport.scrollTop = Math.max(
+      0,
+      viewport.scrollTop + direction * viewport.clientHeight,
+    );
+    deps.focusInput();
+    return true;
+  };
+
   const isCaretAtWrappedLineStart = (): boolean => {
     const state = deps.state();
     if (!isSelectionCollapsed(state.selection)) return false;
@@ -542,5 +760,6 @@ function createEditorNavigationImpl(deps: UseEditorNavigationProps) {
     moveSelectionByWord,
     moveVerticalByBlock,
     moveVerticalSelection,
+    movePageSelection,
   };
 }

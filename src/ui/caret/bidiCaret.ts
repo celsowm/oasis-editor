@@ -31,6 +31,65 @@ export function isRtlParagraph(text: string): boolean {
   return RTL_SCRIPT.test(strong[0] ?? "");
 }
 
+/**
+ * Coarse contiguous script runs used by physical-arrow policy. This is not a
+ * Unicode BiDi implementation: neutral gaps between two strong runs inherit the
+ * next run's direction, while leading/trailing neutrals inherit the previous
+ * run (or default to LTR). Mixed-direction boundaries remain flagged by
+ * {@link bidiCaretEdge} until the shaping pipeline exposes embedded levels.
+ */
+export function bidiRunsForText(text: string): BidiRun[] {
+  const strong: { start: number; end: number; rtl: boolean }[] = [];
+  let offset = 0;
+  for (const char of text) {
+    const next = offset + char.length;
+    const direction = strongDirection(char);
+    if (direction !== null)
+      strong.push({ start: offset, end: next, rtl: direction });
+    offset = next;
+  }
+  if (strong.length === 0) {
+    return text.length > 0 ? [{ start: 0, end: text.length, rtl: false }] : [];
+  }
+  const runs: BidiRun[] = [];
+  const push = (start: number, end: number, rtl: boolean): void => {
+    if (end <= start) return;
+    const last = runs[runs.length - 1];
+    if (last && last.rtl === rtl) last.end = end;
+    else runs.push({ start, end, rtl });
+  };
+  const first = strong[0]!;
+  if (first.start > 0) push(0, first.start, first.rtl);
+  strong.forEach((run, index): void => {
+    push(run.start, run.end, run.rtl);
+    const next = strong[index + 1];
+    if (next && next.start > run.end) push(run.end, next.start, next.rtl);
+  });
+  const last = strong[strong.length - 1]!;
+  if (last.end < text.length) push(last.end, text.length, last.rtl);
+  return runs;
+}
+
+function strongDirection(char: string): boolean | null {
+  if (RTL_SCRIPT.test(char)) return true;
+  if (/[\p{L}\p{N}]/u.test(char)) return false;
+  return null;
+}
+
+/** Resolve a physical arrow key to a logical move for the active run. */
+export function logicalHorizontalDirection(
+  text: string,
+  offset: number,
+  physical: "left" | "right",
+): "left" | "right" {
+  const edge = bidiCaretEdge(bidiRunsForText(text), offset);
+  // At a direction transition the two visual edges cannot be inferred without
+  // full shaping; preserve conventional logical movement rather than guessing.
+  if (edge.needsShaping) return physical;
+  if (edge.edge !== "trailing") return physical;
+  return physical === "left" ? "right" : "left";
+}
+
 /** Grapheme boundaries are the only editable insertion points we emit. */
 export function caretClusterStops(text: string): number[] {
   const stops = graphemeStarts(text);

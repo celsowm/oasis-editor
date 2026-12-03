@@ -1,6 +1,6 @@
 # Caret 2.0 — Wordcraft-inspired implementation plan
 
-**Status:** Caret 2.0 is the default and only caret runtime; legacy CSS blink and rollout toggles removed. Deterministic, cross-engine browser and performance evidence is in [implementation evidence](caret-implementation-evidence.md).  
+**Status:** Caret 2.0 is the default and only caret runtime; legacy CSS blink and rollout toggles removed. A Caret 2.1 corrective pass (2026-12-02) fixed the integration defects found when reviewing `4a28b9e`; see [implementation evidence](caret-implementation-evidence.md) for what was actually verified and what remains approximate. Deterministic cross-engine browser and performance figures in that document are historical from the 2.0 qualification run and were not re-measured for 2.1.  
 **Target:** Oasis Editor, `main`  
 **Date:** 2026-12-01  
 **Scope:** Caret geometry, visual navigation, selection affinity, animation, input lifecycle, accessibility and regression coverage.
@@ -166,6 +166,8 @@ A page instance is not merely a paragraph ID: repeated headers/footers and fragm
 
 **Acceptance:** caret aligns with rendered baseline and insertion font at 8, 11, 18 and 36 pt, with single/double spacing, spacing before/after, mixed runs, empty paragraphs, raised/lowered text and 50/100/200% zoom. Same target is recovered from a hit near its bar (except documented coincident slots). Selection highlights and hidden textarea placement do not regress.
 
+**2.1 status:** real per-face `hhea` ascent/descent now reach the caret slots, but the shared painter baseline (`TEXT_BASELINE_RATIO = 0.8`) is still the anchor, and faces without parsed metrics keep the `0.8/0.2` fallback. The multi-size/zoom matrix above is not claimed as re-verified.
+
 ### CARET-03 — Visual affinity and stable caret identity (P0)
 
 - [x] Represent upstream/downstream affinity for offsets shared by adjacent visual lines; allow both slots in the visual index rather than deduplicating by offset.
@@ -248,12 +250,14 @@ Interpolate both endpoints of the caret bar, not just X. Use the same duration f
 
 - [x] Preserve UTF-16 source offsets and existing grapheme helpers. Audit both movement and hit-generated slots for surrogate pairs, combining sequences, flags, emoji ZWJ sequences and variation selectors.
 - [x] Improve the existing code-point fallback when Intl.Segmenter is unavailable using supported internal primitives or explicitly document its limits. Do not claim full grapheme parity without evidence.
-- [x] Derive visual order and cluster edges from the same shaping/BiDi data used by painting, including RTL/LTR mixed lines and paragraph direction. Do not merely reverse strings or sort logical offsets.
+- [ ] Derive visual order and cluster edges from the same shaping/BiDi data used by painting, including RTL/LTR mixed lines and paragraph direction. Do not merely reverse strings or sort logical offsets.
 - [x] Define physical Left/Right, word stepping, Home/End, selection collapse and logical deletion policies for BiDi; preserve distinct caret edges when needed.
 - [x] Handle ligature insertion boundaries using shaping metrics and documented fallbacks. Do not split a grapheme just to make a visible slot.
 - [x] Test Arabic, Hebrew, Latin, numerals, neutral punctuation, CJK and vertical/rotated text, respecting actual renderer capabilities. Mark unsupported shaping/vertical cases as explicit follow-ups rather than fabricate geometry.
 
 **Acceptance:** valid source positions only; visual arrows move correctly in mixed-direction text; selection, deletion and insertion remain logical; hit testing and rendered slot order agree.
+
+**2.1 status:** the implementation is a coarse policy layer — first-strong script runs, grapheme stops, RTL trailing / LTR leading edges, and physical-arrow remapping inside a homogeneous run. It does **not** consume shaped-run metadata from the painter, reorder mixed-direction runs, or model ligature/vertical geometry; `needsShaping` marks the unresolved boundary instead of fabricating one.
 
 ### CARET-08 — Complex editing surfaces and IME (P1)
 
@@ -400,3 +404,5 @@ Resolve during CARET-01/02: exact metric availability in all line producers; sel
 - [x] Documentation and release notes reflect shipped behavior, public options and remaining limitations.
 
 **Implementation evidence:** `docs/caret-implementation-evidence.md`. Checkboxes reflect code + deterministic tests only; browser E2E, real IME and performance measurements remain unchecked until qualified.
+
+**2.1 re-verification:** typecheck, full `eslint src`, the full `core` and `ui` Vitest projects, `audit:ribbon`, `check:imports`, `npm run build`, and the cross-engine caret + IME Playwright suites (24 + 3 passing) all pass for the corrective pass. The non-caret Playwright suites and the performance harness were not re-run here; treat the historical numbers in the evidence document as 2.0 qualification, not 2.1 results.

@@ -104,11 +104,12 @@ export function createCaretPresentationAdapter(
     },
     hide(): void {
       stop();
-      presentation.hide(scheduler.now());
       const now = scheduler.now();
-      const look = presentation.look(now);
-      listener?.(look);
-      scheduleNext(now, look.moving);
+      presentation.hide(now);
+      listener?.(presentation.look(now));
+      // A hidden caret needs no blink or fade frames; the next place() resumes
+      // scheduling from the fresh logical target.
+      stop();
     },
     stop,
     dispose(): void {

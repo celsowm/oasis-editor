@@ -2,6 +2,7 @@ import type {
   EditorLayoutLine,
   EditorNamedStyle,
   EditorParagraphNode,
+  EditorTextStyle,
 } from "@/core/model.js";
 import {
   getRunImage,
@@ -22,6 +23,7 @@ import {
   tokenizeMeasuredChars,
 } from "./tokenizer.js";
 import { getLineStartInset } from "./indentation.js";
+import { resolveFontVerticalMetrics } from "./fontMetrics.js";
 import { resolveLineFlowBox, type LineFlowBox } from "./lineFlow.js";
 import { getParagraphLineHeight } from "./paragraphLineHeight.js";
 import { prepareTabLayout } from "./tabStops.js";
@@ -114,6 +116,57 @@ export function composeMeasuredParagraphLines(
         ).fontSize ?? DEFAULT_FONT_SIZE,
     ),
   );
+
+  // Real typographic metrics per caret slot. Inline-object placeholder chars
+  // have no style, so resolve the nearest styled char at/after the slot offset
+  // and fall back to the closest preceding run. `null` keeps the deterministic
+  // 0.8/0.2 ratio for fonts without a parsed metric face.
+  const styleByOffset = new Map<number, EditorTextStyle>();
+  for (const characterized of measuredChars) {
+    if (characterized.style && !styleByOffset.has(characterized.offset)) {
+      styleByOffset.set(characterized.offset, characterized.style);
+    }
+  }
+  const styledAtOrAfter = (offset: number): EditorTextStyle | undefined => {
+    let low = 0;
+    let high = measuredChars.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (measuredChars[mid]!.offset >= offset) high = mid;
+      else low = mid + 1;
+    }
+    for (let index = low; index < measuredChars.length; index += 1) {
+      const current = measuredChars[index]!;
+      if (current.style) return current.style;
+    }
+    return undefined;
+  };
+  const styledBefore = (offset: number): EditorTextStyle | undefined => {
+    for (let index = measuredChars.length - 1; index >= 0; index -= 1) {
+      const current = measuredChars[index]!;
+      if (current.offset <= offset && current.style) return current.style;
+    }
+    return undefined;
+  };
+  const verticalMetricsCache = new Map<
+    number,
+    { ascent: number; descent: number } | null
+  >();
+  const verticalMetricsAt = (
+    offset: number,
+  ): { ascent: number; descent: number } | null => {
+    const cached = verticalMetricsCache.get(offset);
+    if (cached !== undefined) return cached;
+    const style =
+      styleByOffset.get(offset) ??
+      styledAtOrAfter(offset) ??
+      styledBefore(offset);
+    const metrics = style
+      ? resolveFontVerticalMetrics(style, fallbackFontSize)
+      : null;
+    verticalMetricsCache.set(offset, metrics);
+    return metrics;
+  };
   const lineHeight = getParagraphLineHeight(
     paragraph,
     styles,
@@ -238,6 +291,7 @@ export function composeMeasuredParagraphLines(
       top,
       effectiveHeight,
       lineAvailableWidth,
+      verticalMetricsAt,
     );
     const committedLine = lines[lines.length - 1]!;
     if (lineTabs) committedLine.resolvedTabs = lineTabs;

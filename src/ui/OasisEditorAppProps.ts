@@ -8,6 +8,7 @@ import type {
   OasisEditorClient,
   OasisEditorClientController,
 } from "@/app/client/OasisEditorClient.js";
+import type { CaretMotionPreferences } from "./caret/caretOptions.js";
 
 /** Toolbar display mode. */
 export type ToolbarViewMode = "ribbon" | "compact";
@@ -27,6 +28,11 @@ export interface OasisEditorAppUiProps {
   theme?: "light" | "dark";
   showChrome?: boolean;
   shell?: "document" | "inline" | "balloon";
+  /**
+   * Caret motion/blink preferences. Omitted values follow the documented
+   * defaults and the OS `prefers-reduced-motion` signal (CARET-09).
+   */
+  caret?: CaretMotionPreferences;
   uiVariant?: "classic" | "docs";
   toolbar?: {
     view?: ToolbarViewMode;

@@ -6,6 +6,8 @@ import {
 } from "@/core/editorState.js";
 import type { EditorState } from "@/core/model.js";
 import { createEditorNavigation } from "@/app/controllers/useEditorNavigation.js";
+import { setSelection } from "@/core/commands/selection.js";
+import { paragraphOffsetToPosition } from "@/core/model.js";
 import type { CanvasLayoutSnapshot } from "@/ui/canvas/canvasSnapshotTypes.js";
 
 function makeSnapshot(
@@ -72,6 +74,12 @@ function makeSnapshot(
     ],
   };
   return {
+    surfaceRect: {
+      left: 100,
+      top: 0,
+      width: 300,
+      height: 200,
+    } as DOMRect,
     paragraphs: [first, second],
     paragraphsById: new Map([
       [firstId, [first]],
@@ -90,6 +98,10 @@ function setup(emptySnapshot = false) {
   const surface = {
     getBoundingClientRect: () => ({ left: 100, top: 0 }) as DOMRect,
   } as HTMLDivElement;
+  const viewport = {
+    clientHeight: 16,
+    scrollTop: 0,
+  } as HTMLDivElement;
   let preferred: number | null = null;
   const navigation = createEditorNavigation({
     state: (): EditorState => state,
@@ -100,6 +112,7 @@ function setup(emptySnapshot = false) {
       state = producer(state);
     },
     surfaceRef: (): HTMLDivElement => surface,
+    viewportRef: (): HTMLDivElement => viewport,
     caretBox: () => ({ left: 20, top: 0, height: 16, visible: true }),
     preferredColumnX: (): number | null => preferred,
     setPreferredColumnX: (x): void => {
@@ -122,7 +135,11 @@ function setup(emptySnapshot = false) {
   return {
     navigation,
     state: (): EditorState => state,
+    setState: (next: EditorState): void => {
+      state = next;
+    },
     preferred: (): number | null => preferred,
+    viewport,
     first,
     second,
   };
@@ -146,5 +163,62 @@ describe("visual caret navigation controller (CARET-04)", () => {
       fixture.second.id,
     );
     expect(fixture.preferred()).toBe(120);
+  });
+
+  it("moves Home/End to the current visual line boundary", () => {
+    const fixture = setup(false);
+    expect(fixture.navigation.moveSelectionToParagraphBoundary("end", false)).toBe(
+      true,
+    );
+    expect(fixture.state().selection.focus.paragraphId).toBe(fixture.first.id);
+    expect(fixture.state().selection.focus.offset).toBe(4);
+    expect(fixture.navigation.moveSelectionToParagraphBoundary("start", false)).toBe(
+      true,
+    );
+    expect(fixture.state().selection.focus.offset).toBe(0);
+  });
+
+  it("extends to the visual line boundary without dropping the anchor", () => {
+    const fixture = setup(false);
+    const focus = paragraphOffsetToPosition(fixture.first, 2);
+    const anchor = paragraphOffsetToPosition(fixture.first, 1);
+    fixture.setState(
+      setSelection(fixture.state(), { anchor, focus }),
+    );
+    expect(fixture.navigation.moveSelectionToParagraphBoundary("end", true)).toBe(
+      true,
+    );
+    expect(fixture.state().selection.anchor).toEqual(anchor);
+    expect(fixture.state().selection.focus.offset).toBe(4);
+  });
+
+  it("moves by a viewport for PageDown and scrolls with the caret", () => {
+    const fixture = setup(false);
+    expect(fixture.navigation.movePageSelection(1, false)).toBe(true);
+    expect(fixture.state().selection.focus.paragraphId).toBe(
+      fixture.second.id,
+    );
+    expect(fixture.state().selection.focus.offset).toBe(0);
+    expect(fixture.viewport.scrollTop).toBe(16);
+  });
+
+  it("moves to the next visual line within a wrapped paragraph", () => {
+    const fixture = setup(false);
+    expect(fixture.navigation.moveVerticalSelection(1, false)).toBe(true);
+    expect(fixture.state().selection.focus.paragraphId).toBe(fixture.first.id);
+    expect(fixture.state().selection.focus.offset).toBe(4);
+  });
+
+  it("does not move from the focus when a vertical move should collapse", () => {
+    const fixture = setup(false);
+    const anchor = paragraphOffsetToPosition(fixture.first, 0);
+    const focus = paragraphOffsetToPosition(fixture.first, 4);
+    fixture.setState(
+      setSelection(fixture.state(), { anchor, focus }),
+    );
+    // The visual path declines; the keyboard layer then applies the core
+    // directional collapse instead of moving from the focus.
+    expect(fixture.navigation.moveVerticalSelection(1, false)).toBe(false);
+    expect(fixture.state().selection.focus).toEqual(focus);
   });
 });

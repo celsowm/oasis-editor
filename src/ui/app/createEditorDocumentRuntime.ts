@@ -12,6 +12,7 @@ import { bumpLayoutMetricsEpoch } from "@/layoutProjection/index.js";
 import { useEditorTransactions } from "./useEditorTransactions.js";
 import { createEditorChangeBroadcast } from "./createEditorChangeBroadcast.js";
 import type { OasisEditorAppDocumentProps } from "../OasisEditorAppProps.js";
+import type { CaretMotionPreferences } from "@/ui/caret/caretOptions.js";
 import { enablePreciseFontMode } from "./localFontAccess.js";
 import { prepareDocumentFonts } from "./documentFontPreparation.js";
 
@@ -35,6 +36,8 @@ export interface EditorDocumentRuntimeDeps {
   surfaceRef: () => HTMLDivElement | undefined;
   viewportRef: () => HTMLDivElement | undefined;
   zoomFactor: () => number;
+  /** Host caret preferences; undefined keeps defaults + OS reduced motion. */
+  caretPreferences?: () => CaretMotionPreferences | undefined;
   /**
    * Back-edge to the interaction runtime: history's image-move actions read the
    * image operations, which are created after this runtime. Read lazily so the
@@ -117,6 +120,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     caretBox,
     caretOpacity,
     paintedCaretBox,
+    caretHint,
     reportCaretCause,
     reportCaretVisualHint,
     preferredColumnX,
@@ -133,6 +137,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     viewportRef,
     isImporting: isImportInProgress,
     zoomFactor,
+    caretPreferences: deps.caretPreferences,
   });
 
   // Default persistence is created once per editor instance, keyed so two
@@ -224,6 +229,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     caretBox,
     caretOpacity,
     paintedCaretBox,
+    caretHint,
     reportCaretCause,
     reportCaretVisualHint,
     preferredColumnX,

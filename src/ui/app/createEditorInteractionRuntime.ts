@@ -46,6 +46,7 @@ export interface EditorInteractionRuntimeDeps {
   resetTransactionGrouping: DocRuntime["resetTransactionGrouping"];
   updateHistoryState: DocRuntime["updateHistoryState"];
   caretBox: DocRuntime["caretBox"];
+  caretHint: DocRuntime["caretHint"];
   reportCaretCause: DocRuntime["reportCaretCause"];
   reportCaretVisualHint: DocRuntime["reportCaretVisualHint"];
   preferredColumnX: DocRuntime["preferredColumnX"];
@@ -211,6 +212,7 @@ function createEditorInteractionRuntimeImpl(
     surfaceRef,
     viewportRef,
     caretBox: (): CaretBox => caretBox(),
+    caretHint: deps.caretHint,
     reportCaretCause: deps.reportCaretCause,
     reportCaretVisualHint: deps.reportCaretVisualHint,
     preferredColumnX: (): number | null => preferredColumnX(),
