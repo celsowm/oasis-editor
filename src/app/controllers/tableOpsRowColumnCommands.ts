@@ -24,7 +24,11 @@ import {
   commitTableMutation,
   resolveLocationTableMutation,
 } from "./tableOpsMutationCommands.js";
-import { createTableRevisionMetadata } from "@/core/commands/table/tableCommandUtils.js";
+import {
+  canGrowTableColumns,
+  canGrowTableRows,
+  createTableRevisionMetadata,
+} from "@/core/commands/table/tableCommandUtils.js";
 
 /** Stamps a track-changes revision of `type` onto `target.style`, preserving any existing style. */
 function markTableRevision<TStyle extends { revision?: unknown }>(
@@ -96,7 +100,7 @@ function createTableRowColumnOperationsImpl(
     const { tableBlock, location, targetBlocks } = mut;
 
     const sourceRow = tableBlock.rows[location.rowIndex];
-    if (!sourceRow) {
+    if (!sourceRow || !canGrowTableRows(tableBlock.rows.length)) {
       return current;
     }
 
@@ -342,6 +346,10 @@ function createTableRowColumnOperationsImpl(
     const mut = resolveLocationTableMutation(current, deps.getTargetBlocks);
     if (!mut) return current;
     const { tableBlock, location, targetBlocks } = mut;
+
+    if (!canGrowTableColumns(getTableVisualWidth(tableBlock))) {
+      return current;
+    }
 
     const hasHorizontalSpansInTable = tableBlock.rows.some((row): boolean =>
       row.cells.some((cell): boolean => Math.max(1, cell.colSpan ?? 1) > 1),

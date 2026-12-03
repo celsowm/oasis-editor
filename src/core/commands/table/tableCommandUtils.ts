@@ -20,6 +20,33 @@ import {
   getHeaderFooterStoryKey,
 } from "@/core/model.js";
 
+/** Word's hard table limits. Editing commands may not grow a table past them. */
+export const MAX_TABLE_ROWS = 32767;
+export const MAX_TABLE_COLUMNS = 63;
+
+/** Clamps a requested insert-table size into Word's limits (min 1x1). */
+export function clampTableSize(
+  rows: number,
+  cols: number,
+): { rows: number; cols: number } {
+  const clamp = (value: number, max: number): number =>
+    Math.min(max, Math.max(1, Math.floor(Number.isFinite(value) ? value : 1)));
+  return {
+    rows: clamp(rows, MAX_TABLE_ROWS),
+    cols: clamp(cols, MAX_TABLE_COLUMNS),
+  };
+}
+
+/** True when `rowCount` rows can grow by `by` without passing the row limit. */
+export function canGrowTableRows(rowCount: number, by = 1): boolean {
+  return rowCount + by <= MAX_TABLE_ROWS;
+}
+
+/** True when `columnCount` grid columns can grow by `by` within the limit. */
+export function canGrowTableColumns(columnCount: number, by = 1): boolean {
+  return columnCount + by <= MAX_TABLE_COLUMNS;
+}
+
 export type StylePatchValue<T, K extends keyof T> = T[K] | null;
 
 export interface ActiveTableLocation {

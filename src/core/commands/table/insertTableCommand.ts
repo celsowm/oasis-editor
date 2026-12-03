@@ -14,13 +14,17 @@ import {
 } from "@/core/editorState.js";
 import { clampPosition } from "@/core/selection.js";
 import { withSelection } from "@/core/selection/rangeEditing.js";
-import { createTableRevisionMetadata } from "./tableCommandUtils.js";
+import {
+  clampTableSize,
+  createTableRevisionMetadata,
+} from "./tableCommandUtils.js";
 
 export function insertTableAtSelection(
   state: EditorState,
-  rows: number,
-  cols: number,
+  requestedRows: number,
+  requestedCols: number,
 ): EditorState {
+  const { rows, cols } = clampTableSize(requestedRows, requestedCols);
   const initialCellWidth = `${100 / Math.max(1, cols)}%`;
   const insertionRevision = state.trackChangesEnabled
     ? createTableRevisionMetadata()

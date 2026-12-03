@@ -18,6 +18,8 @@ import { cloneRun } from "@/core/document/clone.js";
 import { normalizeSelection } from "@/core/selection.js";
 import { withSelection } from "@/core/selection/rangeEditing.js";
 import {
+  canGrowTableColumns,
+  canGrowTableRows,
   getActiveCaretStory,
   resolveActiveTableLocation,
   updateActiveCaretBlocks,
@@ -53,6 +55,12 @@ export function convertActiveTextToTable(state: EditorState): EditorState {
   );
   if (selected.length === 0) return state;
 
+  if (
+    !canGrowTableRows(selected.length - 1) ||
+    !canGrowTableColumns(widestTabRow(selected) - 1)
+  ) {
+    return state;
+  }
   const table = buildTableFromParagraphs(selected);
   const firstParagraphId = selected[0]!.id;
   const lastParagraphId = selected[selected.length - 1]!.id;
@@ -121,6 +129,15 @@ function spliceParagraphRangeWithTable(
     ],
     cell: firstCellParagraph ?? null,
   };
+}
+
+function widestTabRow(paragraphs: EditorParagraphNode[]): number {
+  return Math.max(
+    1,
+    ...paragraphs.map((p): number =>
+      p.runs.reduce((n, run): number => n + run.text.split("\t").length - 1, 1),
+    ),
+  );
 }
 
 /**
