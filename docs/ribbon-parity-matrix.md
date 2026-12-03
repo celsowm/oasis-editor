@@ -250,7 +250,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `table.borderPainter` | `table.borderPainter` | `toggleTableDrawBorders` | `tableDesign/borders` | partial | partial | partial | unverified |
 | `table.properties` | `table.properties` | `tableProperties` | Editor context menu > Table Properties | menu-only | menu-only | partial | not-applicable |
 | `table.altText` | `table.altText` | `tableSetAltText` | Editor context menu > Table Properties > Alt Text | menu-only | menu-only | partial | unverified |
-| `table.deleteCells` | `table.deleteCells` | `tableDeleteCells` | — | core-only | core-only | partial | unverified |
+| `table.deleteCells` | `table.deleteCells` | `tableDeleteCells` | `tableLayout/rowsColumns` | partial | partial | partial | unverified |
 | `table.rowHeight` | `table.rowHeight` | `tableSetRowHeight` | Editor context menu > Table Properties > Row > Height | menu-only | menu-only | partial | unverified |
 | `table.columnWidth` | `table.columnWidth` | `tableSetColumnWidth` | Editor context menu > Table Properties > Column > Width | menu-only | menu-only | partial | unverified |
 | `table.cellAlignTop` | `table.cellAlign` | `tableSetCellVerticalAlign` | `tableLayout/alignment` | partial | partial | partial | unverified |
@@ -259,12 +259,12 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `table.cellAlignMatrix` | `table.cellAlign` | `tableSetCellAlignment` | Table Layout > Alignment matrix | partial | partial | partial | unverified |
 | `table.textDirection` | `table.textDirection` | `tableSetCellTextDirection` | Editor context menu > Table Properties > Cell > Text Direction | menu-only | menu-only | partial | unverified |
 | `table.cellMargins` | `table.cellMargins` | `tableSetCellMargins` | Editor context menu > Table Properties > Cell > Margins | menu-only | menu-only | partial | unverified |
-| `table.formula` | `table.formula` | `tableFormula` | — | core-only | core-only | partial | unverified |
+| `table.formula` | `table.formula` | `tableFormula` | `tableLayout/sort` | partial | partial | partial | unverified |
 | `table.viewGridlines` | `table.viewGridlines` | `toggleTableGridlines` | `tableDesign/borders` | partial | partial | partial | not-applicable |
-| `table.selectCell` | `table.selectCell` | `tableSelectCell` | — | core-only | core-only | partial | not-applicable |
-| `table.selectRow` | `table.selectRow` | `tableSelectRow` | — | core-only | core-only | partial | not-applicable |
-| `table.selectColumn` | `table.selectColumn` | `tableSelectColumn` | — | core-only | core-only | partial | not-applicable |
-| `table.selectTable` | `table.selectTable` | `tableSelectTable` | — | core-only | core-only | partial | not-applicable |
+| `table.selectCell` | `table.selectCell` | `tableSelectCell` | `tableLayout/select` | partial | partial | partial | not-applicable |
+| `table.selectRow` | `table.selectRow` | `tableSelectRow` | `tableLayout/select` | partial | partial | partial | not-applicable |
+| `table.selectColumn` | `table.selectColumn` | `tableSelectColumn` | `tableLayout/select` | partial | partial | partial | not-applicable |
+| `table.selectTable` | `table.selectTable` | `tableSelectTable` | `tableLayout/select` | partial | partial | partial | not-applicable |
 | `review.acceptAll` | `review.acceptAll` | `requestAcceptAllRevisions` | `review/changes` | partial | partial | partial | partial |
 | `review.rejectAll` | `review.rejectAll` | `requestRejectAllRevisions` | `review/changes` | partial | partial | partial | partial |
 | `image.crop` | `picture.crop` | `imageCrop` | `imageFormat/size` | partial | partial | partial | unverified |

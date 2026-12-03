@@ -305,6 +305,32 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "merge",
     row: 1,
   },
+  "editor-toolbar-tbl-deleteCells": {
+    tab: "tableLayout",
+    group: "rowsColumns",
+    row: 3,
+  },
+  "editor-toolbar-tbl-formula": { tab: "tableLayout", group: "sort", row: 3 },
+  "editor-toolbar-tbl-selectCell": {
+    tab: "tableLayout",
+    group: "select",
+    row: 1,
+  },
+  "editor-toolbar-tbl-selectRow": {
+    tab: "tableLayout",
+    group: "select",
+    row: 2,
+  },
+  "editor-toolbar-tbl-selectColumn": {
+    tab: "tableLayout",
+    group: "select",
+    row: 3,
+  },
+  "editor-toolbar-tbl-selectTable": {
+    tab: "tableLayout",
+    group: "select",
+    row: 3,
+  },
   "editor-toolbar-tbl-eraser": { tab: "tableLayout", group: "merge", row: 3 },
   "editor-toolbar-quick-table-calendar": {
     tab: "insert",

@@ -1543,6 +1543,61 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     tooltipKey: "table.directionTooltip",
   });
 
+  items.push({
+    type: "button",
+    id: "editor-toolbar-tbl-deleteCells",
+    testId: "editor-toolbar-tbl-deleteCells",
+    iconName: "table",
+    command: "tableDeleteCells",
+    labelKey: "table.deleteCells",
+    tooltipKey: "table.deleteCellsTooltip",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-tbl-formula",
+    testId: "editor-toolbar-tbl-formula",
+    iconName: "table",
+    command: "tableFormula",
+    labelKey: "table.formula",
+    tooltipKey: "table.formulaTooltip",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-tbl-selectCell",
+    testId: "editor-toolbar-tbl-selectCell",
+    iconName: "table",
+    command: "tableSelectCell",
+    labelKey: "table.selectCell",
+    tooltipKey: "table.selectCellTooltip",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-tbl-selectRow",
+    testId: "editor-toolbar-tbl-selectRow",
+    iconName: "table",
+    command: "tableSelectRow",
+    labelKey: "table.selectRow",
+    tooltipKey: "table.selectRowTooltip",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-tbl-selectColumn",
+    testId: "editor-toolbar-tbl-selectColumn",
+    iconName: "table",
+    command: "tableSelectColumn",
+    labelKey: "table.selectColumn",
+    tooltipKey: "table.selectColumnTooltip",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-tbl-selectTable",
+    testId: "editor-toolbar-tbl-selectTable",
+    iconName: "table",
+    command: "tableSelectTable",
+    labelKey: "table.selectTable",
+    tooltipKey: "table.selectTableTooltip",
+  });
+
   // Eraser: toggles a mode where a border click merges the neighbouring cells.
   items.push({
     type: "toggle",
