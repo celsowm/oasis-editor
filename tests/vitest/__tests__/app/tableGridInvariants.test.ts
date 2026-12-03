@@ -14,6 +14,11 @@ import {
   type EditorTableNode,
 } from "@/core/model.js";
 import { buildTableCellLayout } from "@/core/tableLayout.js";
+import {
+  applyEditorHistoryTransaction,
+  createEmptyEditorHistoryState,
+  takeEditorUndoStep,
+} from "@/ui/editorHistory.js";
 import { createEditorTableOperations } from "@/app/controllers/useEditorTableOperations.js";
 
 /** Small deterministic PRNG (mulberry32); no dependency. */
@@ -126,4 +131,40 @@ describe("table grid invariants (seeded random edits)", () => {
     }
     expect(changed).toBeGreaterThan(30);
   });
+});
+
+describe("table edits through the real undo history", () => {
+  it.each([11, 12, 13])(
+    "seed %i: undo restores the exact prior document",
+    (seed) => {
+      const random = rng(seed);
+      let state = initial();
+      let history = createEmptyEditorHistoryState();
+      let undone = 0;
+      for (let step = 0; step < 60; step += 1) {
+        state = placeCaret(state, random);
+        const pick = Math.floor(random() * 5);
+        const next =
+          pick === 0
+            ? ops.insertSelectedTableRow(state, 1)
+            : pick === 1
+              ? ops.insertSelectedTableColumn(state, 1)
+              : pick === 2
+                ? ops.deleteSelectedTableRow(state)
+                : pick === 3
+                  ? ops.deleteSelectedTableColumn(state)
+                  : ops.splitSelectedTableCell(state);
+        if (next === state) continue;
+        const before = JSON.stringify(state.document);
+        history = applyEditorHistoryTransaction(history, state, next);
+        const undo = takeEditorUndoStep(history, next);
+        expect(undo).not.toBeNull();
+        expect(JSON.stringify(undo!.nextState.document)).toBe(before);
+        undone += 1;
+        // Keep the edit (do not adopt the undo) so the sequence keeps growing.
+        state = next;
+      }
+      expect(undone).toBeGreaterThan(10);
+    },
+  );
 });
