@@ -24,6 +24,13 @@ async function focusCanvas(page: Page): Promise<void> {
 
 const caret = (page: Page) => page.locator(".oasis-editor-caret").first();
 
+// CI runners (notably headless WebKit on Linux) can report
+// prefers-reduced-motion: reduce, which correctly disables the glide. Pin the
+// preference so the animation specs are independent of the host OS.
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+});
+
 test("Caret 2.0 navigates wrapped visual lines and keeps input anchored", async ({
   page,
 }) => {
