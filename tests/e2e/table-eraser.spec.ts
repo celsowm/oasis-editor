@@ -72,4 +72,21 @@ test("Eraser merges two cells by clicking the border between them", async ({
   await expect
     .poll(async () => (await caretRect(page)).y, { timeout: 5_000 })
     .toBeGreaterThan(before.y + 5);
+
+  // Undo (through the app's real keyboard path) restores the two cells: Tab
+  // moves sideways again instead of down.
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(400);
+  await page.getByTestId("editor-ribbon-tab-insert").click();
+  await page.mouse.click(first.x + 10, first.y + 6);
+  await page.waitForTimeout(300);
+  const restored = await caretRect(page);
+  await page.keyboard.press("Tab");
+  await expect
+    .poll(async () => (await caretRect(page)).x, { timeout: 5_000 })
+    .toBeGreaterThan(restored.x + 20);
+  expect(Math.abs((await caretRect(page)).y - restored.y)).toBeLessThanOrEqual(
+    2,
+  );
 });

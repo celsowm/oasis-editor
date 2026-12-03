@@ -5073,7 +5073,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; Esc exits the mode; the pointer path is covered by tests/e2e/table-eraser.spec.ts (insert a 2x2 table, arm the Eraser, click the border, assert the row merged). Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
+      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; Esc exits the mode; the pointer path is covered by tests/e2e/table-eraser.spec.ts (insert a 2x2 table, arm the Eraser, click the border, assert the row merged, then Ctrl+Z through the keyboard path restores the two cells). Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "headerFooter.previousSection",
