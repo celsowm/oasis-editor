@@ -512,6 +512,11 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
           event.preventDefault();
           return;
         }
+        if (event.key === "Escape" && tableOps.eraserActive()) {
+          tableOps.setEraserActive(false);
+          event.preventDefault();
+          return;
+        }
         handleKeyDown(event);
       },
       handleKeyUp: (event): void => {

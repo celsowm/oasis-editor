@@ -716,6 +716,7 @@ export const en = {
   "ribbon.group.table": "Table",
   "ribbon.group.section": "Section",
   "ribbon.group.sort": "Sort",
+  "ribbon.group.select": "Select",
   "ribbon.group.general": "General",
   "ribbon.group.tableStyleOptions": "Table Style Options",
   "ribbon.group.tableStyles": "Table Styles",

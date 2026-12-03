@@ -5073,7 +5073,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "unverified",
-      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; there is no Esc exit yet, and no browser e2e."
+      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; Esc exits the mode; the pointer path has no browser e2e yet (UI-driven spec could not be made reliable here)."
     },
     {
       "id": "headerFooter.previousSection",

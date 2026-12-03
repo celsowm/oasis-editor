@@ -93,6 +93,7 @@ const GROUP_LABEL_KEYS: Record<string, TranslationKey> = {
   links: "ribbon.group.links",
   headerFooter: "ribbon.group.headerFooter",
   sort: "ribbon.group.sort",
+  select: "ribbon.group.select",
   footnotes: "ribbon.group.footnotes",
   accessibility: "ribbon.group.accessibility",
   documentFormatting: "ribbon.group.documentFormatting",
@@ -232,6 +233,7 @@ const RIBBON_GROUP_ORDER: Partial<Record<RibbonTabId, Record<string, number>>> =
       rowsColumns: 20,
       merge: 30,
       sort: 35,
+      select: 5,
       cellSize: 40,
       alignment: 50,
     },
@@ -396,6 +398,11 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
       priority: 30,
       states: ["full", "collapsed"],
       collapsedIcon: "tableMerge",
+    },
+    select: {
+      priority: 12,
+      states: ["full", "collapsed"],
+      collapsedIcon: "table",
     },
     sort: {
       priority: 35,
