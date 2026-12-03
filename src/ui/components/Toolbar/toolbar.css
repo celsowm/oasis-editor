@@ -3983,3 +3983,50 @@
 .oasis-editor-ribbon-more-menu.oasis-editor-toolbar-view-ribbon { width: max-content; min-height: 0; max-width: min(90vw, 620px); max-height: min(75vh, 600px); overflow: auto; }
 .oasis-editor-ribbon-more-menu > div { display: flex; flex-direction: column; align-items: flex-start; }
 .oasis-editor-ribbon-more-menu .oasis-editor-ribbon-group { border: 0; }
+
+.oasis-editor-quick-tables {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+}
+
+.oasis-editor-quick-table-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 96px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.oasis-editor-quick-table-card:hover,
+.oasis-editor-quick-table-card:focus-visible {
+  border-color: var(--oasis-editor-accent, #2b6cb0);
+  background: rgba(43, 108, 176, 0.08);
+}
+
+.oasis-editor-quick-table-thumb {
+  display: grid;
+  width: 72px;
+  height: 56px;
+  border: 1px solid #8a8a8a;
+  background: #fff;
+}
+
+.oasis-editor-quick-table-thumb-cell {
+  border: 0.5px solid #b5b5b5;
+}
+
+.oasis-editor-quick-table-thumb-head {
+  background: #d6e2f0;
+}
+
+.oasis-editor-quick-table-label {
+  font-size: 12px;
+  text-align: center;
+}

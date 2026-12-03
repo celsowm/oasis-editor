@@ -15,6 +15,7 @@ import { SectionGroup } from "@/ui/components/Toolbar/groups/SectionGroup.js";
 import { MarginsGroup } from "@/ui/components/Toolbar/groups/MarginsGroup.js";
 import { ShapeGallery } from "@/ui/components/Toolbar/ShapeGallery.js";
 import { SymbolMenu } from "@/ui/components/Toolbar/SymbolMenu.js";
+import { QuickTablesGallery } from "@/ui/components/Toolbar/QuickTablesGallery.js";
 import { TableStyleGallery } from "@/ui/components/Toolbar/TableStyleGallery.js";
 import { TableStyleOptions } from "@/ui/components/Toolbar/TableStyleOptions.js";
 import { TableBordersMenu } from "@/ui/components/Toolbar/TableBordersMenu.js";
@@ -1677,38 +1678,8 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     iconName: "table",
     labelKey: "table.quick",
     tooltipKey: "table.quickTooltip",
-    menu: {
-      kind: "items",
-      items: [
-        {
-          type: "button",
-          id: "editor-toolbar-quick-table-calendar",
-          testId: "editor-toolbar-quick-table-calendar",
-          iconName: "table",
-          command: { name: "insertQuickTable", payload: { kind: "calendar" } },
-          labelKey: "table.quick.calendar",
-          tooltipKey: "table.quick.calendarTooltip",
-        },
-        {
-          type: "button",
-          id: "editor-toolbar-quick-table-tabular",
-          testId: "editor-toolbar-quick-table-tabular",
-          iconName: "table",
-          command: { name: "insertQuickTable", payload: { kind: "tabular" } },
-          labelKey: "table.quick.tabular",
-          tooltipKey: "table.quick.tabularTooltip",
-        },
-        {
-          type: "button",
-          id: "editor-toolbar-quick-table-matrix",
-          testId: "editor-toolbar-quick-table-matrix",
-          iconName: "table",
-          command: { name: "insertQuickTable", payload: { kind: "matrix" } },
-          labelKey: "table.quick.matrix",
-          tooltipKey: "table.quick.matrixTooltip",
-        },
-      ],
-    },
+    panelClass: "oasis-editor-quick-tables-panel",
+    menu: { kind: "custom", render: (api) => QuickTablesGallery({ api }) },
   });
 
   // Cell vertical alignment (Word's Align Top / Center / Bottom) on the

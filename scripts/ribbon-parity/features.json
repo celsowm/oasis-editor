@@ -3731,7 +3731,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). An Insert-tab Quick Tables menu offers the calendar, list and matrix templates (a menu of built-ins, not a thumbnail gallery); DOCX round-trip and style rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
+      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). An Insert-tab Quick Tables menu offers the calendar, list and matrix templates (a gallery of thumbnail cards, covered by tests/e2e/table-quick-tables.spec.ts); DOCX round-trip and style rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "insert.onlinePictures",
