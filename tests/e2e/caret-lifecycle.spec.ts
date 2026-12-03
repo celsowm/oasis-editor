@@ -249,15 +249,17 @@ test("Caret 2.0 PageDown moves by a viewport and PageUp returns", async ({
   // Wait for the scroll to settle: the poll above is already satisfied at the
   // start offset, and WebKit applies the scroll a frame or more later.
   let downScroll = await scrollTop();
+  let stableReads = 0;
   await expect
     .poll(
       async () => {
         const next = await scrollTop();
-        const settled = next === downScroll;
+        stableReads = next === downScroll ? stableReads + 1 : 0;
         downScroll = next;
-        return settled;
+        // WebKit can pause mid-scroll; require several unchanged reads.
+        return stableReads >= 4;
       },
-      { timeout: 10_000, intervals: [150] },
+      { timeout: 15_000, intervals: [200] },
     )
     .toBe(true);
 
