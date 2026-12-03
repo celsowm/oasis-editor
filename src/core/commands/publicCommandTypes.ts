@@ -3,6 +3,7 @@ import type { EditorPageMargins, EditorPosition } from "@/core/model.js";
 import type { SectionPageNumberFormat } from "./pageNumber.js";
 import type { TextCaseMode } from "./text.js";
 import type {
+  QuickTableKind,
   TableAltTextPayload,
   TableStyleSpec,
   TableBorderPreset,
@@ -421,6 +422,7 @@ export interface OasisCommandPayloads {
   tableSetCellSpacing: number | null;
   tableSetAltText: TableAltTextPayload;
   tableNewStyle: TableStyleSpec & { name: string };
+  insertQuickTable: { kind: QuickTableKind };
   tableModifyStyle: TableStyleSpec & { style?: string };
   tableDeleteStyle: { style?: string } | undefined;
   tableSetTableIndent: number | null;

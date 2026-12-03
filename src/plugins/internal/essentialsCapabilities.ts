@@ -34,6 +34,7 @@ import type {
   TableCellAlignmentState,
   TableCellMargins,
   TableRowHeight,
+  QuickTableKind,
   TableAltTextPayload,
   TableStyleSpec,
 } from "@/core/commands/table.js";
@@ -832,6 +833,8 @@ export interface EssentialsTableCapability {
   modifyTableStyle: (spec: TableStyleSpec, styleId?: string) => void;
   /** Delete a custom table style; the active table's style when omitted. */
   deleteTableStyle: (styleId?: string) => void;
+  /** Word's Quick Tables: insert a calendar, list or matrix table. */
+  insertQuickTable: (kind: QuickTableKind) => void;
   canSetAltText: () => boolean;
   /** Set the active table's accessibility title/description. */
   setAltText: (payload: TableAltTextPayload) => void;

@@ -306,7 +306,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `insert.drawTable` | `table.draw` | — | — | missing | missing | missing | unverified |
 | `insert.convertTextToTable` | `table.fromText` | — | — | missing | missing | missing | unverified |
 | `insert.excelSpreadsheet` | `insert.spreadsheet` | — | — | missing | missing | missing | unverified |
-| `insert.quickTables` | `table.quick` | — | — | missing | missing | missing | unverified |
+| `insert.quickTables` | `table.quick` | `insertQuickTable` | — | core-only | core-only | partial | unverified |
 | `insert.onlinePictures` | `insert.onlinePicture` | — | — | missing | missing | missing | unverified |
 | `insert.models3d` | `insert.model3d` | — | — | missing | missing | missing | unverified |
 | `insert.smartArt` | `insert.smartArt` | — | — | missing | missing | missing | unverified |
@@ -860,7 +860,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 293. **insert.drawTable:** Draw Table: The table grid inserts a selected row/column count, but no freehand table-drawing mode is exposed in the default UI.
 294. **insert.convertTextToTable:** Convert Text to Table: No command converts delimited document text into a table in the default app. The Insert table grid creates an empty table and is a different task.
 295. **insert.excelSpreadsheet:** Excel Spreadsheet: No embedded spreadsheet insertion or Excel integration is exposed in the default app.
-296. **insert.quickTables:** Quick Tables: The default Insert tab has no preformatted Quick Tables gallery; the table grid inserts a blank table.
+296. **insert.quickTables:** The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). The Insert tab has no Quick Tables gallery yet; DOCX round-trip and style rendering need workflow verification.
 297. **insert.onlinePictures:** Online Pictures: Oasis can insert a local image, but no online image search/source picker is exposed in the default app.
 298. **insert.models3d:** 3D Models: No 3D model importer, viewer or insertion workflow is exposed.
 299. **insert.smartArt:** SmartArt: No SmartArt diagram model or insertion workflow is exposed in the default app.

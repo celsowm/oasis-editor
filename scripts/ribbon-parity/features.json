@@ -3723,11 +3723,15 @@
     {
       "id": "insert.quickTables",
       "wordcraftCommand": "table.quick",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "insertQuickTable",
+      "ribbonId": null,
+      "tab": "insert",
+      "group": "tables",
+      "status": "core-only",
+      "exposure": "core-only",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Quick Tables: The default Insert tab has no preformatted Quick Tables gallery; the table grid inserts a blank table."
+      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). The Insert tab has no Quick Tables gallery yet; DOCX round-trip and style rendering need workflow verification."
     },
     {
       "id": "insert.onlinePictures",

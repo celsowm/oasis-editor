@@ -25,6 +25,7 @@ import {
   isRepeatHeaderRowsActive,
   toggleRepeatHeaderRows,
   canSetActiveTableAltText,
+  insertQuickTable,
   canModifyTableStyle,
   createTableStyle,
   deleteTableStyle,
@@ -504,6 +505,11 @@ export function buildEssentialsTable(
       apply(
         (current): EditorState => setActiveTableCellMargins(current, margins),
         MERGE_KEYS.tableCellMargins,
+      ),
+    insertQuickTable: (kind): void =>
+      apply(
+        (current): EditorState => insertQuickTable(current, kind),
+        MERGE_KEYS.insertQuickTable,
       ),
     newTableStyle: (spec): void =>
       apply(

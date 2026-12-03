@@ -1,5 +1,7 @@
 import type { OasisPlugin } from "@/core/plugin.js";
+import { QUICK_TABLE_KINDS } from "@/core/commands/table.js";
 import type {
+  QuickTableKind,
   TableAltTextPayload,
   TableCellAlignmentState,
   TableStyleSpec,
@@ -336,6 +338,18 @@ export function buildTableCommands({
         isEnabled:
           gate.isCommandEnabled("tableSetCellMargins") &&
           table.canSetCellMargins(),
+      }),
+    ),
+    insertQuickTable: actionCommand(
+      "insertQuickTable",
+      (p): void => {
+        const kind = (p as { kind?: unknown } | null)?.kind;
+        if (QUICK_TABLE_KINDS.includes(kind as QuickTableKind)) {
+          table.insertQuickTable(kind as QuickTableKind);
+        }
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: gate.isCommandEnabled("insertQuickTable"),
       }),
     ),
     tableNewStyle: actionCommand(

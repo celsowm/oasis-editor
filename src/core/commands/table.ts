@@ -25,3 +25,4 @@ export * from "./table/tableAutoFitCommands.js";
 export * from "./table/tableDirectionCommands.js";
 export * from "./table/tableAltTextCommands.js";
 export * from "./table/tableStyleManagementCommands.js";
+export * from "./table/tableQuickTableCommands.js";

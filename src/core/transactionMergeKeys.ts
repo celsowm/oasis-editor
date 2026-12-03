@@ -63,6 +63,7 @@ export const MERGE_KEYS = {
   tableRtl: "tableRtl",
   tableAltText: "tableAltText",
   tableStyleDefinition: "tableStyleDefinition",
+  insertQuickTable: "insertQuickTable",
   tableCellMargins: "tableCellMargins",
   tableFormula: "tableFormula",
   tableRowHeight: "tableRowHeight",

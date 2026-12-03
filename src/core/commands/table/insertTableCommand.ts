@@ -1,4 +1,8 @@
-import type { EditorBlockNode, EditorState } from "@/core/model.js";
+import type {
+  EditorBlockNode,
+  EditorState,
+  EditorTableStyle,
+} from "@/core/model.js";
 import {
   getActiveSectionIndex,
   getActiveZone,
@@ -19,10 +23,18 @@ import {
   createTableRevisionMetadata,
 } from "./tableCommandUtils.js";
 
+export interface InsertTableOptions {
+  /** Text for a cell; omitted cells stay empty. */
+  cellText?: (rowIndex: number, columnIndex: number) => string;
+  /** Extra table style (named style id, `tblLook` flags...). */
+  tableStyle?: EditorTableStyle;
+}
+
 export function insertTableAtSelection(
   state: EditorState,
   requestedRows: number,
   requestedCols: number,
+  options: InsertTableOptions = {},
 ): EditorState {
   const { rows, cols } = clampTableSize(requestedRows, requestedCols);
   const initialCellWidth = `${100 / Math.max(1, cols)}%`;
@@ -34,7 +46,11 @@ export function insertTableAtSelection(
     const cells = [];
     for (let columnIndex = 0; columnIndex < cols; columnIndex += 1) {
       cells.push({
-        ...createEditorTableCell([createEditorParagraph("")]),
+        ...createEditorTableCell([
+          createEditorParagraph(
+            options.cellText?.(rowIndex, columnIndex) ?? "",
+          ),
+        ]),
         style: {
           width: initialCellWidth,
         },
@@ -52,6 +68,7 @@ export function insertTableAtSelection(
     ...createEditorTable(tableRows),
     style: {
       width: "100%",
+      ...(options.tableStyle ?? {}),
     },
   };
 
