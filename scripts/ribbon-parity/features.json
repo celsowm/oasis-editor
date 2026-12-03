@@ -2678,7 +2678,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Merge button dispatches tableMerge. Adjacent-cell selection, merged content, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Merge button dispatches tableMerge. Adjacent-cell selection, merged content, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.splitCells",
@@ -2691,7 +2691,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Split button dispatches tableSplit. Split dimensions, selected-cell behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Split button dispatches tableSplit. Split dimensions, selected-cell behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.insertRowAbove",
@@ -2704,7 +2704,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Insert Above button inserts before the active row. Caret/selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Insert Above button inserts before the active row. Caret/selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.insertRowBelow",
@@ -2717,7 +2717,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Insert Below button inserts after the active row. Caret/selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Insert Below button inserts after the active row. Caret/selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.deleteRows",
@@ -2730,7 +2730,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Delete Row button dispatches tableDeleteRow. Multi-row selection, last-row behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Delete Row button dispatches tableDeleteRow. Multi-row selection, last-row behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.insertColumnLeft",
@@ -2743,7 +2743,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Insert Left button inserts before the active column. Selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Insert Left button inserts before the active column. Selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.insertColumnRight",
@@ -2756,7 +2756,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Insert Right button inserts after the active column. Selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Insert Right button inserts after the active column. Selection scope, inherited cell formatting, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.deleteColumns",
@@ -2769,7 +2769,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Delete Column button dispatches tableDeleteColumn. Multi-column selection, last-column behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Delete Column button dispatches tableDeleteColumn. Multi-column selection, last-column behavior, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.splitTable",
@@ -2782,7 +2782,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Split Table button splits at the active caret row. Boundary rows, copied table properties, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Split Table button splits at the active caret row. Boundary rows, copied table properties, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.autoFit",
@@ -2795,7 +2795,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout AutoFit toggle switches between fixed and autofit sizing. WordCraft's content/window sizing choices are not established by this toggle; width recalculation, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts."
+      "notes": "The Table Layout AutoFit toggle switches between fixed and autofit sizing. WordCraft's content/window sizing choices are not established by this toggle; width recalculation, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts. Semantics partial: widths are checked against WordCraft oracle fixtures (tableAutoFitOracle.test.ts) using injected measurements, not against Word or real font metrics."
     },
     {
       "id": "table.distributeRows",
@@ -2808,7 +2808,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Distribute Rows button equalizes selected table row heights. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Distribute Rows button equalizes selected table row heights. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.distributeColumns",
@@ -2821,7 +2821,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Distribute Columns button equalizes selected table column widths. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Distribute Columns button equalizes selected table column widths. Selection range, minimum/maximum constraints, undo and DOCX layout need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.deleteTable",
@@ -2834,7 +2834,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Delete Table button removes the active table. Caret resolution, surrounding paragraph preservation, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Delete Table button removes the active table. Caret resolution, surrounding paragraph preservation, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.repeatHeaderRows",
@@ -2847,7 +2847,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Repeat Header Rows toggle applies to the active table's first row. Multi-row selection, pagination, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Repeat Header Rows toggle applies to the active table's first row. Multi-row selection, pagination, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.sortAscending",
@@ -2860,7 +2860,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Sort Ascending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Sort Ascending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.sortDescending",
@@ -2873,7 +2873,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Sort Descending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Sort Descending button sorts body rows by the caret column. Sort keys, header handling, locale-aware values, undo and DOCX preservation need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.convertToText",
@@ -2886,7 +2886,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Convert to Text button flattens the active table to body paragraphs. Delimiter choice, nested content, selection, undo and formatting retention need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Convert to Text button flattens the active table to body paragraphs. Delimiter choice, nested content, selection, undo and formatting retention need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.lookHeaderRow",
@@ -2899,7 +2899,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Style Options control toggles the table header-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design Style Options control toggles the table header-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.lookTotalRow",
@@ -2912,7 +2912,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Style Options control toggles the table total-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design Style Options control toggles the table total-row look flag. Table styles, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.lookBandedRows",
@@ -2925,7 +2925,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Style Options control toggles banded-row formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design Style Options control toggles banded-row formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.lookFirstColumn",
@@ -2938,7 +2938,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Style Options control toggles first-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design Style Options control toggles first-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.lookLastColumn",
@@ -2951,7 +2951,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Style Options control toggles last-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design Style Options control toggles last-column emphasis. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.lookBandedColumns",
@@ -2964,7 +2964,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Style Options control toggles banded-column formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design Style Options control toggles banded-column formatting. Style interaction, conditional formatting, visual output and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.styleGallery",
@@ -2977,7 +2977,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design gallery applies a named table style. Preview accuracy, style availability, conditional formatting, selection and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design gallery applies a named table style. Preview accuracy, style availability, conditional formatting, selection and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.shading",
@@ -2990,7 +2990,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design shading color control sets cell fill on the active cell selection. Mixed cells, clearing, theme colors, table-style precedence, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design shading color control sets cell fill on the active cell selection. Mixed cells, clearing, theme colors, table-style precedence, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.borders",
@@ -3003,7 +3003,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Borders menu applies named border presets to the active cell selection. Side selection, styles, colors, mixed cells, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Design Borders menu applies named border presets to the active cell selection. Side selection, styles, colors, mixed cells, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.borderPainter",
@@ -3016,7 +3016,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Design Border Painter button toggles Oasis's table-border drawing mode. Pointer targeting, selected border presets, keyboard behavior, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts (the painter mode itself is transient; the borders it writes are asserted)."
+      "notes": "The Table Design Border Painter button toggles Oasis's table-border drawing mode. Pointer targeting, selected border presets, keyboard behavior, undo and DOCX output need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts (the painter mode itself is transient; the borders it writes are asserted). Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.properties",
@@ -3034,7 +3034,7 @@
         "file": "src/ui/app/useEditorContextMenuClipboard.ts",
         "token": "editor-context-menu-table-properties"
       },
-      "notes": "The context menu opens the Table Properties dialog, and the registered tableProperties command opens the same dialog. The menu currently invokes the dialog bridge directly; focus, active tab, selection, apply/undo and keyboard behavior need workflow verification."
+      "notes": "The context menu opens the Table Properties dialog, and the registered tableProperties command opens the same dialog. The menu currently invokes the dialog bridge directly; focus, active tab, selection, apply/undo and keyboard behavior need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.altText",
@@ -3052,7 +3052,7 @@
         "file": "src/ui/components/Dialogs/table-properties/AltTextTabPanel.tsx",
         "token": "editor-table-properties-alt-title"
       },
-      "notes": "The Table Properties dialog exposes table alternative-text title and description fields, and the tableSetAltText command (title/description payload, track-changes aware, undoable) sets the same fields; the dialog still applies through its aggregate update rather than dispatching it. Accessibility naming, apply/undo, screen-reader behavior and DOCX preservation need workflow verification."
+      "notes": "The Table Properties dialog exposes table alternative-text title and description fields, and the tableSetAltText command (title/description payload, track-changes aware, undoable) sets the same fields; the dialog still applies through its aggregate update rather than dispatching it. Accessibility naming, apply/undo, screen-reader behavior and DOCX preservation need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.deleteCells",
@@ -3065,7 +3065,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "Oasis registers a cell-deletion command but no default Ribbon, menu or dialog path was found. Delete mode choices, selected-cell handling, content recovery, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "Oasis registers a cell-deletion command but no default Ribbon, menu or dialog path was found. Delete mode choices, selected-cell handling, content recovery, undo and DOCX round-trip need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.rowHeight",
@@ -3083,7 +3083,7 @@
         "file": "src/ui/components/Dialogs/table-properties/RowTabPanel.tsx",
         "token": "editor-table-properties-row-height"
       },
-      "notes": "The Row tab exposes height and automatic/at-least/exact rules. The dialog applies through an aggregate state update rather than dispatching tableSetRowHeight; rules, units, row selection, pagination, undo and DOCX behavior need workflow verification."
+      "notes": "The Row tab exposes height and automatic/at-least/exact rules. The dialog applies through an aggregate state update rather than dispatching tableSetRowHeight; rules, units, row selection, pagination, undo and DOCX behavior need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.columnWidth",
@@ -3101,7 +3101,7 @@
         "file": "src/ui/components/Dialogs/table-properties/ColumnTabPanel.tsx",
         "token": "editor-table-properties-column-width"
       },
-      "notes": "The Column tab exposes a width field. The dialog applies through an aggregate state update rather than dispatching tableSetColumnWidth; units, selected columns, autofit, undo and DOCX layout need workflow verification."
+      "notes": "The Column tab exposes a width field. The dialog applies through an aggregate state update rather than dispatching tableSetColumnWidth; units, selected columns, autofit, undo and DOCX layout need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.cellAlignTop",
@@ -3114,7 +3114,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Align Top button sets selected cell content to top alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Align Top button sets selected cell content to top alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.cellAlignMiddle",
@@ -3127,7 +3127,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Align Middle button sets selected cell content to middle alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Align Middle button sets selected cell content to middle alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.cellAlignBottom",
@@ -3140,7 +3140,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The Table Layout Align Bottom button sets selected cell content to bottom alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The Table Layout Align Bottom button sets selected cell content to bottom alignment; the Cell tab also exposes this value. Selection scope, inherited states, row sizing, undo and DOCX rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.cellAlignMatrix",
@@ -3158,7 +3158,7 @@
         "file": "src/ui/components/Toolbar/controls/TableCellAlignmentMatrix.tsx",
         "token": "editor-toolbar-cell-align-bottom-center"
       },
-      "notes": "The 3×3 positional picker combines horizontal and vertical alignment on selected cells through one command. Keyboard, multi-cell mixed-state, selection retention, undo and DOCX round-trip still need workflow verification."
+      "notes": "The 3×3 positional picker combines horizontal and vertical alignment on selected cells through one command. Keyboard, multi-cell mixed-state, selection retention, undo and DOCX round-trip still need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.textDirection",
@@ -3176,7 +3176,7 @@
         "file": "src/ui/components/Dialogs/table-properties/CellTabPanel.tsx",
         "token": "editor-table-properties-cell-direction"
       },
-      "notes": "The Cell tab exposes five text-flow values. The dialog applies through an aggregate state update rather than dispatching tableSetCellTextDirection; selection, vertical layout, rendering, undo and DOCX output need workflow verification."
+      "notes": "The Cell tab exposes five text-flow values. The dialog applies through an aggregate state update rather than dispatching tableSetCellTextDirection; selection, vertical layout, rendering, undo and DOCX output need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.cellMargins",
@@ -3194,7 +3194,7 @@
         "file": "src/ui/components/Dialogs/table-properties/CellTabPanel.tsx",
         "token": "editor-table-properties-margin-top"
       },
-      "notes": "The Cell tab exposes four per-edge margins. The dialog applies through an aggregate state update rather than dispatching tableSetCellMargins; units, selected cells, defaults, undo and DOCX layout need workflow verification."
+      "notes": "The Cell tab exposes four per-edge margins. The dialog applies through an aggregate state update rather than dispatching tableSetCellMargins; units, selected cells, defaults, undo and DOCX layout need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.formula",
@@ -3207,7 +3207,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "Oasis registers a formula evaluator for the active cell but no default UI path was found. Supported formulas, cell references, number formatting, recalculation, undo and DOCX field behavior need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "Oasis registers a formula evaluator for the active cell but no default UI path was found. Supported formulas, cell references, number formatting, recalculation, undo and DOCX field behavior need workflow verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.viewGridlines",
@@ -3220,7 +3220,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "not-applicable",
-      "notes": "The Table Design Borders menu toggles table gridline visibility. This is an editing aid rather than a printed border; active-table scope, display behavior and keyboard access need workflow verification."
+      "notes": "The Table Design Borders menu toggles table gridline visibility. This is an editing aid rather than a printed border; active-table scope, display behavior and keyboard access need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.selectCell",
@@ -3233,7 +3233,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "not-applicable",
-      "notes": "Oasis registers a command to expand the active table selection to a cell, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification."
+      "notes": "Oasis registers a command to expand the active table selection to a cell, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.selectRow",
@@ -3246,7 +3246,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "not-applicable",
-      "notes": "Oasis registers a command to expand the active table selection to a row, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification."
+      "notes": "Oasis registers a command to expand the active table selection to a row, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.selectColumn",
@@ -3259,7 +3259,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "not-applicable",
-      "notes": "Oasis registers a command to expand the active table selection to a column, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification."
+      "notes": "Oasis registers a command to expand the active table selection to a column, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.selectTable",
@@ -3272,7 +3272,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "not-applicable",
-      "notes": "Oasis registers a command to expand the active table selection to the whole table, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification."
+      "notes": "Oasis registers a command to expand the active table selection to the whole table, but no default Ribbon, menu or dialog control was found. Caret targeting, focus, keyboard behavior and undo integration need workflow verification. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "review.acceptAll",
@@ -3731,7 +3731,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). Three Insert-tab buttons (calendar, list, matrix) stand in for the gallery; DOCX round-trip and style rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts."
+      "notes": "The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). Three Insert-tab buttons (calendar, list, matrix) stand in for the gallery; DOCX round-trip and style rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "insert.onlinePictures",
@@ -5021,7 +5021,7 @@
       "exposure": "core-only",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The tableNewStyle command creates a custom table style (name, basedOn, regions, band size, optional apply). Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The tableNewStyle command creates a custom table style (name, basedOn, regions, band size, optional apply). Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.modifyStyle",
@@ -5034,7 +5034,7 @@
       "exposure": "core-only",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The tableModifyStyle command edits a custom table style by id or the active table's style. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The tableModifyStyle command edits a custom table style by id or the active table's style. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.deleteStyle",
@@ -5047,7 +5047,7 @@
       "exposure": "core-only",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The tableDeleteStyle command deletes a custom table style, resets tables using it and re-parents dependent styles. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The tableDeleteStyle command deletes a custom table style, resets tables using it and re-parents dependent styles. Built-in styles are protected. No Ribbon, dialog or menu path exists yet; DOCX round-trip of custom table styles and pointer workflows need verification. Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.direction",
@@ -5060,7 +5060,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts."
+      "notes": "Table Direction toggles w:bidiVisual on the active table (track-changes aware, undoable); the canvas already mirrors column order for bidiVisual tables. Cell paragraph direction is not changed. DOCX round-trip of the new toggle and pointer/caret behavior inside mirrored tables need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "table.eraser",
@@ -5073,7 +5073,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "complete",
-      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; Esc exits the mode; the pointer path has no browser e2e yet (UI-driven spec could not be made reliable here). Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts."
+      "notes": "The tableEraser command toggles a mode where clicking an internal cell border merges the two cells through the regular merge (single undo step); outer borders and mismatched spans are ignored. A Table Layout toggle exposes it; Esc exits the mode; the pointer path has no browser e2e yet (UI-driven spec could not be made reliable here). Persistence: DOCX export/re-import verified in docxTableEditsRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified."
     },
     {
       "id": "headerFooter.previousSection",
