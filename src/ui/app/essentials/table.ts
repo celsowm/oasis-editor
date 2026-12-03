@@ -71,6 +71,7 @@ import type {
   EssentialsTableCapability,
   TableLookState,
 } from "@/plugins/internal/essentialsCapabilities.js";
+import { createTableAutoFitMeasurer } from "./tableAutoFitMeasurer.js";
 import type { CreateEditorEssentialsPluginOptions } from "./types.js";
 
 function pathsIdentifySameTable(
@@ -255,7 +256,12 @@ export function buildEssentialsTable(
     canSetAutoFit: (): boolean => canSetActiveTableAutoFit(options.state()),
     setAutoFit: (mode: "contents" | "window" | "fixed"): void =>
       apply(
-        (current): EditorState => setActiveTableAutoFit(current, mode),
+        (current): EditorState =>
+          setActiveTableAutoFit(
+            current,
+            mode,
+            createTableAutoFitMeasurer(current),
+          ),
         MERGE_KEYS.tableAutoFit,
       ),
     distributeColumns: (): void =>

@@ -13,6 +13,7 @@ export {
 } from "./textMeasurement/paragraphLineHeight.js";
 export {
   composeMeasuredParagraphLines,
+  measureParagraphMaxContentWidthPx,
   measureParagraphMinContentWidthPx,
 } from "./textMeasurement/composer.js";
 export type { TextMeasureOptions } from "./textMeasurement/types.js";

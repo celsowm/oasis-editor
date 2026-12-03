@@ -77,6 +77,47 @@ export function measureParagraphMinContentWidthPx(
   return Math.max(1, inset + largestUnbreakableToken, largestInlineObject);
 }
 
+/**
+ * Width (px) of the paragraph laid on a single line, i.e. its widest
+ * newline-delimited segment. Used by table AutoFit as the column's preferred
+ * (maximum) content width.
+ */
+export function measureParagraphMaxContentWidthPx(
+  paragraph: EditorParagraphNode,
+  styles?: Record<string, EditorNamedStyle>,
+): number {
+  const fragments = buildParagraphFragments(paragraph);
+  const tokens = tokenizeMeasuredChars(
+    buildMeasuredChars(paragraph, fragments, styles),
+  );
+  const inset = Math.max(
+    getLineStartInset(paragraph, styles, true),
+    getLineStartInset(paragraph, styles, false),
+    0,
+  );
+  let widest = 0;
+  let current = 0;
+  for (const token of tokens) {
+    if (token.kind === "newline") {
+      widest = Math.max(widest, current);
+      current = 0;
+    } else {
+      current += token.width;
+    }
+  }
+  widest = Math.max(widest, current);
+  const inlineObject = paragraph.runs.reduce((largest, run): number => {
+    const image = getRunImage(run);
+    const textBox = getRunTextBox(run);
+    return Math.max(
+      largest,
+      image && !image.floating ? image.width : 0,
+      textBox && !textBox.floating ? textBox.width : 0,
+    );
+  }, 0);
+  return Math.max(1, inset + widest, inlineObject);
+}
+
 export function composeMeasuredParagraphLines(
   options: TextMeasureOptions,
 ): EditorLayoutLine[] {
