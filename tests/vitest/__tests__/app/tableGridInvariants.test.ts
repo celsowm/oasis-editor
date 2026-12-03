@@ -95,6 +95,7 @@ describe("table grid invariants (seeded random edits)", () => {
     let changed = 0;
     for (let step = 0; step < 100; step += 1) {
       state = placeCaret(state, random);
+      const snapshot = JSON.stringify(state.document);
       const pick = Math.floor(random() * 9);
       const next =
         pick === 0
@@ -114,6 +115,9 @@ describe("table grid invariants (seeded random edits)", () => {
                       : pick === 7
                         ? ops.splitSelectedTableCellVertically(state)
                         : ops.mergeSelectedTableCells(state);
+      // Undo restores the previous state object, so an edit must never mutate
+      // its input: the prior document stays byte-identical.
+      expect(JSON.stringify(state.document)).toBe(snapshot);
       const table = tableOf(next);
       if (table.rows.length === 0) break;
       assertRectangular(table);
