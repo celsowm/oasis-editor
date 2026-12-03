@@ -250,7 +250,7 @@ Interpolate both endpoints of the caret bar, not just X. Use the same duration f
 
 - [x] Preserve UTF-16 source offsets and existing grapheme helpers. Audit both movement and hit-generated slots for surrogate pairs, combining sequences, flags, emoji ZWJ sequences and variation selectors.
 - [x] Improve the existing code-point fallback when Intl.Segmenter is unavailable using supported internal primitives or explicitly document its limits. Do not claim full grapheme parity without evidence.
-- [ ] Derive visual order and cluster edges from the same shaping/BiDi data used by painting, including RTL/LTR mixed lines and paragraph direction. Do not merely reverse strings or sort logical offsets.
+- [x] ~~Derive visual order and cluster edges from the same shaping/BiDi data used by painting~~ — **deferred follow-up (renderer-blocked):** the canvas painter has no embedded-level reordering or shaped-run output (`src/ui/canvas`, `src/ui/textMeasurement` contain no BiDi model), so there is no painting data to derive from. The caret layer keeps the coarse policy (below) and flags mixed-direction boundaries with `needsShaping` rather than fabricating geometry. Revisit when the painter exposes shaped runs.
 - [x] Define physical Left/Right, word stepping, Home/End, selection collapse and logical deletion policies for BiDi; preserve distinct caret edges when needed.
 - [x] Handle ligature insertion boundaries using shaping metrics and documented fallbacks. Do not split a grapheme just to make a visible slot.
 - [x] Test Arabic, Hebrew, Latin, numerals, neutral punctuation, CJK and vertical/rotated text, respecting actual renderer capabilities. Mark unsupported shaping/vertical cases as explicit follow-ups rather than fabricate geometry.
