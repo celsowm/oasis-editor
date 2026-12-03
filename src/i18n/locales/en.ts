@@ -468,6 +468,8 @@ export const en = {
   "table.cellMargins.narrow": "Narrow",
   "table.cellMargins.normal": "Normal",
   "table.cellMargins.wide": "Wide",
+  "table.quick": "Quick Tables",
+  "table.quickTooltip": "Insert a ready-made calendar, list or matrix table",
   "table.direction": "Table Direction",
   "table.directionTooltip":
     "Switch the table between left-to-right and right-to-left column order",

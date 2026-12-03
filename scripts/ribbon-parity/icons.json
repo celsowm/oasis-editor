@@ -1131,28 +1131,35 @@
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1676,
+      "line": 1677,
       "role": "iconName",
       "name": "table",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1685,
+      "line": 1687,
       "role": "iconName",
       "name": "table",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1694,
+      "line": 1696,
       "role": "iconName",
       "name": "table",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1708,
+      "line": 1705,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
+      "line": 1722,
       "role": "iconName",
       "name": "tableVerticalAlign",
       "origin": "oasis"

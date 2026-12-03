@@ -470,6 +470,9 @@ export const ptBR = {
   "table.cellMargins.narrow": "Estreita",
   "table.cellMargins.normal": "Normal",
   "table.cellMargins.wide": "Larga",
+  "table.quick": "Tabelas rápidas",
+  "table.quickTooltip":
+    "Inserir uma tabela pronta de calendário, lista ou matriz",
   "table.direction": "Direção da Tabela",
   "table.directionTooltip":
     "Alternar a tabela entre colunas da esquerda para a direita e da direita para a esquerda",

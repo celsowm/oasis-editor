@@ -1670,31 +1670,45 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
 
   // Quick Tables: ready-made calendar / list / matrix tables (Insert tab).
   items.push({
-    type: "button",
-    id: "editor-toolbar-quick-table-calendar",
-    testId: "editor-toolbar-quick-table-calendar",
-    iconName: "table",
-    command: { name: "insertQuickTable", payload: { kind: "calendar" } },
-    labelKey: "table.quick.calendar",
-    tooltipKey: "table.quick.calendarTooltip",
-  });
-  items.push({
-    type: "button",
-    id: "editor-toolbar-quick-table-tabular",
-    testId: "editor-toolbar-quick-table-tabular",
-    iconName: "table",
-    command: { name: "insertQuickTable", payload: { kind: "tabular" } },
-    labelKey: "table.quick.tabular",
-    tooltipKey: "table.quick.tabularTooltip",
-  });
-  items.push({
-    type: "button",
-    id: "editor-toolbar-quick-table-matrix",
-    testId: "editor-toolbar-quick-table-matrix",
-    iconName: "table",
+    type: "split",
     command: { name: "insertQuickTable", payload: { kind: "matrix" } },
-    labelKey: "table.quick.matrix",
-    tooltipKey: "table.quick.matrixTooltip",
+    id: "editor-toolbar-quick-tables",
+    testId: "editor-toolbar-quick-tables",
+    iconName: "table",
+    labelKey: "table.quick",
+    tooltipKey: "table.quickTooltip",
+    menu: {
+      kind: "items",
+      items: [
+        {
+          type: "button",
+          id: "editor-toolbar-quick-table-calendar",
+          testId: "editor-toolbar-quick-table-calendar",
+          iconName: "table",
+          command: { name: "insertQuickTable", payload: { kind: "calendar" } },
+          labelKey: "table.quick.calendar",
+          tooltipKey: "table.quick.calendarTooltip",
+        },
+        {
+          type: "button",
+          id: "editor-toolbar-quick-table-tabular",
+          testId: "editor-toolbar-quick-table-tabular",
+          iconName: "table",
+          command: { name: "insertQuickTable", payload: { kind: "tabular" } },
+          labelKey: "table.quick.tabular",
+          tooltipKey: "table.quick.tabularTooltip",
+        },
+        {
+          type: "button",
+          id: "editor-toolbar-quick-table-matrix",
+          testId: "editor-toolbar-quick-table-matrix",
+          iconName: "table",
+          command: { name: "insertQuickTable", payload: { kind: "matrix" } },
+          labelKey: "table.quick.matrix",
+          tooltipKey: "table.quick.matrixTooltip",
+        },
+      ],
+    },
   });
 
   // Cell vertical alignment (Word's Align Top / Center / Bottom) on the
