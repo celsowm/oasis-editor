@@ -262,3 +262,43 @@ describe("DOCX section endnote placement (w:endnotePr/w:pos)", () => {
     expect(getDocumentSections(document)[0]!.endnotePosition).toBeUndefined();
   });
 });
+
+describe("DOCX page margins (w:pgMar)", () => {
+  async function importMargins(pgMar: string) {
+    const zip = new JSZip();
+    zip.file(
+      "word/document.xml",
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body><w:p><w:r><w:t>Body</w:t></w:r></w:p><w:sectPr>${PG_SZ}${pgMar}</w:sectPr></w:body>
+</w:document>`,
+    );
+    return importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+  }
+
+  it("keeps margins at the exact twip instead of whole pixels", async () => {
+    // 3 cm / 2.5 cm / 1.25 cm, the usual Brazilian petition layout.
+    const document = await importMargins(
+      `<w:pgMar w:top="1417" w:right="1701" w:bottom="1417" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/>`,
+    );
+    const margins = getDocumentSections(document)[0]!.pageSettings.margins;
+    expect(margins.left).toBeCloseTo(113.4, 4);
+    expect(margins.right).toBeCloseTo(113.4, 4);
+    expect(margins.top).toBeCloseTo(94.4667, 4);
+    expect(margins.header).toBeCloseTo(47.2, 4);
+  });
+
+  it("round-trips odd margins without drifting", async () => {
+    const document = await importMargins(
+      `<w:pgMar w:top="1417" w:right="1701" w:bottom="1417" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/>`,
+    );
+    const exported = await exportEditorDocumentToDocx(document);
+    const xml = await (await JSZip.loadAsync(exported))
+      .file("word/document.xml")!
+      .async("string");
+    expect(xml).toMatch(/w:left="1701"/);
+    expect(xml).toMatch(/w:top="1417"/);
+  });
+});

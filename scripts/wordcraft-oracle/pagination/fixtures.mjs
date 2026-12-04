@@ -112,6 +112,27 @@ const refPara = (text) =>
  * derived from the geometry above (documented per fixture); the oracle records
  * what WordCraft actually produces separately.
  */
+// Glyph-width fixtures: Times New Roman 12pt on the 256pt-wide body. The texts
+// are tuned so one wrap more or less shows up in the page count.
+const KERN_TEXT =
+  "AVA Wo Ya To Va We LT AWAY Yo Te Ty Vo AVA Wo Ya To Va We LT AWAY Yo Te Ty Vo AVA Wo";
+const SHRINK_TEXT = "lorem ipsum dolor sit amet consectetur adipiscing elit";
+const COMPAT_15 =
+  '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>';
+
+function timesParagraphs(count, text, { kern, justify } = {}) {
+  const rpr =
+    '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>' +
+    (kern === true ? '<w:kern w:val="2"/>' : kern === 0 ? '<w:kern w:val="0"/>' : "") +
+    '<w:sz w:val="24"/></w:rPr>';
+  return Array.from({ length: count }, () =>
+    para("", {
+      spacing: SPACING + (justify ? '<w:jc w:val="both"/>' : ""),
+      inner: `<w:r>${rpr}<w:t>${text}</w:t></w:r>`,
+    }),
+  ).join("");
+}
+
 export const fixtures = {
   overflow_40_lines: {
     description: "40 exact-spaced lines at 18 per page",
@@ -360,6 +381,30 @@ export const fixtures = {
         filler(17, "T"),
       sectPr(),
     ),
+  },
+  kerning_on: {
+    description:
+      "9 Times 12pt paragraphs full of kerning pairs with w:kern: each fits 2 lines kerned (18 lines, 1 page), 3 unkerned",
+    expect: 1,
+    documentXml: doc(timesParagraphs(9, KERN_TEXT, { kern: true }), sectPr()),
+  },
+  kerning_off: {
+    description:
+      'the same paragraphs with w:kern="0" are not kerned: 3 lines each (27 lines, 2 pages). (Without any w:kern WordCraft falls back to its own kerned default when the file has no styles.xml.)',
+    expect: 2,
+    documentXml: doc(timesParagraphs(9, KERN_TEXT, { kern: 0 }), sectPr()),
+  },
+  justify_space_shrink_mode15: {
+    description:
+      "18 justified one-line-with-shrink paragraphs in compatibility mode 15: spaces shrink, 18 lines, 1 page",
+    expect: 1,
+    settingsXml: COMPAT_15,
+    documentXml: doc(timesParagraphs(18, SHRINK_TEXT, { justify: true }), sectPr()),
+  },
+  justify_space_shrink_legacy: {
+    description: "the same paragraphs without compatibilityMode do not shrink: 2 lines each, 2 pages",
+    expect: 2,
+    documentXml: doc(timesParagraphs(18, SHRINK_TEXT, { justify: true }), sectPr()),
   },
   footnote_taller_than_remaining_space: {
     description: "12 lines, reference on the last, 8-line footnote",

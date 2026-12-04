@@ -29,6 +29,23 @@ export function twipsToPx(
   return Math.round((parsed / TWIPS_PER_INCH) * PX_PER_INCH);
 }
 
+/**
+ * Like {@link twipsToPx} without rounding to whole pixels (kept to 0.0001 px).
+ * Page margins use it: Word places text at the exact twip, so 1701 twips (3 cm)
+ * is 113.4 px, not 113 — the rounded value moved text and widened the line.
+ */
+export function twipsToExactPx(
+  value: string | null | undefined,
+  fallback: number,
+): number {
+  const parsed = value ? Number(value) : Number.NaN;
+  if (!Number.isFinite(parsed)) {
+    return fallback;
+  }
+
+  return roundTo((parsed / TWIPS_PER_INCH) * PX_PER_INCH, 4);
+}
+
 export function twipsToPoints(
   value: string | null | undefined,
 ): number | undefined {

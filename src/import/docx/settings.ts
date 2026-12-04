@@ -30,6 +30,7 @@ export interface DocxSettings {
   hyphenationZone?: number;
   doNotHyphenateCaps?: boolean;
   mirrorMargins?: boolean;
+  compatibilityMode?: number;
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
 }
@@ -200,6 +201,16 @@ export function parseSettings(xml: string | null): DocxSettings {
     if (allowSpace) {
       const val = getAttributeValue(allowSpace, "val");
       settings.allowSpaceOfSameStyleInTable = val !== "0" && val !== "false";
+    }
+    const compatSettings = compat.getElementsByTagNameNS(
+      WORD_NS,
+      "compatSetting",
+    );
+    for (let index = 0; index < compatSettings.length; index += 1) {
+      const setting = compatSettings.item(index);
+      if (getAttributeValue(setting, "name") !== "compatibilityMode") continue;
+      const mode = Number.parseInt(getAttributeValue(setting, "val") ?? "", 10);
+      if (Number.isFinite(mode) && mode > 0) settings.compatibilityMode = mode;
     }
   }
   return settings;

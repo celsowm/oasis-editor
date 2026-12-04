@@ -126,6 +126,7 @@ function projectUnmirroredDocumentLayout(
           doNotHyphenateCaps: document.settings.doNotHyphenateCaps,
         }
       : undefined,
+    (document.settings?.compatibilityMode ?? 0) >= 15,
   );
   // Endnotes render at the end of the document: append their bodies to the last
   // section's flow so normal pagination lays them out. This derived document is

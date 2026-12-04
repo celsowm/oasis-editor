@@ -674,6 +674,8 @@ export async function importDocxToEditorDocument(
     if (docSettings.autoHyphenation) settingsPatch.autoHyphenation = true;
     if (docSettings.doNotHyphenateCaps) settingsPatch.doNotHyphenateCaps = true;
     if (docSettings.mirrorMargins) settingsPatch.mirrorMargins = true;
+    if (docSettings.compatibilityMode !== undefined)
+      settingsPatch.compatibilityMode = docSettings.compatibilityMode;
     if (docSettings.consecutiveHyphenLimit !== undefined)
       settingsPatch.consecutiveHyphenLimit = docSettings.consecutiveHyphenLimit;
     if (docSettings.hyphenationZone !== undefined)

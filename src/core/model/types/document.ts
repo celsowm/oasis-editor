@@ -287,6 +287,12 @@ export interface EditorDocument {
     doNotHyphenateCaps?: boolean;
     /** `w:mirrorMargins`: even pages swap the left and right margins (the gutter moves inside). */
     mirrorMargins?: boolean;
+    /**
+     * `w:compatSetting[@w:name="compatibilityMode"]` (Word 2013+ = 15). Layout
+     * only: from 15 on, justified lines may shrink their spaces to fit more text.
+     * Not re-emitted; source-backed export keeps the original `w:compat`.
+     */
+    compatibilityMode?: number;
   };
   /**
    * Original OPC package snapshot for an imported DOCX. The object is shared

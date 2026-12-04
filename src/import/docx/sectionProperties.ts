@@ -23,7 +23,11 @@ import {
   getAttributeValue,
   parseOnOffProperty,
 } from "./xmlHelpers.js";
-import { DOCX_IMPLICIT_SINGLE_LINE_HEIGHT, twipsToPx } from "./units.js";
+import {
+  DOCX_IMPLICIT_SINGLE_LINE_HEIGHT,
+  twipsToExactPx,
+  twipsToPx,
+} from "./units.js";
 import type { DocxSettings } from "./settings.js";
 import { parseRevisionMetadata } from "./revisionMetadata.js";
 
@@ -167,13 +171,13 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
               ? "landscape"
               : "portrait",
       margins: {
-        top: twipsToPx(getAttributeValue(pageMargins, "top"), 96),
-        right: twipsToPx(getAttributeValue(pageMargins, "right"), 96),
-        bottom: twipsToPx(getAttributeValue(pageMargins, "bottom"), 96),
-        left: twipsToPx(getAttributeValue(pageMargins, "left"), 96),
-        header: twipsToPx(getAttributeValue(pageMargins, "header"), 48),
-        footer: twipsToPx(getAttributeValue(pageMargins, "footer"), 48),
-        gutter: twipsToPx(getAttributeValue(pageMargins, "gutter"), 0),
+        top: twipsToExactPx(getAttributeValue(pageMargins, "top"), 96),
+        right: twipsToExactPx(getAttributeValue(pageMargins, "right"), 96),
+        bottom: twipsToExactPx(getAttributeValue(pageMargins, "bottom"), 96),
+        left: twipsToExactPx(getAttributeValue(pageMargins, "left"), 96),
+        header: twipsToExactPx(getAttributeValue(pageMargins, "header"), 48),
+        footer: twipsToExactPx(getAttributeValue(pageMargins, "footer"), 48),
+        gutter: twipsToExactPx(getAttributeValue(pageMargins, "gutter"), 0),
       },
       ...(columns ? { columns } : {}),
     };
@@ -394,13 +398,13 @@ export function parsePageSettings(
             ? "landscape"
             : "portrait",
     margins: {
-      top: twipsToPx(getAttributeValue(pageMargins, "top"), 96),
-      right: twipsToPx(getAttributeValue(pageMargins, "right"), 96),
-      bottom: twipsToPx(getAttributeValue(pageMargins, "bottom"), 96),
-      left: twipsToPx(getAttributeValue(pageMargins, "left"), 96),
-      header: twipsToPx(getAttributeValue(pageMargins, "header"), 48),
-      footer: twipsToPx(getAttributeValue(pageMargins, "footer"), 48),
-      gutter: twipsToPx(getAttributeValue(pageMargins, "gutter"), 0),
+      top: twipsToExactPx(getAttributeValue(pageMargins, "top"), 96),
+      right: twipsToExactPx(getAttributeValue(pageMargins, "right"), 96),
+      bottom: twipsToExactPx(getAttributeValue(pageMargins, "bottom"), 96),
+      left: twipsToExactPx(getAttributeValue(pageMargins, "left"), 96),
+      header: twipsToExactPx(getAttributeValue(pageMargins, "header"), 48),
+      footer: twipsToExactPx(getAttributeValue(pageMargins, "footer"), 48),
+      gutter: twipsToExactPx(getAttributeValue(pageMargins, "gutter"), 0),
     },
     ...(columns ? { columns } : {}),
   };

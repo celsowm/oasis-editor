@@ -23,5 +23,8 @@ survives DOCX import and export.
 | Automatic line height versus WordCraft (`no_line_grid_control`) | partial | n/a | differs-by-design: font-metric dependent (Oasis fits 22 lines, WordCraft 21) |
 | Page break alone after a full page; space before at page top; empty continuous-break paragraph | verified | verified | oracle `page_break_after_full_page`, `space_before_at_page_top`, `section_continuous` |
 | Endnotes at the end of each section (`w:endnotePr/w:pos="sectEnd"`) | partial | partial | `endnotesSectionEnd.test.ts`, `docxImport.sectionProperties.test.ts`; not compared with WordCraft; only `pos` is kept on a section, other section-level `endnotePr` children are dropped on export |
+| Pair kerning (`w:kern`; `w:kern="0"` is off) in line breaking | verified | verified | oracle `kerning_on` / `kerning_off`; `kerningAndSpaceShrink.test.ts`. Without any `w:kern`, WordCraft kerns a file that has no styles.xml (its own default); Word does not, so the control fixture uses `w:kern="0"` |
+| Justified lines shrink spaces up to 20% (Word 2013+, `compatibilityMode` 15) | verified | verified (layout only; source export keeps `w:compat`) | oracle `justify_space_shrink_mode15` / `_legacy`; `kerningAndSpaceShrink.test.ts`, `docxCompatibilityMode.test.ts` |
+| Page margins at the exact twip (no whole-pixel rounding) | verified | verified | `docxImport.sectionProperties.test.ts` (1701 twips = 113.4px, round-trips as 1701) |
 
 Changing a rating needs a test or oracle fixture cited in the row.

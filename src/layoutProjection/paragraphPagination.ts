@@ -40,6 +40,8 @@ import { evaluateField } from "@/core/document/fieldEvaluation.js";
 export interface LayoutProjectionContext {
   hyphenation?: HyphenationLayoutOptions;
   hyphenationSignature: string;
+  /** Word 2013+ justified space shrinking (`compatibilityMode` >= 15). */
+  justifySpaceShrink?: boolean;
   /** Body cache-refresh pass only; default render retains legacy projection. */
   cachedPageFields?: boolean;
 }
@@ -51,12 +53,19 @@ export const EMPTY_PROJECTION_CONTEXT: LayoutProjectionContext = {
 
 export function createProjectionContext(
   options: HyphenationLayoutOptions | undefined,
+  justifySpaceShrink = false,
 ): LayoutProjectionContext {
   const hyphenation = options?.enabled ? options : undefined;
-  const hyphenationSignature = hyphenation
-    ? `h:${hyphenation.zone ?? ""}:${hyphenation.consecutiveLimit ?? ""}:${hyphenation.doNotHyphenateCaps ? 1 : 0}`
-    : "";
-  return { hyphenation, hyphenationSignature };
+  const hyphenationSignature = `${
+    hyphenation
+      ? `h:${hyphenation.zone ?? ""}:${hyphenation.consecutiveLimit ?? ""}:${hyphenation.doNotHyphenateCaps ? 1 : 0}`
+      : ""
+  }${justifySpaceShrink ? ":shrink" : ""}`;
+  return {
+    hyphenation,
+    hyphenationSignature,
+    ...(justifySpaceShrink ? { justifySpaceShrink } : {}),
+  };
 }
 
 function paragraphStyleComparableKey(
@@ -335,6 +344,7 @@ export function projectParagraphLayout(
         contentWidth,
         defaultTabStop,
         hyphenation: context.hyphenation,
+        justifySpaceShrink: context.justifySpaceShrink,
       });
       const fragmentsByLine = sliceFragmentsToRanges(fragments, composedLines);
       const lines = composedLines.map((line, index) => ({
