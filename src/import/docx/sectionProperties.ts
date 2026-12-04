@@ -23,7 +23,7 @@ import {
   getAttributeValue,
   parseOnOffProperty,
 } from "./xmlHelpers.js";
-import { twipsToPx } from "./units.js";
+import { DOCX_IMPLICIT_SINGLE_LINE_HEIGHT, twipsToPx } from "./units.js";
 import type { DocxSettings } from "./settings.js";
 import { parseRevisionMetadata } from "./revisionMetadata.js";
 
@@ -429,7 +429,11 @@ export function applyDocGridLinePitch(
       const isHeading =
         block.style?.styleId && /heading/i.test(block.style.styleId);
       if (
-        block.style?.lineHeight === undefined &&
+        (block.style?.lineHeight === undefined ||
+          // The implicit single-spacing multiplier the importer stamps on
+          // paragraphs with no w:line is not an explicit line height.
+          (block.style.lineHeight === DOCX_IMPLICIT_SINGLE_LINE_HEIGHT &&
+            (block.style.lineRule ?? "auto") === "auto")) &&
         block.style?.snapToGrid !== false &&
         !isHeading
       ) {
