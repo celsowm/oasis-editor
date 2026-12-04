@@ -28,10 +28,12 @@ describe("SectionGroup", () => {
 
     const panel = container.querySelector(".oasis-editor-section-panel");
     expect(panel).not.toBeNull();
-    // Orientation (2) + section breaks (2) + line numbers (4).
     expect(panel?.querySelectorAll(".oasis-editor-section-action")).toHaveLength(
-      8,
+      4,
     );
+    expect(
+      panel?.querySelectorAll(".oasis-editor-section-line-number"),
+    ).toHaveLength(4);
     expect(panel?.textContent).toContain("Retrato");
     expect(panel?.textContent).toContain("Paisagem");
     expect(panel?.textContent).toContain("Próxima Página");

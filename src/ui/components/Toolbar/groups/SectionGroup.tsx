@@ -107,7 +107,7 @@ export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
           {(mode) => (
             <Button
               label={t(`section.lineNumbers.${mode}`)}
-              class="oasis-editor-section-action"
+              class="oasis-editor-section-line-number"
               active={lineNumberMode() === mode}
               pressed={lineNumberMode() === mode}
               disabled={
