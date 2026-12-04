@@ -10784,19 +10784,30 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				...o ? { chapterSeparator: o } : {}
 			});
 		}
-		const x = Fn(Mn(e, In, "vAlign"), "val"), k = "center" === x || "both" === x || "bottom" === x ? x : void 0, N = jn(e, "bidi"), S = Mn(e, In, "sectPrChange"), E = Ur(S), T = Mn(S, In, "sectPr"), I = E && T ? {
-			...E,
+		const x = Mn(e, In, "endnotePr"), k = "sectEnd" === (x ? Fn(Mn(x, "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "pos"), "val") : null) ? "sectEnd" : void 0, N = Mn(e, In, "lnNumType");
+		let S;
+		if (N) {
+			const e = Number.parseInt(Fn(N, "countBy") ?? "1", 10), t = Number.parseInt(Fn(N, "start") ?? "0", 10), n = cr(Fn(N, "distance"), NaN), r = Fn(N, "restart");
+			S = {
+				countBy: Number.isFinite(e) && e > 0 ? e : 1,
+				start: Number.isFinite(t) && t >= 0 ? t : 0,
+				...Number.isFinite(n) ? { distance: n } : {},
+				restart: "continuous" === r || "newSection" === r ? r : "newPage"
+			};
+		}
+		const E = Fn(Mn(e, In, "vAlign"), "val"), T = "center" === E || "both" === E || "bottom" === E ? E : void 0, I = jn(e, "bidi"), _ = Mn(e, In, "sectPrChange"), A = Ur(_), C = Mn(_, In, "sectPr"), $ = A && C ? {
+			...A,
 			type: "property",
-			previous: (_ = Ro(T), A = u, {
-				pageSettings: _.pageSettings ?? A ?? Co,
-				..._.pageBorder ? { pageBorder: _.pageBorder } : {},
-				..._.pageNumbering ? { pageNumbering: _.pageNumbering } : {},
-				..._.verticalAlignment ? { verticalAlignment: _.verticalAlignment } : {},
-				...void 0 !== _.bidi ? { bidi: _.bidi } : {},
-				..._.breakType ? { breakType: _.breakType } : {}
+			previous: (P = Ro(C), R = u, {
+				pageSettings: P.pageSettings ?? R ?? Co,
+				...P.pageBorder ? { pageBorder: P.pageBorder } : {},
+				...P.pageNumbering ? { pageNumbering: P.pageNumbering } : {},
+				...P.verticalAlignment ? { verticalAlignment: P.verticalAlignment } : {},
+				...void 0 !== P.bidi ? { bidi: P.bidi } : {},
+				...P.breakType ? { breakType: P.breakType } : {}
 			})
 		} : void 0;
-		var _, A;
+		var P, R;
 		return {
 			pageSettings: u,
 			...c ? { pageBorder: c } : {},
@@ -10807,9 +10818,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			docGridType: h,
 			breakType: b,
 			pageNumbering: y,
-			verticalAlignment: k,
-			bidi: N,
-			propertyRevision: I
+			lineNumbering: S,
+			endnotePosition: k,
+			verticalAlignment: T,
+			bidi: I,
+			propertyRevision: $
 		};
 	}
 	function Do(e) {
@@ -10839,7 +10852,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		if (t && n) for (const i of e) {
 			if ("paragraph" === i.type) {
 				const e = i.style?.styleId && /heading/i.test(i.style.styleId);
-				void 0 !== i.style?.lineHeight || !1 === i.style?.snapToGrid || e || (i.style = {
+				void 0 !== i.style?.lineHeight && (1.1 !== i.style.lineHeight || "auto" !== (i.style.lineRule ?? "auto")) || !1 === i.style?.snapToGrid || e || (i.style = {
 					...i.style ?? {},
 					lineGridPitch: t,
 					lineGridType: r
@@ -13802,23 +13815,28 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				const e = Fn(i, "val");
 				t.autoHyphenation = "0" !== e && "false" !== e;
 			}
-			const a = Mn(n.documentElement, In, "doNotHyphenateCaps");
+			const a = Mn(n.documentElement, In, "mirrorMargins");
 			if (a) {
 				const e = Fn(a, "val");
+				t.mirrorMargins = "0" !== e && "false" !== e;
+			}
+			const s = Mn(n.documentElement, In, "doNotHyphenateCaps");
+			if (s) {
+				const e = Fn(s, "val");
 				t.doNotHyphenateCaps = "0" !== e && "false" !== e;
 			}
-			const s = Number.parseInt(Fn(Mn(n.documentElement, "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "consecutiveHyphenLimit"), "val") ?? "", 10);
-			Number.isFinite(s) && s >= 0 && (t.consecutiveHyphenLimit = s);
-			const l = ur(Fn(Mn(n.documentElement, In, "hyphenationZone"), "val"));
-			void 0 !== l && (t.hyphenationZone = l), t.footnoteSettings = yr(Mn(n.documentElement, In, "footnotePr")), t.endnoteSettings = yr(Mn(n.documentElement, In, "endnotePr"));
-			const c = Mn(n.documentElement, In, "compat");
-			if (c) {
-				const e = Mn(c, In, "adjustLineHeightInTable");
+			const l = Number.parseInt(Fn(Mn(n.documentElement, "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "consecutiveHyphenLimit"), "val") ?? "", 10);
+			Number.isFinite(l) && l >= 0 && (t.consecutiveHyphenLimit = l);
+			const c = ur(Fn(Mn(n.documentElement, In, "hyphenationZone"), "val"));
+			void 0 !== c && (t.hyphenationZone = c), t.footnoteSettings = yr(Mn(n.documentElement, In, "footnotePr")), t.endnoteSettings = yr(Mn(n.documentElement, In, "endnotePr"));
+			const u = Mn(n.documentElement, In, "compat");
+			if (u) {
+				const e = Mn(u, In, "adjustLineHeightInTable");
 				if (e) {
 					const n = Fn(e, "val");
 					t.adjustLineHeightInTable = "0" !== n && "false" !== n;
 				}
-				const n = Mn(c, In, "allowSpaceOfSameStyleInTable");
+				const n = Mn(u, In, "allowSpaceOfSameStyleInTable");
 				if (n) {
 					const e = Fn(n, "val");
 					t.allowSpaceOfSameStyleInTable = "0" !== e && "false" !== e;
@@ -14107,7 +14125,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					footer: 48,
 					gutter: 0
 				}
-			}), m = w > 0 ? A[w]?.breakType : void 0, h = e.pageNumbering, g = e.verticalAlignment, b = e.bidi, y = e.propertyRevision ? {
+			}), m = w > 0 ? A[w]?.breakType : void 0, h = e.pageNumbering, g = e.lineNumbering, b = e.endnotePosition, y = e.verticalAlignment, x = e.bidi, k = e.propertyRevision ? {
 				...e.propertyRevision,
 				previous: {
 					...e.propertyRevision.previous,
@@ -14127,9 +14145,11 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				evenPageFooter: d.length > 0 ? d : void 0,
 				...m ? { breakType: m } : {},
 				...h ? { pageNumbering: h } : {},
-				...g ? { verticalAlignment: g } : {},
-				...b ? { bidi: b } : {},
-				...y ? { propertyRevision: y } : {}
+				...g ? { lineNumbering: g } : {},
+				...b ? { endnotePosition: b } : {},
+				...y ? { verticalAlignment: y } : {},
+				...x ? { bidi: x } : {},
+				...k ? { propertyRevision: k } : {}
 			});
 		}
 		const q = await n.file("word/footnotes.xml")?.async("string") ?? null, V = await async function(e, t, n, r, o, i) {
@@ -14237,7 +14257,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				items: a,
 				order: s
 			} : void 0;
-		}(hs(B), await xs(await n.file("word/comments.xml")?.async("string") ?? null, await n.file("word/commentsExtended.xml")?.async("string") ?? null, es(u, n, await or(n, "word/comments.xml"), T, v))), le = B.length > 1 || B.some((e) => (e.header?.length ?? 0) > 0 || (e.firstPageHeader?.length ?? 0) > 0 || (e.evenPageHeader?.length ?? 0) > 0 || (e.footer?.length ?? 0) > 0 || (e.firstPageFooter?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0 || void 0 !== e.breakType || void 0 !== e.pageNumbering || void 0 !== e.verticalAlignment || void 0 !== e.bidi || void 0 !== e.pageBorder), ce = Object.keys(T.assets).length > 0, ue = (e) => {
+		}(hs(B), await xs(await n.file("word/comments.xml")?.async("string") ?? null, await n.file("word/commentsExtended.xml")?.async("string") ?? null, es(u, n, await or(n, "word/comments.xml"), T, v))), le = B.length > 1 || B.some((e) => (e.header?.length ?? 0) > 0 || (e.firstPageHeader?.length ?? 0) > 0 || (e.evenPageHeader?.length ?? 0) > 0 || (e.footer?.length ?? 0) > 0 || (e.firstPageFooter?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0 || void 0 !== e.breakType || void 0 !== e.pageNumbering || void 0 !== e.lineNumbering || void 0 !== e.endnotePosition || void 0 !== e.verticalAlignment || void 0 !== e.bidi || void 0 !== e.pageBorder), ce = Object.keys(T.assets).length > 0, ue = (e) => {
 			if (g) {
 				const t = v.data?.name?.toLowerCase() ?? "", n = [
 					"oasis",
@@ -14261,7 +14281,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				watermark: _
 			});
 			const t = {};
-			p.documentProtection && (t.documentProtection = p.documentProtection), void 0 !== p.defaultTabStop && (t.defaultTabStop = p.defaultTabStop), p.allowSpaceOfSameStyleInTable && (t.allowSpaceOfSameStyleInTable = !0), p.autoHyphenation && (t.autoHyphenation = !0), p.doNotHyphenateCaps && (t.doNotHyphenateCaps = !0), void 0 !== p.consecutiveHyphenLimit && (t.consecutiveHyphenLimit = p.consecutiveHyphenLimit), void 0 !== p.hyphenationZone && (t.hyphenationZone = p.hyphenationZone), Object.keys(t).length > 0 && (e.settings = {
+			p.documentProtection && (t.documentProtection = p.documentProtection), void 0 !== p.defaultTabStop && (t.defaultTabStop = p.defaultTabStop), p.allowSpaceOfSameStyleInTable && (t.allowSpaceOfSameStyleInTable = !0), p.autoHyphenation && (t.autoHyphenation = !0), p.doNotHyphenateCaps && (t.doNotHyphenateCaps = !0), p.mirrorMargins && (t.mirrorMargins = !0), void 0 !== p.consecutiveHyphenLimit && (t.consecutiveHyphenLimit = p.consecutiveHyphenLimit), void 0 !== p.hyphenationZone && (t.hyphenationZone = p.hyphenationZone), Object.keys(t).length > 0 && (e.settings = {
 				...e.settings ?? {},
 				...t
 			}), m && (e.fontTable = m), r && (e.coreTimestamps = r), o && (e.documentProperties = o), f && (e.documentVariables = f);
@@ -17633,17 +17653,17 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		const n = [];
 		return t.numberFormat && n.push(`<w:numFmt w:val="${kd[t.numberFormat]}"/>`), void 0 !== t.startAt && n.push(`<w:numStart w:val="${Math.max(1, t.startAt)}"/>`), t.restart && n.push(`<w:numRestart w:val="${Nd[t.restart]}"/>`), n.length > 0 ? `<w:${e}>${n.join("")}</w:${e}>` : null;
 	}
-	function Ed(e, t, n, r, o, i, a, s) {
-		const l = [];
-		s && l.push(s);
-		const c = Rr(t);
-		null !== c && Number.isFinite(c) && c > 0 && l.push(`<w:defaultTabStop w:val="${c}"/>`), i?.autoHyphenation && l.push("<w:autoHyphenation/>"), void 0 !== i?.consecutiveHyphenLimit && i.consecutiveHyphenLimit >= 0 && l.push(`<w:consecutiveHyphenLimit w:val="${i.consecutiveHyphenLimit}"/>`);
-		const u = Rr(i?.hyphenationZone);
-		null !== u && l.push(`<w:hyphenationZone w:val="${u}"/>`), i?.doNotHyphenateCaps && l.push("<w:doNotHyphenateCaps/>");
-		const d = Sd("footnotePr", n);
-		d && l.push(d);
-		const p = Sd("endnotePr", r);
-		return p && l.push(p), e && l.push("<w:evenAndOddHeaders/>"), o && l.push("<w:compat><w:allowSpaceOfSameStyleInTable/></w:compat>"), l.push(function(e) {
+	function Ed(e, t, n, r, o, i, a, s, l) {
+		const c = [];
+		l && c.push("<w:mirrorMargins/>"), s && c.push(s);
+		const u = Rr(t);
+		null !== u && Number.isFinite(u) && u > 0 && c.push(`<w:defaultTabStop w:val="${u}"/>`), i?.autoHyphenation && c.push("<w:autoHyphenation/>"), void 0 !== i?.consecutiveHyphenLimit && i.consecutiveHyphenLimit >= 0 && c.push(`<w:consecutiveHyphenLimit w:val="${i.consecutiveHyphenLimit}"/>`);
+		const d = Rr(i?.hyphenationZone);
+		null !== d && c.push(`<w:hyphenationZone w:val="${d}"/>`), i?.doNotHyphenateCaps && c.push("<w:doNotHyphenateCaps/>");
+		const p = Sd("footnotePr", n);
+		p && c.push(p);
+		const f = Sd("endnotePr", r);
+		return f && c.push(f), e && c.push("<w:evenAndOddHeaders/>"), o && c.push("<w:compat><w:allowSpaceOfSameStyleInTable/></w:compat>"), c.push(function(e) {
 			if (!e) return "";
 			const t = Object.entries(e);
 			if (t.length > 256) return "";
@@ -17655,7 +17675,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				n.add(e), r.push("<w:docVar w:name=\"" + Cr(o) + "\" w:val=\"" + Cr(i) + "\"/>");
 			}
 			return r.length ? "<w:docVars>" + r.join("") + "</w:docVars>" : "";
-		}(a)), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${Tr}">${l.join("")}</w:settings>`;
+		}(a)), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${Tr}">${c.join("")}</w:settings>`;
 	}
 	function Td(e, t) {
 		let n = "";
@@ -17805,18 +17825,18 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			const e = [];
 			void 0 !== p.start && e.push(`w:start="${p.start}"`), p.format && e.push(`w:fmt="${Cr(p.format)}"`), p.chapterStyle && e.push(`w:chapStyle="${Cr(p.chapterStyle)}"`), p.chapterSeparator && e.push(`w:chapSep="${Cr(p.chapterSeparator)}"`), e.length > 0 && (f = `<w:pgNumType ${e.join(" ")}/>`);
 		}
-		const m = n.verticalAlignment && "top" !== n.verticalAlignment ? `<w:vAlign w:val="${n.verticalAlignment}"/>` : "", h = n.bidi ? "<w:bidi/>" : "", g = n.pageBorder, w = g?.color.replace("#", "").toUpperCase(), b = g ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/><w:left w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/><w:bottom w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/><w:right w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/></w:pgBorders>` : "", v = n.propertyRevision ? `<w:sectPrChange ${$c(n.propertyRevision)}>${Dd(n.propertyRevision.previous.pageSettings, void 0, (y = n.propertyRevision.previous, {
+		const m = "sectEnd" === n.endnotePosition ? "<w:endnotePr><w:pos w:val=\"sectEnd\"/></w:endnotePr>" : "", h = n.lineNumbering, g = h ? `<w:lnNumType w:countBy="${h.countBy}" w:start="${h.start}"${void 0 !== h.distance ? ` w:distance="${$r(h.distance, 0)}"` : ""} w:restart="${h.restart}"/>` : "", w = n.verticalAlignment && "top" !== n.verticalAlignment ? `<w:vAlign w:val="${n.verticalAlignment}"/>` : "", b = n.bidi ? "<w:bidi/>" : "", v = n.pageBorder, y = v?.color.replace("#", "").toUpperCase(), x = v ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${v.style}" w:sz="${Math.max(1, Math.round(8 * v.width))}" w:space="${Math.max(0, Math.round(v.distance ?? 0))}" w:color="${y}"/><w:left w:val="${v.style}" w:sz="${Math.max(1, Math.round(8 * v.width))}" w:space="${Math.max(0, Math.round(v.distance ?? 0))}" w:color="${y}"/><w:bottom w:val="${v.style}" w:sz="${Math.max(1, Math.round(8 * v.width))}" w:space="${Math.max(0, Math.round(v.distance ?? 0))}" w:color="${y}"/><w:right w:val="${v.style}" w:sz="${Math.max(1, Math.round(8 * v.width))}" w:space="${Math.max(0, Math.round(v.distance ?? 0))}" w:color="${y}"/></w:pgBorders>` : "", k = n.propertyRevision ? `<w:sectPrChange ${$c(n.propertyRevision)}>${Dd(n.propertyRevision.previous.pageSettings, void 0, (N = n.propertyRevision.previous, {
 			id: "section:revision",
 			blocks: [],
-			pageSettings: y.pageSettings,
-			...void 0 !== y.pageBorder ? { pageBorder: y.pageBorder } : {},
-			...y.pageNumbering ? { pageNumbering: y.pageNumbering } : {},
-			...y.verticalAlignment ? { verticalAlignment: y.verticalAlignment } : {},
-			...void 0 !== y.bidi ? { bidi: y.bidi } : {},
-			...y.breakType ? { breakType: y.breakType } : {}
+			pageSettings: N.pageSettings,
+			...void 0 !== N.pageBorder ? { pageBorder: N.pageBorder } : {},
+			...N.pageNumbering ? { pageNumbering: N.pageNumbering } : {},
+			...N.verticalAlignment ? { verticalAlignment: N.verticalAlignment } : {},
+			...void 0 !== N.bidi ? { bidi: N.bidi } : {},
+			...N.breakType ? { breakType: N.breakType } : {}
 		}))}</w:sectPrChange>` : "";
-		var y;
-		return `<w:sectPr>${s}${l}${c}<w:pgSz w:w="${r}" w:h="${o}"${a}/><w:pgMar w:top="${$r(i.top, 1440)}" w:right="${$r(i.right, 1440)}" w:bottom="${$r(i.bottom, 1440)}" w:left="${$r(i.left, 1440)}" w:header="${$r(i.header, 720)}" w:footer="${$r(i.footer, 720)}" w:gutter="${$r(i.gutter, 0)}"/>${f}${d}${m}${h}${b}${v}</w:sectPr>`;
+		var N;
+		return `<w:sectPr>${s}${m}${l}${c}<w:pgSz w:w="${r}" w:h="${o}"${a}/><w:pgMar w:top="${$r(i.top, 1440)}" w:right="${$r(i.right, 1440)}" w:bottom="${$r(i.bottom, 1440)}" w:left="${$r(i.left, 1440)}" w:header="${$r(i.header, 720)}" w:footer="${$r(i.footer, 720)}" w:gutter="${$r(i.gutter, 0)}"/>${g}${f}${d}${w}${b}${x}${k}</w:sectPr>`;
 	}
 	function Md(e, t, n) {
 		const r = Fe(e).map((r, o) => nd(r.blocks, t, e.styles) + Dd(r.pageSettings, n[o], r)).join(""), o = e.design?.pageColor?.replace("#", "").toUpperCase();
@@ -18849,7 +18869,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			};
 			i("header", "first", t.firstPageHeader), i("header", "even", t.evenPageHeader), i("header", "default", t.header), i("footer", "first", t.firstPageFooter), i("footer", "even", t.evenPageFooter), i("footer", "default", t.footer);
 		});
-		const S = r.definitions.length > 0, E = i.some((e) => (e.evenPageHeader?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0), T = E || void 0 !== e.settings?.documentProtection || void 0 !== e.settings?.defaultTabStop || void 0 !== e.settings?.allowSpaceOfSameStyleInTable || void 0 !== e.settings?.autoHyphenation || void 0 !== e.settings?.consecutiveHyphenLimit || void 0 !== e.settings?.hyphenationZone || void 0 !== e.settings?.doNotHyphenateCaps || void 0 !== e.footnotes?.settings || void 0 !== e.endnotes?.settings || void 0 !== e.documentVariables && Object.keys(e.documentVariables).length > 0, I = m ? up(m.comments.flatMap(({ comment: e }) => id(e) ?? []), r, o, e) : null;
+		const S = r.definitions.length > 0, E = i.some((e) => (e.evenPageHeader?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0), T = E || void 0 !== e.settings?.documentProtection || void 0 !== e.settings?.defaultTabStop || void 0 !== e.settings?.allowSpaceOfSameStyleInTable || void 0 !== e.settings?.autoHyphenation || void 0 !== e.settings?.consecutiveHyphenLimit || void 0 !== e.settings?.hyphenationZone || void 0 !== e.settings?.doNotHyphenateCaps || void 0 !== e.settings?.mirrorMargins || void 0 !== e.footnotes?.settings || void 0 !== e.endnotes?.settings || void 0 !== e.documentVariables && Object.keys(e.documentVariables).length > 0, I = m ? up(m.comments.flatMap(({ comment: e }) => id(e) ?? []), r, o, e) : null;
 		const _ = [
 			...g.images,
 			...y.flatMap((e) => e.context.images),
@@ -18924,7 +18944,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			consecutiveHyphenLimit: e.settings?.consecutiveHyphenLimit,
 			hyphenationZone: e.settings?.hyphenationZone,
 			doNotHyphenateCaps: e.settings?.doNotHyphenateCaps
-		}, e.documentVariables, e.settings?.documentProtection?.sourceXml));
+		}, e.documentVariables, e.settings?.documentProtection?.sourceXml, e.settings?.mirrorMargins));
 		for (const w of y) n.file(`word/${w.path}`, Ld(w.kind, w.blocks, w.context, e.styles, e.design?.watermark)), (w.context.images.length > 0 || w.context.hyperlinks.length > 0) && n.file(`word/_rels/${w.path}.rels`, Td(w.context.images, w.context.hyperlinks));
 		dp(n, "footnotes", A), dp(n, "endnotes", C), m && (n.file("word/comments.xml", ad(m, I ?? void 0, e.styles)), I && (I.images.length > 0 || I.hyperlinks.length > 0) && n.file("word/_rels/comments.xml.rels", Td(I.images, I.hyperlinks)), n.file("word/commentsExtended.xml", function(e) {
 			const t = new Map(e.comments.map(({ comment: e, paraId: t }) => [e.id, t])), n = e.comments.map(({ comment: e, paraId: n }) => {
