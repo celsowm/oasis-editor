@@ -261,6 +261,19 @@ export function drawParagraph(
       slotByOffset.set(slot.offset, slot);
     }
     const baselineY = originY + line.top + line.height * TEXT_BASELINE_RATIO;
+    if (line.lineNumber) {
+      // Section line numbering (`w:lnNumType`): right-aligned in the margin.
+      ctx.save();
+      ctx.font = "12px Calibri, sans-serif";
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "right";
+      ctx.fillText(
+        String(line.lineNumber.value),
+        originX - line.lineNumber.distance,
+        baselineY,
+      );
+      ctx.restore();
+    }
     if (line.barTabPositionsPx?.length) {
       ctx.save();
       ctx.strokeStyle = "#000000";
