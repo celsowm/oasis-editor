@@ -307,3 +307,63 @@ export function setSectionBidi(
     bidi: enabled ? true : undefined,
   });
 }
+
+/** Section line-numbering modes offered by Word's Layout › Line Numbers menu. */
+export type SectionLineNumberMode =
+  | "none"
+  | "continuous"
+  | "restartPage"
+  | "restartSection";
+
+/** Read the active section's line-numbering mode, or `none`. */
+export function getSectionLineNumberMode(
+  state: EditorState,
+): SectionLineNumberMode {
+  const sectionIndex = resolveActiveSectionIndex(state);
+  if (sectionIndex < 0) return "none";
+  const lineNumbering = getDocumentSections(state.document)[sectionIndex]
+    .lineNumbering;
+  if (!lineNumbering) return "none";
+  return lineNumbering.restart === "continuous"
+    ? "continuous"
+    : lineNumbering.restart === "newSection"
+      ? "restartSection"
+      : "restartPage";
+}
+
+/**
+ * Set the active section's line numbering (`w:lnNumType`). `none` removes it;
+ * the other modes keep the section's existing `countBy`, `start` and
+ * `distance` and only change when numbering restarts. Returns the same state
+ * when there is no section or the mode is already set.
+ */
+export function setSectionLineNumbering(
+  state: EditorState,
+  mode: SectionLineNumberMode,
+): EditorState {
+  const sectionIndex = resolveActiveSectionIndex(state);
+  if (sectionIndex < 0) return state;
+  if (getSectionLineNumberMode(state) === mode) return state;
+  if (mode === "none") {
+    return updateSectionSettings(state, sectionIndex, {
+      lineNumbering: undefined,
+    });
+  }
+  const current = getDocumentSections(state.document)[sectionIndex]
+    .lineNumbering;
+  return updateSectionSettings(state, sectionIndex, {
+    lineNumbering: {
+      countBy: current?.countBy ?? 1,
+      start: current?.start ?? 0,
+      ...(current?.distance !== undefined
+        ? { distance: current.distance }
+        : {}),
+      restart:
+        mode === "continuous"
+          ? "continuous"
+          : mode === "restartSection"
+            ? "newSection"
+            : "newPage",
+    },
+  });
+}
