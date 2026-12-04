@@ -321,7 +321,11 @@ async function drawFootnoteBlockList(
       block.blockId.startsWith(`${footnoteId}:`),
     );
     if (owningFootnoteId && !markerDrawn.has(owningFootnoteId)) {
-      const marker = markerByFootnoteId.get(owningFootnoteId);
+      // A continued paragraph (laid out from a later line) carries no marker.
+      const marker =
+        (block.layout?.startOffset ?? 0) > 0
+          ? undefined
+          : markerByFootnoteId.get(owningFootnoteId);
       if (marker) {
         const firstParagraph =
           block.sourceBlock.type === "paragraph"

@@ -292,9 +292,18 @@ export function planFootnotes(
       }
       break;
     }
+    // Owners of continued blocks must be resolvable too (painting, caret).
+    const noteIds = Object.keys(context.document.footnotes?.items ?? {});
+    const ownerIds = [...referenceIds];
+    for (const block of shown) {
+      const owner = noteIds.find((id): boolean =>
+        block.blockId.startsWith(`${id}:`),
+      );
+      if (owner && !ownerIds.includes(owner)) ownerIds.push(owner);
+    }
     plans.set(page.index, {
       blocks: shown,
-      referenceIds,
+      referenceIds: ownerIds,
       height: FOOTNOTE_SEPARATOR_HEIGHT + used,
       continuedFromPrevious,
       continuesOnNextPage: carry.length > 0,

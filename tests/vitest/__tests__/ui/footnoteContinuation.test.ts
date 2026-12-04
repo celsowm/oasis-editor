@@ -47,6 +47,20 @@ describe("footnote continuation across pages", () => {
     );
   });
 
+  it("keeps the owning note id on continuation pages so painting and caret resolve it", async () => {
+    const layout = await layoutFixture("footnote_taller_than_page");
+    const first = layout.pages[0]!;
+    const second = layout.pages[1]!;
+    expect(first.footnoteReferenceIds).toHaveLength(1);
+    expect(second.footnoteReferenceIds).toEqual(first.footnoteReferenceIds);
+    for (const block of second.footnoteBlocks ?? []) {
+      expect(block.blockId.startsWith(`${first.footnoteReferenceIds![0]}:`)).toBe(
+        true,
+      );
+      expect(block.layout?.startOffset ?? 0).toBeGreaterThan(0);
+    }
+  });
+
   it("splits a note that only overflows the space left on its page", async () => {
     const layout = await layoutFixture("footnote_taller_than_remaining_space");
     const all = layout.pages.flatMap(noteTokens);
