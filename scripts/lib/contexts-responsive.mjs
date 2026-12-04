@@ -36,7 +36,12 @@ export async function captureResponsiveRibbon(page, ctx) {
       const value = await page
         .getByTestId("editor-ribbon-panel")
         .evaluate((panel) => ({
-          width: panel.clientWidth,
+          width: Math.round(panel.parentElement.getBoundingClientRect().width),
+          panelWidth: panel.clientWidth,
+          panelOuterWidth: panel.getBoundingClientRect().width,
+          scrollButtonWidths: [...panel.parentElement.querySelectorAll(":scope > .oasis-editor-ribbon-scroll-button")].map(
+            (button) => button.getBoundingClientRect().width,
+          ),
           scrollWidth: panel.scrollWidth,
           overflow: panel.dataset.ribbonOverflow,
           dpr: window.devicePixelRatio,
@@ -53,6 +58,11 @@ export async function captureResponsiveRibbon(page, ctx) {
         }));
       assert.ok(value.groups.length > 0);
       assert.equal(value.width, width, "Context host width mismatch");
+      assert.equal(value.scrollButtonWidths.length, value.overflow === "true" ? 2 : 0);
+      assert.ok(
+        Math.abs(value.panelOuterWidth + value.scrollButtonWidths.reduce((sum, w) => sum + w, 0) - value.width) <= 1,
+        "Ribbon panel and scroll controls do not fill their host",
+      );
       assert.equal(value.dpr, 1, "Context capture DPR mismatch");
       for (const group of value.groups) {
         assert.ok(group.actions > 0, `Empty ${fixture}/${tab}/${group.id}`);
@@ -74,7 +84,7 @@ export async function captureResponsiveRibbon(page, ctx) {
       }
       if (value.overflow === "false")
         assert.ok(
-          value.scrollWidth <= value.width + 1,
+          value.scrollWidth <= value.panelWidth + 1,
           `Clipped context ${fixture}/${tab}`,
         );
       if (tab === "insert") {

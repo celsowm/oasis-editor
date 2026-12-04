@@ -234,7 +234,7 @@ describe("UI registries", () => {
     ).toBe(true);
   });
 
-  it("keeps table mutations prominent while secondary table actions stay compact", () => {
+  it("keeps table mutation actions in a compact, directly accessible stack", () => {
     const items = createDefaultToolbarPreset(t);
     const byId = (id: string): (typeof items)[number] | undefined =>
       items.find((item) => item.id === id);
@@ -245,7 +245,8 @@ describe("UI registries", () => {
       "editor-toolbar-tbl-insert-col-left",
       "editor-toolbar-tbl-insert-col-right",
     ]) {
-      expect(byId(id)).toMatchObject({ ribbonSize: "large" });
+      expect(byId(id)).toBeDefined();
+      expect(byId(id)).not.toMatchObject({ ribbonSize: "large" });
     }
     for (const id of [
       "editor-toolbar-tbl-delete-row",
@@ -268,14 +269,19 @@ describe("UI registries", () => {
     });
   });
 
-  it("skips ineffective compact sizing for contextual table groups", () => {
+  it("allows compact sizing only for contextual groups with a compact presentation", () => {
     const items = createDefaultToolbarPreset(t);
+    const compactGroups = new Set(["rowsColumns", "merge", "sort", "cellSize", "alignment"]);
 
     for (const tab of ["tableDesign", "tableLayout"] as const) {
       const groups = buildRibbonGroups(items, tab, t);
       expect(groups.length).toBeGreaterThan(0);
       for (const group of groups) {
-        expect(group.resizePolicy.states).toEqual(["full", "collapsed"]);
+        const compact = tab === "tableLayout" && compactGroups.has(group.id);
+        expect(group.resizePolicy.states).toEqual(
+          compact ? ["full", "compact", "collapsed"] : ["full", "collapsed"],
+        );
+        if (compact) expect(group.resizePolicy.compactLabels).toBe("hide");
       }
     }
   });
