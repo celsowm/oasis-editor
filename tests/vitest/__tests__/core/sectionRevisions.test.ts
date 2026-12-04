@@ -59,7 +59,7 @@ function previous() {
     pageNumbering: { start: 7, format: "upperRoman" },
     verticalAlignment: "center",
     bidi: true,
-    nextBreakType: "continuous",
+    breakType: "continuous",
   };
 }
 
@@ -171,7 +171,7 @@ describe("section revisions in the accept/reject model", () => {
     expect(accepted.document.sections![1]!.breakType).toBe("nextPage");
   });
 
-  it("rejectRevision restores previous properties and the next breakType", () => {
+  it("rejectRevision restores previous properties and the break type", () => {
     const rejected = rejectRevision(state(), "sect-rev");
     expect(collectAllRevisionIds(rejected).has("sect-rev")).toBe(false);
     const first = rejected.document.sections![0]!;
@@ -184,8 +184,7 @@ describe("section revisions in the accept/reject model", () => {
     });
     expect(first.verticalAlignment).toBe("center");
     expect(first.bidi).toBe(true);
-    // Reject is cross-section, mirroring resolveAllTrackedRevisions.
-    expect(rejected.document.sections![1]!.breakType).toBe("continuous");
+    expect(first.breakType).toBe("continuous");
   });
 
   it("an unrelated revision id leaves the section untouched", () => {

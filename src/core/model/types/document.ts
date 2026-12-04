@@ -139,7 +139,7 @@ export interface EditorSectionPropertiesSnapshot {
   verticalAlignment?: EditorSectionVerticalAlign;
   bidi?: boolean;
   /** Previous `w:type`; semantically this controls how the following section begins. */
-  nextBreakType?: EditorSectionBreakType;
+  breakType?: EditorSectionBreakType;
 }
 
 export interface EditorSection {

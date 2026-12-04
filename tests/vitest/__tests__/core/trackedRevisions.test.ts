@@ -224,7 +224,7 @@ describe("tracked revision resolver", () => {
               pageNumbering: { start: 7, format: "upperRoman" },
               verticalAlignment: "center",
               bidi: true,
-              nextBreakType: "continuous",
+              breakType: "continuous",
             },
           },
         },
@@ -254,7 +254,8 @@ describe("tracked revision resolver", () => {
     expect(firstSection.verticalAlignment).toBe("center");
     expect(firstSection.bidi).toBe(true);
     expect(firstSection.propertyRevision).toBeUndefined();
-    expect(secondSection.breakType).toBe("continuous");
+    expect(firstSection.breakType).toBe("continuous");
+    expect(secondSection.breakType).toBe("oddPage");
 
     const nextTable = firstSection.blocks[0] as EditorTableNode;
     expect(nextTable.gridCols).toEqual([10, 30]);

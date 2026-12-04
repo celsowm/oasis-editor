@@ -273,6 +273,7 @@ function transformSectionRevision(
     const previous = structuredClone(revision.previous);
     next[index] = {
       ...section,
+      breakType: previous.breakType,
       pageSettings: previous.pageSettings,
       pageBorder: previous.pageBorder,
       pageNumbering: previous.pageNumbering,
@@ -280,10 +281,6 @@ function transformSectionRevision(
       bidi: previous.bidi,
       propertyRevision: undefined,
     };
-    const nextSection = next[index + 1];
-    if (nextSection) {
-      next[index + 1] = { ...nextSection, breakType: previous.nextBreakType };
-    }
   }
   return { ...state, document: { ...state.document, sections: next } };
 }

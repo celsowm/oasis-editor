@@ -43,6 +43,7 @@ function sectionFromSnapshot(
       ? { verticalAlignment: snapshot.verticalAlignment }
       : {}),
     ...(snapshot.bidi !== undefined ? { bidi: snapshot.bidi } : {}),
+    ...(snapshot.breakType ? { breakType: snapshot.breakType } : {}),
   };
 }
 
@@ -50,7 +51,6 @@ function serializeSectionPropertiesWithReferences(
   pageSettings: EditorPageSettings,
   references: SectionReferenceDefinition | undefined,
   section: EditorSection,
-  nextBreakType: EditorSection["breakType"],
 ): string {
   const width = pxToTwips(pageSettings.width, 12240);
   const height = pxToTwips(pageSettings.height, 15840);
@@ -82,13 +82,12 @@ function serializeSectionPropertiesWithReferences(
       ? "<w:titlePg/>"
       : "";
 
-  // w:type describes how the *following* section begins and lives on this
-  // sectPr (the off-by-one inverse of the import mapping). `nextPage` is the
-  // Word default and is omitted. The last section has no following section, so
-  // nextBreakType is undefined and nothing is emitted.
+  // w:type describes how this section starts and lives on its own sectPr.
+  // `nextPage` is the Word default and is omitted; the first section carries
+  // no breakType, so nothing is emitted for it.
   const typeXml =
-    nextBreakType && nextBreakType !== "nextPage"
-      ? `<w:type w:val="${nextBreakType}"/>`
+    section.breakType && section.breakType !== "nextPage"
+      ? `<w:type w:val="${section.breakType}"/>`
       : "";
 
   const columns = pageSettings.columns;
@@ -146,7 +145,6 @@ function serializeSectionPropertiesWithReferences(
         section.propertyRevision.previous.pageSettings,
         undefined,
         sectionFromSnapshot(section.propertyRevision.previous),
-        section.propertyRevision.previous.nextBreakType,
       )}</w:sectPrChange>`
     : "";
 
@@ -171,7 +169,6 @@ export function buildDocumentXml(
         section.pageSettings,
         sectionReferences[sectionIndex],
         section,
-        sections[sectionIndex + 1]?.breakType,
       );
       return blocksXml + sectionPr;
     })

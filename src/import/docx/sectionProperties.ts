@@ -81,7 +81,7 @@ function sectionPropertiesSnapshot(
       ? { verticalAlignment: properties.verticalAlignment }
       : {}),
     ...(properties.bidi !== undefined ? { bidi: properties.bidi } : {}),
-    ...(properties.breakType ? { nextBreakType: properties.breakType } : {}),
+    ...(properties.breakType ? { breakType: properties.breakType } : {}),
   };
 }
 

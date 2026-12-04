@@ -732,6 +732,7 @@ function applySectionPropertyRevisions(
     const previous = structuredClone(revision.previous);
     sections[index] = {
       ...section,
+      breakType: previous.breakType,
       pageSettings: previous.pageSettings,
       pageBorder: previous.pageBorder,
       pageNumbering: previous.pageNumbering,
@@ -739,14 +740,6 @@ function applySectionPropertyRevisions(
       bidi: previous.bidi,
       propertyRevision: undefined,
     };
-
-    const nextSection = sections[index + 1];
-    if (nextSection) {
-      sections[index + 1] = {
-        ...nextSection,
-        breakType: previous.nextBreakType,
-      };
-    }
   }
 }
 

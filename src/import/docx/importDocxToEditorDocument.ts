@@ -482,12 +482,11 @@ export async function importDocxToEditorDocument(
     };
     const pageSettings = normalizePageSettings(rawPageSettings);
 
-    // w:type lives on the sectPr that *ends* a section and describes how the
-    // *following* section begins, so section[i].breakType (i >= 1) comes from
-    // sectionProps[i - 1]. The first section always begins on a new page, so its
-    // breakType is left undefined. pgNumType/vAlign/bidi are properties *of*
-    // the section, so they map same-index from sectionProps[i].
-    const breakType = i > 0 ? sectionProps[i - 1]?.breakType : undefined;
+    // w:type lives on the sectPr of the section it describes and says how that
+    // section starts relative to the previous one (ECMA-376 17.6.22; Word writes
+    // `continuous` on the later section). The first section always begins on a
+    // new page, so its breakType is left undefined.
+    const breakType = i > 0 ? sectionProps[i]?.breakType : undefined;
     const pageNumbering = props.pageNumbering;
     const verticalAlignment = props.verticalAlignment;
     const bidi = props.bidi;

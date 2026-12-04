@@ -37,7 +37,7 @@ async function importSectionRevisionDocument() {
 }
 
 describe("DOCX section property revisions", () => {
-  it("imports the previous sectPr snapshot with explicit next-break semantics", async () => {
+  it("imports the previous sectPr snapshot with its own break type", async () => {
     const document = await importSectionRevisionDocument();
     const first = document.sections![0]!;
     expect(first.propertyRevision).toMatchObject({
@@ -45,14 +45,14 @@ describe("DOCX section property revisions", () => {
       type: "property",
       author: "Section Author",
       previous: {
-        nextBreakType: "continuous",
+        breakType: "continuous",
         pageNumbering: { start: 7, format: "upperRoman" },
         verticalAlignment: "center",
         bidi: true,
       },
     });
     expect(first.propertyRevision?.previous.pageSettings.orientation).toBe("landscape");
-    expect(document.sections![1]!.breakType).toBe("nextPage");
+    expect(document.sections![1]!.breakType).toBeUndefined();
   });
 
   it("rebuilds edited section properties while retaining the previous sectPr", async () => {
@@ -73,7 +73,7 @@ describe("DOCX section property revisions", () => {
     const reimported = await importDocxToEditorDocument(exported);
     expect(reimported.sections![0]!.propertyRevision).toMatchObject({
       id: "30",
-      previous: { nextBreakType: "continuous", pageNumbering: { start: 7 } },
+      previous: { breakType: "continuous", pageNumbering: { start: 7 } },
     });
   });
 });

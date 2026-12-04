@@ -29,10 +29,11 @@ async function importSingleSectionSectionPr(
 /**
  * Build a two-section DOCX where the first section ends with a sectPr nested
  * inside the last paragraph's `w:pPr` (the way Word writes intermediate breaks),
- * and the second section ends with the body-direct sectPr.
+ * and the second section ends with the body-direct sectPr. `w:type` describes
+ * how its own section starts, so it goes on the second section's sectPr.
  */
 async function importTwoSectionDocx(
-  firstSectPrExtra: string,
+  secondSectPrExtra: string,
   firstSectionPageBreak = false,
 ) {
   const zip = new JSZip();
@@ -44,11 +45,11 @@ async function importTwoSectionDocx(
     <w:p><w:r><w:t>Section one</w:t></w:r>${firstSectionPageBreak ? `<w:r><w:br w:type="page"/></w:r>` : ""}</w:p>
     <w:p>
       <w:pPr>
-        <w:sectPr>${firstSectPrExtra}${PG_SZ}${PG_MAR}</w:sectPr>
+        <w:sectPr>${PG_SZ}${PG_MAR}</w:sectPr>
       </w:pPr>
     </w:p>
     <w:p><w:r><w:t>Section two</w:t></w:r></w:p>
-    <w:sectPr>${PG_SZ}${PG_MAR}</w:sectPr>
+    <w:sectPr>${secondSectPrExtra}${PG_SZ}${PG_MAR}</w:sectPr>
   </w:body>
 </w:document>`,
   );
@@ -65,7 +66,7 @@ async function reexportDocumentXml(
 }
 
 describe("DOCX section break type (w:type)", () => {
-  it("maps the break type onto the following section (off-by-one)", async () => {
+  it("maps a section's own w:type onto that section", async () => {
     const document = await importTwoSectionDocx(`<w:type w:val="continuous"/>`);
     const sections = getDocumentSections(document);
     expect(sections).toHaveLength(2);
@@ -83,15 +84,15 @@ describe("DOCX section break type (w:type)", () => {
     }
   });
 
-  it("round-trips w:type back onto the previous section's sectPr", async () => {
+  it("round-trips w:type back onto the same section's sectPr", async () => {
     const document = await importTwoSectionDocx(`<w:type w:val="continuous"/>`);
     const xml = await reexportDocumentXml(document);
     const firstSectPr = xml.match(/<w:sectPr[^>]*>[\s\S]*?<\/w:sectPr>/)?.[0];
     expect(firstSectPr).toBeDefined();
-    expect(firstSectPr).toMatch(/<w:type w:val="continuous"\/>/);
+    expect(firstSectPr).not.toMatch(/<w:type\b/);
     const lastSectPr = xml.match(/.*(<w:sectPr[^>]*>[\s\S]*?<\/w:sectPr>)/)?.[1];
     expect(lastSectPr).toBeDefined();
-    expect(lastSectPr).not.toMatch(/<w:type\b/);
+    expect(lastSectPr).toMatch(/<w:type w:val="continuous"\/>/);
   });
 
   it("renders a continuous section on the same page as the previous one", async () => {
@@ -235,10 +236,10 @@ describe("DOCX paragraph-scoped sectPr (intermediate section breaks)", () => {
     );
     const sections = getDocumentSections(document);
     expect(sections[1]!.breakType).toBe("continuous");
-    expect(sections[0]!.pageNumbering).toEqual({ start: 10 });
+    expect(sections[1]!.pageNumbering).toEqual({ start: 10 });
     const xml = await reexportDocumentXml(document);
-    const firstSectPr = xml.match(/<w:sectPr[^>]*>[\s\S]*?<\/w:sectPr>/)?.[0];
-    expect(firstSectPr).toMatch(/<w:type w:val="continuous"\/>/);
-    expect(firstSectPr).toMatch(/<w:pgNumType w:start="10"\/>/);
+    const lastSectPr = xml.match(/.*(<w:sectPr[^>]*>[\s\S]*?<\/w:sectPr>)/)?.[1];
+    expect(lastSectPr).toMatch(/<w:type w:val="continuous"\/>/);
+    expect(lastSectPr).toMatch(/<w:pgNumType w:start="10"\/>/);
   });
 });
