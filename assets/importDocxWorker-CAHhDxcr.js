@@ -10793,7 +10793,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				..._.pageNumbering ? { pageNumbering: _.pageNumbering } : {},
 				..._.verticalAlignment ? { verticalAlignment: _.verticalAlignment } : {},
 				...void 0 !== _.bidi ? { bidi: _.bidi } : {},
-				..._.breakType ? { nextBreakType: _.breakType } : {}
+				..._.breakType ? { breakType: _.breakType } : {}
 			})
 		} : void 0;
 		var _, A;
@@ -14107,7 +14107,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					footer: 48,
 					gutter: 0
 				}
-			}), m = w > 0 ? A[w - 1]?.breakType : void 0, h = e.pageNumbering, g = e.verticalAlignment, b = e.bidi, y = e.propertyRevision ? {
+			}), m = w > 0 ? A[w]?.breakType : void 0, h = e.pageNumbering, g = e.verticalAlignment, b = e.bidi, y = e.propertyRevision ? {
 				...e.propertyRevision,
 				previous: {
 					...e.propertyRevision.previous,
@@ -17782,44 +17782,45 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		};
 	}
 	const Rd = `xmlns:w="${Tr}" xmlns:w14="${Ar}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:r="${_r}"`;
-	function Dd(e, t, n, r) {
-		const o = $r(e.width, 12240), i = $r(e.height, 15840), a = e.margins, s = "landscape" === e.orientation ? " w:orient=\"landscape\"" : "", l = [
+	function Dd(e, t, n) {
+		const r = $r(e.width, 12240), o = $r(e.height, 15840), i = e.margins, a = "landscape" === e.orientation ? " w:orient=\"landscape\"" : "", s = [
 			t?.header?.first ? `<w:headerReference w:type="first" r:id="${t.header.first.relId}"/>` : "",
 			t?.header?.even ? `<w:headerReference w:type="even" r:id="${t.header.even.relId}"/>` : "",
 			t?.header?.default ? `<w:headerReference w:type="default" r:id="${t.header.default.relId}"/>` : "",
 			t?.footer?.first ? `<w:footerReference w:type="first" r:id="${t.footer.first.relId}"/>` : "",
 			t?.footer?.even ? `<w:footerReference w:type="even" r:id="${t.footer.even.relId}"/>` : "",
 			t?.footer?.default ? `<w:footerReference w:type="default" r:id="${t.footer.default.relId}"/>` : ""
-		].join(""), c = t?.header?.first || t?.footer?.first ? "<w:titlePg/>" : "", u = r && "nextPage" !== r ? `<w:type w:val="${r}"/>` : "", d = e.columns;
-		let p = "";
-		if (d && d.count > 1) {
-			const e = $r(d.space, 0), t = d.separator ? " w:sep=\"1\"" : "";
-			if (!1 === d.equalWidth && d.columns?.length) {
-				const n = d.columns.map((e) => `<w:col w:w="${$r(e.width, 0)}" w:space="${$r(e.space, 0)}"/>`).join("");
-				p = `<w:cols w:num="${d.count}" w:space="${e}" w:equalWidth="0"${t}>${n}</w:cols>`;
-			} else p = `<w:cols w:num="${d.count}" w:space="${e}"${t}/>`;
+		].join(""), l = t?.header?.first || t?.footer?.first ? "<w:titlePg/>" : "", c = n.breakType && "nextPage" !== n.breakType ? `<w:type w:val="${n.breakType}"/>` : "", u = e.columns;
+		let d = "";
+		if (u && u.count > 1) {
+			const e = $r(u.space, 0), t = u.separator ? " w:sep=\"1\"" : "";
+			if (!1 === u.equalWidth && u.columns?.length) {
+				const n = u.columns.map((e) => `<w:col w:w="${$r(e.width, 0)}" w:space="${$r(e.space, 0)}"/>`).join("");
+				d = `<w:cols w:num="${u.count}" w:space="${e}" w:equalWidth="0"${t}>${n}</w:cols>`;
+			} else d = `<w:cols w:num="${u.count}" w:space="${e}"${t}/>`;
 		}
-		const f = n.pageNumbering;
-		let m = "";
-		if (f) {
+		const p = n.pageNumbering;
+		let f = "";
+		if (p) {
 			const e = [];
-			void 0 !== f.start && e.push(`w:start="${f.start}"`), f.format && e.push(`w:fmt="${Cr(f.format)}"`), f.chapterStyle && e.push(`w:chapStyle="${Cr(f.chapterStyle)}"`), f.chapterSeparator && e.push(`w:chapSep="${Cr(f.chapterSeparator)}"`), e.length > 0 && (m = `<w:pgNumType ${e.join(" ")}/>`);
+			void 0 !== p.start && e.push(`w:start="${p.start}"`), p.format && e.push(`w:fmt="${Cr(p.format)}"`), p.chapterStyle && e.push(`w:chapStyle="${Cr(p.chapterStyle)}"`), p.chapterSeparator && e.push(`w:chapSep="${Cr(p.chapterSeparator)}"`), e.length > 0 && (f = `<w:pgNumType ${e.join(" ")}/>`);
 		}
-		const h = n.verticalAlignment && "top" !== n.verticalAlignment ? `<w:vAlign w:val="${n.verticalAlignment}"/>` : "", g = n.bidi ? "<w:bidi/>" : "", w = n.pageBorder, b = w?.color.replace("#", "").toUpperCase(), v = w ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:left w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:bottom w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/><w:right w:val="${w.style}" w:sz="${Math.max(1, Math.round(8 * w.width))}" w:space="${Math.max(0, Math.round(w.distance ?? 0))}" w:color="${b}"/></w:pgBorders>` : "", y = n.propertyRevision ? `<w:sectPrChange ${$c(n.propertyRevision)}>${Dd(n.propertyRevision.previous.pageSettings, void 0, (x = n.propertyRevision.previous, {
+		const m = n.verticalAlignment && "top" !== n.verticalAlignment ? `<w:vAlign w:val="${n.verticalAlignment}"/>` : "", h = n.bidi ? "<w:bidi/>" : "", g = n.pageBorder, w = g?.color.replace("#", "").toUpperCase(), b = g ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/><w:left w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/><w:bottom w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/><w:right w:val="${g.style}" w:sz="${Math.max(1, Math.round(8 * g.width))}" w:space="${Math.max(0, Math.round(g.distance ?? 0))}" w:color="${w}"/></w:pgBorders>` : "", v = n.propertyRevision ? `<w:sectPrChange ${$c(n.propertyRevision)}>${Dd(n.propertyRevision.previous.pageSettings, void 0, (y = n.propertyRevision.previous, {
 			id: "section:revision",
 			blocks: [],
-			pageSettings: x.pageSettings,
-			...void 0 !== x.pageBorder ? { pageBorder: x.pageBorder } : {},
-			...x.pageNumbering ? { pageNumbering: x.pageNumbering } : {},
-			...x.verticalAlignment ? { verticalAlignment: x.verticalAlignment } : {},
-			...void 0 !== x.bidi ? { bidi: x.bidi } : {}
-		}), n.propertyRevision.previous.nextBreakType)}</w:sectPrChange>` : "";
-		var x;
-		return `<w:sectPr>${l}${c}${u}<w:pgSz w:w="${o}" w:h="${i}"${s}/><w:pgMar w:top="${$r(a.top, 1440)}" w:right="${$r(a.right, 1440)}" w:bottom="${$r(a.bottom, 1440)}" w:left="${$r(a.left, 1440)}" w:header="${$r(a.header, 720)}" w:footer="${$r(a.footer, 720)}" w:gutter="${$r(a.gutter, 0)}"/>${m}${p}${h}${g}${v}${y}</w:sectPr>`;
+			pageSettings: y.pageSettings,
+			...void 0 !== y.pageBorder ? { pageBorder: y.pageBorder } : {},
+			...y.pageNumbering ? { pageNumbering: y.pageNumbering } : {},
+			...y.verticalAlignment ? { verticalAlignment: y.verticalAlignment } : {},
+			...void 0 !== y.bidi ? { bidi: y.bidi } : {},
+			...y.breakType ? { breakType: y.breakType } : {}
+		}))}</w:sectPrChange>` : "";
+		var y;
+		return `<w:sectPr>${s}${l}${c}<w:pgSz w:w="${r}" w:h="${o}"${a}/><w:pgMar w:top="${$r(i.top, 1440)}" w:right="${$r(i.right, 1440)}" w:bottom="${$r(i.bottom, 1440)}" w:left="${$r(i.left, 1440)}" w:header="${$r(i.header, 720)}" w:footer="${$r(i.footer, 720)}" w:gutter="${$r(i.gutter, 0)}"/>${f}${d}${m}${h}${b}${v}</w:sectPr>`;
 	}
 	function Md(e, t, n) {
-		const r = Fe(e), o = r.map((o, i) => nd(o.blocks, t, e.styles) + Dd(o.pageSettings, n[i], o, r[i + 1]?.breakType)).join(""), i = e.design?.pageColor?.replace("#", "").toUpperCase();
-		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${Rd}>${i ? `<w:background w:color="${i}"/>` : ""}<w:body>${o}</w:body></w:document>`;
+		const r = Fe(e).map((r, o) => nd(r.blocks, t, e.styles) + Dd(r.pageSettings, n[o], r)).join(""), o = e.design?.pageColor?.replace("#", "").toUpperCase();
+		return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${Rd}>${o ? `<w:background w:color="${o}"/>` : ""}<w:body>${r}</w:body></w:document>`;
 	}
 	function Ld(e, t, n, r, o) {
 		const i = "header" === e ? "hdr" : "ftr", a = "header" === e && "text" === o?.kind && o.text ? `<w:pict xmlns:v="urn:schemas-microsoft-com:vml"><v:shape type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:216pt;z-index:-251654144;rotation:${o.rotation ?? -45}" fillcolor="${o.color ?? "#94a3b8"}" fillopacity="${o.opacity ?? .25}"><v:textpath on="true" string="${Cr(o.text)}" style="font-family:${Cr(o.fontFamily ?? "Arial")};font-size:${o.fontSize ?? 48}pt"/></v:shape></w:pict>` : "header" === e && "image" === o?.kind && n.images.some((e) => "__watermark" === e.runId) ? `<w:pict xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><v:shape type="#_x0000_t75" style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:216pt;z-index:-251654144;rotation:${o.rotation ?? -45}" fillcolor="${o.color ?? "#ffffff"}" fillopacity="${o.opacity ?? .25}" stroked="f"><v:imagedata r:id="rIdWatermark" o:title="Watermark"/></v:shape></w:pict>` : "";
