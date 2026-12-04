@@ -1,5 +1,7 @@
 import { For, type JSX } from "solid-js";
 import type { ToolbarActionApi } from "./schema/items.js";
+import { SurfaceButton } from "@/ui/public/SurfaceButton.js";
+import { Text } from "@/ui/public/Text.js";
 import { useI18n } from "@/i18n/I18nContext.js";
 
 type QuickKind = "calendar" | "tabular" | "matrix";
@@ -21,7 +23,7 @@ function Thumbnail(props: { card: QuickCard }): JSX.Element {
   const cells = (): number[] =>
     Array.from({ length: props.card.rows * props.card.cols }, (_, i) => i);
   return (
-    <span
+    <div
       class="oasis-editor-quick-table-thumb"
       aria-hidden="true"
       style={{
@@ -30,7 +32,7 @@ function Thumbnail(props: { card: QuickCard }): JSX.Element {
     >
       <For each={cells()}>
         {(index): JSX.Element => (
-          <span
+          <div
             class="oasis-editor-quick-table-thumb-cell"
             classList={{
               "oasis-editor-quick-table-thumb-head":
@@ -39,7 +41,7 @@ function Thumbnail(props: { card: QuickCard }): JSX.Element {
           />
         )}
       </For>
-    </span>
+    </div>
   );
 }
 
@@ -56,19 +58,19 @@ export function QuickTablesGallery(props: {
     <div class="oasis-editor-quick-tables" role="menu">
       <For each={CARDS}>
         {(card): JSX.Element => (
-          <button
-            type="button"
-            role="menuitem"
+          <SurfaceButton
             class="oasis-editor-quick-table-card"
+            role="menuitem"
             data-testid={`editor-toolbar-quick-table-${card.kind}`}
             title={t(`table.quick.${card.kind}Tooltip`)}
+            label={t(`table.quick.${card.kind}`)}
             onClick={(): void => insert(card.kind)}
           >
             <Thumbnail card={card} />
-            <span class="oasis-editor-quick-table-label">
+            <Text class="oasis-editor-quick-table-label">
               {t(`table.quick.${card.kind}`)}
-            </span>
-          </button>
+            </Text>
+          </SurfaceButton>
         )}
       </For>
     </div>
