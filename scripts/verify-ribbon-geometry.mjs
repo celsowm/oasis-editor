@@ -35,7 +35,22 @@ try{
             coverage.add(`${ribbonStyle}/${tab}`);
             const record={sha,engine,ribbonStyle,theme,locale,fixture,tab,width,step,...evidence};
             if(!evidence.groups.length) record.failures.push({rule:"empty-tab"});
-            if(record.failures.length || step===0){
+            // Desktop editor hosts (including the demo with its sidebar) must
+            // retain the primary actions of these dense tabs, not just fit a
+            // strip of collapsed group triggers into an otherwise empty panel.
+            const desktopPrimaryGroups = tab.endsWith("-references")
+              ? ["tableOfContents", "footnotes", "index"]
+              : tab.endsWith("-tableLayout")
+                ? ["rowsColumns", "alignment"]
+                : [];
+            if (ribbonStyle === "classic" && width >= 1152) {
+              for (const id of desktopPrimaryGroups) {
+                const group = evidence.groups.find((entry) => entry.id === id);
+                if (!group || group.state === "collapsed")
+                  record.failures.push({rule:"desktop-primary-group-collapsed",group:id});
+              }
+            }
+            if(record.failures.length || step===0 || (width===1152 && desktopPrimaryGroups.length)){
               record.screenshot=`${engine}-${ribbonStyle}-${theme}-${locale}-${fixture}-${tab}-${step}.png`;
               await page.screenshot({path:resolve(output,record.screenshot)});
             }
