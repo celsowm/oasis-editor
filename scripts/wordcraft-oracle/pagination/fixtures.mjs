@@ -1,0 +1,316 @@
+// Hand-written DOCX fixtures for the pagination oracle.
+//
+// Geometry: page 8000 x 10080 twips with 1440 twip margins gives a 360pt body.
+// Every body line uses exact 20pt spacing, so exactly 18 lines fit a page and a
+// page break depends on line COUNT, never on glyph widths. Each fixture is
+// designed so the page count discriminates the behavior under test.
+import JSZip from "jszip";
+
+const NS =
+  'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+  'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+const SPACING = '<w:spacing w:before="0" w:after="0" w:line="400" w:lineRule="exact"/>';
+
+export const LINES_PER_PAGE = 18;
+
+/** One paragraph; `lines` > 1 uses hard line breaks so the line count is exact. */
+export function para(text, opts = {}) {
+  const {
+    lines = 1,
+    keepNext,
+    keepLines,
+    pageBreakBefore,
+    widowControl,
+    spacing = SPACING,
+    sect,
+    inner,
+  } = opts;
+  const ppr = [
+    keepNext ? "<w:keepNext/>" : "",
+    keepLines ? "<w:keepLines/>" : "",
+    pageBreakBefore ? "<w:pageBreakBefore/>" : "",
+    widowControl === true ? "<w:widowControl/>" : "",
+    widowControl === false ? '<w:widowControl w:val="0"/>' : "",
+    spacing,
+    sect ?? "",
+  ].join("");
+  const runs =
+    inner ??
+    `<w:r>${Array.from(
+      { length: lines },
+      (_, i) => `<w:t>${text}${lines > 1 ? `.${i + 1}` : ""}</w:t>`,
+    ).join("<w:br/>")}</w:r>`;
+  return `<w:p><w:pPr>${ppr}</w:pPr>${runs}</w:p>`;
+}
+
+/** `count` plain one-line paragraphs labelled `${label}1..count`. */
+export function filler(count, label = "L") {
+  return Array.from({ length: count }, (_, i) => para(`${label}${i + 1}`)).join("");
+}
+
+export function sectPr({ type, cols, grid, extra = "" } = {}) {
+  return (
+    "<w:sectPr>" +
+    (type ? `<w:type w:val="${type}"/>` : "") +
+    '<w:pgSz w:w="8000" w:h="10080"/>' +
+    '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>' +
+    extra +
+    (cols ? `<w:cols w:num="${cols}" w:space="360"/>` : "") +
+    (grid ? `<w:docGrid w:type="lines" w:linePitch="${grid}"/>` : "") +
+    "</w:sectPr>"
+  );
+}
+
+function doc(body, finalSect) {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}${finalSect}</w:body></w:document>`;
+}
+
+function table(rows, { header = false } = {}) {
+  const row = (i) =>
+    "<w:tr><w:trPr>" +
+    (header && i === 0 ? "<w:tblHeader/>" : "") +
+    '<w:trHeight w:val="400" w:hRule="exact"/></w:trPr>' +
+    '<w:tc><w:tcPr><w:tcW w:w="5000" w:type="dxa"/></w:tcPr>' +
+    para(`R${i + 1}`) +
+    "</w:tc></w:tr>";
+  return (
+    '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="dxa"/>' +
+    '<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/>' +
+    '<w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>' +
+    "</w:tblPr><w:tblGrid><w:gridCol w:w=\"5000\"/></w:tblGrid>" +
+    Array.from({ length: rows }, (_, i) => row(i)).join("") +
+    "</w:tbl>"
+  );
+}
+
+const FOOTNOTES_RELS_TYPE =
+  "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes";
+
+function footnotes(bodyLines) {
+  const text = Array.from({ length: bodyLines }, (_, i) => `<w:t>N${i + 1}</w:t>`).join(
+    "<w:br/>",
+  );
+  return (
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes ${NS}>` +
+    '<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>' +
+    '<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>' +
+    `<w:footnote w:id="1"><w:p><w:pPr>${SPACING}</w:pPr><w:r>${text}</w:r></w:p></w:footnote>` +
+    "</w:footnotes>"
+  );
+}
+
+const refPara = (text) =>
+  para(text, {
+    inner: `<w:r><w:t>${text}</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r>`,
+  });
+
+/**
+ * name -> { description, documentXml, footnotesXml? }
+ * `expect` is the page count a faithful Word-compatible engine should give,
+ * derived from the geometry above (documented per fixture); the oracle records
+ * what WordCraft actually produces separately.
+ */
+export const fixtures = {
+  overflow_40_lines: {
+    description: "40 exact-spaced lines at 18 per page",
+    expect: 3,
+    documentXml: doc(filler(40), sectPr()),
+  },
+  page_break_before_mid: {
+    description: "pageBreakBefore on the third of five lines",
+    expect: 2,
+    documentXml: doc(
+      filler(2) + para("PBB", { pageBreakBefore: true }) + filler(2, "T"),
+      sectPr(),
+    ),
+  },
+  page_break_before_at_page_top: {
+    description:
+      "pageBreakBefore on a paragraph that already starts a page adds no blank page",
+    expect: 2,
+    documentXml: doc(
+      filler(18) + para("PBB", { pageBreakBefore: true }) + filler(1, "T"),
+      sectPr(),
+    ),
+  },
+  keep_next_pushes_chain: {
+    description:
+      "keepNext first of a pair at 17/18 lines: the pair moves to the next page",
+    expect: 3,
+    documentXml: doc(
+      filler(17) +
+        para("K1", { keepNext: true }) +
+        para("K2") +
+        filler(17, "T"),
+      sectPr(),
+    ),
+  },
+  keep_next_chain_taller_than_page: {
+    description:
+      "a keepNext chain taller than a page breaks as usual instead of moving whole",
+    expect: 2,
+    documentXml: doc(
+      filler(5) +
+        Array.from({ length: 19 }, (_, i) => para(`C${i + 1}`, { keepNext: true })).join("") +
+        para("C20") +
+        filler(5, "T"),
+      sectPr(),
+    ),
+  },
+  keep_lines_moves_paragraph: {
+    description: "a 4-line keepLines paragraph with 2 lines left moves whole",
+    expect: 3,
+    documentXml: doc(
+      filler(16) + para("KL", { lines: 4, keepLines: true }) + filler(16, "T"),
+      sectPr(),
+    ),
+  },
+  widow_control_on: {
+    description: "widow/orphan control moves a 3-line paragraph with 1 line left",
+    expect: 3,
+    documentXml: doc(
+      filler(17) + para("W", { lines: 3, widowControl: true }) + filler(16, "T"),
+      sectPr(),
+    ),
+  },
+  widow_control_off: {
+    description: "same document with widow control off splits the paragraph",
+    expect: 2,
+    documentXml: doc(
+      filler(17) + para("W", { lines: 3, widowControl: false }) + filler(16, "T"),
+      sectPr(),
+    ),
+  },
+  section_next_page: {
+    description: "next-page section break",
+    expect: 2,
+    documentXml: doc(
+      filler(2) + para("END1", { sect: sectPr() }) + filler(2, "S"),
+      sectPr({ type: "nextPage" }),
+    ),
+  },
+  section_continuous: {
+    description: "continuous section break stays on the page",
+    expect: 1,
+    documentXml: doc(
+      filler(2) + para("END1", { sect: sectPr() }) + filler(2, "S"),
+      sectPr({ type: "continuous" }),
+    ),
+  },
+  section_even_page: {
+    description: "even-page section break after page 1 starts on page 2",
+    expect: 2,
+    documentXml: doc(
+      filler(2) + para("END1", { sect: sectPr() }) + filler(2, "S"),
+      sectPr({ type: "evenPage" }),
+    ),
+  },
+  section_odd_page: {
+    description:
+      "odd-page section break after page 1 skips page 2 and starts on page 3",
+    expect: 3,
+    documentXml: doc(
+      filler(2) + para("END1", { sect: sectPr() }) + filler(2, "S"),
+      sectPr({ type: "oddPage" }),
+    ),
+  },
+  columns_balance_before_continuous: {
+    description:
+      "a 2-column section balances before a continuous break, leaving room for 8 more lines on page 1",
+    expect: 1,
+    documentXml: doc(
+      filler(19, "A") +
+        para("ENDA", { sect: sectPr({ cols: 2 }) }) +
+        filler(8, "B"),
+      sectPr({ type: "continuous" }),
+    ),
+  },
+  table_header_repeats: {
+    description: "36 exact rows with a repeated header row need three pages",
+    expect: 3,
+    documentXml: doc(table(36, { header: true }) + para("AFTER"), sectPr()),
+  },
+  table_without_header: {
+    description: "the same table without a header row fits two pages",
+    expect: 2,
+    documentXml: doc(table(36) + para("AFTER"), sectPr()),
+  },
+  line_grid_snaps_lines: {
+    description:
+      "22 automatic-spaced lines on an 18pt line grid wrap to a second page",
+    expect: 2,
+    documentXml: doc(
+      Array.from({ length: 22 }, (_, i) =>
+        para(`G${i + 1}`, { spacing: '<w:spacing w:before="0" w:after="0"/>' }),
+      ).join(""),
+      sectPr({ grid: 360 }),
+    ),
+  },
+  no_line_grid_control: {
+    description: "the same 22 lines without a grid fit one page",
+    expect: 1,
+    documentXml: doc(
+      Array.from({ length: 22 }, (_, i) =>
+        para(`G${i + 1}`, { spacing: '<w:spacing w:before="0" w:after="0"/>' }),
+      ).join(""),
+      sectPr(),
+    ),
+  },
+  line_grid_exact_spacing: {
+    description:
+      "22 exact 14pt lines on an 18pt grid (Word ignores the grid for exact spacing?)",
+    expect: undefined,
+    documentXml: doc(
+      Array.from({ length: 22 }, (_, i) =>
+        para(`G${i + 1}`, {
+          spacing: '<w:spacing w:before="0" w:after="0" w:line="280" w:lineRule="exact"/>',
+        }),
+      ).join(""),
+      sectPr({ grid: 360 }),
+    ),
+  },
+  footnote_taller_than_remaining_space: {
+    description: "12 lines, reference on the last, 8-line footnote",
+    expect: undefined,
+    footnotesXml: footnotes(8),
+    documentXml: doc(filler(11) + refPara("REF") + filler(2, "T"), sectPr()),
+  },
+  footnote_taller_than_page: {
+    description:
+      "reference on line 3 with a 30-line footnote: the note must continue onto the next page",
+    expect: undefined,
+    footnotesXml: footnotes(30),
+    documentXml: doc(filler(2) + refPara("REF") + filler(2, "T"), sectPr()),
+  },
+};
+
+const CONTENT_TYPES = (hasFootnotes) =>
+  '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+  '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+  '<Default Extension="xml" ContentType="application/xml"/>' +
+  '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+  (hasFootnotes
+    ? '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>'
+    : "") +
+  "</Types>";
+
+/** Builds the fixture as a DOCX byte array. */
+export async function buildDocx(fixture) {
+  const zip = new JSZip();
+  zip.file("[Content_Types].xml", CONTENT_TYPES(Boolean(fixture.footnotesXml)));
+  zip.file(
+    "_rels/.rels",
+    '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+  );
+  zip.file("word/document.xml", fixture.documentXml);
+  if (fixture.footnotesXml) {
+    zip.file(
+      "word/_rels/document.xml.rels",
+      '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        `<Relationship Id="rId1" Type="${FOOTNOTES_RELS_TYPE}" Target="footnotes.xml"/></Relationships>`,
+    );
+    zip.file("word/footnotes.xml", fixture.footnotesXml);
+  }
+  return zip.generateAsync({ type: "nodebuffer" });
+}

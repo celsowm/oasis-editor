@@ -1,6 +1,6 @@
 # Pagination parity plan — Oasis vs WordCraft
 
-Status: proposed (revised after code review). Baseline: Oasis `main` at
+Status: P0 done (oracle and baseline recorded, section 9); P1 onward pending. Baseline: Oasis `main` at
 `756b9675`; WordCraft fork at `/Users/celso/dev/wordcraft`
 (`docs/layout-parity.md`, `crates/layout`). WordCraft is MIT OR Apache-2.0; as
 with the caret and table work, only black-box observed behavior is reimplemented
@@ -204,3 +204,46 @@ Build and Deploy and Publish workflows finish.
 
 BiDi text layout, vertical sections (`tbRl`/`btLr`) beyond what exists,
 rotated-object wrapping, and the character-grid half of `docGrid`.
+
+## 9. P0 results (recorded 2026-12-04)
+
+Runner: `node scripts/wordcraft-oracle/pagination/run-pagination.mjs` (needs
+`wordcraft-cli` and `pdftotext`). Recorded output:
+`scripts/wordcraft-oracle/expected-pagination.json`. Oasis side:
+`tests/vitest/__tests__/ui/paginationOracle.test.ts`, which fails on any new
+divergence and on any known difference that starts matching.
+
+| Scenario | WordCraft pages | Oasis | Status |
+| --- | --- | --- | --- |
+| Overflow, page break before (mid, at page top) | 3 / 2 / 2 | same | matches |
+| Keep-with-next pair, keep-lines, widow control on/off | 3 / 3 / 3 / 2 | same | matches |
+| Next-page and even-page section break | 2 / 2 | same | matches |
+| Continuous section break | 1 | 1 | matches (fixed in P0, below) |
+| Odd-page section break (blank filler page) | 3 | 3 | matches (fixed in P0) |
+| Two columns balanced before a continuous break | 1 | 1 | matches (fixed in P0) |
+| Table with and without repeated header | 3 / 3 | same | matches |
+| Footnote taller than the space left, and taller than a page | 2 / 3 | 1 / 1 | **gap, P1** |
+| Line grid on 22 automatic lines | 2 | 1 | **gap, P5** (grid ignored) |
+| Same lines with no grid (control) | 2 | 1 | differs-by-design (font metrics) |
+| Keep-with-next chain taller than a page | 3 | 2 | open, P6 (WordCraft breaks early) |
+
+### Finding that changed the plan
+
+P0 found a real bug outside the planned phases: Oasis read `w:type` as describing
+the *following* section, but the spec and Word put it on the section it
+describes. Word-authored continuous and odd-page breaks were therefore ignored.
+Probing WordCraft confirmed it (type on the first `sectPr`: continuous 2 pages,
+odd 2; on the last: 1 and 3). Fixed in the import, export and revision
+snapshot. The earlier note in `docxImport.sectionProperties.test.ts` that cited an
+oracle for the old placement was wrong.
+
+### Consequences for later phases
+
+- P2 (column balancing): the section-type fix removed the observed mismatch. The
+  remaining question is only whether a non-continuous next section skips
+  balancing; add a fixture (columns followed by a next-page section) first.
+- P3 and P4 (mirrored margins, line numbering) have no fixture yet; they need
+  one before implementation (mirror pages need text positions, so PDF word
+  coordinates via `pdftotext -bbox`).
+- Fixture `expect` fields are the author's own estimates and are not asserted;
+  the recorded WordCraft values are the reference.

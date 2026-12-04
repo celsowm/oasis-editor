@@ -1,0 +1,392 @@
+{
+  "overflow_40_lines": {
+    "description": "40 exact-spaced lines at 18 per page",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "L1",
+        "L18"
+      ],
+      [
+        "L19",
+        "L36"
+      ],
+      [
+        "L37",
+        "L40"
+      ]
+    ],
+    "pageTokenCounts": [
+      18,
+      18,
+      4
+    ]
+  },
+  "page_break_before_mid": {
+    "description": "pageBreakBefore on the third of five lines",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "L1",
+        "L2"
+      ],
+      [
+        "PBB",
+        "T2"
+      ]
+    ],
+    "pageTokenCounts": [
+      2,
+      3
+    ]
+  },
+  "page_break_before_at_page_top": {
+    "description": "pageBreakBefore on a paragraph that already starts a page adds no blank page",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "L1",
+        "L18"
+      ],
+      [
+        "PBB",
+        "T1"
+      ]
+    ],
+    "pageTokenCounts": [
+      18,
+      2
+    ]
+  },
+  "keep_next_pushes_chain": {
+    "description": "keepNext first of a pair at 17/18 lines: the pair moves to the next page",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "L1",
+        "L17"
+      ],
+      [
+        "K1",
+        "T16"
+      ],
+      [
+        "T17",
+        "T17"
+      ]
+    ],
+    "pageTokenCounts": [
+      17,
+      18,
+      1
+    ]
+  },
+  "keep_next_chain_taller_than_page": {
+    "description": "a keepNext chain taller than a page breaks as usual instead of moving whole",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "L1",
+        "C4"
+      ],
+      [
+        "C5",
+        "T2"
+      ],
+      [
+        "T3",
+        "T5"
+      ]
+    ],
+    "pageTokenCounts": [
+      9,
+      18,
+      3
+    ]
+  },
+  "keep_lines_moves_paragraph": {
+    "description": "a 4-line keepLines paragraph with 2 lines left moves whole",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "L1",
+        "L16"
+      ],
+      [
+        "KL.1",
+        "T14"
+      ],
+      [
+        "T15",
+        "T16"
+      ]
+    ],
+    "pageTokenCounts": [
+      16,
+      18,
+      2
+    ]
+  },
+  "widow_control_on": {
+    "description": "widow/orphan control moves a 3-line paragraph with 1 line left",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "L1",
+        "L17"
+      ],
+      [
+        "W.1",
+        "T15"
+      ],
+      [
+        "T16",
+        "T16"
+      ]
+    ],
+    "pageTokenCounts": [
+      17,
+      18,
+      1
+    ]
+  },
+  "widow_control_off": {
+    "description": "same document with widow control off splits the paragraph",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "L1",
+        "W.1"
+      ],
+      [
+        "W.2",
+        "T16"
+      ]
+    ],
+    "pageTokenCounts": [
+      18,
+      18
+    ]
+  },
+  "section_next_page": {
+    "description": "next-page section break",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "L1",
+        "END1"
+      ],
+      [
+        "S1",
+        "S2"
+      ]
+    ],
+    "pageTokenCounts": [
+      3,
+      2
+    ]
+  },
+  "section_continuous": {
+    "description": "continuous section break stays on the page",
+    "wordcraftPages": 1,
+    "pageEdges": [
+      [
+        "L1",
+        "S2"
+      ]
+    ],
+    "pageTokenCounts": [
+      5
+    ]
+  },
+  "section_even_page": {
+    "description": "even-page section break after page 1 starts on page 2",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "L1",
+        "END1"
+      ],
+      [
+        "S1",
+        "S2"
+      ]
+    ],
+    "pageTokenCounts": [
+      3,
+      2
+    ]
+  },
+  "section_odd_page": {
+    "description": "odd-page section break after page 1 skips page 2 and starts on page 3",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "L1",
+        "END1"
+      ],
+      [
+        null,
+        null
+      ],
+      [
+        "S1",
+        "S2"
+      ]
+    ],
+    "pageTokenCounts": [
+      3,
+      0,
+      2
+    ]
+  },
+  "columns_balance_before_continuous": {
+    "description": "a 2-column section balances before a continuous break, leaving room for 8 more lines on page 1",
+    "wordcraftPages": 1,
+    "pageEdges": [
+      [
+        "A1",
+        "B8"
+      ]
+    ],
+    "pageTokenCounts": [
+      28
+    ]
+  },
+  "table_header_repeats": {
+    "description": "36 exact rows with a repeated header row need three pages",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "R1",
+        "R18"
+      ],
+      [
+        "R1",
+        "R35"
+      ],
+      [
+        "R1",
+        "AFTER"
+      ]
+    ],
+    "pageTokenCounts": [
+      18,
+      18,
+      3
+    ]
+  },
+  "table_without_header": {
+    "description": "the same table without a header row fits two pages",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "R1",
+        "R18"
+      ],
+      [
+        "R19",
+        "R36"
+      ],
+      [
+        "AFTER",
+        "AFTER"
+      ]
+    ],
+    "pageTokenCounts": [
+      18,
+      18,
+      1
+    ]
+  },
+  "line_grid_snaps_lines": {
+    "description": "22 automatic-spaced lines on an 18pt line grid wrap to a second page",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "G1",
+        "G17"
+      ],
+      [
+        "G18",
+        "G22"
+      ]
+    ],
+    "pageTokenCounts": [
+      17,
+      5
+    ]
+  },
+  "no_line_grid_control": {
+    "description": "the same 22 lines without a grid fit one page",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "G1",
+        "G21"
+      ],
+      [
+        "G22",
+        "G22"
+      ]
+    ],
+    "pageTokenCounts": [
+      21,
+      1
+    ]
+  },
+  "line_grid_exact_spacing": {
+    "description": "22 exact 14pt lines on an 18pt grid (Word ignores the grid for exact spacing?)",
+    "wordcraftPages": 1,
+    "pageEdges": [
+      [
+        "G1",
+        "G22"
+      ]
+    ],
+    "pageTokenCounts": [
+      22
+    ]
+  },
+  "footnote_taller_than_remaining_space": {
+    "description": "12 lines, reference on the last, 8-line footnote",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "L1",
+        "N4"
+      ],
+      [
+        "T1",
+        "N8"
+      ]
+    ],
+    "pageTokenCounts": [
+      16,
+      6
+    ]
+  },
+  "footnote_taller_than_page": {
+    "description": "reference on line 3 with a 30-line footnote: the note must continue onto the next page",
+    "wordcraftPages": 3,
+    "pageEdges": [
+      [
+        "L1",
+        "N13"
+      ],
+      [
+        "T1",
+        "N28"
+      ],
+      [
+        "T2",
+        "N30"
+      ]
+    ],
+    "pageTokenCounts": [
+      16,
+      16,
+      3
+    ]
+  }
+}
