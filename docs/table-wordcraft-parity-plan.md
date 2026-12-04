@@ -181,6 +181,22 @@ unrendered cases.
 **Acceptance:** `npm run audit:ribbon` passes; no table row is `unverified`
 without a written reason.
 
+### T7 Word pilot (Word on the web, Safari, 2026-12-04)
+
+Driven by GUI scripting against a blank scratch document, results read from
+window screenshots only (the document frame is cross-origin and the
+accessibility tree does not expose its content). Two scenarios:
+
+- Insert Table 3x3: Word inserts a full-width table with three equal columns and
+  TableGrid-style borders; Oasis inserts 100% width with equal columns. Match.
+- Tab in the last cell: Word appends a fourth row and puts the caret in its
+  first cell; Oasis does the same (`tests/e2e/table-undo.spec.ts`). Match.
+
+These do not change any Semantics rating: they confirm two behaviors, not the
+50 `partial` rows, which keep their written reasons. A fuller pass needs a
+purpose-built harness and cannot verify exact widths or DOCX properties from
+screenshots.
+
 ## 5. Ordering
 
 | Phase | Priority | Size | Depends on |

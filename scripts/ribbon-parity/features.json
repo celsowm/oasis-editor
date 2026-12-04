@@ -594,7 +594,7 @@
       "tab": "insert",
       "group": "tables",
       "status": "partial",
-      "notes": "The Insert grid picker dispatches row and column counts to the shared table command. Draw Table, text conversion, Quick Tables and spreadsheet insertion are separate WordCraft tasks; table selection, accessibility and DOCX round-trip remain independently unverified."
+      "notes": "The Insert grid picker dispatches row and column counts to the shared table command. Draw Table, text conversion, Quick Tables and spreadsheet insertion are separate WordCraft tasks; table selection, accessibility and DOCX round-trip remain independently unverified. A Word-on-the-web pilot (2026-12-04) confirmed Word inserts a full-width table with equal columns, as Oasis does; see the T7 pilot section of docs/table-wordcraft-parity-plan.md."
     },
     {
       "id": "insert.picture",
