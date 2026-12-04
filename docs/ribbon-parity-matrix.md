@@ -97,7 +97,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `insert.pageNumberTop` | `insert.pageNumber` | `placePageNumberTop` | `insert/headerFooter` | partial | partial | unverified | unverified |
 | `insert.pageNumberBottom` | `insert.pageNumber` | `placePageNumberBottom` | `insert/headerFooter` | partial | partial | unverified | unverified |
 | `insert.bookmark` | `insert.bookmark` | `insertBookmark` | `insert/links` | partial | partial | unverified | unverified |
-| `insert.date` | `insert.dateTime` | `insertDateField` | `insert/links` | partial | partial | unverified | unverified |
+| `insert.date` | `insert.dateTime` | `insertDateField` | `insert/controls` | partial | partial | unverified | unverified |
 | `insert.exitHeaderFooter` | — | `exitHeaderFooter` | `insert/headerFooter` | partial | partial | unverified | unverified |
 | `insert.nonbreakingSpace` | `text.nbsp` | `insertNonBreakingSpace` | — | core-only | core-only | partial | unverified |
 | `insert.nonbreakingHyphen` | `text.nbHyphen` | `insertNonBreakingHyphen` | — | core-only | core-only | partial | partial |
@@ -320,7 +320,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `insert.quickParts` | `insert.quickParts` | — | — | missing | missing | missing | unverified |
 | `insert.autoText` | `insert.autoText` | — | — | missing | missing | missing | unverified |
 | `insert.documentProperty` | `insert.docProperty` | — | — | missing | missing | missing | unverified |
-| `insert.field` | `insert.field` | `insertDateField` | `insert/links` | partial | partial | partial | partial |
+| `insert.field` | `insert.field` | `insertDateField` | `insert/controls` | partial | partial | partial | partial |
 | `insert.wordArt` | `insert.wordArt` | — | — | missing | missing | missing | unverified |
 | `insert.dropCap` | `insert.dropCap` | `setDropCap` | — | core-only | core-only | partial | unverified |
 | `insert.signatureLine` | `insert.signatureLine` | — | — | missing | missing | missing | unverified |
