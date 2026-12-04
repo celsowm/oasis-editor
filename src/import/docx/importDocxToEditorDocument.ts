@@ -489,6 +489,7 @@ export async function importDocxToEditorDocument(
     const breakType = i > 0 ? sectionProps[i]?.breakType : undefined;
     const pageNumbering = props.pageNumbering;
     const lineNumbering = props.lineNumbering;
+    const endnotePosition = props.endnotePosition;
     const verticalAlignment = props.verticalAlignment;
     const bidi = props.bidi;
     const propertyRevision = props.propertyRevision
@@ -520,6 +521,7 @@ export async function importDocxToEditorDocument(
       ...(breakType ? { breakType } : {}),
       ...(pageNumbering ? { pageNumbering } : {}),
       ...(lineNumbering ? { lineNumbering } : {}),
+      ...(endnotePosition ? { endnotePosition } : {}),
       ...(verticalAlignment ? { verticalAlignment } : {}),
       ...(bidi ? { bidi } : {}),
       ...(propertyRevision ? { propertyRevision } : {}),
@@ -627,6 +629,7 @@ export async function importDocxToEditorDocument(
         section.breakType !== undefined ||
         section.pageNumbering !== undefined ||
         section.lineNumbering !== undefined ||
+        section.endnotePosition !== undefined ||
         section.verticalAlignment !== undefined ||
         section.bidi !== undefined ||
         section.pageBorder !== undefined,

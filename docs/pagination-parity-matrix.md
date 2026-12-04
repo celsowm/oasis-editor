@@ -22,6 +22,6 @@ survives DOCX import and export.
 | Keep-with-next chain taller than a page | partial | n/a | differs-by-design: WordCraft breaks early, Word fills the page; Oasis follows Word |
 | Automatic line height versus WordCraft (`no_line_grid_control`) | partial | n/a | differs-by-design: font-metric dependent (Oasis fits 22 lines, WordCraft 21) |
 | Page break alone after a full page; space before at page top; empty continuous-break paragraph | verified | verified | oracle `page_break_after_full_page`, `space_before_at_page_top`, `section_continuous` |
-| Endnotes at the end of each section (`w:endnotePr/w:pos="sectEnd"`) | not implemented | partial | endnotes are collected at the document end; no per-section model field, import or export |
+| Endnotes at the end of each section (`w:endnotePr/w:pos="sectEnd"`) | partial | partial | `endnotesSectionEnd.test.ts`, `docxImport.sectionProperties.test.ts`; not compared with WordCraft; only `pos` is kept on a section, other section-level `endnotePr` children are dropped on export |
 
 Changing a rating needs a test or oracle fixture cited in the row.

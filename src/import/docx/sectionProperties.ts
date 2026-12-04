@@ -44,6 +44,7 @@ export interface SectionProperties {
   /** `w:pgNumType` — page numbering format/start/chapter. Round-trip only. */
   pageNumbering?: EditorPageNumbering;
   lineNumbering?: EditorLineNumbering;
+  endnotePosition?: "sectEnd";
   /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
@@ -247,6 +248,17 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     }
   }
 
+  // w:endnotePr/w:pos — only `sectEnd` changes placement (docEnd is the default).
+  const endnotePr = getFirstChildByTagNameNS(sectPr, WORD_NS, "endnotePr");
+  const endnotePos = endnotePr
+    ? getAttributeValue(
+        getFirstChildByTagNameNS(endnotePr, WORD_NS, "pos"),
+        "val",
+      )
+    : null;
+  const endnotePosition =
+    endnotePos === "sectEnd" ? ("sectEnd" as const) : undefined;
+
   // w:lnNumType — line numbering. `restart` defaults to newPage per the schema;
   // `start` is the value before the first label (Word shows start + 1).
   const lnNumType = getFirstChildByTagNameNS(sectPr, WORD_NS, "lnNumType");
@@ -336,6 +348,7 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     breakType,
     pageNumbering,
     lineNumbering,
+    endnotePosition,
     verticalAlignment,
     bidi,
     propertyRevision,

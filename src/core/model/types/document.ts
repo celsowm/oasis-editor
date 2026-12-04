@@ -174,6 +174,12 @@ export interface EditorSection {
   pageNumbering?: EditorPageNumbering;
   /** `w:lnNumType` — line numbering in the left margin. */
   lineNumbering?: EditorLineNumbering;
+  /**
+   * `w:endnotePr/w:pos="sectEnd"`: endnotes referenced in this section are
+   * collected at the end of the section instead of the end of the document.
+   * Absent means the document-end default.
+   */
+  endnotePosition?: "sectEnd";
   /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */

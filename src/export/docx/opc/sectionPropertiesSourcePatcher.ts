@@ -15,6 +15,7 @@ const MODELED_SECTION_PROPERTY_NAMES = new Set([
   "pgMar",
   "pgNumType",
   "lnNumType",
+  "endnotePr",
   "cols",
   "vAlign",
   "bidi",

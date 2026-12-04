@@ -243,3 +243,22 @@ describe("DOCX paragraph-scoped sectPr (intermediate section breaks)", () => {
     expect(lastSectPr).toMatch(/<w:pgNumType w:start="10"\/>/);
   });
 });
+describe("DOCX section endnote placement (w:endnotePr/w:pos)", () => {
+  it("parses sectEnd and round-trips it", async () => {
+    const document = await importSingleSectionSectionPr(
+      `<w:endnotePr><w:pos w:val="sectEnd"/></w:endnotePr>`,
+    );
+    expect(getDocumentSections(document)[0]!.endnotePosition).toBe("sectEnd");
+    const xml = await reexportDocumentXml(document);
+    expect(xml).toMatch(
+      /<w:endnotePr><w:pos w:val="sectEnd"\/><\/w:endnotePr>/,
+    );
+  });
+
+  it("treats docEnd and absence as the default", async () => {
+    const document = await importSingleSectionSectionPr(
+      `<w:endnotePr><w:pos w:val="docEnd"/></w:endnotePr>`,
+    );
+    expect(getDocumentSections(document)[0]!.endnotePosition).toBeUndefined();
+  });
+});

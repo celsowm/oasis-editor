@@ -58,11 +58,13 @@ function emptyMarkerParagraph(
   };
 }
 
-function spacerParagraph(): EditorParagraphNode {
+function spacerParagraph(scope = ""): EditorParagraphNode {
   return {
-    id: `${FLOW_ID_PREFIX}:spacer`,
+    id: `${FLOW_ID_PREFIX}:spacer${scope}`,
     type: "paragraph",
-    runs: [{ id: `${FLOW_ID_PREFIX}:spacer:text`, text: "", kind: "text" }],
+    runs: [
+      { id: `${FLOW_ID_PREFIX}:spacer${scope}:text`, text: "", kind: "text" },
+    ],
   };
 }
 
@@ -70,15 +72,21 @@ function spacerParagraph(): EditorParagraphNode {
  * Build the block list that renders every referenced endnote body, each tagged
  * with its display marker, in reading order.
  */
-function buildEndnoteFlowBlocks(document: EditorDocument): EditorBlockNode[] {
-  const referenced = listReferencedEndnotes(document);
+function buildEndnoteFlowBlocks(
+  document: EditorDocument,
+  include?: ReadonlySet<string>,
+  scope = "",
+): EditorBlockNode[] {
+  const referenced = listReferencedEndnotes(document).filter(
+    (ref) => !include || include.has(ref.endnoteId),
+  );
   const items = document.endnotes?.items;
   if (!items || referenced.length === 0) {
     return [];
   }
   const format = document.endnotes?.settings?.numberFormat ?? "decimal";
 
-  const out: EditorBlockNode[] = [spacerParagraph()];
+  const out: EditorBlockNode[] = [spacerParagraph(scope)];
   for (const ref of referenced) {
     const endnote = items[ref.endnoteId];
     if (!endnote) continue;
@@ -121,11 +129,33 @@ export function injectEndnotesIntoDocument(
     return document;
   }
   const lastIndex = sections.length - 1;
+  // Endnotes referenced in a `sectEnd` section stay with that section; the
+  // rest (including every note when no section opts in) go to the last one.
+  const sectionEndIds = sections.map((section): Set<string> =>
+    section.endnotePosition === "sectEnd"
+      ? new Set(
+          listReferencedEndnotes({ ...document, sections: [section] }).map(
+            (ref) => ref.endnoteId,
+          ),
+        )
+      : new Set<string>(),
+  );
+  const claimed = new Set(sectionEndIds.flatMap((ids) => [...ids]));
+  const remaining = new Set(
+    listReferencedEndnotes(document)
+      .map((ref) => ref.endnoteId)
+      .filter((id) => !claimed.has(id)),
+  );
   const nextSections: EditorSection[] = sections.map(
-    (section, index): EditorSection =>
-      index === lastIndex
-        ? { ...section, blocks: [...section.blocks, ...flowBlocks] }
-        : section,
+    (section, index): EditorSection => {
+      const own = sectionEndIds[index]!;
+      const ids = new Set([...own, ...(index === lastIndex ? remaining : [])]);
+      if (ids.size === 0) return section;
+      const flow = buildEndnoteFlowBlocks(document, ids, `:s${index}`);
+      return flow.length === 0
+        ? section
+        : { ...section, blocks: [...section.blocks, ...flow] };
+    },
   );
   return { ...document, sections: nextSections };
 }

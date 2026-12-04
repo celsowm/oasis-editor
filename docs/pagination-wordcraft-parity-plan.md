@@ -168,7 +168,7 @@ settings.
 - [x] Space before at the top of a page after a page break.
 - [x] Empty paragraph carrying only a continuous section break takes no room.
 - [x] A page break alone at the bottom of a full page does not add a blank page.
-- [ ] Endnotes at the end of each section (deferred: needs a per-section model field, import and export; recorded in the matrix) (`w:endnotePr/w:pos="sectEnd"`).
+- [x] Endnotes at the end of each section (`endnotePosition`, import, export, layout) (`w:endnotePr/w:pos="sectEnd"`).
 
 **Acceptance:** each scenario matches or is recorded as differs-by-design.
 
@@ -233,7 +233,7 @@ divergence and on any known difference that starts matching.
 | Page break alone after a full page | 2 | 2 | matches |
 | Space before at the top of a page after a page break | 3 | 3 | matches (space is kept) |
 | Empty paragraph carrying a continuous section break | 1 | 1 | matches (`section_continuous`) |
-| Endnotes at the end of each section | n/a | n/a | not implemented: no per-section placement in the model (see matrix) |
+| Endnotes at the end of each section | n/a | n/a | implemented (`endnotesSectionEnd.test.ts`); not in the oracle |
 | Mirrored margins, section line numbers | matches | matches | done (P3, P4) |
 
 ### Finding that changed the plan
