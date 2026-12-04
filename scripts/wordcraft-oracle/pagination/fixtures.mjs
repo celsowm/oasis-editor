@@ -225,6 +225,34 @@ export const fixtures = {
       sectPr({ type: "continuous" }),
     ),
   },
+  columns_next_page_not_balanced: {
+    description:
+      "a 2-column section followed by a next-page section is not balanced: A11 stays in column 1 (index 0)",
+    markers: ["A11", "A19"],
+    documentXml: doc(
+      filler(19, "A") +
+        para("ENDA", { sect: sectPr({ cols: 2 }) }) +
+        filler(2, "B"),
+      sectPr({ type: "nextPage" }),
+    ),
+  },
+  columns_document_end_not_balanced: {
+    description:
+      "a 2-column final section is not balanced at the document end: A11 stays in column 1",
+    markers: ["A11", "A19"],
+    documentXml: doc(filler(19, "A") + para("ENDA"), sectPr({ cols: 2 })),
+  },
+  columns_balanced_before_continuous_markers: {
+    description:
+      "a 2-column section before a continuous section is balanced: A11 moves to column 2",
+    markers: ["A11", "A19"],
+    documentXml: doc(
+      filler(19, "A") +
+        para("ENDA", { sect: sectPr({ cols: 2 }) }) +
+        filler(2, "B"),
+      sectPr({ type: "continuous" }),
+    ),
+  },
   table_header_repeats: {
     description: "36 exact rows with a repeated header row need three pages",
     expect: 3,

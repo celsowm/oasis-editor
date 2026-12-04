@@ -31,6 +31,7 @@ export type BlocksLayoutProjector = (context: {
   measurer?: ITextMeasurer;
   reservedHeightByPageIndex?: Map<number, number>;
   defaultTabStop?: number;
+  balanceTrailingColumns?: boolean;
   projectionContext?: LayoutProjectionContext;
 }) => EditorLayoutPage[];
 
@@ -243,6 +244,14 @@ function projectTallestFooterVariant(
   )[0];
 }
 
+/** Word balances a column section's last page only before a continuous break. */
+function followedByContinuousSection(
+  sections: SectionPaginationContext["sections"],
+  index: number,
+): boolean {
+  return sections[index + 1]?.breakType === "continuous";
+}
+
 function calculateTotalPages(
   context: SectionPaginationContext,
   projectHeaderFooterVariant: ReturnType<
@@ -251,7 +260,7 @@ function calculateTotalPages(
 ): number {
   let currentTotal = 0;
   const activePages: EditorLayoutPage[] = [];
-  for (const section of context.sections) {
+  for (const [sectionIndex, section] of context.sections.entries()) {
     const contentWidth = getPageContentWidth(section.pageSettings);
     const headerBlocks = projectTallestHeaderVariant(
       section,
@@ -284,6 +293,10 @@ function calculateTotalPages(
       measuredParagraphLayouts: context.measuredParagraphLayouts,
       pageOffset: isContinuous ? currentTotal - 1 : currentTotal,
       existingPages: isContinuous ? [activePages[activePages.length - 1]] : [],
+      balanceTrailingColumns: followedByContinuousSection(
+        context.sections,
+        sectionIndex,
+      ),
       measurer: context.measurer,
       defaultTabStop: context.defaultTabStop,
       projectionContext:
@@ -374,6 +387,10 @@ function projectAllPages(
       pageOffset: sectionPageOffset,
       totalPages,
       existingPages: isContinuous ? [allPages[allPages.length - 1]] : [],
+      balanceTrailingColumns: followedByContinuousSection(
+        context.sections,
+        sectionIndex,
+      ),
       measurer: context.measurer,
       reservedHeightByPageIndex,
       defaultTabStop: context.defaultTabStop,

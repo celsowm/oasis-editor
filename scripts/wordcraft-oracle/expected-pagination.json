@@ -253,6 +253,86 @@
       28
     ]
   },
+  "columns_next_page_not_balanced": {
+    "markers": {
+      "A19": {
+        "page": 1,
+        "column": 1,
+        "y": 78
+      },
+      "A11": {
+        "page": 1,
+        "column": 0,
+        "y": 278
+      }
+    },
+    "description": "a 2-column section followed by a next-page section is not balanced: A11 stays in column 1 (index 0)",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "A1",
+        "A18"
+      ],
+      [
+        "B1",
+        "B2"
+      ]
+    ],
+    "pageTokenCounts": [
+      20,
+      2
+    ]
+  },
+  "columns_document_end_not_balanced": {
+    "markers": {
+      "A19": {
+        "page": 1,
+        "column": 1,
+        "y": 78
+      },
+      "A11": {
+        "page": 1,
+        "column": 0,
+        "y": 278
+      }
+    },
+    "description": "a 2-column final section is not balanced at the document end: A11 stays in column 1",
+    "wordcraftPages": 1,
+    "pageEdges": [
+      [
+        "A1",
+        "A18"
+      ]
+    ],
+    "pageTokenCounts": [
+      20
+    ]
+  },
+  "columns_balanced_before_continuous_markers": {
+    "markers": {
+      "A11": {
+        "page": 1,
+        "column": 1,
+        "y": 78
+      },
+      "A19": {
+        "page": 1,
+        "column": 1,
+        "y": 238
+      }
+    },
+    "description": "a 2-column section before a continuous section is balanced: A11 moves to column 2",
+    "wordcraftPages": 1,
+    "pageEdges": [
+      [
+        "A1",
+        "B2"
+      ]
+    ],
+    "pageTokenCounts": [
+      22
+    ]
+  },
   "table_header_repeats": {
     "description": "36 exact rows with a repeated header row need three pages",
     "wordcraftPages": 3,

@@ -9,6 +9,7 @@ import { buildDocx, fixtures } from "../../../../scripts/wordcraft-oracle/pagina
 interface Recorded {
   wordcraftPages: number;
   pageEdges: Array<[string | null, string | null]>;
+  markers?: Record<string, { page: number; column: number }>;
 }
 
 const expected = JSON.parse(
@@ -35,6 +36,7 @@ const KNOWN_DIFFERENCES: Record<string, string> = {
 async function oasisPages(name: string): Promise<{
   pages: number;
   edges: Array<[string | null, string | null]>;
+  markers: Record<string, { page: number; column: number }>;
 }> {
   const buffer = await buildDocx(fixtures[name]);
   const document = await importDocxToEditorDocument(
@@ -48,7 +50,17 @@ async function oasisPages(name: string): Promise<{
       .filter(Boolean);
     return [tokens[0] ?? null, tokens.at(-1) ?? null];
   });
-  return { pages: layout.pages.length, edges };
+  const markers: Record<string, { page: number; column: number }> = {};
+  layout.pages.forEach((page) => {
+    for (const block of page.blocks) {
+      for (const token of (block.layout?.text ?? "").split(/\s+/)) {
+        if (/^[A-Z]\d+$/.test(token) && !(token in markers)) {
+          markers[token] = { page: page.index + 1, column: block.columnIndex ?? 0 };
+        }
+      }
+    }
+  });
+  return { pages: layout.pages.length, edges, markers };
 }
 
 describe("pagination oracle (WordCraft recorded observations)", () => {
@@ -59,11 +71,16 @@ describe("pagination oracle (WordCraft recorded observations)", () => {
       if (process.env.ORACLE_PRINT) {
         appendFileSync(
           process.env.ORACLE_PRINT!,
-          `ORACLE ${name} wc=${recorded.wordcraftPages} oasis=${oasis.pages} ${JSON.stringify(oasis.edges)} vs ${JSON.stringify(recorded.pageEdges)}\n`,
+          `ORACLE ${name} wc=${recorded.wordcraftPages} oasis=${oasis.pages} markers=${JSON.stringify(oasis.markers)} ${JSON.stringify(oasis.edges)} vs ${JSON.stringify(recorded.pageEdges)}\n`,
         );
         return;
       }
-      const matches = oasis.pages === recorded.wordcraftPages;
+      const markersMatch = Object.entries(recorded.markers ?? {}).every(
+        ([token, where]) =>
+          oasis.markers[token]?.page === where.page &&
+          oasis.markers[token]?.column === where.column,
+      );
+      const matches = oasis.pages === recorded.wordcraftPages && markersMatch;
       if (KNOWN_DIFFERENCES[name]) {
         expect(
           matches,
@@ -71,6 +88,12 @@ describe("pagination oracle (WordCraft recorded observations)", () => {
         ).toBe(false);
       } else {
         expect(oasis.pages).toBe(recorded.wordcraftPages);
+        for (const [token, where] of Object.entries(recorded.markers ?? {})) {
+          expect(
+            { page: oasis.markers[token]?.page, column: oasis.markers[token]?.column },
+            `${name}: marker ${token}`,
+          ).toEqual({ page: where.page, column: where.column });
+        }
       }
     });
   }

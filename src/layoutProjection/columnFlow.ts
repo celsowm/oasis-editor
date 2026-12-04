@@ -50,10 +50,14 @@ export function projectColumnedBlocksLayout(
   // Pass 1: flow everything into full-height column tracks.
   let tracks = runTracks(context.blocks, maxPageHeight);
 
-  // Balance the trailing physical page. Only when it starts at a clean block
+  // Balance the trailing physical page. Word does this only before a continuous
+  // section break (the caller clears balanceTrailingColumns otherwise), and only when it starts at a clean block
   // boundary (no paragraph split spanning the page break) so re-flowing its
   // source blocks can't duplicate a partial paragraph.
-  if (tracks.length > 1 || (tracks.length === 1 && count > 1)) {
+  if (
+    context.balanceTrailingColumns !== false &&
+    (tracks.length > 1 || (tracks.length === 1 && count > 1))
+  ) {
     const trailingStart = Math.floor((tracks.length - 1) / count) * count;
     const trailingTracks = tracks.slice(trailingStart);
     const firstTrailingBlock = trailingTracks[0]?.blocks[0];

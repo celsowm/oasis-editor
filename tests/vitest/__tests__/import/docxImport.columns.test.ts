@@ -47,25 +47,19 @@ describe("DOCX two-column section", () => {
     expect(section.pageSettings.columns?.space).toBeLessThan(48);
   });
 
-  it("flows body blocks across two balanced columns", async () => {
+  it("fills the first column before the second when the section ends the document", async () => {
+    // Word balances a column section only before a continuous section break;
+    // at the end of the document the first column fills first (WordCraft oracle:
+    // columns_document_end_not_balanced).
     const document = await importDocxToEditorDocument(
       await buildTwoColumnDocx(12),
     );
     const layout = projectDocumentLayout(document);
     const firstPage = layout.pages[0]!;
-    const columnIndexes = new Set(
-      firstPage.blocks.map((block) => block.columnIndex),
-    );
-    // Both columns are used on the (balanced) final page.
-    expect(columnIndexes.has(0)).toBe(true);
-    expect(columnIndexes.has(1)).toBe(true);
-
     const col0 = firstPage.blocks.filter((b) => b.columnIndex === 0).length;
     const col1 = firstPage.blocks.filter((b) => b.columnIndex === 1).length;
-    // Balanced: neither column holds everything.
-    expect(col0).toBeGreaterThan(0);
-    expect(col1).toBeGreaterThan(0);
-    expect(Math.abs(col0 - col1)).toBeLessThanOrEqual(3);
+    expect(col0).toBe(12);
+    expect(col1).toBe(0);
   });
 
   it("fills both columns on full pages without overflowing the body", async () => {

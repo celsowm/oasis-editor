@@ -108,13 +108,15 @@ engines.
 **Acceptance:** P0 footnote scenarios match; no note text is lost or duplicated;
 layout converges.
 
-### P2 — Column balancing (P1)
+### P2 — Column balancing (P1) — core done
 
-- [ ] Balance a section's last page only when the next section starts
-      continuous, and at the document end only if the document ends with a
-      continuous break.
-- [ ] Never balance after next-page, even or odd breaks, or on a page holding a
-      column break.
+- [x] Balance a section's last page only when the next section starts
+      continuous (`balanceTrailingColumns`, set by `sectionPagination`).
+      WordCraft also leaves the last section unbalanced at the document end
+      (fixture `columns_document_end_not_balanced`).
+- [x] Never balance before next-page, even or odd breaks (fixture
+      `columns_next_page_not_balanced`). A page holding a column break is not
+      probed yet.
 - [ ] Keep the clean-boundary guard that prevents duplicated paragraphs.
 
 **Acceptance:** P0 column scenarios match; existing column tests pass, with any

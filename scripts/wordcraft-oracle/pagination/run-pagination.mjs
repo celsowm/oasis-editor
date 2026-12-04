@@ -36,7 +36,21 @@ for (const [name, fixture] of Object.entries(fixtures)) {
   } catch (error) {
     console.warn(`${name}: pdf extraction failed: ${error.message.split("\n")[0]}`);
   }
+  // Marker positions: which text column (by x) each marker word sits in.
+  const markers = {};
+  if (fixture.markers?.length) {
+    const html = run("pdftotext", ["-bbox", pdf, "-"]);
+    let pageNo = 0;
+    for (const line of html.split("\n")) {
+      if (line.includes("<page ")) pageNo += 1;
+      const m = line.match(/<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>([^<]+)</);
+      if (m && fixture.markers.includes(m[3])) {
+        markers[m[3]] = { page: pageNo, column: Number(m[1]) > 200 ? 1 : 0, y: Math.round(Number(m[2])) };
+      }
+    }
+  }
   result[name] = {
+    ...(fixture.markers ? { markers } : {}),
     description: fixture.description,
     wordcraftPages: info.pages,
     // First and last marker token on each page, e.g. ["L1","L18"].

@@ -26,5 +26,10 @@ export interface ProjectBlocksLayoutContext {
    * by the multi-column flow to wrap at a single column's width.
    */
   contentWidthOverride?: number;
+  /**
+   * Multi-column flow: balance the last page's columns. Word balances only when
+   * a continuous section break follows; undefined keeps balancing (text boxes).
+   */
+  balanceTrailingColumns?: boolean;
   projectionContext?: LayoutProjectionContext;
 }
