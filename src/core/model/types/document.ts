@@ -263,6 +263,8 @@ export interface EditorDocument {
     hyphenationZone?: number;
     /** `w:doNotHyphenateCaps`: do not hyphenate all-caps words. */
     doNotHyphenateCaps?: boolean;
+    /** `w:mirrorMargins`: even pages swap the left and right margins (the gutter moves inside). */
+    mirrorMargins?: boolean;
   };
   /**
    * Original OPC package snapshot for an imported DOCX. The object is shared

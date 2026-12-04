@@ -122,13 +122,14 @@ layout converges.
 **Acceptance:** P0 column scenarios match; existing column tests pass, with any
 that encoded the old behavior updated and explained.
 
-### P3 — Mirrored margins (P2)
+### P3 — Mirrored margins (P2) — done
 
-- [ ] Import and export `w:mirrorMargins` in settings.
-- [ ] Even pages swap left and right margins (inside and outside), gutter on the
-      inside.
-- [ ] Headers, footers and margin-anchored floating objects follow.
-- [ ] DOCX round-trip test.
+- [x] Import and export `w:mirrorMargins` in settings (`document.settings.mirrorMargins`).
+- [x] Even pages swap left and right margins (inside and outside), gutter on the
+      inside (`applyMirroredMargins`, by physical page parity; page-number
+      restarts are not considered).
+- [x] Headers, footers and margin-anchored objects read `page.pageSettings`, so they follow; not separately probed.
+- [x] DOCX round-trip test (`docxMirrorMargins.test.ts`).
 
 **Acceptance:** the fixture matches on odd and even pages; round-trip keeps the
 flag.

@@ -661,6 +661,7 @@ export async function importDocxToEditorDocument(
       settingsPatch.allowSpaceOfSameStyleInTable = true;
     if (docSettings.autoHyphenation) settingsPatch.autoHyphenation = true;
     if (docSettings.doNotHyphenateCaps) settingsPatch.doNotHyphenateCaps = true;
+    if (docSettings.mirrorMargins) settingsPatch.mirrorMargins = true;
     if (docSettings.consecutiveHyphenLimit !== undefined)
       settingsPatch.consecutiveHyphenLimit = docSettings.consecutiveHyphenLimit;
     if (docSettings.hyphenationZone !== undefined)

@@ -48,12 +48,14 @@ export function filler(count, label = "L") {
   return Array.from({ length: count }, (_, i) => para(`${label}${i + 1}`)).join("");
 }
 
-export function sectPr({ type, cols, grid, extra = "" } = {}) {
+export function sectPr({ type, cols, grid, extra = "", margins } = {}) {
+  const left = margins?.left ?? 1440;
+  const right = margins?.right ?? 1440;
   return (
     "<w:sectPr>" +
     (type ? `<w:type w:val="${type}"/>` : "") +
     '<w:pgSz w:w="8000" w:h="10080"/>' +
-    '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>' +
+    `<w:pgMar w:top="1440" w:right="${right}" w:bottom="1440" w:left="${left}" w:header="720" w:footer="720" w:gutter="0"/>` +
     extra +
     (cols ? `<w:cols w:num="${cols}" w:space="360"/>` : "") +
     (grid ? `<w:docGrid w:type="lines" w:linePitch="${grid}"/>` : "") +
@@ -253,6 +255,24 @@ export const fixtures = {
       sectPr({ type: "continuous" }),
     ),
   },
+  mirror_margins_on: {
+    description:
+      "mirrorMargins with left 2160 / right 720 twips: page 2 swaps them (M2 starts 108pt from the left edge)",
+    markers: ["M1", "M2"],
+    settingsXml: '<w:mirrorMargins/>',
+    documentXml: doc(
+      para("M1") + para("M2", { pageBreakBefore: true }),
+      sectPr({ margins: { left: 2160, right: 720 } }),
+    ),
+  },
+  mirror_margins_off: {
+    description: "the same document without mirrorMargins keeps the left margin on page 2",
+    markers: ["M1", "M2"],
+    documentXml: doc(
+      para("M1") + para("M2", { pageBreakBefore: true }),
+      sectPr({ margins: { left: 2160, right: 720 } }),
+    ),
+  },
   table_header_repeats: {
     description: "36 exact rows with a repeated header row need three pages",
     expect: 3,
@@ -312,7 +332,7 @@ export const fixtures = {
   },
 };
 
-const CONTENT_TYPES = (hasFootnotes) =>
+const CONTENT_TYPES = (hasFootnotes, hasSettings) =>
   '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
   '<Default Extension="xml" ContentType="application/xml"/>' +
@@ -320,25 +340,45 @@ const CONTENT_TYPES = (hasFootnotes) =>
   (hasFootnotes
     ? '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>'
     : "") +
+  (hasSettings
+    ? '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
+    : "") +
   "</Types>";
 
 /** Builds the fixture as a DOCX byte array. */
 export async function buildDocx(fixture) {
   const zip = new JSZip();
-  zip.file("[Content_Types].xml", CONTENT_TYPES(Boolean(fixture.footnotesXml)));
+  zip.file(
+    "[Content_Types].xml",
+    CONTENT_TYPES(Boolean(fixture.footnotesXml), Boolean(fixture.settingsXml)),
+  );
   zip.file(
     "_rels/.rels",
     '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
   );
   zip.file("word/document.xml", fixture.documentXml);
+  const rels = [];
   if (fixture.footnotesXml) {
+    rels.push(`<Relationship Id="rId1" Type="${FOOTNOTES_RELS_TYPE}" Target="footnotes.xml"/>`);
+    zip.file("word/footnotes.xml", fixture.footnotesXml);
+  }
+  if (fixture.settingsXml) {
+    rels.push(
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>',
+    );
+    zip.file(
+      "word/settings.xml",
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings ${NS}>${fixture.settingsXml}</w:settings>`,
+    );
+  }
+  if (rels.length) {
     zip.file(
       "word/_rels/document.xml.rels",
       '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        `<Relationship Id="rId1" Type="${FOOTNOTES_RELS_TYPE}" Target="footnotes.xml"/></Relationships>`,
+        rels.join("") +
+        "</Relationships>",
     );
-    zip.file("word/footnotes.xml", fixture.footnotesXml);
   }
   return zip.generateAsync({ type: "nodebuffer" });
 }

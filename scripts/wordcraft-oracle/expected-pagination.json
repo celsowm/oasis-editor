@@ -258,11 +258,13 @@
       "A19": {
         "page": 1,
         "column": 1,
+        "x": 209,
         "y": 78
       },
       "A11": {
         "page": 1,
         "column": 0,
+        "x": 72,
         "y": 278
       }
     },
@@ -288,11 +290,13 @@
       "A19": {
         "page": 1,
         "column": 1,
+        "x": 209,
         "y": 78
       },
       "A11": {
         "page": 1,
         "column": 0,
+        "x": 72,
         "y": 278
       }
     },
@@ -313,11 +317,13 @@
       "A11": {
         "page": 1,
         "column": 1,
+        "x": 209,
         "y": 78
       },
       "A19": {
         "page": 1,
         "column": 1,
+        "x": 209,
         "y": 238
       }
     },
@@ -331,6 +337,70 @@
     ],
     "pageTokenCounts": [
       22
+    ]
+  },
+  "mirror_margins_on": {
+    "markers": {
+      "M1": {
+        "page": 1,
+        "column": 0,
+        "x": 108,
+        "y": 78
+      },
+      "M2": {
+        "page": 2,
+        "column": 0,
+        "x": 36,
+        "y": 78
+      }
+    },
+    "description": "mirrorMargins with left 2160 / right 720 twips: page 2 swaps them (M2 starts 108pt from the left edge)",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "M1",
+        "M1"
+      ],
+      [
+        "M2",
+        "M2"
+      ]
+    ],
+    "pageTokenCounts": [
+      1,
+      1
+    ]
+  },
+  "mirror_margins_off": {
+    "markers": {
+      "M1": {
+        "page": 1,
+        "column": 0,
+        "x": 108,
+        "y": 78
+      },
+      "M2": {
+        "page": 2,
+        "column": 0,
+        "x": 108,
+        "y": 78
+      }
+    },
+    "description": "the same document without mirrorMargins keeps the left margin on page 2",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "M1",
+        "M1"
+      ],
+      [
+        "M2",
+        "M2"
+      ]
+    ],
+    "pageTokenCounts": [
+      1,
+      1
     ]
   },
   "table_header_repeats": {

@@ -45,7 +45,12 @@ for (const [name, fixture] of Object.entries(fixtures)) {
       if (line.includes("<page ")) pageNo += 1;
       const m = line.match(/<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>([^<]+)</);
       if (m && fixture.markers.includes(m[3])) {
-        markers[m[3]] = { page: pageNo, column: Number(m[1]) > 200 ? 1 : 0, y: Math.round(Number(m[2])) };
+        markers[m[3]] = {
+          page: pageNo,
+          column: Number(m[1]) > 200 ? 1 : 0,
+          x: Math.round(Number(m[1])),
+          y: Math.round(Number(m[2])),
+        };
       }
     }
   }

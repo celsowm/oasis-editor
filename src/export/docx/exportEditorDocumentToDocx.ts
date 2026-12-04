@@ -387,6 +387,7 @@ async function buildDocx(
     document.settings?.consecutiveHyphenLimit !== undefined ||
     document.settings?.hyphenationZone !== undefined ||
     document.settings?.doNotHyphenateCaps !== undefined ||
+    document.settings?.mirrorMargins !== undefined ||
     document.footnotes?.settings !== undefined ||
     document.endnotes?.settings !== undefined ||
     (document.documentVariables !== undefined &&
@@ -555,6 +556,7 @@ async function buildDocx(
         },
         document.documentVariables,
         document.settings?.documentProtection?.sourceXml,
+        document.settings?.mirrorMargins,
       ),
     );
   }

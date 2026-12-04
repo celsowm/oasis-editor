@@ -47,7 +47,61 @@ function documentContainsNumPagesField(document: EditorDocument): boolean {
   );
 }
 
+/**
+ * `w:mirrorMargins`: even pages swap the left and right margins, and the gutter
+ * (kept on the left in the model) moves to the inside edge, i.e. the right.
+ * Content width is unchanged, so line layout does not depend on it.
+ */
+function applyMirroredMargins(
+  document: EditorDocument,
+  layout: EditorLayoutDocument,
+): EditorLayoutDocument {
+  if (!document.settings?.mirrorMargins) return layout;
+  return {
+    ...layout,
+    pages: layout.pages.map((page) => {
+      if (page.index % 2 === 0) return page;
+      const { margins } = page.pageSettings;
+      return {
+        ...page,
+        pageSettings: {
+          ...page.pageSettings,
+          margins: {
+            ...margins,
+            left: margins.right,
+            right: margins.left + margins.gutter,
+            gutter: 0,
+          },
+        },
+      };
+    }),
+  };
+}
+
 export function projectDocumentLayout(
+  document: EditorDocument,
+  maxPageHeightOverride?: number,
+  measuredHeights?: Record<string, number>,
+  measuredParagraphLayouts?: Record<string, EditorLayoutParagraph>,
+  options: {
+    measurer?: ITextMeasurer;
+    /** Body numeric fields measure source caches by default; false retains legacy projection. */
+    cachedBodyPageFields?: boolean;
+  } = {},
+): EditorLayoutDocument {
+  return applyMirroredMargins(
+    document,
+    projectUnmirroredDocumentLayout(
+      document,
+      maxPageHeightOverride,
+      measuredHeights,
+      measuredParagraphLayouts,
+      options,
+    ),
+  );
+}
+
+function projectUnmirroredDocumentLayout(
   document: EditorDocument,
   maxPageHeightOverride?: number,
   measuredHeights?: Record<string, number>,

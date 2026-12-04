@@ -240,8 +240,11 @@ export function buildSettingsXml(
   hyphenation?: HyphenationSettingsXml,
   documentVariables?: Readonly<Record<string, string>>,
   documentProtectionXml?: string,
+  mirrorMargins?: boolean,
 ): string {
   const parts: string[] = [];
+  // CT_Settings order: mirrorMargins precedes documentProtection.
+  if (mirrorMargins) parts.push("<w:mirrorMargins/>");
   if (documentProtectionXml) parts.push(documentProtectionXml);
   const defaultTabStopTwips = pointsToTwips(defaultTabStop);
   if (

@@ -29,6 +29,7 @@ export interface DocxSettings {
   consecutiveHyphenLimit?: number;
   hyphenationZone?: number;
   doNotHyphenateCaps?: boolean;
+  mirrorMargins?: boolean;
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
 }
@@ -128,6 +129,15 @@ export function parseSettings(xml: string | null): DocxSettings {
   if (autoHyphenation) {
     const val = getAttributeValue(autoHyphenation, "val");
     settings.autoHyphenation = val !== "0" && val !== "false";
+  }
+  const mirrorMargins = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "mirrorMargins",
+  );
+  if (mirrorMargins) {
+    const val = getAttributeValue(mirrorMargins, "val");
+    settings.mirrorMargins = val !== "0" && val !== "false";
   }
   const doNotHyphenateCaps = getFirstChildByTagNameNS(
     doc.documentElement,

@@ -135,6 +135,7 @@ const SETTINGS_MODELED_ROOT_NAMES = new Set([
   "hyphenationZone",
   "doNotHyphenateCaps",
   "evenAndOddHeaders",
+  "mirrorMargins",
 ]);
 
 function mergePartialSettingsContainer(

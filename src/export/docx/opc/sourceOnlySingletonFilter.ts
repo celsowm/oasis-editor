@@ -55,6 +55,7 @@ const MODELED_SETTINGS_ROOT_NAMES = new Set([
   "hyphenationZone",
   "doNotHyphenateCaps",
   "evenAndOddHeaders",
+  "mirrorMargins",
 ]);
 
 const PARTIAL_SETTINGS_CONTAINERS = new Map<string, ReadonlySet<string>>([
