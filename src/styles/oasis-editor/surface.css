@@ -11,8 +11,9 @@
 }
 
 .oasis-editor-paper-stack {
+  --oasis-page-gap: 24px;
   display: grid;
-  gap: 24px;
+  gap: var(--oasis-page-gap);
   /* Pages have a fixed (page-width) size, so center them in the content box.
      This keeps the page position predictable across UI variants instead of
      relying on scroll-content padding to do the centering. */

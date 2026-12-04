@@ -14,7 +14,10 @@ export function PageBreak(_props: PageBreakProps): JSX.Element {
         display: "flex",
         "align-items": "center",
         "justify-content": "center",
-        margin: "16px 0",
+        // Sit in the middle of the gap between the two pages: the grid gap
+        // above is mirrored by this margin below, so the dashed line is
+        // equidistant from the previous page's bottom and the next page's top.
+        margin: "0 0 var(--oasis-page-gap, 24px)",
         position: "relative",
         "user-select": "none",
       }}
