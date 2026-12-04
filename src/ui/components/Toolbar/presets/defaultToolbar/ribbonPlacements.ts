@@ -26,7 +26,7 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-insert-content-control": {
     tab: "insert",
     group: "controls",
-    row: 3,
+    row: 2,
   },
   "editor-toolbar-design-themes": {
     tab: "design",
@@ -185,9 +185,9 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-insert-bookmark": {
     tab: "insert",
     group: "links",
-    row: 1,
+    row: 3,
   },
-  "editor-toolbar-insert-date": { tab: "insert", group: "links", row: 1 },
+  "editor-toolbar-insert-date": { tab: "insert", group: "controls", row: 1 },
   "editor-toolbar-footnote": { tab: "references", group: "footnotes", row: 1 },
   "editor-toolbar-header-footer": {
     tab: "insert",

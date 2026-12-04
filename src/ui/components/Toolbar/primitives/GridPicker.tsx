@@ -8,6 +8,7 @@ import {
 } from "solid-js";
 import { useI18n } from "@/i18n/I18nContext.js";
 import { Popover } from "./Popover.js";
+import { DropdownChevron } from "./DropdownChevron.js";
 import { ToolIcon } from "@/ui/utils/customIcons.js";
 
 export interface GridPickerProps {
@@ -109,7 +110,7 @@ export function GridPicker(props: GridPickerProps): JSX.Element {
           <button
             ref={(el): void => api.ref(el)}
             type="button"
-            class="oasis-editor-tool-button"
+            class="oasis-editor-tool-button oasis-editor-tool-button-dropdown"
             classList={{
               "oasis-editor-tool-button-active": api.open,
               "oasis-editor-tool-button-ribbon-large":
@@ -118,12 +119,14 @@ export function GridPicker(props: GridPickerProps): JSX.Element {
             onClick={(): void => api.toggle()}
             title={tooltip()}
             aria-label={tooltip()}
+            aria-expanded={api.open}
             data-testid={props.testId}
           >
             <ToolIcon name={icon()} />
             <Show when={props.label}>
-              <span>{props.label}</span>
+              <span class="oasis-editor-tool-button-label">{props.label}</span>
             </Show>
+            <DropdownChevron />
           </button>
         )}
       >

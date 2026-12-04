@@ -577,7 +577,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     command: "link",
     tooltip: `${t("toolbar.link")} (${mod}+K)`,
     labelKey: "toolbar.link",
-    ribbonSize: "large",
+    ribbonSize: "normal",
   });
   items.push({
     type: "button",
@@ -587,7 +587,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     command: "unlink",
     tooltipKey: "toolbar.unlink",
     labelKey: "toolbar.unlink",
-    ribbonSize: "large",
+    ribbonSize: "normal",
   });
   items.push({
     type: "button",
@@ -597,7 +597,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     tooltipKey: "toolbar.bookmark",
     labelKey: "toolbar.bookmark",
     command: "insertBookmark",
-    ribbonSize: "large",
+    ribbonSize: "normal",
   });
   items.push({
     type: "button",
@@ -607,7 +607,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     tooltipKey: "toolbar.date",
     labelKey: "toolbar.date",
     command: "insertDateField",
-    ribbonSize: "large",
+    ribbonSize: "normal",
   });
   items.push({
     type: "button",
@@ -1115,10 +1115,10 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     testId: "editor-toolbar-insert-content-control",
     tab: "insert",
     group: "controls",
-    row: 3,
+    row: 2,
     ribbonSize: "normal",
     iconName: "markIndexEntryGlyph",
-    labelKey: "ribbon.insertContentControl",
+    labelKey: "ribbon.contentControl",
     tooltipKey: "ribbon.insertContentControl",
     command: "insertContentControl",
     isDisabled: (api) => !api.commands.state("insertContentControl").isEnabled,
@@ -1678,6 +1678,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     iconName: "table",
     labelKey: "table.quick",
     tooltipKey: "table.quickTooltip",
+    ribbonSize: "large",
     panelClass: "oasis-editor-quick-tables-panel",
     menu: { kind: "custom", render: (api) => QuickTablesGallery({ api }) },
   });

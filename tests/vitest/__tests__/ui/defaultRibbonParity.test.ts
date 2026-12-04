@@ -134,6 +134,35 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
     }
   });
 
+  it("keeps Insert actions grouped by purpose and avoids a wide Links strip", () => {
+    const groups = buildRibbonGroups(items, "insert", t);
+    const byId = (id: string) => groups.find((group) => group.id === id)!;
+    const ids = (entries: typeof items) => entries.map((item) => item.id);
+
+    expect(ids(byId("tables").largeItems)).toEqual([
+      "editor-toolbar-insert-table",
+      "editor-toolbar-quick-tables",
+    ]);
+    expect(ids(byId("illustrations").largeItems)).toEqual([
+      "editor-toolbar-insert-image",
+      "editor-toolbar-insert-shape",
+    ]);
+    const links = byId("links");
+    expect(links.largeItems).toEqual([]);
+    expect(links.layout).toBe("three-rows");
+    expect(ids(links.rows[1])).toEqual(["editor-toolbar-link"]);
+    expect(ids(links.rows[2])).toEqual(["editor-toolbar-unlink"]);
+    expect(ids(links.rows[3])).toEqual(["editor-toolbar-insert-bookmark"]);
+    expect(groups.indexOf(links)).toBeLessThan(groups.indexOf(byId("headerFooter")));
+
+    const controls = byId("controls");
+    expect(controls.label).toBe("ribbon.group.controls");
+    expect(controls.layout).toBe("two-rows");
+    expect(ids(controls.rows[1])).toEqual(["editor-toolbar-insert-date"]);
+    expect(ids(controls.rows[2])).toEqual(["editor-toolbar-insert-content-control"]);
+    expect(controls.rows[3]).toEqual([]);
+  });
+
   it("does not introduce duplicate toolbar ids", () => {
     const ids = items.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);

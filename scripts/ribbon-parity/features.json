@@ -942,7 +942,7 @@
       "oasisCommand": "insertDateField",
       "ribbonId": "editor-toolbar-insert-date",
       "tab": "insert",
-      "group": "links",
+      "group": "controls",
       "status": "partial",
       "notes": "Inserts a typed DATE field at the caret with a \\@ picture (default M/d/yyyy), caching the formatted result in the run text and round-tripping through DOCX. The DATE_FORMATS picture gallery and TIME fields remain follow-ups."
     },
@@ -3865,7 +3865,7 @@
       "oasisCommand": "insertDateField",
       "ribbonId": "editor-toolbar-insert-date",
       "tab": "insert",
-      "group": "links",
+      "group": "controls",
       "status": "partial",
       "exposure": "partial",
       "semantics": "partial",
