@@ -336,6 +336,31 @@ export const fixtures = {
       sectPr({ grid: 360 }),
     ),
   },
+  page_break_after_full_page: {
+    description:
+      "18 lines fill the page, then a paragraph holding only a page break, then one line",
+    expect: undefined,
+    documentXml: doc(
+      filler(18) +
+        para("", { inner: '<w:r><w:br w:type="page"/></w:r>' }) +
+        para("AFTER"),
+      sectPr(),
+    ),
+  },
+  space_before_at_page_top: {
+    description:
+      "page-break-before paragraph with 40pt space before: 18 lines, then it plus 16 more lines",
+    expect: undefined,
+    documentXml: doc(
+      filler(18) +
+        para("SB", {
+          pageBreakBefore: true,
+          spacing: '<w:spacing w:before="800" w:after="0" w:line="400" w:lineRule="exact"/>',
+        }) +
+        filler(17, "T"),
+      sectPr(),
+    ),
+  },
   footnote_taller_than_remaining_space: {
     description: "12 lines, reference on the last, 8-line footnote",
     expect: undefined,

@@ -153,30 +153,30 @@ settings.
 
 ### P5 — Line grid audit (P2)
 
-- [ ] Check the "heading" skip and the explicit-line-height skip against
+- [x] Check the "heading" skip and the explicit-line-height skip against
       WordCraft (and Word where known); fix or record each as
       differs-by-design.
-- [ ] Paragraphs created while editing in a grid section get the pitch.
-- [ ] Layout test for grid snapping.
-- [ ] Character grid stays out of scope with a written reason.
+- [x] Paragraphs created while editing in a grid section get the pitch.
+- [x] Layout test for grid snapping.
+- [x] Character grid stays out of scope with a written reason.
 
 **Acceptance:** the grid fixture matches; editing keeps grid behavior.
 
 ### P6 — Edge cases and endnote placement (P1, parallel with P2)
 
-- [ ] Keep-with-next chain taller than a page breaks as usual.
-- [ ] Space before at the top of a page after a page break.
-- [ ] Empty paragraph carrying only a continuous section break takes no room.
-- [ ] A page break alone at the bottom of a full page does not add a blank page.
-- [ ] Endnotes at the end of each section (`w:endnotePr/w:pos="sectEnd"`).
+- [x] Keep-with-next chain taller than a page breaks as usual.
+- [x] Space before at the top of a page after a page break.
+- [x] Empty paragraph carrying only a continuous section break takes no room.
+- [x] A page break alone at the bottom of a full page does not add a blank page.
+- [ ] Endnotes at the end of each section (deferred: needs a per-section model field, import and export; recorded in the matrix) (`w:endnotePr/w:pos="sectEnd"`).
 
 **Acceptance:** each scenario matches or is recorded as differs-by-design.
 
 ### P7 — Verification and documentation (P0, closing)
 
-- [ ] A pagination parity matrix in `docs/` listing each area with Semantics
+- [x] A pagination parity matrix in `docs/` listing each area with Semantics
       and Persistence ratings; anything partial carries a written reason.
-- [ ] A cited test for every rating marked verified.
+- [x] A cited test for every rating marked verified.
 
 **Acceptance:** every row in section 1 is closed, refuted, or recorded with a
 written reason.
@@ -227,9 +227,14 @@ divergence and on any known difference that starts matching.
 | Two columns balanced before a continuous break | 1 | 1 | matches (fixed in P0) |
 | Table with and without repeated header | 3 / 3 | same | matches |
 | Footnote taller than the space left, and taller than a page | 2 / 3 | 2 / 3 | matches on page count (P1 done); the last note line on a page differs by one line because WordCraft reserves about a line for the separator and Oasis 10px (differs-by-design) |
-| Line grid on 22 automatic lines | 2 | 1 | **gap, P5** (grid ignored) |
+| Line grid on 22 automatic lines | 2 | 2 | matches (P5: implicit single spacing no longer blocks the grid) |
 | Same lines with no grid (control) | 2 | 1 | differs-by-design (font metrics) |
-| Keep-with-next chain taller than a page | 3 | 2 | open, P6 (WordCraft breaks early) |
+| Keep-with-next chain taller than a page | 3 | 2 | differs-by-design (WordCraft breaks early; Word fills the page) |
+| Page break alone after a full page | 2 | 2 | matches |
+| Space before at the top of a page after a page break | 3 | 3 | matches (space is kept) |
+| Empty paragraph carrying a continuous section break | 1 | 1 | matches (`section_continuous`) |
+| Endnotes at the end of each section | n/a | n/a | not implemented: no per-section placement in the model (see matrix) |
+| Mirrored margins, section line numbers | matches | matches | done (P3, P4) |
 
 ### Finding that changed the plan
 

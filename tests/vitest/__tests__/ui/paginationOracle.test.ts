@@ -26,12 +26,10 @@ const expected = JSON.parse(
  * when an unlisted one diverges (a regression).
  */
 const KNOWN_DIFFERENCES: Record<string, string> = {
-  line_grid_snaps_lines:
-    "P5: the section line grid does not change the page count in Oasis",
   no_line_grid_control:
     "differs-by-design: automatic line height is font-metric dependent (WordCraft fits 21 lines, Oasis 22)",
   keep_next_chain_taller_than_page:
-    "P6: a keep-with-next chain taller than a page; WordCraft breaks early (page 1 ends at C4), Oasis fills to C11; Word fills the page, so neither is chased until verified",
+    "differs-by-design: a keep-with-next chain taller than a page; WordCraft breaks early (page 1 ends at C4), Oasis fills the page (C11) as Word does",
 };
 
 async function oasisPages(name: string): Promise<{
