@@ -1599,7 +1599,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "partial",
-      "notes": "Oasis exposes Edit Header from the Insert > Header & Footer menu. WordCraft also places it on its contextual Header & Footer tab; variant editing, selection/focus behavior and DOCX story round-trip need verification."
+      "notes": "Oasis exposes Edit Header directly in the Insert > Header & Footer group. WordCraft also places it on its contextual Header & Footer tab; variant editing, selection/focus behavior and DOCX story round-trip need verification."
     },
     {
       "id": "insert.editFooter",
@@ -1612,7 +1612,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "partial",
-      "notes": "Oasis exposes Edit Footer from the Insert > Header & Footer menu. WordCraft also places it on its contextual Header & Footer tab; variant editing, selection/focus behavior and DOCX story round-trip need verification."
+      "notes": "Oasis exposes Edit Footer directly in the Insert > Header & Footer group. WordCraft also places it on its contextual Header & Footer tab; variant editing, selection/focus behavior and DOCX story round-trip need verification."
     },
     {
       "id": "editing.lineBreak",
@@ -2247,19 +2247,14 @@
       "id": "insert.closeHeader",
       "wordcraftCommand": "insert.closeHeader",
       "oasisCommand": "exitHeaderFooter",
-      "ribbonId": null,
+      "ribbonId": "editor-toolbar-exit-header-footer",
       "tab": "insert",
       "group": "headerFooter",
-      "status": "menu-only",
-      "exposure": "menu-only",
+      "status": "partial",
+      "exposure": "partial",
       "semantics": "partial",
       "persistence": "not-applicable",
-      "uiPath": "Insert > Header & Footer > Close Header and Footer",
-      "uiEvidence": {
-        "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-        "token": "editor-toolbar-exit-header-footer"
-      },
-      "notes": "Oasis exposes Exit Header/Footer in the Insert Header & Footer menu. WordCraft's close command returns from the active story; the two products differ in the observed close path. Focus restoration, current-story transitions and keyboard behavior need workflow verification."
+      "notes": "Oasis exposes Exit Header/Footer as a direct Insert > Header & Footer action when editing a page story. Focus restoration, current-story transitions and keyboard behavior need workflow verification."
     },
     {
       "id": "insert.pageNumberFormat",

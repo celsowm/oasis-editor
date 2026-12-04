@@ -231,9 +231,13 @@ describe("toolbar action semantics", () => {
     expect(
       host.querySelector('[data-testid="editor-toolbar-bold"]'),
     ).not.toBeNull();
-    expect(
-      host.querySelector('[data-testid="editor-toolbar-header-footer"]'),
-    ).not.toBeNull();
+    for (const id of [
+      "editor-toolbar-header-edit",
+      "editor-toolbar-footer-edit",
+      "editor-toolbar-page-number-menu",
+    ]) {
+      expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
+    }
 
     // File group items (tab: "file") are excluded when showFileGroup=false
     expect(host.querySelector('[data-testid="editor-toolbar-save"]')).toBeNull();

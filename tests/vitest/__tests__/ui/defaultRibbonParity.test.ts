@@ -163,6 +163,38 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
     expect(controls.rows[3]).toEqual([]);
   });
 
+  it("exposes independent header, footer and page numbering controls", () => {
+    const group = buildRibbonGroups(items, "insert", t).find(
+      (candidate) => candidate.id === "headerFooter",
+    )!;
+    expect(group.largeItems.map((item) => item.id)).toEqual([
+      "editor-toolbar-header-edit",
+      "editor-toolbar-footer-edit",
+      "editor-toolbar-page-number-menu",
+      "editor-toolbar-exit-header-footer",
+    ]);
+    expect(group.largeItems.slice(0, 2).map((item) =>
+      item.type === "button" ? item.command : undefined,
+    )).toEqual(["editHeader", "editFooter"]);
+    const numbering = group.largeItems[2];
+    if (numbering?.type !== "menu" || numbering.content.kind !== "items")
+      throw new Error("Page numbering menu is missing");
+    expect(numbering.content.items.map((item) =>
+      item.type === "button" ? item.command : undefined,
+    )).toEqual([
+      "placePageNumberTop",
+      "placePageNumberBottom",
+      "insertPageNumber",
+      "insertPageNumberXOfY",
+    ]);
+    const exit = group.largeItems[3]!;
+    const api = (isEnabled: boolean) => ({
+      commands: { state: () => ({ isEnabled, isActive: false }) },
+    }) as unknown as ToolbarActionApi;
+    expect(exit.isVisible?.(api(false))).toBe(false);
+    expect(exit.isVisible?.(api(true))).toBe(true);
+  });
+
   it("does not introduce duplicate toolbar ids", () => {
     const ids = items.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);

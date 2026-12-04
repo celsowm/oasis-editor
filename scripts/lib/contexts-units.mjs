@@ -72,12 +72,21 @@ async function assertUnit(page, testId, unit) {
 export async function verifySectionUnits(page, ctx) {
   const { fixture, theme, locale, output, sha, dirty, engine, unitEvidence } =
     ctx;
-  const header = page
-    .getByTestId("editor-toolbar-header-footer")
+  const numbering = page
+    .getByTestId("editor-toolbar-page-number-menu")
     .filter({ visible: true });
-  if (!(await header.count()))
+  if (!(await numbering.count()))
     await page.getByTestId("editor-ribbon-group-headerFooter").click();
-  await header.click();
+  for (const id of ["editor-toolbar-header-edit", "editor-toolbar-footer-edit"])
+    assert.ok(await page.getByTestId(id).filter({ visible: true }).isVisible(), id);
+  await numbering.click();
+  for (const id of [
+    "editor-toolbar-insert-page-number-top",
+    "editor-toolbar-insert-page-number-bottom",
+    "editor-toolbar-insert-page-number",
+    "editor-toolbar-insert-page-number-xofy",
+  ])
+    assert.ok(await page.getByTestId(id).filter({ visible: true }).isVisible(), id);
   const labels = await page
     .locator(
       ".oasis-editor-action-menu .oasis-editor-tool-button-label:visible",
@@ -91,7 +100,7 @@ export async function verifySectionUnits(page, ctx) {
         scrollHeight: el.scrollHeight,
       })),
     );
-  assert.ok(labels.length >= 7);
+  assert.equal(labels.length, 4);
   for (const label of labels)
     assert.ok(
       label.scrollWidth <= label.width + 1 &&

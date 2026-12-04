@@ -24,9 +24,9 @@
       "after": "pageHeaderFooter",
       "decision": "replace",
       "defect": "An application-panel metaphor does not distinguish page stories or show both destinations.",
-      "result": "A page silhouette with two target regions; the menu retains explicit labels.",
-      "menuId": "editor-toolbar-header-footer",
-      "action": "Header and Footer destinations"
+      "result": "A page silhouette with two target regions identifies the collapsed group; the expanded group has distinct actions.",
+      "menuId": "editor-ribbon-group-headerFooter",
+      "action": "Header and Footer group"
     },
     {
       "id": "header",
