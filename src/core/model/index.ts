@@ -162,6 +162,7 @@ export type {
   EditorSection,
   EditorSectionBreakType,
   EditorSectionPropertiesSnapshot,
+  EditorLineNumbering,
   EditorPageNumbering,
   EditorSectionVerticalAlign,
   EditorFontInfo,

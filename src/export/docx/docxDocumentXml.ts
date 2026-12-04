@@ -124,6 +124,15 @@ function serializeSectionPropertiesWithReferences(
     }
   }
 
+  const lineNumbering = section.lineNumbering;
+  const lnNumTypeXml = lineNumbering
+    ? `<w:lnNumType w:countBy="${lineNumbering.countBy}" w:start="${lineNumbering.start}"${
+        lineNumbering.distance !== undefined
+          ? ` w:distance="${pxToTwips(lineNumbering.distance, 0)}"`
+          : ""
+      } w:restart="${lineNumbering.restart}"/>`
+    : "";
+
   // w:vAlign — vertical justification of page contents. `top` is the Word
   // default and is omitted.
   const vAlignXml =
@@ -148,7 +157,7 @@ function serializeSectionPropertiesWithReferences(
       )}</w:sectPrChange>`
     : "";
 
-  return `<w:sectPr>${referencesXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${pgNumTypeXml}${columnsXml}${vAlignXml}${bidiXml}${borderXml}${propertyRevisionXml}</w:sectPr>`;
+  return `<w:sectPr>${referencesXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${bidiXml}${borderXml}${propertyRevisionXml}</w:sectPr>`;
 }
 
 export function buildDocumentXml(

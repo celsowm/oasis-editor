@@ -488,6 +488,7 @@ export async function importDocxToEditorDocument(
     // new page, so its breakType is left undefined.
     const breakType = i > 0 ? sectionProps[i]?.breakType : undefined;
     const pageNumbering = props.pageNumbering;
+    const lineNumbering = props.lineNumbering;
     const verticalAlignment = props.verticalAlignment;
     const bidi = props.bidi;
     const propertyRevision = props.propertyRevision
@@ -518,6 +519,7 @@ export async function importDocxToEditorDocument(
       evenPageFooter: evenPageFooter.length > 0 ? evenPageFooter : undefined,
       ...(breakType ? { breakType } : {}),
       ...(pageNumbering ? { pageNumbering } : {}),
+      ...(lineNumbering ? { lineNumbering } : {}),
       ...(verticalAlignment ? { verticalAlignment } : {}),
       ...(bidi ? { bidi } : {}),
       ...(propertyRevision ? { propertyRevision } : {}),
@@ -624,6 +626,7 @@ export async function importDocxToEditorDocument(
         (section.evenPageFooter?.length ?? 0) > 0 ||
         section.breakType !== undefined ||
         section.pageNumbering !== undefined ||
+        section.lineNumbering !== undefined ||
         section.verticalAlignment !== undefined ||
         section.bidi !== undefined ||
         section.pageBorder !== undefined,

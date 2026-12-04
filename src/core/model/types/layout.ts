@@ -60,6 +60,8 @@ export interface EditorResolvedTab {
 export interface EditorLayoutLine {
   paragraphId: string;
   index: number;
+  /** Section line numbering label for this line (`w:lnNumType`), when one is shown. */
+  lineNumber?: { value: number; distance: number };
   startOffset: number;
   endOffset: number;
   top: number;

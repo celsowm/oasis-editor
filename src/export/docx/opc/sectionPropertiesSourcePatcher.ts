@@ -14,6 +14,7 @@ const MODELED_SECTION_PROPERTY_NAMES = new Set([
   "pgSz",
   "pgMar",
   "pgNumType",
+  "lnNumType",
   "cols",
   "vAlign",
   "bidi",

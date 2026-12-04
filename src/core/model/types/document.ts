@@ -128,6 +128,17 @@ export interface EditorPageNumbering {
  */
 export type EditorSectionVerticalAlign = "top" | "center" | "both" | "bottom";
 
+/** Section line numbering (`w:lnNumType`). */
+export interface EditorLineNumbering {
+  /** Label every Nth line (`w:countBy`, default 1). */
+  countBy: number;
+  /** `w:start`: the value *before* the first label (Word shows start + 1). */
+  start: number;
+  /** Gap between the label and the text, in px; undefined means automatic. */
+  distance?: number;
+  restart: "continuous" | "newPage" | "newSection";
+}
+
 export type EditorSectionBreakType =
   "nextPage" | "continuous" | "evenPage" | "oddPage" | "nextColumn";
 
@@ -138,7 +149,7 @@ export interface EditorSectionPropertiesSnapshot {
   pageNumbering?: EditorPageNumbering;
   verticalAlignment?: EditorSectionVerticalAlign;
   bidi?: boolean;
-  /** Previous `w:type`; semantically this controls how the following section begins. */
+  /** Previous `w:type`: how that section began. */
   breakType?: EditorSectionBreakType;
 }
 
@@ -155,15 +166,14 @@ export interface EditorSection {
   evenPageFooter?: EditorBlockNode[];
   /**
    * How this section *begins* (a page break, a continuous flow, …). Mirrors the
-   * editor's own section-break command. OOXML stores this as `w:type` on the
-   * *previous* section's `w:sectPr`; the importer applies the off-by-one so the
-   * value describes the section it sits on. `nextPage` is the Word default and
-   * is omitted on export. Only `continuous` currently affects layout rendering;
-   * `evenPage`/`oddPage`/`nextColumn` are preserved for round-trip.
+   * editor's own section-break command. OOXML stores `w:type` on this section's
+   * own `w:sectPr`. `nextPage` is the Word default and is omitted on export.
    */
   breakType?: EditorSectionBreakType;
   /** `w:pgNumType` — page numbering format/start/chapter. Round-trip only. */
   pageNumbering?: EditorPageNumbering;
+  /** `w:lnNumType` — line numbering in the left margin. */
+  lineNumbering?: EditorLineNumbering;
   /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */

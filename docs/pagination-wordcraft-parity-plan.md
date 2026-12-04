@@ -134,12 +134,14 @@ that encoded the old behavior updated and explained.
 **Acceptance:** the fixture matches on odd and even pages; round-trip keeps the
 flag.
 
-### P4 — Line numbering (P2)
+### P4 — Line numbering (P2) — core done; painter and ribbon pending
 
-- [ ] Import and export `w:lnNumType` (countBy, start, distance, restart:
-      continuous, newPage, newSection).
-- [ ] Layout assigns numbers to body lines, skipping `suppressLineNumbers`
-      paragraphs, tables, headers, footers and notes as Word does.
+- [x] Import and export `w:lnNumType` (countBy, start, distance, restart:
+      continuous, newPage, newSection). `start` is the value before the first
+      label, as in Word and WordCraft (`start=10` shows 11).
+- [x] Layout assigns numbers to body lines (`applyLineNumbers`), skipping
+      `suppressLineNumbers` paragraphs and tables; matches the four oracle
+      fixtures. Headers, footers and notes carry no layout lines in `page.blocks`.
 - [ ] Canvas paints numbers in the left margin at `distance`.
 - [ ] Ribbon: Layout › Line Numbers (none, continuous, restart each page,
       restart each section, suppress for current paragraph) with i18n, then

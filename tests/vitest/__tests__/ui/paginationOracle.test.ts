@@ -10,6 +10,7 @@ interface Recorded {
   wordcraftPages: number;
   pageEdges: Array<[string | null, string | null]>;
   markers?: Record<string, { page: number; column: number; x?: number }>;
+  numbers?: number[][];
 }
 
 const expected = JSON.parse(
@@ -37,6 +38,7 @@ async function oasisPages(name: string): Promise<{
   pages: number;
   edges: Array<[string | null, string | null]>;
   markers: Record<string, { page: number; column: number; x: number }>;
+  numbers: number[][];
 }> {
   const buffer = await buildDocx(fixtures[name]);
   const document = await importDocxToEditorDocument(
@@ -66,7 +68,14 @@ async function oasisPages(name: string): Promise<{
       }
     }
   });
-  return { pages: layout.pages.length, edges, markers };
+  const numbers = layout.pages.map((page) =>
+    page.blocks.flatMap((block) =>
+      (block.layout?.lines ?? []).flatMap((line) =>
+        line.lineNumber ? [line.lineNumber.value] : [],
+      ),
+    ),
+  );
+  return { pages: layout.pages.length, edges, markers, numbers };
 }
 
 describe("pagination oracle (WordCraft recorded observations)", () => {
@@ -88,7 +97,11 @@ describe("pagination oracle (WordCraft recorded observations)", () => {
           (!name.startsWith("mirror") ||
             Math.abs((oasis.markers[token]?.x ?? -99) - (where.x ?? 0)) <= 1),
       );
-      const matches = oasis.pages === recorded.wordcraftPages && markersMatch;
+      const numbersMatch =
+        !recorded.numbers ||
+        JSON.stringify(recorded.numbers) === JSON.stringify(oasis.numbers);
+      const matches =
+        oasis.pages === recorded.wordcraftPages && markersMatch && numbersMatch;
       if (KNOWN_DIFFERENCES[name]) {
         expect(
           matches,
@@ -96,6 +109,11 @@ describe("pagination oracle (WordCraft recorded observations)", () => {
         ).toBe(false);
       } else {
         expect(oasis.pages).toBe(recorded.wordcraftPages);
+        if (recorded.numbers) {
+          expect(oasis.numbers, `${name}: line numbers per page`).toEqual(
+            recorded.numbers,
+          );
+        }
         for (const [token, where] of Object.entries(recorded.markers ?? {})) {
           expect(
             { page: oasis.markers[token]?.page, column: oasis.markers[token]?.column },

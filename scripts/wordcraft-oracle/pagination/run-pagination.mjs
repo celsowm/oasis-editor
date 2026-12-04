@@ -61,6 +61,14 @@ for (const [name, fixture] of Object.entries(fixtures)) {
     // First and last marker token on each page, e.g. ["L1","L18"].
     pageEdges: pages.map((tokens) => [tokens[0] ?? null, tokens.at(-1) ?? null]),
     pageTokenCounts: pages.map((tokens) => tokens.length),
+    ...(name.startsWith("line_numbers")
+      ? {
+          // Standalone digit tokens are line-number labels (body text is L#/A#).
+          numbers: pages.map((tokens) =>
+            tokens.filter((t) => /^\d+$/.test(t)).map(Number),
+          ),
+        }
+      : {}),
   };
   console.log(
     `${name.padEnd(40)} pages=${info.pages} ${JSON.stringify(result[name].pageEdges)}`,

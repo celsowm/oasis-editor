@@ -14,6 +14,7 @@ import {
   reservationSignature,
 } from "./footnotePagination.js";
 import { projectBlocksLayout } from "./blocksPagination.js";
+import { applyLineNumbers } from "./lineNumbering.js";
 import { createProjectionContext } from "./paragraphPagination.js";
 import { projectHeaderFooterBlocks } from "./headerFooterFootnotes.js";
 import { projectDocumentSections } from "./sectionPagination.js";
@@ -91,12 +92,15 @@ export function projectDocumentLayout(
 ): EditorLayoutDocument {
   return applyMirroredMargins(
     document,
-    projectUnmirroredDocumentLayout(
+    applyLineNumbers(
       document,
-      maxPageHeightOverride,
-      measuredHeights,
-      measuredParagraphLayouts,
-      options,
+      projectUnmirroredDocumentLayout(
+        document,
+        maxPageHeightOverride,
+        measuredHeights,
+        measuredParagraphLayouts,
+        options,
+      ),
     ),
   );
 }

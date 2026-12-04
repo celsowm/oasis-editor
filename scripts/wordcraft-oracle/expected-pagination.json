@@ -403,6 +403,132 @@
       1
     ]
   },
+  "line_numbers_continuous": {
+    "description": "lnNumType countBy=1 restart=continuous across 20 lines: page 2 shows 19, 20",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "1",
+        "L18"
+      ],
+      [
+        "19",
+        "L20"
+      ]
+    ],
+    "pageTokenCounts": [
+      36,
+      4
+    ],
+    "numbers": [
+      [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      [
+        19,
+        20
+      ]
+    ]
+  },
+  "line_numbers_restart_page": {
+    "description": "restart=newPage: page 2 numbers restart at 1",
+    "wordcraftPages": 2,
+    "pageEdges": [
+      [
+        "1",
+        "L18"
+      ],
+      [
+        "1",
+        "L20"
+      ]
+    ],
+    "pageTokenCounts": [
+      36,
+      4
+    ],
+    "numbers": [
+      [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  "line_numbers_count_by_5": {
+    "description": "countBy=5 prints only every fifth number",
+    "wordcraftPages": 1,
+    "pageEdges": [
+      [
+        "L1",
+        "L12"
+      ]
+    ],
+    "pageTokenCounts": [
+      14
+    ],
+    "numbers": [
+      [
+        5,
+        10
+      ]
+    ]
+  },
+  "line_numbers_start_and_suppress": {
+    "description": "start=10 and a suppressed paragraph: the suppressed line gets no number and is not counted",
+    "wordcraftPages": 1,
+    "pageEdges": [
+      [
+        "11",
+        "A3"
+      ]
+    ],
+    "pageTokenCounts": [
+      5
+    ],
+    "numbers": [
+      [
+        11,
+        12
+      ]
+    ]
+  },
   "table_header_repeats": {
     "description": "36 exact rows with a repeated header row need three pages",
     "wordcraftPages": 3,

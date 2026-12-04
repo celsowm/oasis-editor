@@ -3,6 +3,7 @@ import type {
   EditorBlockNode,
   EditorColumnsSettings,
   EditorNamedStyle,
+  EditorLineNumbering,
   EditorPageNumbering,
   EditorPageSettings,
   EditorPageBorder,
@@ -42,6 +43,7 @@ export interface SectionProperties {
   breakType?: "nextPage" | "continuous" | "evenPage" | "oddPage" | "nextColumn";
   /** `w:pgNumType` — page numbering format/start/chapter. Round-trip only. */
   pageNumbering?: EditorPageNumbering;
+  lineNumbering?: EditorLineNumbering;
   /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
@@ -245,6 +247,35 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     }
   }
 
+  // w:lnNumType — line numbering. `restart` defaults to newPage per the schema;
+  // `start` is the value before the first label (Word shows start + 1).
+  const lnNumType = getFirstChildByTagNameNS(sectPr, WORD_NS, "lnNumType");
+  let lineNumbering: EditorLineNumbering | undefined;
+  if (lnNumType) {
+    const countBy = Number.parseInt(
+      getAttributeValue(lnNumType, "countBy") ?? "1",
+      10,
+    );
+    const start = Number.parseInt(
+      getAttributeValue(lnNumType, "start") ?? "0",
+      10,
+    );
+    const distance = twipsToPx(
+      getAttributeValue(lnNumType, "distance"),
+      Number.NaN,
+    );
+    const restartRaw = getAttributeValue(lnNumType, "restart");
+    lineNumbering = {
+      countBy: Number.isFinite(countBy) && countBy > 0 ? countBy : 1,
+      start: Number.isFinite(start) && start >= 0 ? start : 0,
+      ...(Number.isFinite(distance) ? { distance } : {}),
+      restart:
+        restartRaw === "continuous" || restartRaw === "newSection"
+          ? restartRaw
+          : "newPage",
+    };
+  }
+
   // w:vAlign — vertical justification of page contents (top|center|both|bottom).
   // `top` is the Word default and is normalized away here so the model only
   // carries non-default values (symmetric with export, which omits `top`).
@@ -304,6 +335,7 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     docGridType,
     breakType,
     pageNumbering,
+    lineNumbering,
     verticalAlignment,
     bidi,
     propertyRevision,

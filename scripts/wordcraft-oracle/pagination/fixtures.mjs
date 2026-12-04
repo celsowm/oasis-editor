@@ -273,6 +273,25 @@ export const fixtures = {
       sectPr({ margins: { left: 2160, right: 720 } }),
     ),
   },
+  line_numbers_continuous: {
+    description: "lnNumType countBy=1 restart=continuous across 20 lines: page 2 shows 19, 20",
+    documentXml: doc(filler(20), sectPr({ extra: '<w:lnNumType w:countBy="1" w:restart="continuous"/>' })),
+  },
+  line_numbers_restart_page: {
+    description: "restart=newPage: page 2 numbers restart at 1",
+    documentXml: doc(filler(20), sectPr({ extra: '<w:lnNumType w:countBy="1" w:restart="newPage"/>' })),
+  },
+  line_numbers_count_by_5: {
+    description: "countBy=5 prints only every fifth number",
+    documentXml: doc(filler(12), sectPr({ extra: '<w:lnNumType w:countBy="5" w:restart="continuous"/>' })),
+  },
+  line_numbers_start_and_suppress: {
+    description: "start=10 and a suppressed paragraph: the suppressed line gets no number and is not counted",
+    documentXml: doc(
+      para("A1") + para("A2", { spacing: "<w:suppressLineNumbers/>" + SPACING }) + para("A3"),
+      sectPr({ extra: '<w:lnNumType w:countBy="1" w:start="10" w:restart="continuous"/>' }),
+    ),
+  },
   table_header_repeats: {
     description: "36 exact rows with a repeated header row need three pages",
     expect: 3,
