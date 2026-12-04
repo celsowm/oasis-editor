@@ -97,9 +97,11 @@ try {
     assert.equal(state[0][1]?.wrapper?.kind, "text");
 
     // 2. Panel builds a richer payload (combo box + alias/tag/list items).
-    await page
-      .getByTestId("editor-toolbar-insert-content-control-dropdown")
-      .click();
+    // The primary action closes its containing popup at narrow widths.
+    // Resolve the dropdown again instead of clicking the hidden inline copy.
+    await (
+      await openGroup(page, "controls", "editor-toolbar-insert-content-control-dropdown")
+    ).click();
     const panel = page.getByTestId("editor-content-control-panel");
     await panel.waitFor({ state: "visible" });
     await panel.getByTestId("editor-content-control-kind").selectOption("comboBox");
