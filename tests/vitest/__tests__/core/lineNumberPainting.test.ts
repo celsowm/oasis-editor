@@ -4,6 +4,7 @@ import {
   createEditorParagraph,
   createEditorStateFromDocument,
 } from "@/core/editorState.js";
+import { getDocumentSections } from "@/core/model.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { drawParagraph } from "@/ui/canvas/canvasParagraphPainter.js";
 
@@ -29,11 +30,10 @@ describe("line number painting", () => {
   it("paints each label right-aligned at the margin gap and nothing else for unlabelled lines", () => {
     const paragraph = createEditorParagraph("first line");
     const document = createEditorDocument([paragraph]);
+    const [base] = getDocumentSections(document);
     document.sections = [
       {
-        id: "s1",
-        blocks: document.blocks ?? [paragraph],
-        pageSettings: document.pageSettings!,
+        ...base!,
         lineNumbering: { countBy: 1, start: 4, distance: 30, restart: "newPage" },
       },
     ];

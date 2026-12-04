@@ -230,7 +230,7 @@ export function setSectionMarginsPreset(
   if (sectionIndex < 0) return state;
   const current = getDocumentSections(state.document)[sectionIndex].pageSettings
     .margins;
-  return updateSectionSettings(state, sectionIndex, {
+  const next = updateSectionSettings(state, sectionIndex, {
     pageSettings: {
       margins: {
         top: Math.round(preset.top * PX_PER_CM),
@@ -243,6 +243,18 @@ export function setSectionMarginsPreset(
       },
     },
   });
+  // Word's "Mirrored" preset also turns on `w:mirrorMargins`; the others turn it off.
+  const mirror = preset.id === "mirrored";
+  if ((next.document.settings?.mirrorMargins ?? false) === mirror) return next;
+  const { mirrorMargins: _previous, ...rest } = next.document.settings ?? {};
+  const settings = mirror ? { ...rest, mirrorMargins: true } : rest;
+  return {
+    ...next,
+    document: {
+      ...next.document,
+      settings: Object.keys(settings).length > 0 ? settings : undefined,
+    },
+  };
 }
 
 /** Read the active section's vertical justification (`w:vAlign`). */

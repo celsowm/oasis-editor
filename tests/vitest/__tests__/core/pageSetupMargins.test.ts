@@ -85,4 +85,16 @@ describe("page-setup margin presets", () => {
     const state = buildState();
     expect(setSectionMarginsPreset(state, "bogus")).toBe(state);
   });
+
+  it("turns w:mirrorMargins on for the mirrored preset and off for the others", () => {
+    const mirrored = setSectionMarginsPreset(buildState(), "mirrored");
+    expect(mirrored.document.settings?.mirrorMargins).toBe(true);
+    const normal = setSectionMarginsPreset(mirrored, "normal");
+    expect(normal.document.settings?.mirrorMargins).toBeUndefined();
+    // Idempotent: applying the same preset again keeps the flag.
+    expect(
+      setSectionMarginsPreset(mirrored, "mirrored").document.settings
+        ?.mirrorMargins,
+    ).toBe(true);
+  });
 });
