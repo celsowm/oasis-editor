@@ -20,6 +20,7 @@ const textMeasureCache = new Map<string, number>();
  */
 export function clearTextMeasureCache(): void {
   textMeasureCache.clear();
+  kerningCache.clear();
 }
 
 /**
@@ -138,4 +139,71 @@ export function measureCharacterWidth(
   width = Math.max(0, width * scale + spacing);
   textMeasureCache.set(cacheKey, width);
   return width;
+}
+
+/**
+ * Whether Word's "Kerning for fonts" (`w:kern`, stored in pt as
+ * `kerningThreshold`) applies to a run: only when its size meets the threshold.
+ */
+export function isKerningActive(
+  styles: EditorTextStyle | undefined,
+  fallbackFontSize: number,
+): boolean {
+  const threshold = styles?.kerningThreshold;
+  // `w:kern="0"` turns kerning off, as in Word.
+  if (
+    threshold === undefined ||
+    threshold === null ||
+    !Number.isFinite(threshold) ||
+    threshold <= 0
+  ) {
+    return false;
+  }
+  const fontSize = styles?.fontSize ?? fallbackFontSize;
+  return fontSize / PX_PER_POINT >= threshold;
+}
+
+const kerningCache = new Map<string, number>();
+
+/**
+ * Pair-kerning adjustment (px, negative tightens) to add to the advance of
+ * `char` when `nextChar` follows it in the same run, matching Word, which kerns
+ * a run only when its size meets `w:kern`. Returns 0 when kerning is off, for
+ * small caps (mixed sizes) and for remote web fonts (measured by the canvas).
+ */
+export function measureKerningAdjustment(
+  char: string,
+  nextChar: string,
+  styles: EditorTextStyle | undefined,
+  fallbackFontSize: number,
+): number {
+  if (!isKerningActive(styles, fallbackFontSize) || styles?.smallCaps) {
+    return 0;
+  }
+  const fontFamily = styles?.fontFamily ?? "Calibri";
+  if (isRemoteWebFontActive(fontFamily)) return 0;
+  const left = getRenderedMeasureChar(char, styles).codePointAt(0);
+  const right = getRenderedMeasureChar(nextChar, styles).codePointAt(0);
+  if (left === undefined || right === undefined) return 0;
+  const fontSize = styles?.fontSize ?? fallbackFontSize;
+  const bold = Boolean(styles?.bold);
+  const italic = Boolean(styles?.italic);
+  const scale =
+    styles?.characterScale && styles.characterScale > 0
+      ? styles.characterScale / 100
+      : 1;
+  const cacheKey = `${fontFamily}|${bold}|${italic}|${fontSize}|${scale}|${left}|${right}`;
+  const cached = kerningCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const adjustment =
+    getFontMetricsProvider().getKerningAdjustmentPx(
+      fontFamily,
+      bold,
+      italic,
+      left,
+      right,
+      fontSize,
+    ) * scale;
+  kerningCache.set(cacheKey, adjustment);
+  return adjustment;
 }

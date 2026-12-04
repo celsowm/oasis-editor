@@ -11,7 +11,7 @@ import {
   resolveEffectiveTextStyleForParagraph,
 } from "@/core/model.js";
 import { PX_PER_POINT } from "@/core/units.js";
-import { DEFAULT_FONT_SIZE } from "./constants.js";
+import { DEFAULT_FONT_SIZE, JUSTIFY_MAX_SPACE_SHRINK } from "./constants.js";
 import type {
   MeasuredChar,
   MeasuredToken,
@@ -134,6 +134,9 @@ export function composeMeasuredParagraphLines(
   const hyphenation = effectiveParagraphStyle.suppressAutoHyphens
     ? undefined
     : options.hyphenation;
+  const shrinkSpaces =
+    options.justifySpaceShrink === true &&
+    effectiveParagraphStyle.align === "justify";
   const measuredChars = buildMeasuredChars(paragraph, fragments, styles);
   const tabLayout = prepareTabLayout(
     effectiveParagraphStyle.tabs ?? [],
@@ -298,6 +301,12 @@ export function composeMeasuredParagraphLines(
   let lineAvailableWidth = currentFlow.segments[0]!.width;
   let lineSlotLefts = [lineStartInset];
   let lineTabs: Record<number, EditorResolvedTab> | undefined;
+  // Width of the spaces placed on the line so far, and whether it holds a tab:
+  // Word 2013+ lets a justified line without tabs shrink those spaces.
+  let lineSpaceWidth = 0;
+  let lineHasTab = false;
+  const shrinkAllowance = (): number =>
+    shrinkSpaces && !lineHasTab ? lineSpaceWidth * JUSTIFY_MAX_SPACE_SHRINK : 0;
 
   const applySegment = (nextOffset: number): void => {
     lineStartOffset = nextOffset;
@@ -310,6 +319,8 @@ export function composeMeasuredParagraphLines(
     lineAvailableWidth = segment.width;
     lineSlotLefts = [lineStartInset];
     lineTabs = undefined;
+    lineSpaceWidth = 0;
+    lineHasTab = false;
   };
 
   // Count of consecutive lines ending with an automatic hyphen, for
@@ -395,8 +406,10 @@ export function composeMeasuredParagraphLines(
         );
         (lineTabs ??= {})[char.offset] = resolved.stop;
         lineWidth += resolved.advancePx;
+        lineHasTab = true;
       } else {
         lineWidth += char.width;
+        if (char.char === " ") lineSpaceWidth += char.width;
       }
       if (char.objectHeight !== undefined) {
         lineMaxObjectHeight = Math.max(lineMaxObjectHeight, char.objectHeight);
@@ -513,8 +526,13 @@ export function composeMeasuredParagraphLines(
     }
 
     const tokenWidth = measureTokenAt(token);
-    const fitsCurrentLine = lineWidth + tokenWidth <= lineAvailableWidth;
     const isEmptyLine = lineStartOffset === lineEndOffset;
+    const isTab = token.chars.some((char): boolean => char.char === "\t");
+    // A shrinkable justified line keeps its spaces (they hang or shrink) and
+    // fits a word while the overflow stays within the spaces' allowance.
+    const fitsCurrentLine =
+      lineWidth + tokenWidth <= lineAvailableWidth + shrinkAllowance() ||
+      (shrinkSpaces && token.kind === "whitespace" && !isTab);
 
     if (token.kind === "whitespace") {
       // Unlike ordinary trailing spaces, a literal tab must retain its caret
@@ -582,5 +600,6 @@ export function composeMeasuredParagraphLines(
     lines,
     lineHardBreaks,
     charByOffset,
+    shrinkSpaces,
   );
 }

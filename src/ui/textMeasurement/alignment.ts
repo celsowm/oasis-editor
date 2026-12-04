@@ -6,6 +6,7 @@ import type {
 import { resolveEffectiveParagraphStyle } from "@/core/model.js";
 import { getAvailableWidth } from "./indentation.js";
 import { shiftLine } from "./layoutLine.js";
+import { JUSTIFY_MAX_SPACE_SHRINK } from "./constants.js";
 
 /**
  * Offset of the last non-whitespace character on the line, or `null` when the
@@ -61,8 +62,8 @@ function getLineContentWidth(
 
 /**
  * Word-like justification: expand the inter-word spaces of an already-broken
- * line so its content fills `extraSpace`. Each slot positioned after the i-th
- * justifiable space is shifted right by `i * gap`.
+ * line so its content fills `extraSpace` (negative shrinks them). Each slot
+ * positioned after the i-th justifiable space is shifted by `i * gap`.
  */
 function justifyLineBySpaces(
   line: EditorLayoutLine,
@@ -70,7 +71,7 @@ function justifyLineBySpaces(
   charByOffset: Map<number, string>,
 ): EditorLayoutLine {
   const contentOffset = lastContentOffset(line, charByOffset);
-  if (extraSpace <= 0 || contentOffset === null) {
+  if (extraSpace === 0 || contentOffset === null) {
     return line;
   }
 
@@ -117,6 +118,40 @@ function justifyLineBySpaces(
   };
 }
 
+/**
+ * Word 2013+ space shrinking: pull an overflowing line back by taking `overflow`
+ * out of its inner spaces, at most `maxRatio` of their width. Spaces trailing
+ * the content hang and are left alone. Lines with tabs are never shrunk.
+ */
+function shrinkLineSpaces(
+  line: EditorLayoutLine,
+  overflow: number,
+  charByOffset: Map<number, string>,
+  maxRatio: number,
+): EditorLayoutLine {
+  const contentOffset = lastContentOffset(line, charByOffset);
+  if (overflow <= 0 || contentOffset === null) return line;
+  let spaceTotal = 0;
+  for (let offset = line.startOffset; offset < line.endOffset; offset += 1) {
+    if (charByOffset.get(offset) === "\t") return line;
+  }
+  const leftByOffset = new Map(
+    line.slots.map((slot): [number, number] => [slot.offset, slot.left]),
+  );
+  for (let offset = line.startOffset; offset < contentOffset; offset += 1) {
+    if (charByOffset.get(offset) !== " ") continue;
+    const left = leftByOffset.get(offset);
+    const right = leftByOffset.get(offset + 1);
+    if (left !== undefined && right !== undefined) spaceTotal += right - left;
+  }
+  if (spaceTotal <= 0) return line;
+  return justifyLineBySpaces(
+    line,
+    -Math.min(overflow, spaceTotal * maxRatio),
+    charByOffset,
+  );
+}
+
 export function applyParagraphAlignment(
   paragraph: EditorParagraphNode,
   styles: Record<string, EditorNamedStyle> | undefined,
@@ -124,6 +159,7 @@ export function applyParagraphAlignment(
   lines: EditorLayoutLine[],
   lineHardBreaks: boolean[],
   charByOffset: Map<number, string>,
+  shrinkSpaces = false,
 ): EditorLayoutLine[] {
   if (lines.length === 0) {
     return lines;
@@ -142,6 +178,15 @@ export function applyParagraphAlignment(
       line.availableWidth ??
       getAvailableWidth(paragraph, styles, contentWidth, lineIndex === 0);
     const lineWidth = getLineContentWidth(line, charByOffset);
+    // A line that only fits with shrunk spaces is shrunk (the last line too).
+    if (shrinkSpaces && align === "justify" && lineWidth > availableWidth) {
+      return shrinkLineSpaces(
+        line,
+        lineWidth - availableWidth,
+        charByOffset,
+        JUSTIFY_MAX_SPACE_SHRINK,
+      );
+    }
     const extraSpace = Math.max(0, availableWidth - lineWidth);
     if (extraSpace <= 0) {
       return line;

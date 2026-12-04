@@ -157,6 +157,7 @@ export function applyCanvasTextFeatureHints(
     threshold !== undefined &&
     threshold !== null &&
     Number.isFinite(threshold) &&
+    threshold > 0 &&
     fontSizePx / PX_PER_POINT >= threshold;
 
   if ("fontKerning" in featureCtx) {

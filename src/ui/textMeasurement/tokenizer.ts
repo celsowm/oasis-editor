@@ -12,7 +12,11 @@ import {
   resolveEffectiveTextStyleForParagraph,
 } from "@/core/model.js";
 import { DEFAULT_FONT_SIZE } from "./constants.js";
-import { measureCharacterWidth } from "./characterWidth.js";
+import {
+  isKerningActive,
+  measureCharacterWidth,
+  measureKerningAdjustment,
+} from "./characterWidth.js";
 import type { MeasuredChar, MeasuredToken } from "./types.js";
 import { measureMathExpression } from "@/ui/math/mathPainter.js";
 import { COLUMN_BREAK_MARKER } from "@/core/units.js";
@@ -84,9 +88,15 @@ export function buildMeasuredChars(
       styles,
     );
 
+    // Word kerns adjacent glyphs of a run when its size meets `w:kern`; the
+    // pair adjustment goes on the left glyph's advance.
+    const kern = isKerningActive(effectiveStyles, fallbackFontSize);
+    let previousText: MeasuredChar | null = null;
+
     for (const char of fragment.chars) {
       let width: number;
       let objectHeight: number | undefined;
+      let isText = false;
 
       if (char.char === "\uFFFC" && fragment.opaque) {
         width = fragment.opaque.width;
@@ -112,15 +122,30 @@ export function buildMeasuredChars(
           effectiveStyles,
           fallbackFontSize,
         );
+        isText = char.char !== "\n" && char.char !== "\t";
       }
 
-      measured.push({
+      const entry: MeasuredChar = {
         char: char.char,
         offset: char.paragraphOffset,
         width,
         ...(objectHeight !== undefined ? { objectHeight } : {}),
         ...(objectHeight === undefined ? { style: effectiveStyles } : {}),
-      });
+      };
+      if (kern && isText && previousText) {
+        previousText.width = Math.max(
+          0,
+          previousText.width +
+            measureKerningAdjustment(
+              previousText.char,
+              char.char,
+              effectiveStyles,
+              fallbackFontSize,
+            ),
+        );
+      }
+      previousText = isText ? entry : null;
+      measured.push(entry);
     }
   }
 

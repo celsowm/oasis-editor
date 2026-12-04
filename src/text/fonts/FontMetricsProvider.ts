@@ -10,6 +10,7 @@ import {
 } from "@/export/pdf/fonts/officeFontAssets.js";
 import { createEditorLogger } from "@/utils/logger.js";
 import { SfntFontProgram } from "./sfnt/SfntFontProgram.js";
+import { GposTable } from "./opentype/GposTable.js";
 import { getPreciseFontProgram } from "./preciseFontMetrics.js";
 import { roundTo } from "@/utils/round.js";
 
@@ -72,6 +73,57 @@ export interface FontMetricsProvider {
     italic: boolean,
     fontSizePx: number,
   ): { ascent: number; descent: number } | null;
+
+  /**
+   * GPOS pair-kerning adjustment in CSS pixels between two adjacent code
+   * points of the resolved face (negative tightens), or 0 when the face has no
+   * kerning for the pair or no metric face is available.
+   */
+  getKerningAdjustmentPx(
+    family: string | null | undefined,
+    bold: boolean,
+    italic: boolean,
+    leftCodePoint: number,
+    rightCodePoint: number,
+    fontSizePx: number,
+  ): number;
+}
+
+const KERN_FEATURE = ["kern"] as const;
+
+interface KerningSource {
+  gpos: GposTable | null;
+  pairs: Map<number, number>;
+}
+
+const kerningSources = new WeakMap<SfntFontProgram, KerningSource>();
+
+/** Pair kerning (font units) for two glyphs, cached per font program. */
+function kerningUnits(
+  font: SfntFontProgram,
+  leftGlyph: number,
+  rightGlyph: number,
+): number {
+  let source = kerningSources.get(font);
+  if (!source) {
+    const raw = font.getRawTableData("GPOS");
+    source = { gpos: raw ? GposTable.parse(raw) : null, pairs: new Map() };
+    kerningSources.set(font, source);
+  }
+  if (!source.gpos) return 0;
+  const key = leftGlyph * 0x10000 + rightGlyph;
+  const cached = source.pairs.get(key);
+  if (cached !== undefined) return cached;
+  const ids = [leftGlyph, rightGlyph];
+  const nominal = [
+    font.advanceWidthForGlyph(leftGlyph),
+    font.advanceWidthForGlyph(rightGlyph),
+  ];
+  const advances = [...nominal];
+  source.gpos.position(ids, advances, KERN_FEATURE);
+  const delta = advances[0]! - nominal[0]! + (advances[1]! - nominal[1]!);
+  source.pairs.set(key, delta);
+  return delta;
 }
 
 const familyFileCache = new Map<string, FontFaceFiles>();
@@ -236,6 +288,29 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
     const fileName = resolveFaceFiles(family)[faceStyleKey(bold, italic)];
     const font = this.getFont(fileName);
     return font ? font.verticalMetricsPx(fontSizePx) : null;
+  }
+
+  getKerningAdjustmentPx(
+    family: string | null | undefined,
+    bold: boolean,
+    italic: boolean,
+    leftCodePoint: number,
+    rightCodePoint: number,
+    fontSizePx: number,
+  ): number {
+    const precise = getPreciseFontProgram(family, bold, italic);
+    const font =
+      precise &&
+      precise.hasGlyphForCodePoint(leftCodePoint) &&
+      precise.hasGlyphForCodePoint(rightCodePoint)
+        ? precise
+        : this.getFont(resolveFaceFiles(family)[faceStyleKey(bold, italic)]);
+    if (!font) return 0;
+    const left = font.glyphForCodePoint(leftCodePoint);
+    const right = font.glyphForCodePoint(rightCodePoint);
+    if (left === 0 || right === 0) return 0;
+    const units = kerningUnits(font, left, right);
+    return units === 0 ? 0 : (units / font.unitsPerEm) * fontSizePx;
   }
 
   /** Parses and caches already-loaded bytes (used by the browser preloader). */

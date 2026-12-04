@@ -115,6 +115,7 @@ export function resolveOpenTypeFeatureTags(
     typeof fontSizePt === "number" &&
     typeof style.kerningThreshold === "number" &&
     Number.isFinite(style.kerningThreshold) &&
+    style.kerningThreshold > 0 &&
     fontSizePt >= style.kerningThreshold
   ) {
     tags.add("kern");
