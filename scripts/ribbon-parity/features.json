@@ -2316,7 +2316,7 @@
         "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
         "token": "editor-toolbar-line-numbers-"
       },
-      "notes": "Page Setup menu offers None / Continuous / Restart each page / Restart each section (w:lnNumType), painted in the canvas margin and checked against WordCraft in the pagination oracle. The per-paragraph setSuppressLineNumbers flag is still core-only. PDF export does not paint labels yet."
+      "notes": "Page Setup menu offers None / Continuous / Restart each page / Restart each section (w:lnNumType), painted in the canvas margin and checked against WordCraft in the pagination oracle. The per-paragraph setSuppressLineNumbers flag is still core-only."
     },
     {
       "id": "layout.objectPosition",

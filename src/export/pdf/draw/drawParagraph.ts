@@ -9,6 +9,7 @@ import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { getParagraphBorderInsets } from "@/layoutProjection/index.js";
 import { pxToPt } from "@/export/pdf/units.js";
+import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import { borderDashArray } from "./borderDash.js";
 import { drawFragmentText } from "./drawFragment.js";
 import { drawListPrefix } from "./lists.js";
@@ -112,6 +113,10 @@ export function drawParagraphDecorations(
   }
 }
 
+const LINE_NUMBER_FONT_SIZE_PX = 12;
+/** Approximate digit advance of the label font, used to right-align labels. */
+const LINE_NUMBER_DIGIT_WIDTH_EM = 0.507;
+
 export async function drawParagraph(
   writer: OasisPdfWriter,
   pageIndex: number,
@@ -125,6 +130,30 @@ export async function drawParagraph(
   drawers: BlockDrawers,
 ): Promise<void> {
   for (const line of lines) {
+    if (line.lineNumber) {
+      // Section line number (w:lnNumType): right-aligned in the left margin.
+      const label = String(line.lineNumber.value);
+      const fontSizePx = LINE_NUMBER_FONT_SIZE_PX;
+      const face = fontRegistry.resolveFontFace({
+        fontFamily: "Calibri",
+        bold: false,
+        italic: false,
+      });
+      writer.drawText(pageIndex, {
+        x: pxToPt(
+          originX -
+            line.lineNumber.distance -
+            label.length * fontSizePx * LINE_NUMBER_DIGIT_WIDTH_EM,
+        ),
+        y: pxToPt(originY + line.top + line.height * TEXT_BASELINE_RATIO),
+        text: label,
+        fontSize: pxToPt(fontSizePx),
+        color: "#000000",
+        bold: false,
+        italic: false,
+        fontResourceName: face.writerResourceName,
+      });
+    }
     for (const x of line.barTabPositionsPx ?? []) {
       writer.drawLine(pageIndex, {
         x1: pxToPt(originX + x),
