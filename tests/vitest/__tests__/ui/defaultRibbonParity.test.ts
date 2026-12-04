@@ -195,6 +195,29 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
     expect(exit.isVisible?.(api(true))).toBe(true);
   });
 
+  it("balances References field commands across three rows and collapses them first", () => {
+    const groups = buildRibbonGroups(items, "references", t);
+    const fields = groups.find((group) => group.id === "fields")!;
+    expect(fields.layout).toBe("three-rows");
+    expect([1, 2, 3].map((row) => fields.rows[row as 1 | 2 | 3].length)).toEqual([5, 5, 4]);
+    expect(fields.resizePolicy.priority).toBeLessThan(
+      groups.find((group) => group.id === "tableOfContents")!.resizePolicy.priority,
+    );
+    expect(fields.resizePolicy.collapsedIcon).toBe("markIndexEntryGlyph");
+  });
+
+  it("packs table insertion and deletion into three compact rows", () => {
+    const groups = buildRibbonGroups(items, "tableLayout", t);
+    const rows = groups.find((group) => group.id === "rowsColumns")!;
+    expect(rows.largeItems).toHaveLength(0);
+    expect(rows.layout).toBe("three-rows");
+    expect([1, 2, 3].map((row) => rows.rows[row as 1 | 2 | 3].length)).toEqual([3, 2, 3]);
+    expect(rows.resizePolicy.states).toContain("compact");
+    expect(rows.resizePolicy.compactLabels).toBe("hide");
+    const dimensions = groups.find((group) => group.id === "dimensions")!;
+    expect(dimensions.grid?.columns).toBe(2);
+  });
+
   it("does not introduce duplicate toolbar ids", () => {
     const ids = items.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);

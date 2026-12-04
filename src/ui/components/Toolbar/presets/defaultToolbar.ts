@@ -1013,14 +1013,14 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
       icon: "refresh-cw",
     },
   ] as const;
-  for (const button of fieldFamilyButtons) {
+  for (const [index, button] of fieldFamilyButtons.entries()) {
     items.push({
       type: "button",
       id: `editor-toolbar-${button.id}`,
       testId: `editor-toolbar-${button.id}`,
       tab: "references",
       group: "fields",
-      row: 2,
+      row: index < 3 ? 1 : 2,
       ribbonSize: "normal",
       iconName: button.icon,
       labelKey: button.label,
@@ -1092,14 +1092,14 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
       icon: "markIndexEntryGlyph",
     },
   ];
-  for (const menu of fieldFamilyMenus) {
+  for (const [index, menu] of fieldFamilyMenus.entries()) {
     items.push({
       type: "menu",
       id: `editor-toolbar-${menu.id}`,
       testId: `editor-toolbar-${menu.id}`,
       tab: "references",
       group: "fields",
-      row: 3,
+      row: index < 2 ? 1 : index < 4 ? 2 : 3,
       ribbonSize: "normal",
       iconName: menu.icon,
       labelKey: menu.label,
@@ -1611,7 +1611,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     testId: "editor-toolbar-tbl-row-height",
     width: "small",
     tooltipKey: "table.rowHeightTooltip",
-    placeholder: t("table.rowHeight"),
+    placeholder: t("table.ribbonRowHeight"),
     command: "tableSetRowHeight",
     options: () =>
       [18, 24, 36, 48, 72, 108].map((pt) => ({
@@ -1625,7 +1625,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     testId: "editor-toolbar-tbl-column-width",
     width: "small",
     tooltipKey: "table.columnWidthTooltip",
-    placeholder: t("table.columnWidth"),
+    placeholder: t("table.ribbonColumnWidth"),
     command: "tableSetColumnWidth",
     options: () =>
       [36, 54, 72, 108, 144, 216].map((pt) => ({
@@ -1639,7 +1639,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     testId: "editor-toolbar-tbl-text-direction",
     width: "small",
     tooltipKey: "table.textDirectionTooltip",
-    placeholder: t("table.textDirection"),
+    placeholder: t("table.ribbonTextDirection"),
     command: "tableSetCellTextDirection",
     options: () => [
       { value: "lrTb", label: t("table.textDirection.horizontal") },
@@ -1654,7 +1654,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     testId: "editor-toolbar-tbl-cell-margins",
     width: "small",
     tooltipKey: "table.cellMarginsTooltip",
-    placeholder: t("table.cellMargins"),
+    placeholder: t("table.ribbonCellMargins"),
     command: "tableSetCellMargins",
     options: () => [
       { value: "narrow", label: t("table.cellMargins.narrow") },

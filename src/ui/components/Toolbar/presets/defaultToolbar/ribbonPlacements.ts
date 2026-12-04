@@ -15,6 +15,10 @@ interface RibbonPlacement {
 const RIBBON_GRIDS: Partial<
   Record<RibbonTabId, Record<string, RibbonGroupGrid>>
 > = {
+  tableLayout: {
+    rowsColumns: { columns: 3 },
+    dimensions: { columns: 2 },
+  },
   review: {
     tracking: { columns: 2, fullRows: [1, 2] },
     changes: { columns: 2 },
@@ -245,7 +249,7 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-tbl-delete-row": {
     tab: "tableLayout",
     group: "rowsColumns",
-    row: 1,
+    row: 3,
   },
   "editor-toolbar-tbl-border-painter": {
     tab: "tableDesign",
@@ -265,19 +269,19 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-tbl-delete-col": {
     tab: "tableLayout",
     group: "rowsColumns",
-    row: 2,
+    row: 3,
   },
   "editor-toolbar-tbl-merge": { tab: "tableLayout", group: "merge", row: 1 },
   "editor-toolbar-tbl-split": { tab: "tableLayout", group: "merge", row: 2 },
   "editor-toolbar-tbl-to-text": {
     tab: "tableLayout",
     group: "merge",
-    row: 2,
+    row: 3,
   },
   "editor-toolbar-tbl-text-to-table": {
     tab: "tableLayout",
     group: "merge",
-    row: 2,
+    row: 3,
   },
   "editor-toolbar-tbl-split-table": {
     tab: "tableLayout",
@@ -292,12 +296,12 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-tbl-sort-desc": {
     tab: "tableLayout",
     group: "sort",
-    row: 1,
+    row: 2,
   },
   "editor-toolbar-tbl-delete-table": {
     tab: "tableLayout",
     group: "rowsColumns",
-    row: 2,
+    row: 3,
   },
   "editor-toolbar-tbl-repeat-header": {
     tab: "tableLayout",
@@ -307,7 +311,7 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-tbl-deleteCells": {
     tab: "tableLayout",
     group: "rowsColumns",
-    row: 3,
+    row: 1,
   },
   "editor-toolbar-tbl-formula": { tab: "tableLayout", group: "sort", row: 3 },
   "editor-toolbar-tbl-selectCell": {
@@ -460,12 +464,12 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-tbl-distribute-cols": {
     tab: "tableLayout",
     group: "cellSize",
-    row: 1,
+    row: 2,
   },
   "editor-toolbar-tbl-autofit": {
     tab: "tableLayout",
     group: "cellSize",
-    row: 2,
+    row: 3,
   },
   "editor-toolbar-margins": { tab: "layout", group: "section", row: 1 },
   "editor-toolbar-section": { tab: "layout", group: "section", row: 1 },

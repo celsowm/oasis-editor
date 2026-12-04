@@ -34,8 +34,16 @@ export function Select(props: ToolbarSelectProps): JSX.Element {
       return;
     }
     const serialized = String(nextValue);
-    if (selectRef.value !== serialized) {
-      selectRef.value = serialized;
+    const options = Array.from(selectRef.options);
+    // A command may report an unset/mixed value or a custom value outside
+    // the preset list. Keep its placeholder visible instead of a blank select.
+    const value = options.some((option) => option.value === serialized)
+      ? serialized
+      : options.some((option) => option.value === "")
+        ? ""
+        : serialized;
+    if (selectRef.value !== value || selectRef.selectedIndex === -1) {
+      selectRef.value = value;
     }
   });
 

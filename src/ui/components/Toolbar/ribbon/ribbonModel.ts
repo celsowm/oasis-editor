@@ -346,9 +346,10 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
     document: { priority: 10, collapsedIcon: "file" },
   },
   references: {
-    tableOfContents: { priority: 10, collapsedIcon: "tableOfContents" },
-    index: { priority: 30, collapsedIcon: "insertIndexGlyph" },
-    footnotes: { priority: 20, collapsedIcon: "footnote" },
+    tableOfContents: { priority: 60, collapsedIcon: "tableOfContents" },
+    index: { priority: 40, collapsedIcon: "insertIndexGlyph" },
+    footnotes: { priority: 50, collapsedIcon: "footnote" },
+    fields: { priority: 5, states: ["full", "collapsed"], collapsedIcon: "markIndexEntryGlyph" },
   },
   review: {
     tracking: {
@@ -396,13 +397,13 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
       collapsedIcon: "tableProperties",
     },
     rowsColumns: {
-      priority: 20,
-      states: ["full", "collapsed"],
+      priority: 60,
+      compactLabels: "hide",
       collapsedIcon: "rows",
     },
     merge: {
-      priority: 30,
-      states: ["full", "collapsed"],
+      priority: 45,
+      compactLabels: "hide",
       collapsedIcon: "tableMerge",
     },
     select: {
@@ -416,20 +417,20 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
       collapsedIcon: "tableWidth",
     },
     sort: {
-      priority: 35,
-      states: ["full", "collapsed"],
+      priority: 25,
+      compactLabels: "hide",
       collapsedIcon: "sortAscending",
     },
     cellSize: {
       priority: 40,
-      states: ["full", "collapsed"],
+      compactLabels: "hide",
       collapsedIcon: "tableWidth",
       launcher: "tableProperties",
       launcherTooltip: "Table properties",
     },
     alignment: {
-      priority: 50,
-      states: ["full", "collapsed"],
+      priority: 55,
+      compactLabels: "hide",
       collapsedIcon: "tableAlignCenter",
     },
   },

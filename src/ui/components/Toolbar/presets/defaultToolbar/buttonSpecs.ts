@@ -71,7 +71,6 @@ export const TABLE_LAYOUT_BUTTONS: Array<{
     icon: "tableInsertRowAbove",
     labelKey: "table.insertAbove",
     tooltipKey: "table.insertRowAbove",
-    ribbonSize: "large",
   },
   {
     id: "editor-toolbar-tbl-insert-row-below",
@@ -79,7 +78,6 @@ export const TABLE_LAYOUT_BUTTONS: Array<{
     icon: "tableInsertRowBelow",
     labelKey: "table.insertBelow",
     tooltipKey: "table.insertRowBelow",
-    ribbonSize: "large",
   },
   {
     id: "editor-toolbar-tbl-delete-row",
@@ -94,7 +92,6 @@ export const TABLE_LAYOUT_BUTTONS: Array<{
     icon: "tableInsertColumnLeft",
     labelKey: "table.insertLeft",
     tooltipKey: "table.insertColumnLeft",
-    ribbonSize: "large",
   },
   {
     id: "editor-toolbar-tbl-insert-col-right",
@@ -102,7 +99,6 @@ export const TABLE_LAYOUT_BUTTONS: Array<{
     icon: "tableInsertColumnRight",
     labelKey: "table.insertRight",
     tooltipKey: "table.insertColumnRight",
-    ribbonSize: "large",
   },
   {
     id: "editor-toolbar-tbl-delete-col",

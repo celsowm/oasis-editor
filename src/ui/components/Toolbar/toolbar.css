@@ -719,6 +719,13 @@
   max-width: 64px;
 }
 
+/* Table dimensions are named choices, not tiny numeric font-size fields.
+ * Scope by group so the same geometry is measured in collapsed popups. */
+[data-ribbon-content-group="dimensions"] .oasis-editor-tool-select-small {
+  min-width: 108px;
+  max-width: 108px;
+}
+
 .oasis-editor-ribbon-group-compact .oasis-editor-tool-button {
   padding-right: 5px;
   padding-left: 5px;
