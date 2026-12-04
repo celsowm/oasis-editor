@@ -14125,7 +14125,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 					footer: 48,
 					gutter: 0
 				}
-			}), m = w > 0 ? A[w]?.breakType : void 0, h = e.pageNumbering, g = e.lineNumbering, b = e.endnotePosition, y = e.verticalAlignment, x = e.bidi, k = e.propertyRevision ? {
+			}), m = w > 0 ? A[w]?.breakType : void 0, h = e.pageNumbering, g = e.lineNumbering, b = e.endnotePosition, y = e.docGridMode && e.docGridLinePitchPx ? {
+				pitch: e.docGridLinePitchPx,
+				type: e.docGridType
+			} : void 0, x = e.verticalAlignment, k = e.bidi, N = e.propertyRevision ? {
 				...e.propertyRevision,
 				previous: {
 					...e.propertyRevision.previous,
@@ -14147,9 +14150,10 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				...h ? { pageNumbering: h } : {},
 				...g ? { lineNumbering: g } : {},
 				...b ? { endnotePosition: b } : {},
-				...y ? { verticalAlignment: y } : {},
-				...x ? { bidi: x } : {},
-				...k ? { propertyRevision: k } : {}
+				...y ? { lineGrid: y } : {},
+				...x ? { verticalAlignment: x } : {},
+				...k ? { bidi: k } : {},
+				...N ? { propertyRevision: N } : {}
 			});
 		}
 		const q = await n.file("word/footnotes.xml")?.async("string") ?? null, V = await async function(e, t, n, r, o, i) {
@@ -14257,7 +14261,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				items: a,
 				order: s
 			} : void 0;
-		}(hs(B), await xs(await n.file("word/comments.xml")?.async("string") ?? null, await n.file("word/commentsExtended.xml")?.async("string") ?? null, es(u, n, await or(n, "word/comments.xml"), T, v))), le = B.length > 1 || B.some((e) => (e.header?.length ?? 0) > 0 || (e.firstPageHeader?.length ?? 0) > 0 || (e.evenPageHeader?.length ?? 0) > 0 || (e.footer?.length ?? 0) > 0 || (e.firstPageFooter?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0 || void 0 !== e.breakType || void 0 !== e.pageNumbering || void 0 !== e.lineNumbering || void 0 !== e.endnotePosition || void 0 !== e.verticalAlignment || void 0 !== e.bidi || void 0 !== e.pageBorder), ce = Object.keys(T.assets).length > 0, ue = (e) => {
+		}(hs(B), await xs(await n.file("word/comments.xml")?.async("string") ?? null, await n.file("word/commentsExtended.xml")?.async("string") ?? null, es(u, n, await or(n, "word/comments.xml"), T, v))), le = B.length > 1 || B.some((e) => (e.header?.length ?? 0) > 0 || (e.firstPageHeader?.length ?? 0) > 0 || (e.evenPageHeader?.length ?? 0) > 0 || (e.footer?.length ?? 0) > 0 || (e.firstPageFooter?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0 || void 0 !== e.breakType || void 0 !== e.pageNumbering || void 0 !== e.lineNumbering || void 0 !== e.endnotePosition || void 0 !== e.lineGrid || void 0 !== e.verticalAlignment || void 0 !== e.bidi || void 0 !== e.pageBorder), ce = Object.keys(T.assets).length > 0, ue = (e) => {
 			if (g) {
 				const t = v.data?.name?.toLowerCase() ?? "", n = [
 					"oasis",
