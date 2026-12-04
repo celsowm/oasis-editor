@@ -32,6 +32,18 @@ test("site editor modes use real shells and share browser history", async ({ pag
   await expect(paper).toBeVisible();
   await expect(page.getByTestId("site-shell-document")).toHaveAttribute("aria-pressed", "true");
 
+  // A mode switch must keep the editor's own scroll viewport bounded by the
+  // host: when a composed shell loses its flex sizing the editor grows to the
+  // full document height and hosts that clip overflow hide every page but the
+  // first.
+  const expectBoundedEditor = async (): Promise<void> => {
+    const hostBox = await host.boundingBox();
+    const editorBox = await host.locator(".oasis-editor-editor").boundingBox();
+    expect(hostBox).not.toBeNull();
+    expect(editorBox).not.toBeNull();
+    expect(editorBox!.height).toBeLessThanOrEqual(hostBox!.height + 1);
+  };
+
   // A sentinel on the outer runtime proves the mode switch does not reload
   // the page or remount the entire OasisEditorApp.
   const runtime = host.locator(".oasis-editor-shell").first();
@@ -39,6 +51,7 @@ test("site editor modes use real shells and share browser history", async ({ pag
   await page.getByTestId("site-shell-inline").click();
   await expect(host.locator(".oasis-inline-shell")).toBeVisible();
   await expect(paper).toBeVisible();
+  await expectBoundedEditor();
   await expect(page.getByTestId("site-shell-inline")).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/demo=1&shell=inline/);
   await expect(runtime).toHaveAttribute("data-smoke-runtime", "original");
@@ -46,6 +59,7 @@ test("site editor modes use real shells and share browser history", async ({ pag
   await page.getByTestId("site-shell-balloon").click();
   await expect(host.locator(".oasis-balloon-shell")).toBeVisible();
   await expect(paper).toBeVisible();
+  await expectBoundedEditor();
   await expect(runtime).toHaveAttribute("data-smoke-runtime", "original");
   await page.goBack();
   await expect(host.locator(".oasis-inline-shell")).toBeVisible();

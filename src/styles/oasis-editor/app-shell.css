@@ -55,6 +55,19 @@
   gap: 16px;
 }
 
+/* Composed shells (inline/balloon) replace the document chrome but must still
+   fill the app shell: the stage needs a bounded height so the editor keeps its
+   own scroll viewport. Without this the editor grows to the full document
+   height and any host that clips overflow hides every page below the fold. */
+.oasis-inline-shell,
+.oasis-balloon-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
 .oasis-editor-main-container {
   display: flex;
   flex: 1;
