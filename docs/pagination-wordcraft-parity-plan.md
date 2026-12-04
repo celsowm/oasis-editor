@@ -1,172 +1,204 @@
 # Pagination parity plan — Oasis vs WordCraft
 
-Status: proposed. Baseline: Oasis `main` at `bb0aeffb`; WordCraft fork at
-`/Users/celso/dev/wordcraft` (`docs/layout-parity.md`, `crates/layout`).
-WordCraft is MIT OR Apache-2.0; as with the caret and table work, only
-black-box observed behavior is reimplemented as original TypeScript. No Rust
-source is translated or copied.
+Status: proposed (revised after code review). Baseline: Oasis `main` at
+`756b9675`; WordCraft fork at `/Users/celso/dev/wordcraft`
+(`docs/layout-parity.md`, `crates/layout`). WordCraft is MIT OR Apache-2.0; as
+with the caret and table work, only black-box observed behavior is reimplemented
+as original TypeScript. No Rust source is translated or copied.
 
-BiDi text layout and vertical text are out of scope (see section 8).
+BiDi text layout and vertical text are out of scope (section 8).
 
-## 1. Current state (code and test reading, 2026-12-04)
+## 1. Current state (code review, 2026-12-04)
 
-This comparison comes from reading `src/layoutProjection/*`, the importers and
-the tests on both sides. **Nothing was executed against WordCraft yet**, so
-every "gap" below is a hypothesis that phase P0 must confirm or refute.
+Each row was checked against the Oasis source, not only grepped. **Nothing has
+been executed against WordCraft yet**; P0 records the observed behavior.
 
-| Area | WordCraft | Oasis (as read) |
+### 1.1 Confirmed gaps
+
+| Area | WordCraft | Oasis (evidence) |
 | --- | --- | --- |
-| Widow/orphan, keep with next, keep lines, page break before | Done. A paragraph that cannot fit a page anyway breaks normally instead of moving whole; a chain of kept paragraphs is handled | Present: `widowControl`, `keepWithNext`, `pageBreakBefore` in `layoutProjection`, with tests. Edge cases (over-tall keep chain, space before at page top) unchecked |
-| Section breaks: next page, continuous, even, odd; different first page; odd/even headers | Done | Present, with tests |
-| Tables: row split, repeated header rows, Can't Split | Done | Present, with tests (repeated header added in the table work) |
-| Floating objects, header/footer push, `PAGE`/`NUMPAGES`/`SECTIONPAGES` | Done; totals need a second pass | Present, with tests |
-| Column balancing | Balances only before a continuous section break (and at document end only when it ends with a continuous break). Never after next-page/even/odd breaks or on a page with a column break | `columnFlow.ts` balances the trailing physical page whenever it starts on a clean block boundary. **Likely over-balances** |
-| Long footnotes and endnotes | A long note continues onto the next page at a line boundary, first in that page's note area, under a full-width continuation separator; notice drawn under a continued note; long endnotes continue on the next column or page | **Gap (hypothesis).** `footnotePagination.ts` reserves and places notes but has no continuation handling, and the tests cover placement and reservation only, not a note taller than a page |
-| Document grid `w:docGrid` | Partial: line grid snaps line heights to whole pitches, `w:snapToGrid` opts a paragraph out; character grid for East Asian text | **Gap.** Imported (`sectionProperties.ts`) but nothing in layout consumes it |
-| Mirrored margins `w:mirrorMargins` | Done: margins swap on even pages | **Gap.** No hits in `src` or `tests`; only paragraph-level `mirrorIndents` exists. Gutter is handled (`gutter`) |
-| Line numbering | Done: restart per page or section, count by | Partial: `lnNumType` appears in one source file and one test; depth unchecked |
+| Long footnotes | A note that does not fit continues on the next page at a line boundary; its first line stays with the reference; full-width continuation separator; continuation notice under a continued note | `buildFootnoteReservations` (`footnotePagination.ts`) reserves the whole note height on the reference page. No split: a note taller than the space left squeezes the body and runs past the page bottom |
+| Column balancing | Balances only before a continuous section break, and at the document end only when it ends with a continuous break. Never after next-page/even/odd breaks or on a page with a column break | `projectColumnedBlocksLayout` (`columnFlow.ts`) balances the final page of every multi-column section. It never looks at the next section's break type or at column breaks on that page |
+| Mirrored margins | `w:mirrorMargins` swaps inside and outside margins on even pages | No `mirrorMargins` in `src/import/docx/settings.ts` or anywhere in `src`. Gutter exists; mirroring does not |
+| Line numbering | Restart per page or section, count by, distance and start | `lnNumType` appears only in `src/ooxml/schemaOrder.ts`. Line numbers are never laid out or painted; only the paragraph flag `suppressLineNumbers` round-trips |
+| Endnote placement | Endnotes at the end of the document or of each section (`w:endnotePr/w:pos`) | `endnotePagination.ts` appends referenced endnotes to the last section only. Continuation across pages already works (normal block flow) |
+
+### 1.2 Partly implemented
+
+| Area | Oasis (evidence) | Open questions |
+| --- | --- | --- |
+| Document line grid | `applyDocGridLinePitch` (`sectionProperties.ts`) stamps `lineGridPitch` on paragraphs at import; `paragraphPagination.ts` rounds line height up to the pitch and honors `snapToGrid` | The importer skips any style whose name contains "heading" (a heuristic, not checked against Word); it skips every paragraph with an explicit `lineHeight` regardless of line rule; the grid is stamped per paragraph, so paragraphs created while editing may not get it; no layout test; character grid absent |
+
+### 1.3 Present, edge cases unchecked
+
+| Area | Oasis |
+| --- | --- |
+| Widow/orphan, keep with next, keep lines, page break before | Implemented in `layoutProjection` with tests. Unchecked: a keep-with-next chain taller than a page; space before at page top after a break |
+| Section breaks, different first page, odd/even headers | Implemented with tests. Unchecked: an empty paragraph carrying only a continuous break; a page break alone at the bottom of a full page |
+| Tables: row split, repeated header, Can't Split | Implemented with tests (table parity work) |
+| Floating objects, header/footer push, `PAGE`/`NUMPAGES`/`SECTIONPAGES` | Implemented with tests |
 
 ## 2. Oracle
 
 `wordcraft-cli` is built locally at
-`/Users/celso/dev/wordcraft/target/release/wordcraft-cli`. The table oracle
-(`scripts/wordcraft-oracle/run.mjs`, override with `WORDCRAFT_CLI`) already
-drives it as a black box. Pagination reuses the same pattern:
+`/Users/celso/dev/wordcraft/target/release/wordcraft-cli` (override with
+`WORDCRAFT_CLI`). The table oracle `scripts/wordcraft-oracle/run.mjs` already
+drives it as a black box.
 
-- `wordcraft-cli run --file F --cmd 'id={json}' --save OUT.docx` builds a
-  fixture, and `wordcraft-cli info OUT.docx` returns the page count as JSON.
-  `wordcraft-cli render OUT.docx page.png --page N` gives a per-page image for
-  eyeballing a mismatch.
-- Recorded observations live in `scripts/wordcraft-oracle/expected.json` (or a
-  sibling `expected-pagination.json`) so CI never needs the Rust binary.
-- Oasis side: run the same fixture through the layout projection in vitest and
-  compare page count and the first block on each page.
-
-**Risk: font metrics.** Page breaks depend on glyph widths. WordCraft and the
-Oasis canvas measure with different font stacks. Fixtures therefore use the
-bundled Carlito/Calibri face on the Oasis side with injected measurement, and
-the comparison tolerates a documented difference (for example one line, or
-plus or minus one page for text-only fixtures) while requiring exact equality
-for structural cases (page break before, section breaks, keep chains).
+- **Fixtures are hand-written DOCX**, generated by a small script from XML
+  templates under `scripts/wordcraft-oracle/pagination/`. Both engines import
+  DOCX, so a fixture never depends on WordCraft having a matching command
+  (mirrored margins, line numbering and long footnotes may not).
+- **Observation:** `wordcraft-cli info F.docx` gives the page count;
+  `wordcraft-cli render F.docx p.png --page N` gives page images for diagnosing
+  a mismatch. Where page count alone is too coarse, marker paragraphs (for
+  example "MARK-7") are located per page by converting to PDF
+  (`wordcraft-cli convert F.docx F.pdf`) and extracting each page's text.
+- **Recorded results** go in `scripts/wordcraft-oracle/expected-pagination.json`
+  so CI never needs the Rust binary. The Oasis side runs the same DOCX through
+  import and layout projection in vitest and asserts the recorded values.
+- **Designing out font metrics.** Structural fixtures use exact line spacing
+  (`w:spacing w:lineRule="exact"`) and short single-line paragraphs, so a page
+  break depends on line count, not glyph widths. Those cases require exact
+  equality. Only the plain-text overflow fixture tolerates a documented
+  difference (one line).
 
 ## 3. Principles
 
 - Core change plus tests first, wiring second, in separate commits (AGENTS.md).
-- Each phase changes the observable behavior it claims and records the oracle
-  result as `matches`, `differs-by-design` (with the reason) or `open`.
-- No behavior is changed from a hypothesis alone. P0 runs first.
-- Layout stays deterministic: a change must not make pagination depend on
-  render order.
+- P0 runs first. No behavior changes from a hypothesis alone.
+- Each scenario is recorded as `matches`, `differs-by-design` (with the reason)
+  or `open`.
+- Layout stays deterministic and convergent: any change that feeds back into
+  reservations must keep the existing iteration bounded.
+- Behavior changes that alter page counts of existing documents are called out
+  in the commit message with before/after tests.
 
 ## 4. Phases
 
 ### P0 — Oracle and baseline (P0)
 
-- [ ] `scripts/wordcraft-oracle/pagination.json`: fixtures for plain text
-      overflow, `pageBreakBefore`, keep-with-next chains, widow/orphan, even and
-      odd section breaks, continuous sections with two columns, a footnote
-      taller than a page, a mirrored-margin document, a `docGrid` document.
-- [ ] Extend `run.mjs` (or add `run-pagination.mjs`) to record page counts.
-- [ ] Vitest comparison harness producing the same observations for Oasis.
-- [ ] A results table appended to this plan with `matches`, `differs` or
-      `open` per scenario.
+- [ ] DOCX fixture generator and templates: plain overflow, page break before,
+      keep-with-next chain (fits and taller than a page), widow/orphan, even and
+      odd section breaks, continuous two-column section followed by continuous,
+      next-page and end-of-document, a page with a column break, a footnote
+      taller than the remaining space, a footnote taller than a page, mirrored
+      margins, line numbering (restart page and section, count by 5), endnotes
+      at section end, line grid with a heading and an exact-spaced paragraph.
+- [ ] `run-pagination.mjs` recording WordCraft observations.
+- [ ] Vitest harness producing the Oasis observations from the same files.
+- [ ] Results table appended to this plan.
 
-**Acceptance:** every hypothesis in section 1 is marked confirmed or refuted
-with a recorded observation.
+**Acceptance:** every row in section 1 has a recorded observation from both
+engines.
 
-### P1 — Footnote and endnote continuation (P1)
+### P1 — Footnote continuation (P1)
 
-- [ ] A note taller than the space left on its page continues on the next page
-      at a line boundary; its first line stays with the reference.
-- [ ] Continuation separator and continuation notice (settings already exist in
-      the document model if present; otherwise a default).
-- [ ] Long endnote continues on the next column or page.
-- [ ] Caret and hit-testing reach note text on its continuation page.
-- [ ] Tests: a note taller than one page, a note ending exactly at the page
-      bottom, two notes where the second continues.
+- [ ] Split a footnote at a line boundary when it does not fit; the first line
+      stays on the reference page; the rest goes first in the next page's note
+      area.
+- [ ] Continuation separator (full width) and continuation notice, from the
+      document's settings when present, otherwise defaults.
+- [ ] Bound the reservation loop (`reservationSignature`): splitting can make
+      reservations oscillate. Cap iterations and test a case that would
+      oscillate.
+- [ ] Caret and hit-testing reach continued note text.
+- [ ] Tests: note taller than one page, note ending exactly at the page bottom,
+      two notes where the second continues, note in a table cell.
 
-**Acceptance:** the P0 footnote scenario matches within tolerance; no footnote
-text is lost or duplicated across pages.
+**Acceptance:** P0 footnote scenarios match; no note text is lost or duplicated;
+layout converges.
 
-### P2 — Column balancing parity (P1)
+### P2 — Column balancing (P1)
 
-- [ ] Balance only before a continuous section break, and at the document end
-      only when the document ends with a continuous break.
-- [ ] Do not balance after next-page, even or odd breaks, or on a page with a
+- [ ] Balance a section's last page only when the next section starts
+      continuous, and at the document end only if the document ends with a
+      continuous break.
+- [ ] Never balance after next-page, even or odd breaks, or on a page holding a
       column break.
-- [ ] Keep the existing clean-boundary guard so no paragraph is duplicated.
+- [ ] Keep the clean-boundary guard that prevents duplicated paragraphs.
 
-**Acceptance:** the P0 column scenarios match; the existing column tests still
-pass, with any that encoded the old behavior updated and explained.
+**Acceptance:** P0 column scenarios match; existing column tests pass, with any
+that encoded the old behavior updated and explained.
 
 ### P3 — Mirrored margins (P2)
 
-- [ ] Import and export `w:mirrorMargins` (settings level).
-- [ ] Even pages swap inside and outside margins, including gutter placement.
-- [ ] Headers, footers and floating objects anchored to the margin follow.
+- [ ] Import and export `w:mirrorMargins` in settings.
+- [ ] Even pages swap left and right margins (inside and outside), gutter on the
+      inside.
+- [ ] Headers, footers and margin-anchored floating objects follow.
 - [ ] DOCX round-trip test.
 
-**Acceptance:** a mirrored-margin fixture paginates and positions text like
-WordCraft on odd and even pages; round-trip preserves the flag.
+**Acceptance:** the fixture matches on odd and even pages; round-trip keeps the
+flag.
 
-### P4 — Document grid, line grid only (P2)
+### P4 — Line numbering (P2)
 
-- [ ] Consume the imported `docGridLinePitchPx` and `docGridType` in line height
-      calculation: snap line heights to whole pitches, honor `w:snapToGrid`
-      opt-out.
-- [ ] Character grid (`linesAndChars`, `snapToChars`) is deferred; record it as
-      `open` with a written reason.
+- [ ] Import and export `w:lnNumType` (countBy, start, distance, restart:
+      continuous, newPage, newSection).
+- [ ] Layout assigns numbers to body lines, skipping `suppressLineNumbers`
+      paragraphs, tables, headers, footers and notes as Word does.
+- [ ] Canvas paints numbers in the left margin at `distance`.
+- [ ] Ribbon: Layout › Line Numbers (none, continuous, restart each page,
+      restart each section, suppress for current paragraph) with i18n, then
+      `audit:ribbon:write` and `audit:ribbon:icons:write`.
+- [ ] DOCX round-trip test.
 
-**Acceptance:** a line-grid fixture's page count matches; character grid is
-documented as not implemented.
+**Acceptance:** the fixture's numbering matches per page; round-trip keeps the
+settings.
 
-### P5 — Audit of existing behavior (P1, parallel)
+### P5 — Line grid audit (P2)
+
+- [ ] Check the "heading" skip and the explicit-line-height skip against
+      WordCraft (and Word where known); fix or record each as
+      differs-by-design.
+- [ ] Paragraphs created while editing in a grid section get the pitch.
+- [ ] Layout test for grid snapping.
+- [ ] Character grid stays out of scope with a written reason.
+
+**Acceptance:** the grid fixture matches; editing keeps grid behavior.
+
+### P6 — Edge cases and endnote placement (P1, parallel with P2)
 
 - [ ] Keep-with-next chain taller than a page breaks as usual.
 - [ ] Space before at the top of a page after a page break.
-- [ ] An empty paragraph carrying only a continuous section break takes no room.
-- [ ] Line numbering restart per page and per section.
-- [ ] A line holding only a page break at the bottom of a full page does not
-      push a blank page.
+- [ ] Empty paragraph carrying only a continuous section break takes no room.
+- [ ] A page break alone at the bottom of a full page does not add a blank page.
+- [ ] Endnotes at the end of each section (`w:endnotePr/w:pos="sectEnd"`).
 
-**Acceptance:** each scenario matches or is recorded as differs-by-design with
-a reason.
+**Acceptance:** each scenario matches or is recorded as differs-by-design.
 
-### P6 — Verification and documentation (P0, closing)
+### P7 — Verification and documentation (P0, closing)
 
-- [ ] Update `docs/` with a pagination parity matrix (or extend an existing
-      one) listing each area with Semantics and Persistence ratings and written
-      reasons for anything partial.
-- [ ] DOCX round-trip tests for every new persisted property.
+- [ ] A pagination parity matrix in `docs/` listing each area with Semantics
+      and Persistence ratings; anything partial carries a written reason.
+- [ ] A cited test for every rating marked verified.
 
-**Acceptance:** every gap from section 1 is closed, refuted, or recorded with a
+**Acceptance:** every row in section 1 is closed, refuted, or recorded with a
 written reason.
 
 ## 5. Ordering
 
-P0 first, alone. Then P1 and P5 in parallel (P1 is the most likely to change
-real page counts). P2 next, then P3, then P4. P6 closes.
+P0 alone first. Then P1 (most likely to change real page counts) with P6 in
+parallel. Then P2, P3, P4, P5. P7 closes.
 
 ## 6. Gates (every push)
 
 `npm run typecheck`, `npm run lint` (clean in changed files), non-UI vitest,
-`npx vitest run --project ui` for any UI-touching change, the native-UI
-guardrail test, `npm run audit:ribbon` when ribbon files change (with
-`audit:ribbon:icons:write`), then `git pull --rebase`, then push after the
-previous head's Build and Deploy and Publish workflows finish.
+`npx vitest run --project ui` for UI-touching changes (including the native-UI
+guardrail), `npm run audit:ribbon` and `audit:ribbon:icons:write` when ribbon
+files change, then `git pull --rebase`, then push after the previous head's
+Build and Deploy and Publish workflows finish.
 
 ## 7. Risks
 
-- **Font-metric drift** makes exact page counts unreliable; mitigated by
-  structural-versus-text tolerance in section 2.
-- **Behavior changes that alter existing documents' page counts** (P2 in
-  particular). Mitigate with explicit before/after tests and call the change out
-  in the commit message.
-- **Hypotheses may be wrong.** P0 can refute a gap; then that phase shrinks to
-  a note.
-- **WordCraft is not Word.** Matching it is the goal here, but its own notes mark
-  some areas partial; where both differ from Word, record that rather than
-  chase either.
+- **Reservation oscillation** in P1. Mitigated by the bounded loop and a test.
+- **Changed page counts** for existing documents in P2 and P5. Mitigated by
+  before/after tests and commit-message callouts.
+- **WordCraft is not Word.** Its own notes mark some areas partial. Where both
+  differ from Word, record it rather than chase either.
+- **Fixture authoring errors.** Each fixture is opened in WordCraft once and its
+  render checked by eye before its observation is recorded.
 
 ## 8. Out of scope
 
