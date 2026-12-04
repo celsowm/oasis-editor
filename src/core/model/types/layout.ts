@@ -155,6 +155,10 @@ export interface EditorLayoutPage {
   footerBlocks?: EditorLayoutBlock[];
   footnoteBlocks?: EditorLayoutBlock[];
   footnoteReferenceIds?: string[];
+  /** The first footnote block continues a note begun on the previous page. */
+  footnoteContinuedFromPrevious?: boolean;
+  /** The last footnote block continues on the next page. */
+  footnoteContinuesOnNextPage?: boolean;
   bodyTop?: number;
   bodyBottom?: number;
   headerTop?: number;

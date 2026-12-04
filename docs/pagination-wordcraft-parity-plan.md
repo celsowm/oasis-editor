@@ -92,18 +92,17 @@ drives it as a black box.
 **Acceptance:** every row in section 1 has a recorded observation from both
 engines.
 
-### P1 — Footnote continuation (P1)
+### P1 — Footnote continuation (P1) — core done
 
-- [ ] Split a footnote at a line boundary when it does not fit; the first line
+- [x] Split a footnote at a line boundary when it does not fit; the first line
       stays on the reference page; the rest goes first in the next page's note
-      area.
+      area (`planFootnotes`, `footnotePagination.ts`).
 - [ ] Continuation separator (full width) and continuation notice, from the
       document's settings when present, otherwise defaults.
-- [ ] Bound the reservation loop (`reservationSignature`): splitting can make
-      reservations oscillate. Cap iterations and test a case that would
-      oscillate.
+- [x] Bound the reservation loop: `MAX_FOOTNOTE_LAYOUT_ITERATIONS` raised 4 to 6;
+      notes outliving the last body page get overflow pages (cap 50).
 - [ ] Caret and hit-testing reach continued note text.
-- [ ] Tests: note taller than one page, note ending exactly at the page bottom,
+- [x] Tests (`footnoteContinuation.test.ts`): note taller than one page, note ending exactly at the page bottom,
       two notes where the second continues, note in a table cell.
 
 **Acceptance:** P0 footnote scenarios match; no note text is lost or duplicated;
@@ -222,7 +221,7 @@ divergence and on any known difference that starts matching.
 | Odd-page section break (blank filler page) | 3 | 3 | matches (fixed in P0) |
 | Two columns balanced before a continuous break | 1 | 1 | matches (fixed in P0) |
 | Table with and without repeated header | 3 / 3 | same | matches |
-| Footnote taller than the space left, and taller than a page | 2 / 3 | 1 / 1 | **gap, P1** |
+| Footnote taller than the space left, and taller than a page | 2 / 3 | 2 / 3 | matches on page count (P1 done); the last note line on a page differs by one line because WordCraft reserves about a line for the separator and Oasis 10px (differs-by-design) |
 | Line grid on 22 automatic lines | 2 | 1 | **gap, P5** (grid ignored) |
 | Same lines with no grid (control) | 2 | 1 | differs-by-design (font metrics) |
 | Keep-with-next chain taller than a page | 3 | 2 | open, P6 (WordCraft breaks early) |

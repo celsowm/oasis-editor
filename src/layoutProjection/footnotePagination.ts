@@ -17,19 +17,15 @@ import { buildSegmentTable } from "@/core/tableLayout.js";
 import type { ITextMeasurer } from "@/core/engine.js";
 import type { HeaderFooterBlockProjector } from "./headerFooterLayoutContext.js";
 import { FOOTNOTE_MARKER_GUTTER_PX } from "./constants.js";
+import {
+  createParagraphSegmentLayout,
+  getParagraphSegmentHeight,
+} from "./paragraphPagination.js";
 
 export const FOOTNOTE_SEPARATOR_HEIGHT = 10;
 export const FOOTNOTE_BLOCK_GAP = 2;
-export const MAX_FOOTNOTE_LAYOUT_ITERATIONS = 4;
-
-function getProjectedBlocksHeight(
-  blocks: EditorLayoutBlock[] | undefined,
-): number {
-  if (!blocks || blocks.length === 0) {
-    return 0;
-  }
-  return blocks.reduce((sum, block): number => sum + block.estimatedHeight, 0);
-}
+export const MAX_FOOTNOTE_LAYOUT_ITERATIONS = 6;
+const MAX_FOOTNOTE_OVERFLOW_PAGES = 50;
 
 function collectFootnoteReferencesFromBlock(
   block: EditorLayoutBlock,
@@ -137,17 +133,111 @@ export interface FootnotePaginationContext {
   projectBlocks: HeaderFooterBlockProjector;
 }
 
-export function buildFootnoteReservations(
+export interface PageFootnotePlan {
+  blocks: EditorLayoutBlock[];
+  referenceIds: string[];
+  /** Separator plus note blocks and gaps: the height reserved above the footer. */
+  height: number;
+  continuedFromPrevious: boolean;
+  continuesOnNextPage: boolean;
+}
+
+/**
+ * Space the body must keep on a page that carries notes: everything up to and
+ * including the last block that holds a reference (or the first block when the
+ * page only carries a continued note). Notes may use the rest of the page.
+ */
+function getMinimumBodyHeight(
+  page: EditorLayoutPage,
+  referenceIds: string[],
+): number {
+  let lastReferenceBlock = -1;
+  if (referenceIds.length > 0) {
+    page.blocks.forEach((block, index): void => {
+      if (collectFootnoteReferencesFromBlock(block).length > 0) {
+        lastReferenceBlock = index;
+      }
+    });
+  }
+  const keepThrough = Math.max(0, lastReferenceBlock);
+  return page.blocks
+    .slice(0, keepThrough + 1)
+    .reduce((sum, block): number => sum + block.estimatedHeight, 0);
+}
+
+function splitNoteBlockAtHeight(
+  block: EditorLayoutBlock,
+  availableHeight: number,
+  styles: EditorDocument["styles"],
+  forceFirstLine: boolean,
+): { head: EditorLayoutBlock; tail: EditorLayoutBlock } | undefined {
+  if (
+    block.blockType !== "paragraph" ||
+    block.sourceBlock.type !== "paragraph" ||
+    !block.layout ||
+    block.layout.lines.length < 2
+  ) {
+    return undefined;
+  }
+  const paragraph = block.sourceBlock;
+  const lines = block.layout.lines;
+  const headHeightFor = (count: number): number =>
+    getParagraphSegmentHeight(
+      paragraph,
+      lines.slice(0, count),
+      true,
+      false,
+      styles,
+    );
+  let count = 0;
+  while (
+    count < lines.length - 1 &&
+    headHeightFor(count + 1) <= availableHeight
+  ) {
+    count += 1;
+  }
+  if (count === 0) {
+    if (!forceFirstLine) return undefined;
+    count = 1;
+  }
+  return {
+    head: {
+      ...block,
+      layout: createParagraphSegmentLayout(block.layout, 0, count),
+      estimatedHeight: headHeightFor(count),
+    },
+    tail: {
+      ...block,
+      blockId: `${block.blockId}:cont`,
+      layout: createParagraphSegmentLayout(block.layout, count, lines.length),
+      estimatedHeight: getParagraphSegmentHeight(
+        paragraph,
+        lines.slice(count),
+        false,
+        true,
+        styles,
+      ),
+    },
+  };
+}
+
+/**
+ * Lays footnotes out page by page. A note that does not fit continues on the
+ * next page at a line boundary (its first line stays with the reference); the
+ * continuation comes first on that page. Returns the per-page plans and any
+ * notes still left after the last page (the caller appends pages for them).
+ */
+export function planFootnotes(
   pages: EditorLayoutPage[],
   context: FootnotePaginationContext,
-): Map<number, number> {
-  const reservations = new Map<number, number>();
+): { plans: Map<number, PageFootnotePlan>; overflow: EditorLayoutBlock[] } {
+  const plans = new Map<number, PageFootnotePlan>();
+  let carry: EditorLayoutBlock[] = [];
   for (const page of pages) {
-    const footnoteReferenceIds = collectPageFootnoteReferenceIds(page);
-    if (footnoteReferenceIds.length === 0) continue;
-    const footnoteBlocks = projectFootnoteBlocksForPage(
+    const referenceIds = collectPageFootnoteReferenceIds(page);
+    const own = projectFootnoteBlocksForPage(
       context.document,
-      footnoteReferenceIds,
+      referenceIds,
       page,
       context.totalPages,
       context.measuredHeights,
@@ -155,15 +245,71 @@ export function buildFootnoteReservations(
       context.measurer,
       context.projectBlocks,
     );
-    if (footnoteBlocks.length === 0) continue;
-    const blockGaps =
-      Math.max(0, footnoteBlocks.length - 1) * FOOTNOTE_BLOCK_GAP;
-    reservations.set(
-      page.index,
-      FOOTNOTE_SEPARATOR_HEIGHT +
-        getProjectedBlocksHeight(footnoteBlocks) +
-        blockGaps,
+    const queue = [...carry, ...own];
+    const continuedFromPrevious = carry.length > 0;
+    carry = [];
+    if (queue.length === 0) continue;
+
+    const bodyTop = page.bodyTop ?? getPageBodyTop(page.pageSettings);
+    const bodyHeight = Math.max(
+      0,
+      getPageBodyBottom(page.pageSettings) - bodyTop,
     );
+    const available = Math.max(
+      0,
+      bodyHeight -
+        getMinimumBodyHeight(page, referenceIds) -
+        FOOTNOTE_SEPARATOR_HEIGHT,
+    );
+
+    const shown: EditorLayoutBlock[] = [];
+    let used = 0;
+    for (let index = 0; index < queue.length; index += 1) {
+      const block = queue[index]!;
+      const gap = shown.length > 0 ? FOOTNOTE_BLOCK_GAP : 0;
+      if (used + gap + block.estimatedHeight <= available) {
+        shown.push(block);
+        used += gap + block.estimatedHeight;
+        continue;
+      }
+      const split = splitNoteBlockAtHeight(
+        block,
+        available - used - gap,
+        context.document.styles,
+        shown.length === 0,
+      );
+      if (split) {
+        shown.push(split.head);
+        used += gap + split.head.estimatedHeight;
+        carry = [split.tail, ...queue.slice(index + 1)];
+      } else if (shown.length === 0) {
+        // Progress guarantee: never leave a page with notes but none shown.
+        shown.push(block);
+        used += block.estimatedHeight;
+        carry = queue.slice(index + 1);
+      } else {
+        carry = queue.slice(index);
+      }
+      break;
+    }
+    plans.set(page.index, {
+      blocks: shown,
+      referenceIds,
+      height: FOOTNOTE_SEPARATOR_HEIGHT + used,
+      continuedFromPrevious,
+      continuesOnNextPage: carry.length > 0,
+    });
+  }
+  return { plans, overflow: carry };
+}
+
+export function buildFootnoteReservations(
+  pages: EditorLayoutPage[],
+  context: FootnotePaginationContext,
+): Map<number, number> {
+  const reservations = new Map<number, number>();
+  for (const [pageIndex, plan] of planFootnotes(pages, context).plans) {
+    reservations.set(pageIndex, plan.height);
   }
   return reservations;
 }
@@ -177,31 +323,58 @@ export function reservationSignature(
     .join("|");
 }
 
+function createOverflowPage(
+  previous: EditorLayoutPage,
+  ordinal: number,
+): EditorLayoutPage {
+  return {
+    ...previous,
+    id: `${previous.id}:footnote-overflow:${ordinal}`,
+    index: previous.index + 1,
+    blocks: [],
+    footnoteBlocks: undefined,
+    footnoteReferenceIds: undefined,
+    footnoteContinuedFromPrevious: undefined,
+    footnoteContinuesOnNextPage: undefined,
+    footnoteTop: undefined,
+    footnoteSeparatorTop: undefined,
+  };
+}
+
 export function applyFootnotesToPages(
   pages: EditorLayoutPage[],
   context: FootnotePaginationContext,
 ): EditorLayoutPage[] {
-  return pages.map((page) => {
-    const footnoteReferenceIds = collectPageFootnoteReferenceIds(page);
-    if (footnoteReferenceIds.length === 0) {
+  let working = pages;
+  let planned = planFootnotes(working, context);
+  // Notes that outlive the last body page get pages of their own.
+  for (
+    let guard = 0;
+    planned.overflow.length > 0 && guard < MAX_FOOTNOTE_OVERFLOW_PAGES;
+    guard += 1
+  ) {
+    working = [
+      ...working,
+      createOverflowPage(working[working.length - 1]!, guard + 1),
+    ];
+    planned = planFootnotes(working, {
+      ...context,
+      totalPages: working.length,
+    });
+  }
+  return working.map((page) => {
+    const plan = planned.plans.get(page.index);
+    if (!plan || plan.blocks.length === 0) {
       return {
         ...page,
         footnoteBlocks: undefined,
         footnoteReferenceIds: undefined,
+        footnoteContinuedFromPrevious: undefined,
+        footnoteContinuesOnNextPage: undefined,
         footnoteTop: undefined,
         footnoteSeparatorTop: undefined,
       };
     }
-    const footnoteBlocks = projectFootnoteBlocksForPage(
-      context.document,
-      footnoteReferenceIds,
-      page,
-      context.totalPages,
-      context.measuredHeights,
-      context.measuredParagraphLayouts,
-      context.measurer,
-      context.projectBlocks,
-    );
     const bodyBottom = page.bodyBottom ?? getPageBodyBottom(page.pageSettings);
     const footnoteSeparatorTop = Math.max(
       page.bodyTop ?? getPageBodyTop(page.pageSettings),
@@ -210,8 +383,10 @@ export function applyFootnotesToPages(
     const footnoteTop = footnoteSeparatorTop + FOOTNOTE_SEPARATOR_HEIGHT;
     return {
       ...page,
-      footnoteBlocks,
-      footnoteReferenceIds,
+      footnoteBlocks: plan.blocks,
+      footnoteReferenceIds: plan.referenceIds,
+      footnoteContinuedFromPrevious: plan.continuedFromPrevious || undefined,
+      footnoteContinuesOnNextPage: plan.continuesOnNextPage || undefined,
       footnoteSeparatorTop,
       footnoteTop,
       bodyBottom,

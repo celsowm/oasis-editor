@@ -24,10 +24,6 @@ const expected = JSON.parse(
  * when an unlisted one diverges (a regression).
  */
 const KNOWN_DIFFERENCES: Record<string, string> = {
-  footnote_taller_than_remaining_space:
-    "P1: footnotes are reserved whole on the reference page and never continue",
-  footnote_taller_than_page:
-    "P1: footnotes are reserved whole on the reference page and never continue",
   line_grid_snaps_lines:
     "P5: the section line grid does not change the page count in Oasis",
   no_line_grid_control:
@@ -46,7 +42,7 @@ async function oasisPages(name: string): Promise<{
   );
   const layout = projectDocumentLayout(document);
   const edges = layout.pages.map((page): [string | null, string | null] => {
-    const tokens = page.blocks
+    const tokens = [...page.blocks, ...(page.footnoteBlocks ?? [])]
       .filter((block) => block.blockType === "paragraph")
       .flatMap((block) => (block.layout?.text ?? "").split(/\s+/))
       .filter(Boolean);
