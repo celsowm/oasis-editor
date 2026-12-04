@@ -193,10 +193,26 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   },
   "editor-toolbar-insert-date": { tab: "insert", group: "controls", row: 1 },
   "editor-toolbar-footnote": { tab: "references", group: "footnotes", row: 1 },
-  "editor-toolbar-header-edit": { tab: "insert", group: "headerFooter", row: 1 },
-  "editor-toolbar-footer-edit": { tab: "insert", group: "headerFooter", row: 1 },
-  "editor-toolbar-page-number-menu": { tab: "insert", group: "headerFooter", row: 1 },
-  "editor-toolbar-exit-header-footer": { tab: "insert", group: "headerFooter", row: 1 },
+  "editor-toolbar-header-edit": {
+    tab: "insert",
+    group: "headerFooter",
+    row: 1,
+  },
+  "editor-toolbar-footer-edit": {
+    tab: "insert",
+    group: "headerFooter",
+    row: 1,
+  },
+  "editor-toolbar-page-number-menu": {
+    tab: "insert",
+    group: "headerFooter",
+    row: 1,
+  },
+  "editor-toolbar-exit-header-footer": {
+    tab: "insert",
+    group: "headerFooter",
+    row: 1,
+  },
   "editor-toolbar-image-alt": { tab: "insert", group: "accessibility", row: 2 },
   "editor-toolbar-image-caption": {
     tab: "insert",

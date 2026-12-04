@@ -648,8 +648,12 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     labelKey: "headerFooter.pageNumber",
     ribbonSize: "large",
     isDisabled: (api) =>
-      !["insertPageNumber", "insertPageNumberXOfY", "placePageNumberTop", "placePageNumberBottom"]
-        .some((command) => api.commands.state(command).isEnabled),
+      ![
+        "insertPageNumber",
+        "insertPageNumberXOfY",
+        "placePageNumberTop",
+        "placePageNumberBottom",
+      ].some((command) => api.commands.state(command).isEnabled),
     content: {
       kind: "items",
       items: [

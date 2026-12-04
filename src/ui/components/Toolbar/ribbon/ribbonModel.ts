@@ -349,7 +349,11 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
     tableOfContents: { priority: 60, collapsedIcon: "tableOfContents" },
     index: { priority: 40, collapsedIcon: "insertIndexGlyph" },
     footnotes: { priority: 50, collapsedIcon: "footnote" },
-    fields: { priority: 5, states: ["full", "collapsed"], collapsedIcon: "markIndexEntryGlyph" },
+    fields: {
+      priority: 5,
+      states: ["full", "collapsed"],
+      collapsedIcon: "markIndexEntryGlyph",
+    },
   },
   review: {
     tracking: {
