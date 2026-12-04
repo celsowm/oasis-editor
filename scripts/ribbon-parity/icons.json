@@ -1194,77 +1194,77 @@
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 79,
+      "line": 78,
       "role": "icon",
       "name": "tableInsertRowBelow",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 87,
+      "line": 85,
       "role": "icon",
       "name": "tableDeleteRow",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 94,
+      "line": 92,
       "role": "icon",
       "name": "tableInsertColumnLeft",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 102,
+      "line": 99,
       "role": "icon",
       "name": "tableInsertColumnRight",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 110,
+      "line": 106,
       "role": "icon",
       "name": "tableDeleteColumn",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 117,
+      "line": 113,
       "role": "icon",
       "name": "tableMerge",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 124,
+      "line": 120,
       "role": "icon",
       "name": "tableSplit",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 131,
+      "line": 127,
       "role": "icon",
       "name": "tableWidth",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 138,
+      "line": 134,
       "role": "icon",
       "name": "tableAlignLeft",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 145,
+      "line": 141,
       "role": "icon",
       "name": "tableAlignCenter",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
-      "line": 152,
+      "line": 148,
       "role": "icon",
       "name": "tableAlignRight",
       "origin": "oasis"
