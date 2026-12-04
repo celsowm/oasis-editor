@@ -180,6 +180,12 @@ export interface EditorSection {
    * Absent means the document-end default.
    */
   endnotePosition?: "sectEnd";
+  /**
+   * `w:docGrid` line grid (`type="lines"`/`"linesAndChars"`): the pitch in px.
+   * Layout applies it to grid-eligible paragraphs that carry no pitch of their
+   * own, so paragraphs inserted while editing (paste, split, new) snap too.
+   */
+  lineGrid?: { pitch: number; type?: string | null };
   /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */

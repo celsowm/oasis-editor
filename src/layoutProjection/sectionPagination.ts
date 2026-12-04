@@ -1,3 +1,4 @@
+import { applySectionLineGrid } from "./sectionLineGrid.js";
 import type {
   EditorBlockNode,
   EditorDocument,
@@ -286,7 +287,7 @@ function calculateTotalPages(
     const isContinuous = startIndex < currentTotal;
 
     const sectionPages = context.projectBlocks({
-      blocks: section.blocks,
+      blocks: applySectionLineGrid(section),
       pageSettings: section.pageSettings,
       maxPageHeight: pageHeight,
       measuredHeights: context.measuredHeights,
@@ -378,7 +379,7 @@ function projectAllPages(
       : allPages.length;
 
     const sectionPages = context.projectBlocks({
-      blocks: section.blocks,
+      blocks: applySectionLineGrid(section),
       pageSettings: section.pageSettings,
       maxPageHeight: pageHeight,
       measuredHeights: context.measuredHeights,

@@ -490,6 +490,10 @@ export async function importDocxToEditorDocument(
     const pageNumbering = props.pageNumbering;
     const lineNumbering = props.lineNumbering;
     const endnotePosition = props.endnotePosition;
+    const lineGrid =
+      props.docGridMode && props.docGridLinePitchPx
+        ? { pitch: props.docGridLinePitchPx, type: props.docGridType }
+        : undefined;
     const verticalAlignment = props.verticalAlignment;
     const bidi = props.bidi;
     const propertyRevision = props.propertyRevision
@@ -522,6 +526,7 @@ export async function importDocxToEditorDocument(
       ...(pageNumbering ? { pageNumbering } : {}),
       ...(lineNumbering ? { lineNumbering } : {}),
       ...(endnotePosition ? { endnotePosition } : {}),
+      ...(lineGrid ? { lineGrid } : {}),
       ...(verticalAlignment ? { verticalAlignment } : {}),
       ...(bidi ? { bidi } : {}),
       ...(propertyRevision ? { propertyRevision } : {}),
@@ -630,6 +635,7 @@ export async function importDocxToEditorDocument(
         section.pageNumbering !== undefined ||
         section.lineNumbering !== undefined ||
         section.endnotePosition !== undefined ||
+        section.lineGrid !== undefined ||
         section.verticalAlignment !== undefined ||
         section.bidi !== undefined ||
         section.pageBorder !== undefined,
