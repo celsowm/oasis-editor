@@ -387,6 +387,13 @@ export const en = {
   "section.marginApply": "Apply",
   "number.decimalSeparator": ".",
   "section.breaksHeading": "Section breaks",
+  "section.lineNumbersHeading": "Line numbers",
+  "section.lineNumbers.none": "None",
+  "section.lineNumbers.continuous": "Continuous",
+  "section.lineNumbers.restartPage": "Restart each page",
+  "section.lineNumbers.restartSection": "Restart each section",
+  "section.lineNumbersTooltip":
+    "Number the lines of this section in the margin",
   "section.secNext": "Next Page",
   "section.secNextTooltip": "Insert Section Break (Next Page)",
   "section.secCont": "Continuous",

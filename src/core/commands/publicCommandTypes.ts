@@ -314,6 +314,8 @@ export interface OasisCommandPayloads {
   };
   setColumnsPreset: string;
   setSectionVerticalAlign: "top" | "center" | "both" | "bottom" | null;
+  setSectionLineNumbering:
+    "none" | "continuous" | "restartPage" | "restartSection";
   setSectionStart:
     "nextPage" | "continuous" | "evenPage" | "oddPage" | "nextColumn" | null;
   setSectionBidi: boolean | null;

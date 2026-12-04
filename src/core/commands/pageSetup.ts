@@ -310,10 +310,7 @@ export function setSectionBidi(
 
 /** Section line-numbering modes offered by Word's Layout › Line Numbers menu. */
 export type SectionLineNumberMode =
-  | "none"
-  | "continuous"
-  | "restartPage"
-  | "restartSection";
+  "none" | "continuous" | "restartPage" | "restartSection";
 
 /** Read the active section's line-numbering mode, or `none`. */
 export function getSectionLineNumberMode(

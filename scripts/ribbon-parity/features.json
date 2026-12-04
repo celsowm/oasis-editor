@@ -2303,15 +2303,20 @@
     {
       "id": "layout.suppressLineNumbers",
       "wordcraftCommand": "layout.lineNumbers",
-      "oasisCommand": "setSuppressLineNumbers",
+      "oasisCommand": "setSectionLineNumbering",
       "ribbonId": null,
       "tab": "layout",
-      "group": "pageSetup",
-      "status": "core-only",
-      "exposure": "core-only",
+      "group": "section",
+      "status": "menu-only",
+      "exposure": "menu-only",
       "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Oasis registers a per-paragraph suppress-line-numbers flag, not section line-numbering modes; this is a related-task mapping. No default Ribbon or menubar path was found. Paragraph scope, undo and DOCX interoperability need workflow verification."
+      "uiPath": "Layout > Section dropdown > Line numbers",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
+        "token": "editor-toolbar-line-numbers-"
+      },
+      "notes": "Page Setup menu offers None / Continuous / Restart each page / Restart each section (w:lnNumType), painted in the canvas margin and checked against WordCraft in the pagination oracle. The per-paragraph setSuppressLineNumbers flag is still core-only. PDF export does not paint labels yet."
     },
     {
       "id": "layout.objectPosition",

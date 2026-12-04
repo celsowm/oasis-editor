@@ -200,35 +200,35 @@
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 22,
+      "line": 31,
       "role": "icon",
       "name": "pageOrientation",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 35,
+      "line": 44,
       "role": "icon",
       "name": "pagePortrait",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 51,
+      "line": 60,
       "role": "icon",
       "name": "pageLandscape",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 73,
+      "line": 82,
       "role": "icon",
       "name": "sectionBreakNext",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 82,
+      "line": 91,
       "role": "icon",
       "name": "sectionBreakContinuous",
       "origin": "oasis"

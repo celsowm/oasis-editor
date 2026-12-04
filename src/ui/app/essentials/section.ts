@@ -9,9 +9,11 @@ import {
   getActivePaperSize,
   getActiveColumns,
   getSectionBidi,
+  getSectionLineNumberMode,
   getSectionVerticalAlign,
   setSectionBidi,
   setSectionColumns,
+  setSectionLineNumbering,
   setSectionMarginsPreset,
   setSectionPaperSize,
   setSectionPaperSizePreset,
@@ -120,6 +122,13 @@ export function buildEssentialsSection(
     setColumns: (columns): void => {
       options.applyTransactionalState((state) =>
         setSectionColumns(state, columns),
+      );
+      options.focusInput();
+    },
+    getLineNumbering: () => getSectionLineNumberMode(options.state()),
+    setLineNumbering: (mode): void => {
+      options.applyTransactionalState((state) =>
+        setSectionLineNumbering(state, mode),
       );
       options.focusInput();
     },

@@ -456,6 +456,20 @@ export function buildParagraphAndSectionCommands({
         value: section.getVerticalAlign(),
       }),
     ),
+    setSectionLineNumbering: actionCommand(
+      "setSectionLineNumbering",
+      (p): void => {
+        if (
+          p === "none" ||
+          p === "continuous" ||
+          p === "restartPage" ||
+          p === "restartSection"
+        ) {
+          section.setLineNumbering(p);
+        }
+      },
+      (): { value: string } => ({ value: section.getLineNumbering() }),
+    ),
     setSectionStart: actionCommand(
       "setSectionStart",
       (p): void => {

@@ -2,11 +2,18 @@ import { Button } from "@/ui/components/Toolbar/primitives/Button.js";
 import { useI18n } from "@/i18n/I18nContext.js";
 import { Menu } from "@/ui/components/Toolbar/primitives/Menu.js";
 
-import type { JSX } from "solid-js";
+import { For, type JSX } from "solid-js";
 import type {
   ToolbarActionApi,
   ToolbarCommandState,
 } from "@/ui/components/Toolbar/schema/items.js";
+
+const LINE_NUMBER_MODES = [
+  "none",
+  "continuous",
+  "restartPage",
+  "restartSection",
+] as const;
 
 /** Section page-setup panel (orientation, section breaks) — command-driven. */
 export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
@@ -14,6 +21,8 @@ export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
   const api = props.api;
   const orientation = (): ToolbarCommandState =>
     api.commands.state("toggleOrientation");
+  const lineNumberMode = (): unknown =>
+    api.commands.state("setSectionLineNumbering").value;
   const editable = (): boolean =>
     api.commands.state("setOrientation").isEnabled;
 
@@ -89,6 +98,32 @@ export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
           }
           tooltip={t("section.secContTooltip")}
         />
+      </div>
+      <div class="oasis-editor-command-menu-section">
+        <div class="oasis-editor-command-menu-heading">
+          {t("section.lineNumbersHeading")}
+        </div>
+        <For each={LINE_NUMBER_MODES}>
+          {(mode) => (
+            <Button
+              label={t(`section.lineNumbers.${mode}`)}
+              class="oasis-editor-section-action"
+              active={lineNumberMode() === mode}
+              pressed={lineNumberMode() === mode}
+              disabled={
+                !api.commands.state("setSectionLineNumbering").isEnabled
+              }
+              data-testid={`editor-toolbar-line-numbers-${mode}`}
+              onClick={(): unknown =>
+                api.commands.execute({
+                  name: "setSectionLineNumbering",
+                  payload: mode,
+                })
+              }
+              tooltip={t("section.lineNumbersTooltip")}
+            />
+          )}
+        </For>
       </div>
     </Menu>
   );

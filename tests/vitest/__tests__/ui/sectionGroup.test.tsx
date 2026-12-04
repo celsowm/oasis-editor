@@ -28,8 +28,9 @@ describe("SectionGroup", () => {
 
     const panel = container.querySelector(".oasis-editor-section-panel");
     expect(panel).not.toBeNull();
+    // Orientation (2) + section breaks (2) + line numbers (4).
     expect(panel?.querySelectorAll(".oasis-editor-section-action")).toHaveLength(
-      4,
+      8,
     );
     expect(panel?.textContent).toContain("Retrato");
     expect(panel?.textContent).toContain("Paisagem");
@@ -39,6 +40,46 @@ describe("SectionGroup", () => {
     expect(panel?.querySelectorAll(".oasis-editor-section-action > svg")).toHaveLength(4);
     expect(panel?.querySelector('[data-testid="editor-toolbar-orientation-portrait"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(panel?.querySelector('[data-testid="editor-toolbar-orientation-landscape"]')?.getAttribute("aria-pressed")).toBe("false");
+
+    expect(panel?.textContent).toContain("Números de linha");
+    for (const mode of ["none", "continuous", "restartPage", "restartSection"]) {
+      const option = panel?.querySelector(
+        `[data-testid="editor-toolbar-line-numbers-${mode}"]`,
+      );
+      expect(option, mode).not.toBeNull();
+      expect(option?.getAttribute("aria-pressed")).toBe("false");
+    }
+
+    dispose();
+  });
+
+  it("marks the active line-numbering mode as pressed and runs the command", () => {
+    const executed: unknown[] = [];
+    const api = createApi();
+    api.commands.state = (name: string) => ({
+      isEnabled: true,
+      isActive: false,
+      value: name === "setSectionLineNumbering" ? "restartPage" : undefined,
+    });
+    api.commands.execute = ((command: unknown) => {
+      executed.push(command);
+    }) as never;
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const dispose = render(() => <SectionGroup api={api} />, container);
+
+    const active = container.querySelector(
+      '[data-testid="editor-toolbar-line-numbers-restartPage"]',
+    ) as HTMLButtonElement;
+    expect(active.getAttribute("aria-pressed")).toBe("true");
+    (
+      container.querySelector(
+        '[data-testid="editor-toolbar-line-numbers-continuous"]',
+      ) as HTMLButtonElement
+    ).click();
+    expect(executed).toEqual([
+      { name: "setSectionLineNumbering", payload: "continuous" },
+    ]);
 
     dispose();
   });

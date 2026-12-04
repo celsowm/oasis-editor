@@ -11,6 +11,7 @@ import type {
   EditorWatermark,
 } from "@/core/model.js";
 import type { SectionPageNumberFormat } from "@/core/commands/pageNumber.js";
+import type { SectionLineNumberMode } from "@/core/commands/pageSetup.js";
 import type { InsertContentControlOptions } from "@/core/commands/contentControlInsertion.js";
 import type { CrossReferenceType } from "@/core/commands/crossReference.js";
 import type { DesignThemeId } from "@/core/commands/design.js";
@@ -536,6 +537,10 @@ export interface EssentialsSectionCapability {
   getVerticalAlign: () => "top" | "center" | "both" | "bottom" | undefined;
   /** Set the active section's vertical justification (`w:vAlign`). */
   setVerticalAlign: (align: "top" | "center" | "both" | "bottom") => void;
+  /** Read the active section's line-numbering mode (`w:lnNumType`). */
+  getLineNumbering: () => SectionLineNumberMode;
+  /** Set the active section's line-numbering mode (`w:lnNumType`). */
+  setLineNumbering: (mode: SectionLineNumberMode) => void;
   /** Read the active section's start type (`w:type`, Page Setup › Section start). */
   getSectionStart: () => EditorSectionBreakType | undefined;
   /** Set the active section's start type (`w:type`, Page Setup › Section start). */

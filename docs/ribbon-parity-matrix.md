@@ -197,7 +197,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `insert.pageNumberFormat` | `layout.pageNumberFormat` | `setSectionPageNumbering` | — | core-only | core-only | partial | unverified |
 | `insert.differentFirstPage` | `layout.differentFirstPage` | `setDifferentFirstPage` | — | core-only | core-only | partial | unverified |
 | `insert.differentOddEven` | `layout.differentOddEven` | `setDifferentOddEven` | — | core-only | core-only | partial | unverified |
-| `layout.suppressLineNumbers` | `layout.lineNumbers` | `setSuppressLineNumbers` | — | core-only | core-only | partial | unverified |
+| `layout.suppressLineNumbers` | `layout.lineNumbers` | `setSectionLineNumbering` | Layout > Section dropdown > Line numbers | menu-only | menu-only | partial | unverified |
 | `layout.objectPosition` | `arrange.position` | `setFloatingPositionPreset` | — | core-only | core-only | partial | unverified |
 | `layout.objectWrap` | `arrange.wrap` | `setFloatingWrapPreset` | — | core-only | core-only | partial | unverified |
 | `layout.objectBringForward` | `arrange.bringForward` | `reorderFloatingObject` | — | core-only | core-only | partial | unverified |
@@ -751,7 +751,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 184. **insert.pageNumberFormat:** Oasis registers section page-number format/start settings, but no default Ribbon, menu or dialog control was found. Format coverage, continue-from-previous semantics, section scope, pagination and DOCX/PDF output need workflow verification.
 185. **insert.differentFirstPage:** Oasis registers the separate-first-page header/footer flag, but no default UI control was found. Story creation/inheritance, active-section scope, pagination and DOCX interoperability need workflow verification.
 186. **insert.differentOddEven:** Oasis registers the different-odd/even-pages setting, but no default UI control was found. Story creation/inheritance, document-wide scope, pagination and DOCX interoperability need workflow verification.
-187. **layout.suppressLineNumbers:** Oasis registers a per-paragraph suppress-line-numbers flag, not section line-numbering modes; this is a related-task mapping. No default Ribbon or menubar path was found. Paragraph scope, undo and DOCX interoperability need workflow verification.
+187. **layout.suppressLineNumbers:** Page Setup menu offers None / Continuous / Restart each page / Restart each section (w:lnNumType), painted in the canvas margin and checked against WordCraft in the pagination oracle. The per-paragraph setSuppressLineNumbers flag is still core-only. PDF export does not paint labels yet.
 188. **layout.objectPosition:** Oasis registers nine positions anchored to page margins and promotes an inline image/text box to a square-wrapped floating object. No default UI path was found. Selection, anchor behavior, pagination and DOCX/PDF output need workflow verification.
 189. **layout.objectWrap:** Oasis registers inline, square, tight, through, top/bottom, behind and front wrap presets for a selected image/text box, but no default UI path was found. Text-side wrapping is a separate command without a catalog row. Layout, undo and DOCX/PDF output need workflow verification.
 190. **layout.objectBringForward:** Oasis registers a front-layer move for a selected image/text box, but no default UI path was found. It moves the object in front of the text layer rather than advancing one object layer, so this is a related-task mapping; z-order and DOCX/PDF rendering need workflow verification.
