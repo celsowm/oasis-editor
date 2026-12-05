@@ -25,6 +25,7 @@ function docWith(id: string, paragraphs: EditorParagraphNode[]): EditorDocument 
 interface FakeProvider {
   provider: ProofingControllerProvider;
   calls: ProofingCheckRequest[];
+  lexiconCalls: string[];
   getGeneration: () => number | null;
   setGeneration: (generation: number) => void;
 }
@@ -50,6 +51,7 @@ function okResponse(request: ProofingCheckRequest, generation: number): Proofing
 function createFakeProvider(
   options: {
     generation?: number;
+    lexicon?: boolean;
     respond?: (
       request: ProofingCheckRequest,
       generation: number,
@@ -57,6 +59,7 @@ function createFakeProvider(
   } = {},
 ): FakeProvider {
   const calls: ProofingCheckRequest[] = [];
+  const lexiconCalls: string[] = [];
   let generation = options.generation ?? 7;
   const respond =
     options.respond ??
@@ -69,9 +72,24 @@ function createFakeProvider(
       return Promise.resolve(respond(request, generation));
     },
   };
+  if (options.lexicon) {
+    provider.addWord = async (word: string): Promise<void> => {
+      lexiconCalls.push(`add:${word}`);
+      generation += 1;
+    };
+    provider.removeWord = async (word: string): Promise<void> => {
+      lexiconCalls.push(`remove:${word}`);
+      generation += 1;
+    };
+    provider.ignoreWord = async (word: string): Promise<void> => {
+      lexiconCalls.push(`ignore:${word}`);
+      generation += 1;
+    };
+  }
   return {
     provider,
     calls,
+    lexiconCalls,
     getGeneration: () => generation,
     setGeneration: (next: number) => {
       generation = next;
@@ -490,6 +508,101 @@ describe("ProofingController", () => {
     expect(controller.getState("p1")?.status).toBe("ok");
     expect(controller.getState("p3")?.status).toBe("ok");
     controller.dispose();
+  });
+
+  it("Ignore Once hides one occurrence until the text changes or an explicit recheck", async () => {
+    const fake = createFakeProvider({
+      respond: (request, generation) => ({
+        ok: true,
+        protocol: 1,
+        status: "ok",
+        issues: [
+          {
+            start: 0,
+            end: 5,
+            kind: "spelling",
+            language: "pt-BR",
+            message: "Erro ortográfico",
+            suggestions: ["palavra"],
+          },
+        ],
+        coverage: request.spans.map((span) => ({
+          start: span.start,
+          end: span.end,
+          language: span.language,
+          spelling: "checked" as const,
+          grammar: "skipped" as const,
+          qualified: true,
+        })),
+        dictionaryGeneration: generation,
+      }),
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "errado")]));
+    await vi.advanceTimersByTimeAsync(250);
+    const issueId = controller.listIssues()[0]?.id;
+    expect(issueId).toBeDefined();
+
+    expect(controller.ignoreOnce("p1", "unknown-id")).toBe(false);
+    expect(controller.ignoreOnce("ghost", issueId!)).toBe(false);
+    expect(controller.ignoreOnce("p1", issueId!)).toBe(true);
+    expect(controller.listIssues()).toHaveLength(0);
+    expect(controller.listIssues({ includeIgnoredOnce: true })).toHaveLength(1);
+    expect(controller.issueStore.isIgnoredOnce("p1", issueId!)).toBe(true);
+
+    // An explicit (priority) recheck revives the occurrence.
+    controller.requestCheck("p1", { priority: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.listIssues()).toHaveLength(1);
+
+    // Ignore again, then change the text: the suppression must not survive.
+    expect(controller.ignoreOnce("p1", issueId!)).toBe(true);
+    controller.updateDocument(docWith("doc-1", [para("p1", "outro erro")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(controller.listIssues()).toHaveLength(1);
+    expect(controller.issueStore.isIgnoredOnce("p1", issueId!)).toBe(false);
+    controller.dispose();
+  });
+
+  it("lexicon actions call the provider and re-check against the new generation", async () => {
+    const fake = createFakeProvider({ lexicon: true });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(1);
+
+    await controller.addWordToDictionary("litisconsorcial");
+    expect(fake.lexiconCalls).toEqual(["add:litisconsorcial"]);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.calls[1]?.dictionaryGeneration).toBe(8);
+    expect(controller.getState("p1")?.dictionaryGeneration).toBe(8);
+
+    await controller.ignoreAll("PGE-RJ");
+    await controller.removeWordFromDictionary("litisconsorcial");
+    expect(fake.lexiconCalls).toEqual([
+      "add:litisconsorcial",
+      "ignore:PGE-RJ",
+      "remove:litisconsorcial",
+    ]);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls.at(-1)?.dictionaryGeneration).toBe(10);
+    controller.dispose();
+  });
+
+  it("lexicon actions reject when the provider lacks them or the controller is disposed", async () => {
+    const fake = createFakeProvider(); // no lexicon methods
+    const controller = createController(fake);
+    await expect(controller.addWordToDictionary("x")).rejects.toMatchObject({
+      code: "unsupported_operation",
+    });
+    await expect(controller.ignoreAll("x")).rejects.toMatchObject({
+      code: "unsupported_operation",
+    });
+    controller.dispose();
+    await expect(controller.ignoreAll("x")).rejects.toMatchObject({
+      code: "provider_disposed",
+    });
   });
 
   it("dispose aborts in-flight work and ignores late replies", async () => {

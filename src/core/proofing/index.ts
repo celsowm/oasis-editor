@@ -172,3 +172,9 @@ export {
   type ProofingControllerOptions,
   type ProofingControllerProvider,
 } from "./controller.js";
+export {
+  applyProofingCorrection,
+  type ProofingCorrectionErrorCode,
+  type ProofingCorrectionInput,
+  type ProofingCorrectionSuccess,
+} from "./correction.js";

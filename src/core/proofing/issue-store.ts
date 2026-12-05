@@ -84,6 +84,7 @@ function issueId(issue: ProofingIssue): string {
 export class ProofingIssueStore {
   private readonly maxEntries: number;
   private readonly entries = new Map<string, ParagraphProofingState>();
+  private readonly ignoredOnceByParagraph = new Map<string, Set<string>>();
   private readonly listeners = new Set<ProofingIssueStoreListener>();
   private revisionCount = 0;
 
@@ -192,14 +193,52 @@ export class ProofingIssueStore {
   /** Drop a paragraph (e.g. it left the document). */
   remove(key: string): boolean {
     const removed = this.entries.delete(key);
+    this.ignoredOnceByParagraph.delete(key);
     if (removed) this.bump();
     return removed;
   }
 
   clear(): void {
+    this.ignoredOnceByParagraph.clear();
     if (this.entries.size === 0) return;
     this.entries.clear();
     this.bump();
+  }
+
+  /**
+   * Ignore Once: suppress one current occurrence. The caller (controller)
+   * clears the suppression when the paragraph text changes or on an explicit
+   * recheck. Returns false when the issue is not currently stored.
+   */
+  ignoreOnce(key: string, issueId: string): boolean {
+    const entry = this.entries.get(key);
+    if (!entry || !entry.issues.some((issue) => issue.id === issueId)) {
+      return false;
+    }
+    let set = this.ignoredOnceByParagraph.get(key);
+    if (!set) {
+      set = new Set();
+      this.ignoredOnceByParagraph.set(key, set);
+    }
+    if (set.has(issueId)) return false;
+    set.add(issueId);
+    this.bump();
+    return true;
+  }
+
+  /** Clear Ignore Once for one paragraph, or for all when key is omitted. */
+  clearIgnoredOnce(key?: string): boolean {
+    const changed =
+      key === undefined
+        ? this.ignoredOnceByParagraph.size > 0
+        : this.ignoredOnceByParagraph.delete(key);
+    if (key === undefined) this.ignoredOnceByParagraph.clear();
+    if (changed) this.bump();
+    return changed;
+  }
+
+  isIgnoredOnce(key: string, issueId: string): boolean {
+    return this.ignoredOnceByParagraph.get(key)?.has(issueId) === true;
   }
 
   /** Suppress or restore marker rendering for the given paragraphs. */
@@ -235,22 +274,30 @@ export class ProofingIssueStore {
   }
 
   /**
-   * All issues, optionally including suppressed paragraphs (default: hidden,
-   * matching renderers and navigation commands).
+   * All issues, optionally including IME-suppressed paragraphs and
+   * ignored-once occurrences (both hidden by default, matching renderers and
+   * navigation commands).
    */
   listIssues(
-    options: { includeSuppressed?: boolean } = {},
+    options: { includeSuppressed?: boolean; includeIgnoredOnce?: boolean } = {},
   ): StoredProofingIssue[] {
     const includeSuppressed = options.includeSuppressed === true;
+    const includeIgnoredOnce = options.includeIgnoredOnce === true;
     const out: StoredProofingIssue[] = [];
     for (const entry of this.entries.values()) {
       if (!includeSuppressed && entry.suppressed) continue;
-      out.push(...entry.issues);
+      const ignored = this.ignoredOnceByParagraph.get(entry.key);
+      for (const issue of entry.issues) {
+        if (!includeIgnoredOnce && ignored?.has(issue.id)) continue;
+        out.push(issue);
+      }
     }
     return out;
   }
 
-  issueCount(options: { includeSuppressed?: boolean } = {}): number {
+  issueCount(
+    options: { includeSuppressed?: boolean; includeIgnoredOnce?: boolean } = {},
+  ): number {
     return this.listIssues(options).length;
   }
 

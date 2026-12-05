@@ -163,6 +163,43 @@ describe("ProofingIssueStore", () => {
     expect(store2.has("z")).toBe(true);
   });
 
+  it("ignoreOnce filters single occurrences and clears on demand", () => {
+    const store = new ProofingIssueStore();
+    store.setResult("p1", result());
+    const id = store.get("p1")!.issues[0]!.id;
+
+    expect(store.ignoreOnce("p1", "missing")).toBe(false);
+    expect(store.ignoreOnce("ghost", id)).toBe(false);
+    expect(store.ignoreOnce("p1", id)).toBe(true);
+    expect(store.ignoreOnce("p1", id)).toBe(false); // already ignored
+    expect(store.isIgnoredOnce("p1", id)).toBe(true);
+    expect(store.issueCount()).toBe(0);
+    expect(store.issueCount({ includeIgnoredOnce: true })).toBe(1);
+
+    expect(store.clearIgnoredOnce("p1")).toBe(true);
+    expect(store.issueCount()).toBe(1);
+    expect(store.clearIgnoredOnce("p1")).toBe(false); // nothing left to clear
+
+    store.ignoreOnce("p1", id);
+    expect(store.clearIgnoredOnce()).toBe(true); // clear all
+    expect(store.issueCount()).toBe(1);
+  });
+
+  it("remove and clear also drop ignore-once suppressions", () => {
+    const store = new ProofingIssueStore();
+    store.setResult("p1", result());
+    const id = store.get("p1")!.issues[0]!.id;
+    store.ignoreOnce("p1", id);
+    store.remove("p1");
+    expect(store.isIgnoredOnce("p1", id)).toBe(false);
+
+    store.setResult("p2", result());
+    const id2 = store.get("p2")!.issues[0]!.id;
+    store.ignoreOnce("p2", id2);
+    store.clear();
+    expect(store.isIgnoredOnce("p2", id2)).toBe(false);
+  });
+
   it("clamps invalid capacities to 1", () => {
     const store = new ProofingIssueStore({ maxEntries: 0 });
     store.setResult("a", result());

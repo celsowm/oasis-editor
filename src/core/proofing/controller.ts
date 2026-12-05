@@ -36,7 +36,7 @@ import {
   buildProofingSnapshot,
   type ProofingSnapshotParagraph,
 } from "./document-snapshot.js";
-import { isProofingOperationError } from "./errors.js";
+import { isProofingOperationError, ProofingOperationError } from "./errors.js";
 import {
   ProofingIssueStore,
   type ParagraphProofingState,
@@ -56,6 +56,10 @@ export interface ProofingControllerProvider {
   ): Promise<ProofingCheckResponse>;
   /** Current engine dictionary/lexicon generation, if known. */
   getGeneration(): number | null;
+  /** Optional lexicon actions (PF-06); the PF-03 provider implements all. */
+  addWord?(word: string): Promise<unknown>;
+  removeWord?(word: string): Promise<unknown>;
+  ignoreWord?(word: string): Promise<unknown>;
 }
 
 export interface ProofingControllerFeatureOptions {
@@ -210,7 +214,7 @@ export class ProofingController {
   }
 
   listIssues(
-    options: { includeSuppressed?: boolean } = {},
+    options: { includeSuppressed?: boolean; includeIgnoredOnce?: boolean } = {},
   ): StoredProofingIssue[] {
     return this.store.listIssues(options);
   }
@@ -260,6 +264,8 @@ export class ProofingController {
       const previous = this.paragraphs.get(key);
       this.paragraphs.set(key, record);
       if (!previous || previous.version !== record.version) {
+        // Ignore Once only survives while the paragraph is unchanged.
+        this.store.clearIgnoredOnce(key);
         this.enqueue(key, 0);
       }
     }
@@ -275,6 +281,10 @@ export class ProofingController {
     if (this.disposed) return false;
     if (!this.paragraphs.has(key)) return false;
     const priority = options.priority === true ? 1 : 0;
+    if (priority) {
+      // An explicit recheck revives occurrences hidden by Ignore Once.
+      this.store.clearIgnoredOnce(key);
+    }
     this.enqueue(key, priority);
     if (priority) {
       this.clearTimer();
@@ -289,6 +299,7 @@ export class ProofingController {
   requestCheckAll(options: { priority?: boolean } = {}): void {
     if (this.disposed) return;
     const priority = options.priority === true ? 1 : 0;
+    if (priority) this.store.clearIgnoredOnce();
     for (const key of this.paragraphs.keys()) this.enqueue(key, priority);
     if (priority) {
       this.clearTimer();
@@ -364,6 +375,62 @@ export class ProofingController {
       }
     }
     this.schedule();
+  }
+
+  /**
+   * Ignore Once: hide one current occurrence until the paragraph text changes
+   * or an explicit recheck revives it. Returns false when the paragraph or
+   * issue is unknown.
+   */
+  ignoreOnce(paragraphKey: string, issueId: string): boolean {
+    if (this.disposed) return false;
+    if (!this.paragraphs.has(paragraphKey)) return false;
+    return this.store.ignoreOnce(paragraphKey, issueId);
+  }
+
+  /**
+   * Ignore All: suppress the normalized word for this session through the
+   * engine's ignore list, then re-check paragraphs checked against the old
+   * generation. Scoped to this controller's provider (per-editor worker).
+   */
+  async ignoreAll(word: string): Promise<void> {
+    await this.lexiconAction("ignoreWord")(word);
+    this.invalidateForDictionaryGeneration();
+  }
+
+  /**
+   * Add to Dictionary: persists the word in the engine's user dictionary for
+   * this provider session. Host/user permission and durable persistence are
+   * the caller's responsibility (PF-06 does not write storage).
+   */
+  async addWordToDictionary(word: string): Promise<void> {
+    await this.lexiconAction("addWord")(word);
+    this.invalidateForDictionaryGeneration();
+  }
+
+  /** Remove a word previously added to the user dictionary. */
+  async removeWordFromDictionary(word: string): Promise<void> {
+    await this.lexiconAction("removeWord")(word);
+    this.invalidateForDictionaryGeneration();
+  }
+
+  private lexiconAction(
+    name: "addWord" | "removeWord" | "ignoreWord",
+  ): (word: string) => Promise<unknown> {
+    if (this.disposed) {
+      throw new ProofingOperationError(
+        "provider_disposed",
+        "proofing controller was disposed",
+      );
+    }
+    const action = this.provider[name];
+    if (!action) {
+      throw new ProofingOperationError(
+        "unsupported_operation",
+        `proofing provider does not support ${name}`,
+      );
+    }
+    return action.bind(this.provider);
   }
 
   /** Stop all work. In-flight requests are aborted; the store is cleared. */
