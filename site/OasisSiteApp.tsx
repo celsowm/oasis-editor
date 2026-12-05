@@ -97,11 +97,11 @@ const copy = {
       subtitle:
         "A rota padrao preserva a experiencia atual: editor documental com shell docs, toolbar, menus e import/export.",
       modeLabel: "Modo do editor",
-      modes: { document: "Documento", inline: "Inline", balloon: "Balloon" },
+      modes: { document: "Documento", inline: "Embutido", balloon: "Balloon" },
       tips: {
         document: "Editor completo, com faixa de opções e estrutura de documento.",
-        inline: "Editor integrado: barra de ferramentas no próprio campo de edição, sem o chrome documental completo.",
-        balloon: "A barra flutuante acompanha o cursor ou o texto selecionado. Clique fora ou pressione Esc para ocultá-la.",
+        inline: "Editor de formulário: faixa fixa de duas linhas, comandos essenciais e página ajustada à largura.",
+        balloon: "Editor sem barra de ferramentas fixa. Selecione texto para testar as ações contextuais disponíveis.",
       },
     },
     about: {
@@ -250,8 +250,8 @@ export const TimestampPlugin: OasisPlugin = {
       modes: { document: "Document", inline: "Inline", balloon: "Balloon" },
       tips: {
         document: "Full document editor with a ribbon and document layout.",
-        inline: "Embedded editor: a toolbar inside the editing field, without the full document chrome.",
-        balloon: "The floating toolbar follows the caret or selected text. Click outside or press Esc to dismiss it.",
+        inline: "Embedded form editor: fixed two-line ribbon, essential commands and fit-to-width pages.",
+        balloon: "Editor without a fixed toolbar. Select text to try available contextual actions.",
       },
     },
     about: {
@@ -601,6 +601,16 @@ function EditorPage(props: { language: Language; shell: EditorShell }) {
             ui={{
               ...(isTabDemo ? {showRuler:true,showWelcome:false} : {}),
               ...testProps().ui,
+              ...(props.shell === "inline" ? {
+                showTitleBar: false,
+                showMenubar: false,
+                showOutline: false,
+                showRuler: false,
+                showWelcome: false,
+                pageGutter: 4,
+                zoom: { initialMode: "fit-width" as const },
+                toolbar: { ...testProps().ui?.toolbar, view: "ribbon" as const, layout: "overflow" as const, ribbonStyle: "two-line" as const },
+              } : {}),
               shell: props.shell,
               uiVariant: "docs",
               locale: props.language === "pt" ? "pt-BR" : "en",

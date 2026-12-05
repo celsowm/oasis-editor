@@ -157,8 +157,8 @@ export function buildEditorViewProps(
   const layout: OasisEditorEditorLayoutProps = {
     documentLayout: layoutInput.documentLayout,
     remoteWebFonts: layoutInput.remoteWebFonts,
-    pageGutter: layoutInput.pageGutter,
-    initialZoomMode: layoutInput.initialZoomMode,
+    get pageGutter() { return layoutInput.pageGutter; },
+    get initialZoomMode() { return layoutInput.initialZoomMode; },
     viewportHeight: layoutInput.viewportHeight,
     class: layoutInput.className,
     style: layoutInput.style,

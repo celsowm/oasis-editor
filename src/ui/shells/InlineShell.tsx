@@ -22,6 +22,7 @@ export function InlineShell(props: ShellProps): JSX.Element {
         <Toolbar
           host={props.toolbarHost}
           registry={props.toolbarRegistry}
+          embedded
           showFileGroup={
             props.toolbarView === "ribbon" ? true : !props.showMenubar
           }

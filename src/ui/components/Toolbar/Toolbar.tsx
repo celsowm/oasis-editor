@@ -8,6 +8,7 @@ import {
   type JSX,
 } from "solid-js";
 import "./toolbar.css";
+import { OASIS_TOOLBAR_ITEMS } from "./presets/builtinToolbarIds.js";
 import { useI18n } from "@/i18n/I18nContext.js";
 import { ToolbarOverflowManager } from "./ToolbarOverflowManager.js";
 import { ToolbarItemRenderer } from "./renderers/ToolbarItemRenderer.js";
@@ -101,10 +102,57 @@ const shouldAllowNativeMouseDown = (target: EventTarget | null): boolean =>
   target instanceof Element &&
   target.closest("select, input, textarea, label") !== null;
 
+const embeddedExcluded = new Set<string>([
+  OASIS_TOOLBAR_ITEMS.metrics,
+  OASIS_TOOLBAR_ITEMS.margins,
+  OASIS_TOOLBAR_ITEMS.section,
+  OASIS_TOOLBAR_ITEMS.footnote,
+  OASIS_TOOLBAR_ITEMS.imageCaption,
+  OASIS_TOOLBAR_ITEMS.imageAlt,
+]);
+const embeddedBasic = new Set<string>([
+  OASIS_TOOLBAR_ITEMS.fontFamily,
+  OASIS_TOOLBAR_ITEMS.fontSize,
+  OASIS_TOOLBAR_ITEMS.bold,
+  OASIS_TOOLBAR_ITEMS.italic,
+  OASIS_TOOLBAR_ITEMS.underlineControl,
+]);
+const embeddedParagraph = new Set<string>([
+  OASIS_TOOLBAR_ITEMS.bulletList,
+  OASIS_TOOLBAR_ITEMS.orderedList,
+  OASIS_TOOLBAR_ITEMS.alignLeft,
+  OASIS_TOOLBAR_ITEMS.alignCenter,
+  OASIS_TOOLBAR_ITEMS.alignRight,
+  OASIS_TOOLBAR_ITEMS.alignJustify,
+]);
+
+// A presentation-only projection: switching back to Document restores the
+// original registry and plugin contributions without mutating the runtime.
+function embeddedRibbonItems(items: ToolbarItem[], api: ToolbarActionApi): ToolbarItem[] {
+  return items.filter(item => {
+    const tab = normalizeRibbonTab(item.tab);
+    return (tab === "home" || tab === "insert" || tab === "plugins" ||
+      Object.prototype.hasOwnProperty.call(CONTEXTUAL_TABS, tab)) &&
+      item.group !== "styles" && !embeddedExcluded.has(item.id) &&
+      !(tab === "insert" && (item.group === "pages" || item.group === "headerFooter" || item.group === "footnotes"));
+  }).map(item => {
+    if (embeddedBasic.has(item.id)) return {
+      ...item, group: "embedded-basic", groupLabel: api.t("toolbar.font"), order: 6,
+      ribbonGroupResize: { states: ["full"] },
+    };
+    if (embeddedParagraph.has(item.id)) return {
+      ...item, group: "embedded-paragraph", groupLabel: api.t("ribbon.group.paragraph"), order: 10,
+    };
+    return item;
+  });
+}
+
 export interface ToolbarProps {
   host: () => ToolbarHost;
   registry: ToolbarRegistry;
   showFileGroup?: boolean;
+  /** Restrict the two-line inline ribbon to embedded editing actions. */
+  embedded?: boolean;
   view?: ToolbarViewMode;
   layout?: ToolbarLayoutMode;
 }
@@ -171,6 +219,7 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
   const items = createMemo((): ToolbarItem[] => {
     version();
     const ordered = props.registry.getOrdered();
+    if (props.embedded && twoLine()) return embeddedRibbonItems(ordered, api);
     if (props.showFileGroup === false) {
       return ordered.filter(
         (item): boolean => item.group !== "file" && item.tab !== "file",
