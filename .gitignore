@@ -8,7 +8,6 @@ pnpm-debug.log*
 # Build outputs
 dist/
 build/
-public/wasm/
 
 # Vite
 .vite/
@@ -50,10 +49,11 @@ test-results/.last-run.json
 temp/
 tmp/
 
-# Rust
-rust-core/target/
-rust-core/wasm-pack/
-rust-core/pkg/
+# Rust proofing crate (PF-00): generated assets and the verified dictionary cache
+# are never committed. See docs/proofing-adr.md.
+rust/proofing/target/
+rust/proofing/pkg/
+rust/proofing/.cache/
 
 # TypeScript
 *.tsbuildinfo

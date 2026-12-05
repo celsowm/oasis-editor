@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "note": "Pinned proofing dictionary sources. The fetcher verifies every file by size and SHA-256. VERO redistribution is not approved; see docs/proofing-dictionary-provenance.md.",
+  "locales": {
+    "pt-BR": {
+      "bcp47": "pt-BR",
+      "engine": "craft-proof/ProofLang::Pt",
+      "dictionary": {
+        "name": "VERO",
+        "version": "3.2",
+        "source": {
+          "repository": "https://github.com/LibreOffice/dictionaries",
+          "commit": "79195b017e6d70151337856c59e7d13d311d6630",
+          "directory": "pt_BR"
+        },
+        "encoding": "UTF-8",
+        "bom": true,
+        "declaredEntries": 312368,
+        "license": {
+          "spdx": "LGPL-3.0-only AND MPL-2.0",
+          "statement": "LGPLv3 and Mozilla Public License (unversioned)",
+          "redistribution": "not-approved"
+        },
+        "files": {
+          "aff": {
+            "name": "pt_BR.aff",
+            "bytes": 979792,
+            "sha256": "21d8ad2a769a60e17e2b5ea4ef11d4d593a58b9e2a82d642ef82d6a4c5523865"
+          },
+          "dic": {
+            "name": "pt_BR.dic",
+            "bytes": 4477695,
+            "sha256": "a38bfb26b68ece2834e79fe83e48d5792652970ace12db89d1b9674bf9933183"
+          },
+          "readmePtBR": {
+            "name": "README_pt_BR.txt",
+            "bytes": 16348,
+            "sha256": "9974ce691fdc1fe731717d7a2dc668244405fdc2bf9bf3367eb9b29e85177c88"
+          },
+          "readmeEn": {
+            "name": "README_en.txt",
+            "bytes": 1461,
+            "sha256": "bb064f3db7ba5f5536da7d079773f692c5f928822e8aebc3d78259ff6cceb9e5"
+          },
+          "packageDescription": {
+            "name": "package-description.txt",
+            "bytes": 345,
+            "sha256": "6a5222e27772752bae7c5508414cd1a0ef10abb2e5362ebaae35fede37c0db4a"
+          },
+          "descriptionXml": {
+            "name": "description.xml",
+            "bytes": 1030,
+            "sha256": "5b8a783cb5d6db9ad7c2a88de9bacde8f264fdbf8c9233f32f3c094f02eb37d5"
+          }
+        }
+      }
+    }
+  }
+}
