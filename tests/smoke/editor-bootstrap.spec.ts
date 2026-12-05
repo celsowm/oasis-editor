@@ -253,3 +253,35 @@ test("balloon starts centered over the visible page and stays clear of the caret
   await expect(page.getByTestId("editor-selection-box").first()).toBeVisible();
   await expect.poll(async () => (await geometry()).centerError).toBeGreaterThan(10);
 });
+
+
+test("Quick Tables popup paints above the ruler and closes on insertion", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.addInitScript(() => localStorage.setItem("oasis.welcomeSeen", "1"));
+  await page.goto("/oasis-editor/?demo=1#/editor");
+  await expect(page.getByTestId("editor-page").first()).toBeVisible();
+  await page.getByTestId("editor-ribbon-tab-insert").click();
+  await page.getByTestId("editor-toolbar-quick-tables-dropdown").click();
+  const panel = page.locator(".oasis-editor-quick-tables-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".oasis-editor-quick-table-card")).toHaveCount(3);
+  const surface = () => panel.evaluate(el => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const ruler = document.querySelector('[data-testid="editor-horizontal-ruler"]')?.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = ruler && ruler.top < rect.bottom && ruler.bottom > rect.top
+      ? (Math.max(ruler.top, rect.top) + Math.min(ruler.bottom, rect.bottom)) / 2
+      : rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      opaque: style.backgroundColor !== "transparent" && style.backgroundColor !== "rgba(0, 0, 0, 0)",
+      onTop: !!hit && el.contains(hit),
+      insideViewport: rect.left >= 0 && rect.right <= innerWidth + 1,
+    };
+  });
+  await expect.poll(surface).toEqual({ opaque: true, onTop: true, insideViewport: true });
+  await page.getByTestId("editor-toolbar-quick-table-matrix").click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByTestId("editor-input")).toBeFocused();
+});

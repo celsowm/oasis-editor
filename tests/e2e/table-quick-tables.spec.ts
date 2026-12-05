@@ -26,13 +26,21 @@ test("Quick Tables gallery shows thumbnails and inserts the chosen template", as
   await page.getByTestId("editor-ribbon-tab-insert").click();
   await page.waitForTimeout(800);
   await page.getByTestId("editor-toolbar-quick-tables-dropdown").click();
-  const cards = page.locator(".oasis-editor-quick-table-card");
+  const panel = page.locator(".oasis-editor-quick-tables-panel");
+  await expect(panel).toBeVisible();
+  await expect.poll(() => panel.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const target = document.elementFromPoint(r.left + r.width / 2, r.top + 12);
+    return Boolean(target && el.contains(target));
+  })).toBe(true);
+  const cards = panel.locator(".oasis-editor-quick-table-card");
   await expect(cards).toHaveCount(3);
   await expect(
     page.locator(".oasis-editor-quick-table-thumb").first(),
   ).toBeVisible();
 
   await page.getByTestId("editor-toolbar-quick-table-calendar").click();
+  await expect(panel).toHaveCount(0);
   await expect(page.locator("textarea.oasis-editor-input")).toBeFocused();
   // A calendar is 7 columns wide: Tab seven times stays on the header row's
   // wrap boundary, so the caret ends on the next row.

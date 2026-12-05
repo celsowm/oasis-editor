@@ -3991,10 +3991,27 @@
 .oasis-editor-ribbon-more-menu > div { display: flex; flex-direction: column; align-items: flex-start; }
 .oasis-editor-ribbon-more-menu .oasis-editor-ribbon-group { border: 0; }
 
+/* Quick Tables is portalled outside the ribbon. Its panel needs its own
+ * opaque surface and stacking level, just like the other ribbon galleries. */
+.oasis-editor-quick-tables-panel {
+  z-index: 1200;
+  width: min(344px, calc(100vw - 16px));
+  max-height: min(420px, calc(100vh - 88px));
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 4px;
+  background: var(--oasis-ribbon-panel-bg, var(--oasis-paper, #fff));
+  color: var(--oasis-ribbon-text, var(--oasis-text, #222));
+  border: 1px solid var(--oasis-ribbon-border, var(--oasis-toolbar-border, #ccc));
+  border-radius: var(--oasis-radius, 6px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+}
+
 .oasis-editor-quick-tables {
   display: flex;
-  gap: 8px;
-  padding: 8px;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
 }
 
 .oasis-editor-quick-table-card {
@@ -4003,6 +4020,7 @@
   align-items: center;
   gap: 6px;
   width: 96px;
+  box-sizing: border-box;
   padding: 8px;
   border: 1px solid transparent;
   border-radius: 6px;
