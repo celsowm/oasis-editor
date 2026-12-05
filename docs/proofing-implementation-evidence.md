@@ -423,7 +423,34 @@ library emits `dist/assets/proofing-worker-*.js`).
 - The UMD build needs `createUrlProofingWorker`; `import.meta.url` is empty in
   `umd` output (same limitation as the existing DOCX importer worker), so the
   default factory is ESM/Vite-only. No runtime path pretends otherwise.
-- Browser qualification of the production provider path (real WASM + real
-  dictionary through `ProofingProvider`) is not yet recorded; PF-01 covers the
-  raw engine, PF-03 covers the orchestration logic. Both must be run together
-  before a user-visible rollout.
+- Browser qualification of the production provider path **is** recorded in
+  `docs/proofing-benchmarks/pf03-browser.json` (2026-12-05, three engines).
+
+### Browser qualification (`npm run proofing:provider:browser`)
+
+`scripts/proofing/provider-harness.mjs` serves the repo root, loads the real
+ESM bundle (`dist/oasis-editor.js`), and drives the public `Proofing`
+namespace against the release WASM artifact and the pinned VERO files. Each
+browser runs two scenarios:
+
+- **full** — cold check (issue reported with six suggestions for
+  `contestaçao`), warm check, `suggest`, `addWord`/`removeWord` generation
+  bump, disposal, then a second provider on the same origin to prove the
+  IndexedDB cache is reused (zero dictionary fetches).
+- **missing** — fresh browser context with no IndexedDB and a non-existent
+  dictionary host: the provider degrades to `unavailable` with zero issues and
+  no throw.
+
+| Browser | Version | Cold check | Warm check | Cache fetches (warm provider) | Missing dict |
+| --- | --- | --- | --- | --- | --- |
+| Chromium | 153.0.8010.12 | 290 ms | 267 ms | 0 | unavailable, 0 issues |
+| Firefox | 155.0 | 306 ms | 305 ms | 0 | unavailable, 0 issues |
+| WebKit | 26.6 | 242 ms | 224 ms | 0 | unavailable, 0 issues |
+
+No request carried document text; the harness scans every URL and body for the
+fixture string. IndexedDB itself was not instrumented — cache reuse is proven
+by the zero additional dictionary fetches from a fresh provider.
+
+The harness is intentionally not part of CI yet: it depends on local VERO
+artifacts that are not redistributable, so it stays an opt-in local check like
+`proofing:wasm:browser`.

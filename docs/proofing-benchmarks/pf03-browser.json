@@ -1,0 +1,387 @@
+{
+  "generated": "2026-12-05T16:16:19.782Z",
+  "note": "PF-03 provider qualification against the production ESM bundle; document text never leaves the page.",
+  "results": [
+    {
+      "browser": "chromium",
+      "version": "153.0.8010.12",
+      "consoleErrors": [],
+      "failures": [],
+      "pass": true,
+      "phase": "full",
+      "bundleLoadMs": 60.299999952316284,
+      "coldCheckMs": 290.09999990463257,
+      "warmCheckMs": 266.7999999523163,
+      "first": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 1
+      },
+      "suggestions": [
+        "contestação",
+        "contestadão",
+        "contestarão",
+        "contestara",
+        "contestaram",
+        "contestaras"
+      ],
+      "generationAfterAdd": 2,
+      "afterAdd": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 0,
+        "issue": null,
+        "generation": 2
+      },
+      "generationAfterRemove": 3,
+      "afterRemove": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 3
+      },
+      "warm": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 1
+      },
+      "cacheFetchesAdded": 0,
+      "providerStates": [
+        "idle",
+        "booting",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "disposed"
+      ],
+      "requests": [
+        {
+          "url": "/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "body": null
+        },
+        {
+          "url": "/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "body": null
+        }
+      ],
+      "missing": {
+        "ok": true,
+        "status": "unavailable",
+        "issueCount": 0,
+        "issue": null,
+        "generation": 0
+      },
+      "missingConsoleErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:55412/proofing-missing-dictionary/pt_BR.aff"
+        },
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:55412/proofing-missing-dictionary/pt_BR.dic"
+        }
+      ]
+    },
+    {
+      "browser": "firefox",
+      "version": "155.0",
+      "consoleErrors": [],
+      "failures": [],
+      "pass": true,
+      "phase": "full",
+      "bundleLoadMs": 115,
+      "coldCheckMs": 306,
+      "warmCheckMs": 305,
+      "first": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 1
+      },
+      "suggestions": [
+        "contestação",
+        "contestadão",
+        "contestarão",
+        "contestara",
+        "contestaram",
+        "contestaras"
+      ],
+      "generationAfterAdd": 2,
+      "afterAdd": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 0,
+        "issue": null,
+        "generation": 2
+      },
+      "generationAfterRemove": 3,
+      "afterRemove": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 3
+      },
+      "warm": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 1
+      },
+      "cacheFetchesAdded": 0,
+      "providerStates": [
+        "idle",
+        "booting",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "disposed"
+      ],
+      "requests": [
+        {
+          "url": "/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "body": null
+        },
+        {
+          "url": "/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "body": null
+        }
+      ],
+      "missing": {
+        "ok": true,
+        "status": "unavailable",
+        "issueCount": 0,
+        "issue": null,
+        "generation": 0
+      },
+      "missingConsoleErrors": []
+    },
+    {
+      "browser": "webkit",
+      "version": "26.6",
+      "consoleErrors": [],
+      "failures": [],
+      "pass": true,
+      "phase": "full",
+      "bundleLoadMs": 60,
+      "coldCheckMs": 242,
+      "warmCheckMs": 224,
+      "first": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 1
+      },
+      "suggestions": [
+        "contestação",
+        "contestadão",
+        "contestarão",
+        "contestara",
+        "contestaram",
+        "contestaras"
+      ],
+      "generationAfterAdd": 2,
+      "afterAdd": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 0,
+        "issue": null,
+        "generation": 2
+      },
+      "generationAfterRemove": 3,
+      "afterRemove": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 3
+      },
+      "warm": {
+        "ok": true,
+        "status": "ok",
+        "issueCount": 1,
+        "issue": {
+          "start": 21,
+          "end": 32,
+          "kind": "spelling",
+          "language": "pt-BR",
+          "message": "Possível erro de ortografia",
+          "suggestions": [
+            "contestação",
+            "contestadão",
+            "contestarão",
+            "contestara",
+            "contestaram",
+            "contestaras"
+          ]
+        },
+        "generation": 1
+      },
+      "cacheFetchesAdded": 0,
+      "providerStates": [
+        "idle",
+        "booting",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "ready",
+        "disposed"
+      ],
+      "requests": [
+        {
+          "url": "/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "body": null
+        },
+        {
+          "url": "/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "body": null
+        }
+      ],
+      "missing": {
+        "ok": true,
+        "status": "unavailable",
+        "issueCount": 0,
+        "issue": null,
+        "generation": 0
+      },
+      "missingConsoleErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:55412/proofing-missing-dictionary/pt_BR.aff"
+        },
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:55412/proofing-missing-dictionary/pt_BR.dic"
+        }
+      ]
+    }
+  ]
+}

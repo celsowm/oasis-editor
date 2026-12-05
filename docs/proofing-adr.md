@@ -289,7 +289,13 @@ package root but nothing is constructed, fetched or opened at import time.
   explicit manifest; VERO redistribution remains unapproved (see
   `docs/proofing-dictionary-provenance.md`).
 
-**Not decided.** Automatic retry policy for the UI, offline placeholder UI,
-and hosted dictionary mirrors remain PF-04/PF-07 work. PF-03 proves the
-transport, verification and recovery paths with fake-engine tests; the
-browser-level qualification remains a separate milestone.
+**Browser qualification (PF-03).** The production ESM bundle was driven end to
+end in Chromium, Firefox and WebKit through the public `Proofing` namespace
+against the release WASM artifact and the pinned VERO files
+(`scripts/proofing/provider-harness.mjs`; evidence in
+`docs/proofing-benchmarks/pf03-browser.json`). Verified: cold/warm checks,
+issue text + suggestions, dictionary generation bumps across add/remove word,
+disposal, a fresh-context offline failure degrading to `unavailable`, and an
+IndexedDB-backed warm provider issuing zero dictionary requests. The UMD
+factory (`createUrlProofingWorker`) remains unqualified; use the ESM path or
+qualify the UMD host explicitly before shipping a self-hosted deployment.
