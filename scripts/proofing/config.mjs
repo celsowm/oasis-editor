@@ -17,3 +17,17 @@ export const WASM_TARGET = "wasm32-unknown-unknown";
 export const WASM_CRATE_NAME = "oasis_proofing_wasm";
 export const WASM_ARTIFACT_NAME = "oasis_proofing_wasm";
 export const PROTOCOL_VERSION = 1;
+
+/**
+ * PF-01 browser qualification budgets. These are deliberately generous upper
+ * bounds for the proof of concept, not production targets; the measured values
+ * are recorded in docs/proofing-benchmarks/pf01-browser.json for rebaselining.
+ */
+export const BROWSER_BUDGETS = {
+  coldInitMs: 3_000,
+  warmInitMs: 2_000,
+  checkP95Ms: 25,
+  suggestP95Ms: 150,
+  wasmMemoryBytesPerWorker: 128 * 1024 * 1024,
+  multiEditorWasmMemoryBytes: 512 * 1024 * 1024,
+};

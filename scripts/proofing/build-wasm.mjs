@@ -121,7 +121,6 @@ async function main() {
   run(versions.bindgen, [
     "--target",
     "web",
-    "--no-typescript",
     "--out-dir",
     PKG_DIR,
     "--out-name",

@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 1,
+  "description": "PF-01 engine fixtures, shared by cargo tests, the native probe, Node/WASM and the browser harness. All spans are contiguous UTF-16 half-open partitions covering the whole text.",
+  "cases": [
+    {
+      "name": "empty-text",
+      "request": {
+        "text": "",
+        "spans": [],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "ok",
+        "issueCount": 0
+      }
+    },
+    {
+      "name": "missing-cedilla",
+      "request": {
+        "text": "O autor apresentou a contestaçao.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 33,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false,
+        "suggestions": true
+      },
+      "expect": {
+        "status": "ok",
+        "issueTexts": [
+          "contestaçao"
+        ],
+        "issueKinds": [
+          "spelling"
+        ],
+        "issueRanges": [
+          [
+            21,
+            32
+          ]
+        ],
+        "suggestionIncludes": {
+          "contestaçao": [
+            "contestação"
+          ]
+        }
+      }
+    },
+    {
+      "name": "correct-cedilla",
+      "request": {
+        "text": "O autor apresentou a contestação.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 33,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "ok",
+        "issueCount": 0
+      }
+    },
+    {
+      "name": "missing-accent-saude",
+      "request": {
+        "text": "A saude é um direito.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 21,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false,
+        "suggestions": true
+      },
+      "expect": {
+        "status": "ok",
+        "issueTexts": [
+          "saude"
+        ],
+        "suggestionIncludes": {
+          "saude": [
+            "saúde"
+          ]
+        }
+      }
+    },
+    {
+      "name": "legal-vocabulary",
+      "request": {
+        "text": "Nos termos do artigo 5º, o direito é assegurado.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 48,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "ok",
+        "issueCount": 0
+      }
+    },
+    {
+      "name": "hyphenated-compound",
+      "request": {
+        "text": "A guarda-roupa está organizada.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 31,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "ok",
+        "issueCount": 0
+      }
+    },
+    {
+      "name": "no-proof-skip-partial",
+      "request": {
+        "text": "A contestaçao está correta.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 2,
+            "language": "pt-BR"
+          },
+          {
+            "start": 2,
+            "end": 13,
+            "language": "pt-BR",
+            "skip": true
+          },
+          {
+            "start": 13,
+            "end": 27,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "partial",
+        "issueCount": 0,
+        "coverageStatus": "checked/skipped,skipped/skipped,checked/skipped"
+      }
+    },
+    {
+      "name": "unsupported-locale-unavailable",
+      "request": {
+        "text": "O autor apresentou a contestação.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 33,
+            "language": "pt-PT"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "unavailable",
+        "issueCount": 0,
+        "coverageStatus": "unavailable/skipped"
+      }
+    },
+    {
+      "name": "emoji-before-typo",
+      "request": {
+        "text": "😀 contestaçao",
+        "spans": [
+          {
+            "start": 0,
+            "end": 14,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "ok",
+        "issueTexts": [
+          "contestaçao"
+        ],
+        "issueRanges": [
+          [
+            3,
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "name": "word-split-by-formatting",
+      "request": {
+        "text": "O autor apresentou a contestaçao.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 23,
+            "language": "pt-BR"
+          },
+          {
+            "start": 23,
+            "end": 33,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "ok",
+        "issueTexts": [
+          "contestaçao"
+        ]
+      }
+    },
+    {
+      "name": "grammar-only-no-spelling",
+      "request": {
+        "text": "Ele ele apresentou o pedido.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 28,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": false,
+        "grammar": true
+      },
+      "expect": {
+        "status": "ok",
+        "issueKinds": [
+          "grammar"
+        ]
+      }
+    },
+    {
+      "name": "mixed-enabled-features-partial-coverage",
+      "request": {
+        "text": "A saude é um direito.",
+        "spans": [
+          {
+            "start": 0,
+            "end": 21,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "status": "ok",
+        "coverageStatus": "checked/skipped"
+      }
+    },
+    {
+      "name": "rejects-gap-partition",
+      "request": {
+        "text": "abc",
+        "spans": [
+          {
+            "start": 0,
+            "end": 1,
+            "language": "pt-BR"
+          },
+          {
+            "start": 2,
+            "end": 3,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "errorCode": "invalid_spans"
+      }
+    },
+    {
+      "name": "rejects-surrogate-split",
+      "request": {
+        "text": "A😀B",
+        "spans": [
+          {
+            "start": 0,
+            "end": 2,
+            "language": "pt-BR"
+          },
+          {
+            "start": 2,
+            "end": 4,
+            "language": "pt-BR"
+          }
+        ],
+        "spelling": true,
+        "grammar": false
+      },
+      "expect": {
+        "errorCode": "invalid_spans"
+      }
+    }
+  ]
+}

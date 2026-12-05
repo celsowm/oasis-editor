@@ -63,6 +63,7 @@
     "proofing:dictionary": "node scripts/proofing/fetch-dictionary.mjs",
     "proofing:wasm:build": "node scripts/proofing/build-wasm.mjs",
     "proofing:wasm:test": "node scripts/proofing/test-wasm.mjs",
+    "proofing:wasm:browser": "node scripts/proofing/browser-harness.mjs",
     "audit:ribbon": "node scripts/audit-ribbon-parity.mjs --check",
     "audit:ribbon:write": "node scripts/audit-ribbon-parity.mjs --write",
     "audit:ribbon:wordcraft": "node scripts/snapshot-wordcraft-catalog.mjs --check",

@@ -1,0 +1,32 @@
+[package]
+name = "oasis-proofing-wasm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+publish = false
+description = "Isolated Rust/WASM proofing engine adapter for Oasis Editor (PF-01 POC)."
+repository = "https://github.com/celsowm/oasis-editor"
+
+[lib]
+name = "oasis_proofing_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "native_probe"
+path = "src/bin/native_probe.rs"
+
+[dependencies]
+craft-proof = { git = "https://github.com/storytold/craft-libs", rev = "ad10c35ae545f0fb816364381a1a8154012b2359" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "0.2.130"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

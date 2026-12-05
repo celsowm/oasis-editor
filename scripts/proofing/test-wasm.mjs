@@ -26,6 +26,7 @@ import {
   REPO_ROOT,
   WASM_ARTIFACT_NAME,
 } from "./config.mjs";
+import { normalizeResponse, parseJson, verifyCase } from "./fixture-checks.mjs";
 
 const args = new Set(process.argv.slice(2));
 const skipBuild = args.has("--no-build");
@@ -45,57 +46,25 @@ function run(command, commandArgs, options = {}) {
   return result.stdout;
 }
 
-function parseJson(label, value) {
-  try {
-    return JSON.parse(value);
-  } catch (error) {
-    throw new Error(`${label}: invalid JSON: ${error.message}\n${value.slice(0, 500)}`);
+async function verifyWasmImports(wasmPath) {
+  const bytes = await readFile(wasmPath);
+  const compiled = await WebAssembly.compile(bytes);
+  const imports = WebAssembly.Module.imports(compiled);
+  const unexpected = imports.filter(
+    (entry) =>
+      !entry.name.startsWith("__wbindgen_") &&
+      !entry.name.startsWith("__wbg_"),
+  );
+  if (unexpected.length > 0) {
+    throw new Error(`unexpected WASM imports: ${JSON.stringify(unexpected)}`);
   }
-}
-
-function issueTexts(request, response) {
-  const text = request.text;
-  return response.issues.map((issue) => text.slice(issue.start, issue.end));
-}
-
-function checkExpectations(caseName, request, response, expect) {
-  const failures = [];
-  if (expect.status && response.status !== expect.status) {
-    failures.push(`status ${response.status} != ${expect.status}`);
+  const modules = [...new Set(imports.map((entry) => entry.module))];
+  if (modules.some((module) => !module.endsWith("_bg.js"))) {
+    throw new Error(`unexpected WASM import modules: ${JSON.stringify(modules)}`);
   }
-  if (typeof expect.issueCount === "number" && response.issues.length !== expect.issueCount) {
-    failures.push(
-      `issue count ${response.issues.length} != ${expect.issueCount}; got ${JSON.stringify(issueTexts(request, response))}`,
-    );
-  }
-  if (Array.isArray(expect.issueTexts)) {
-    const actual = issueTexts(request, response);
-    if (JSON.stringify(actual) !== JSON.stringify(expect.issueTexts)) {
-      failures.push(`issue texts ${JSON.stringify(actual)} != ${JSON.stringify(expect.issueTexts)}`);
-    }
-  }
-  for (const [word, expected] of Object.entries(expect.suggestionIncludes ?? {})) {
-    const issue = response.issues.find(
-      (candidate) => request.text.slice(candidate.start, candidate.end) === word,
-    );
-    if (!issue) {
-      failures.push(`no issue for ${JSON.stringify(word)}`);
-      continue;
-    }
-    const missing = expected.filter((s) => !(issue.suggestions ?? []).includes(s));
-    if (missing.length > 0) {
-      failures.push(`suggestions for ${word} miss ${JSON.stringify(missing)}; got ${JSON.stringify(issue.suggestions)}`);
-    }
-  }
-  if (expect.coverageStatus) {
-    const actual = response.coverage.map((c) => `${c.spelling}/${c.grammar}`).join(",");
-    if (actual !== expect.coverageStatus) {
-      failures.push(`coverage ${actual} != ${expect.coverageStatus}`);
-    }
-  }
-  if (failures.length > 0) {
-    throw new Error(`${caseName}: ${failures.join("; ")}`);
-  }
+  console.log(
+    `  imports: ${imports.length} wasm-bindgen glue functions; no WASI, filesystem, network, clock or random imports`,
+  );
 }
 
 async function loadModule() {
@@ -105,7 +74,7 @@ async function loadModule() {
     throw new Error(`Missing build artifacts in ${PKG_DIR}; run npm run proofing:wasm:build`);
   }
   const module = await import(`${pathToFileURL(jsPath).href}?t=${Date.now()}`);
-  await module.default(await readFile(wasmPath));
+  await module.default({ module_or_path: await readFile(wasmPath) });
   return module;
 }
 
@@ -125,6 +94,7 @@ async function main() {
   }
 
   console.log("== Node wasm contract");
+  await verifyWasmImports(join(PKG_DIR, `${WASM_ARTIFACT_NAME}_bg.wasm`));
   const module = await loadModule();
   const info = parseJson("engine_info", module.engine_info());
   if (info.apiVersion !== 1) throw new Error(`apiVersion ${info.apiVersion} != 1`);
@@ -206,13 +176,8 @@ async function main() {
       testCase.name,
       await module.check_paragraph(JSON.stringify(request)),
     );
-    if (response.ok !== true) {
-      failures += 1;
-      console.error(`  FAIL ${testCase.name}: ${JSON.stringify(response.error)}`);
-      continue;
-    }
     try {
-      checkExpectations(testCase.name, request, response, testCase.expect ?? {});
+      verifyCase(testCase, response);
     } catch (error) {
       failures += 1;
       console.error(`  FAIL ${error.message}`);
@@ -231,21 +196,7 @@ async function main() {
       { env: { OASIS_PT_DICT_DIR: dictDir }, cwd: CRATE_DIR, capture: true },
     );
     const nativeResults = parseJson("native_probe", nativeOut);
-    const normalize = (result) => {
-      const response = result.response ?? result;
-      return {
-        status: response.status,
-        issues: response.issues.map((issue) => ({
-          start: issue.start,
-          end: issue.end,
-          kind: issue.kind,
-          language: issue.language,
-          message: issue.message,
-          suggestions: issue.suggestions,
-        })),
-        coverage: response.coverage,
-      };
-    };
+    const normalize = normalizeResponse;
     const byName = new Map(nativeResults.map((r) => [r.name, normalize(r)]));
     for (const wasm of wasmResults) {
       const native = byName.get(wasm.name);

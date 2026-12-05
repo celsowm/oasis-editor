@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Oasis proofing WASM browser harness</title>
+  </head>
+  <body>
+    <main>
+      <h1>Oasis proofing WASM harness</h1>
+      <p>
+        The page itself never imports the WASM module. Each scenario creates a
+        dedicated module worker that owns one WASM instance and one installed
+        dictionary.
+      </p>
+      <pre id="status">idle</pre>
+    </main>
+    <script type="module" src="./page.js"></script>
+  </body>
+</html>

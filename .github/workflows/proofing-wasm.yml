@@ -1,0 +1,67 @@
+name: Proofing WASM Qualification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  proofing-wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "npm"
+
+      - name: Pin Rust and the wasm target
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry, git and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/proofing -> target
+
+      - name: Install matching wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+
+      - run: npm ci
+
+      - name: Rust format
+        run: cargo fmt --check
+        working-directory: rust/proofing
+
+      - name: Rust clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: rust/proofing
+
+      - name: Fetch and hash-verify the pinned VERO dictionary
+        run: npm run proofing:dictionary
+
+      - name: Native tests, release WASM build, Node contract and differential
+        env:
+          CRAFT_I18N_DIR: ""
+          CRAFT_I18N_REQUIRED: ""
+        run: npm run proofing:wasm:test
+
+      - name: Install all three browser engines
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Browser workers in Chromium, Firefox and WebKit
+        env:
+          CRAFT_I18N_DIR: ""
+          CRAFT_I18N_REQUIRED: ""
+        run: npm run proofing:wasm:browser -- --no-build --out=test-results/proofing/pf01-browser.json
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: proofing-wasm-qualification
+          path: test-results/proofing
