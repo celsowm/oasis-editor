@@ -28,6 +28,9 @@ export function BalloonShell(props: ShellProps): JSX.Element {
   let stage: HTMLElement | undefined;
   let toolbar: HTMLDivElement | undefined;
   let frame: number | undefined;
+  const [manualPosition, setManualPosition] = createSignal<{ left: number; top: number } | null>(null);
+  const [dragging, setDragging] = createSignal(false);
+  let drag: { id: number; x: number; y: number; left: number; top: number } | undefined;
 
   const items = createMemo(() => {
     registryVersion();
@@ -55,6 +58,20 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     }
     const bounds = viewport.getBoundingClientRect();
     const origin = stage.getBoundingClientRect();
+    const pinned = manualPosition();
+    if (pinned) {
+      // Manual placement stays within the editor viewport as the caret moves.
+      const gap = 8;
+      const minLeft = bounds.left - origin.left + gap;
+      const minTop = bounds.top - origin.top + gap;
+      const maxLeft = bounds.right - origin.left - toolbar.offsetWidth - gap;
+      const maxTop = bounds.bottom - origin.top - toolbar.offsetHeight - gap;
+      setPosition({
+        left: Math.max(minLeft, Math.min(pinned.left, maxLeft)),
+        top: Math.max(minTop, Math.min(pinned.top, maxTop)),
+      });
+      return;
+    }
     const collapsed = isSelectionCollapsed(props.state.selection);
     const anchors = collapsed
       ? Array.from(stage.querySelectorAll(".oasis-editor-caret"))
@@ -97,8 +114,61 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     });
   };
 
+  const resetPosition = (): void => {
+    setManualPosition(null);
+    schedulePosition();
+  };
+
+  const startDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = event => {
+    const current = position();
+    if (!current || !event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, ...current };
+    setDragging(true);
+  };
+  const moveDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    event.preventDefault();
+    setManualPosition({
+      left: drag.left + event.clientX - drag.x,
+      top: drag.top + event.clientY - drag.y,
+    });
+    updatePosition();
+  };
+  const endDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = event => {
+    if (drag?.id !== event.pointerId) return;
+    drag = undefined;
+    setDragging(false);
+    if (manualPosition()) setManualPosition(position());
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  const moveByKeyboard: JSX.EventHandler<HTMLButtonElement, KeyboardEvent> = event => {
+    const current = position();
+    if (!current) return;
+    const step = event.shiftKey ? 32 : 8;
+    const directions: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0], ArrowRight: [step, 0],
+      ArrowUp: [0, -step], ArrowDown: [0, step],
+    };
+    const delta = directions[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setManualPosition({ left: current.left + delta[0], top: current.top + delta[1] });
+    updatePosition();
+    setManualPosition(position());
+  };
+
   createEffect(() => {
-    if (!visible()) setPosition(null);
+    manualPosition();
+    if (!visible()) {
+      setPosition(null);
+      drag = undefined;
+      setDragging(false);
+    }
     props.overlays.selectionBoxes();
     props.overlays.caretBox();
     props.layout.zoomFactor?.();
@@ -205,9 +275,48 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                   }
                 }}
               >
+                <button
+                  type="button"
+                  class="oasis-editor-tool-button"
+                  data-testid="editor-balloon-drag"
+                  aria-label={api.t("toolbar.balloonMove")}
+                  title={api.t("toolbar.balloonMove")}
+                  style={{
+                    cursor: dragging() ? "grabbing" : "grab",
+                    "touch-action": "none",
+                    "user-select": "none",
+                    "border-right": "1px solid var(--oasis-toolbar-border, #d0d5dd)",
+                    "border-radius": "0",
+                  }}
+                  onPointerDown={startDrag}
+                  onPointerMove={moveDrag}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
+                  onLostPointerCapture={endDrag}
+                  onKeyDown={moveByKeyboard}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="3.5" r="1.4" /><circle cx="11" cy="3.5" r="1.4" />
+                    <circle cx="5" cy="8" r="1.4" /><circle cx="11" cy="8" r="1.4" />
+                    <circle cx="5" cy="12.5" r="1.4" /><circle cx="11" cy="12.5" r="1.4" />
+                  </svg>
+                </button>
                 <For each={items()}>
                   {item => <ToolbarItemRenderer item={item} api={api} />}
                 </For>
+                <button
+                  type="button"
+                  class="oasis-editor-tool-button"
+                  data-testid="editor-balloon-reset-position"
+                  aria-label={api.t("toolbar.balloonReset")}
+                  title={api.t("toolbar.balloonReset")}
+                  disabled={!manualPosition()}
+                  onClick={() => { resetPosition(); api.focusEditor(); }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 7a5 5 0 1 1 1.4 4.5M3 3v4h4" />
+                  </svg>
+                </button>
               </div>
             </Show>
           </section>

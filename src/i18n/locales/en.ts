@@ -221,6 +221,8 @@ export const en = {
   "toolbar.style.unknown": "Unknown style: {0}",
   "toolbar.fontFamily": "Font Family",
   "toolbar.font": "Font",
+  "toolbar.balloonMove": "Move floating toolbar (drag or arrow keys)",
+  "toolbar.balloonReset": "Return toolbar to caret",
   "toolbar.fontSize": "Font Size",
   "toolbar.size": "Size",
   "toolbar.increaseFontSize": "Increase font size",

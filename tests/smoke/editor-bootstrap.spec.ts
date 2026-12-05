@@ -149,3 +149,39 @@ test("balloon shell shows formatting on entry, caret and text selection", async 
   await expect(balloon).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+
+test("balloon can be dragged without losing selection and reset to the caret", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("oasis.welcomeSeen", "1"));
+  await page.goto("/oasis-editor/?demo=1&shell=balloon#/editor");
+  const input = page.getByTestId("editor-input");
+  const balloon = page.getByTestId("editor-balloon-toolbar");
+  const handle = balloon.getByTestId("editor-balloon-drag");
+  const reset = balloon.getByTestId("editor-balloon-reset-position");
+  await expect(handle).toBeVisible();
+  await input.focus();
+  await page.keyboard.type("Drag me");
+  for (let i = 0; i < 7; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await expect(balloon).toBeVisible();
+  await expect(page.getByTestId("editor-selection-box").first()).toBeVisible();
+  await expect(reset).toBeDisabled();
+  const before = (await balloon.boundingBox())!;
+  const grip = (await handle.boundingBox())!;
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 + 110, grip.y + grip.height / 2 + 90, { steps: 8 });
+  await page.mouse.up();
+  await expect(reset).toBeEnabled();
+  await expect.poll(async () => (await balloon.boundingBox())!.y).toBeGreaterThan(before.y + 50);
+  const moved = (await balloon.boundingBox())!;
+  await expect(page.getByTestId("editor-selection-box").first()).toBeVisible();
+  await balloon.getByTestId("editor-toolbar-bold").click();
+  await expect(balloon.getByTestId("editor-toolbar-bold")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => Math.abs((await balloon.boundingBox())!.y - moved.y)).toBeLessThan(2);
+  await handle.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(async () => (await balloon.boundingBox())!.y).toBeGreaterThan(moved.y + 4);
+  await reset.click();
+  await expect(reset).toBeDisabled();
+  await expect.poll(async () => (await balloon.boundingBox())!.y).toBeLessThan(moved.y - 40);
+});

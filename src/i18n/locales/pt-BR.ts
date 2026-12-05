@@ -221,6 +221,8 @@ export const ptBR = {
   "toolbar.style.unknown": "Estilo desconhecido: {0}",
   "toolbar.fontFamily": "Família da Fonte",
   "toolbar.font": "Fonte",
+  "toolbar.balloonMove": "Mover barra flutuante (arraste ou use as setas)",
+  "toolbar.balloonReset": "Voltar barra ao cursor",
   "toolbar.fontSize": "Tamanho da Fonte",
   "toolbar.size": "Tamanho",
   "toolbar.increaseFontSize": "Aumentar fonte",
