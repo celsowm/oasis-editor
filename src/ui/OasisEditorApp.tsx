@@ -437,8 +437,12 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     layout: {
       documentLayout,
       remoteWebFonts: documentOptions().remoteWebFonts,
-      get pageGutter() { return ui().pageGutter; },
-      get initialZoomMode() { return ui().zoom?.initialMode; },
+      get pageGutter() {
+        return ui().pageGutter;
+      },
+      get initialZoomMode() {
+        return ui().zoom?.initialMode;
+      },
       viewportHeight: ui().viewportHeight,
       className: ui().class,
       style: ui().style,

@@ -128,23 +128,46 @@ const embeddedParagraph = new Set<string>([
 
 // A presentation-only projection: switching back to Document restores the
 // original registry and plugin contributions without mutating the runtime.
-function embeddedRibbonItems(items: ToolbarItem[], api: ToolbarActionApi): ToolbarItem[] {
-  return items.filter(item => {
-    const tab = normalizeRibbonTab(item.tab);
-    return (tab === "home" || tab === "insert" || tab === "plugins" ||
-      Object.prototype.hasOwnProperty.call(CONTEXTUAL_TABS, tab)) &&
-      item.group !== "styles" && !embeddedExcluded.has(item.id) &&
-      !(tab === "insert" && (item.group === "pages" || item.group === "headerFooter" || item.group === "footnotes"));
-  }).map(item => {
-    if (embeddedBasic.has(item.id)) return {
-      ...item, group: "embedded-basic", groupLabel: api.t("toolbar.font"), order: 6,
-      ribbonGroupResize: { states: ["full"] },
-    };
-    if (embeddedParagraph.has(item.id)) return {
-      ...item, group: "embedded-paragraph", groupLabel: api.t("ribbon.group.paragraph"), order: 10,
-    };
-    return item;
-  });
+function embeddedRibbonItems(
+  items: ToolbarItem[],
+  api: ToolbarActionApi,
+): ToolbarItem[] {
+  return items
+    .filter((item) => {
+      const tab = normalizeRibbonTab(item.tab);
+      return (
+        (tab === "home" ||
+          tab === "insert" ||
+          tab === "plugins" ||
+          Object.prototype.hasOwnProperty.call(CONTEXTUAL_TABS, tab)) &&
+        item.group !== "styles" &&
+        !embeddedExcluded.has(item.id) &&
+        !(
+          tab === "insert" &&
+          (item.group === "pages" ||
+            item.group === "headerFooter" ||
+            item.group === "footnotes")
+        )
+      );
+    })
+    .map((item) => {
+      if (embeddedBasic.has(item.id))
+        return {
+          ...item,
+          group: "embedded-basic",
+          groupLabel: api.t("toolbar.font"),
+          order: 6,
+          ribbonGroupResize: { states: ["full"] },
+        };
+      if (embeddedParagraph.has(item.id))
+        return {
+          ...item,
+          group: "embedded-paragraph",
+          groupLabel: api.t("ribbon.group.paragraph"),
+          order: 10,
+        };
+      return item;
+    });
 }
 
 export interface ToolbarProps {

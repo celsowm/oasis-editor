@@ -1,4 +1,13 @@
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import {
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onMount,
+  type JSX,
+} from "solid-js";
 import { isSelectionCollapsed } from "@/core/selection.js";
 import { useI18n } from "@/i18n/I18nContext.js";
 import { createToolbarApi } from "@/ui/components/Toolbar/state/createToolbarApi.js";
@@ -27,35 +36,69 @@ const balloonItems = new Set<string>([
 // Keep the floating strip small. The overflow uses the same registry entries
 // and command bindings as the ribbon, never parallel formatting commands.
 const moreGroups: { label: TranslationKey; ids: readonly string[] }[] = [
-  { label: "ribbon.group.font", ids: [
-    OASIS_TOOLBAR_ITEMS.fontFamily, OASIS_TOOLBAR_ITEMS.fontSize,
-    "editor-toolbar-font-increase", "editor-toolbar-font-decrease",
-    OASIS_TOOLBAR_ITEMS.superscript, OASIS_TOOLBAR_ITEMS.subscript,
-    "editor-toolbar-change-case", "editor-toolbar-clear-formatting",
-    OASIS_TOOLBAR_ITEMS.textShading,
-  ] },
-  { label: "ribbon.group.paragraph", ids: [
-    OASIS_TOOLBAR_ITEMS.alignLeft, OASIS_TOOLBAR_ITEMS.alignCenter,
-    OASIS_TOOLBAR_ITEMS.alignRight, OASIS_TOOLBAR_ITEMS.alignJustify,
-    OASIS_TOOLBAR_ITEMS.bulletList, OASIS_TOOLBAR_ITEMS.orderedList,
-    OASIS_TOOLBAR_ITEMS.outdent, OASIS_TOOLBAR_ITEMS.indent,
-    OASIS_TOOLBAR_ITEMS.lineSpacing, OASIS_TOOLBAR_ITEMS.listOptions,
-  ] },
-  { label: "ribbon.tab.insert", ids: [
-    OASIS_TOOLBAR_ITEMS.insertImage, OASIS_TOOLBAR_ITEMS.insertTable,
-    "editor-toolbar-insert-shape", OASIS_TOOLBAR_ITEMS.symbols,
-    OASIS_TOOLBAR_ITEMS.unlink, "editor-toolbar-page-break",
-    OASIS_TOOLBAR_ITEMS.footnote,
-  ] },
-  { label: "ribbon.group.history", ids: [
-    OASIS_TOOLBAR_ITEMS.undo, OASIS_TOOLBAR_ITEMS.redo,
-    "editor-toolbar-cut", "editor-toolbar-copy", "editor-toolbar-paste",
-    "editor-toolbar-find", "editor-toolbar-select-all",
-  ] },
-  { label: "ribbon.tab.file", ids: [
-    OASIS_TOOLBAR_ITEMS.saveDocument, OASIS_TOOLBAR_ITEMS.importDocument,
-    OASIS_TOOLBAR_ITEMS.exportDocx, OASIS_TOOLBAR_ITEMS.exportPdf, OASIS_TOOLBAR_ITEMS.print,
-  ] },
+  {
+    label: "ribbon.group.font",
+    ids: [
+      OASIS_TOOLBAR_ITEMS.fontFamily,
+      OASIS_TOOLBAR_ITEMS.fontSize,
+      "editor-toolbar-font-increase",
+      "editor-toolbar-font-decrease",
+      OASIS_TOOLBAR_ITEMS.superscript,
+      OASIS_TOOLBAR_ITEMS.subscript,
+      "editor-toolbar-change-case",
+      "editor-toolbar-clear-formatting",
+      OASIS_TOOLBAR_ITEMS.textShading,
+    ],
+  },
+  {
+    label: "ribbon.group.paragraph",
+    ids: [
+      OASIS_TOOLBAR_ITEMS.alignLeft,
+      OASIS_TOOLBAR_ITEMS.alignCenter,
+      OASIS_TOOLBAR_ITEMS.alignRight,
+      OASIS_TOOLBAR_ITEMS.alignJustify,
+      OASIS_TOOLBAR_ITEMS.bulletList,
+      OASIS_TOOLBAR_ITEMS.orderedList,
+      OASIS_TOOLBAR_ITEMS.outdent,
+      OASIS_TOOLBAR_ITEMS.indent,
+      OASIS_TOOLBAR_ITEMS.lineSpacing,
+      OASIS_TOOLBAR_ITEMS.listOptions,
+    ],
+  },
+  {
+    label: "ribbon.tab.insert",
+    ids: [
+      OASIS_TOOLBAR_ITEMS.insertImage,
+      OASIS_TOOLBAR_ITEMS.insertTable,
+      "editor-toolbar-insert-shape",
+      OASIS_TOOLBAR_ITEMS.symbols,
+      OASIS_TOOLBAR_ITEMS.unlink,
+      "editor-toolbar-page-break",
+      OASIS_TOOLBAR_ITEMS.footnote,
+    ],
+  },
+  {
+    label: "ribbon.group.history",
+    ids: [
+      OASIS_TOOLBAR_ITEMS.undo,
+      OASIS_TOOLBAR_ITEMS.redo,
+      "editor-toolbar-cut",
+      "editor-toolbar-copy",
+      "editor-toolbar-paste",
+      "editor-toolbar-find",
+      "editor-toolbar-select-all",
+    ],
+  },
+  {
+    label: "ribbon.tab.file",
+    ids: [
+      OASIS_TOOLBAR_ITEMS.saveDocument,
+      OASIS_TOOLBAR_ITEMS.importDocument,
+      OASIS_TOOLBAR_ITEMS.exportDocx,
+      OASIS_TOOLBAR_ITEMS.exportPdf,
+      OASIS_TOOLBAR_ITEMS.print,
+    ],
+  },
 ];
 
 export function BalloonShell(props: ShellProps): JSX.Element {
@@ -63,35 +106,58 @@ export function BalloonShell(props: ShellProps): JSX.Element {
   const [registryVersion, setRegistryVersion] = createSignal(0);
   // Entering this shell is itself an explicit request to see contextual tools.
   const [engaged, setEngaged] = createSignal(true);
-  const [position, setPosition] = createSignal<{ left: number; top: number } | null>(null);
+  const [position, setPosition] = createSignal<{
+    left: number;
+    top: number;
+  } | null>(null);
   let stage: HTMLElement | undefined;
   let toolbar: HTMLDivElement | undefined;
   let frame: number | undefined;
-  const [manualPosition, setManualPosition] = createSignal<{ left: number; top: number } | null>(null);
+  const [manualPosition, setManualPosition] = createSignal<{
+    left: number;
+    top: number;
+  } | null>(null);
   const [dragging, setDragging] = createSignal(false);
   const [moreOpen, setMoreOpen] = createSignal(false);
   let morePanel: HTMLDivElement | undefined;
-  let drag: { id: number; x: number; y: number; left: number; top: number } | undefined;
+  let drag:
+    { id: number; x: number; y: number; left: number; top: number } | undefined;
 
   const items = createMemo(() => {
     registryVersion();
-    return props.toolbarRegistry.getOrdered().filter(item => balloonItems.has(item.id));
+    return props.toolbarRegistry
+      .getOrdered()
+      .filter((item) => balloonItems.has(item.id));
   });
   const registryGroups = createMemo(() => {
     registryVersion();
-    const groups = moreGroups.map(group => ({
+    const groups = moreGroups.map((group) => ({
       label: group.label,
-      items: group.ids.map(id => props.toolbarRegistry.get(id))
+      items: group.ids
+        .map((id) => props.toolbarRegistry.get(id))
         .filter((item): item is ToolbarItem => Boolean(item)),
     }));
-    const plugins = props.toolbarRegistry.getOrdered().filter(item =>
-      item.tab === "plugins" && item.type !== "separator" && !balloonItems.has(item.id));
-    return [...groups, { label: "ribbon.tab.plugins" as const, items: plugins }];
+    const plugins = props.toolbarRegistry
+      .getOrdered()
+      .filter(
+        (item) =>
+          item.tab === "plugins" &&
+          item.type !== "separator" &&
+          !balloonItems.has(item.id),
+      );
+    return [
+      ...groups,
+      { label: "ribbon.tab.plugins" as const, items: plugins },
+    ];
   });
   const visible = (): boolean =>
-    props.showChrome && props.showToolbar && !props.isReadOnly &&
-    engaged() && items().length > 0 &&
-    !props.overlays.selectedImageBox() && !props.overlays.selectedTextBoxBox() &&
+    props.showChrome &&
+    props.showToolbar &&
+    !props.isReadOnly &&
+    engaged() &&
+    items().length > 0 &&
+    !props.overlays.selectedImageBox() &&
+    !props.overlays.selectedTextBoxBox() &&
     (isSelectionCollapsed(props.state.selection)
       ? props.overlays.caretBox().visible
       : props.overlays.selectionBoxes().length > 0);
@@ -127,11 +193,18 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     const collapsed = isSelectionCollapsed(props.state.selection);
     const anchors = collapsed
       ? Array.from(stage.querySelectorAll(".oasis-editor-caret"))
-      : Array.from(stage.querySelectorAll('[data-testid="editor-selection-box"]'));
+      : Array.from(
+          stage.querySelectorAll('[data-testid="editor-selection-box"]'),
+        );
     const rects = anchors
-      .map(el => el.getBoundingClientRect())
-      .filter(rect => rect.bottom > bounds.top && rect.top < bounds.bottom &&
-        rect.right > bounds.left && rect.left < bounds.right);
+      .map((el) => el.getBoundingClientRect())
+      .filter(
+        (rect) =>
+          rect.bottom > bounds.top &&
+          rect.top < bounds.bottom &&
+          rect.right > bounds.left &&
+          rect.left < bounds.right,
+      );
     const first = rects[0];
     if (!first) {
       setPosition(null);
@@ -140,11 +213,21 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     const width = toolbar.offsetWidth;
     const height = toolbar.offsetHeight;
     const gap = 12;
-    const caretCenter = (Math.max(first.left, bounds.left) + Math.min(first.right, bounds.right)) / 2;
-    const page = Array.from(stage.querySelectorAll('[data-testid="editor-page"]'))
-      .map(el => el.getBoundingClientRect())
-      .find(rect => first.top >= rect.top && first.top < rect.bottom &&
-        caretCenter >= rect.left && caretCenter <= rect.right);
+    const caretCenter =
+      (Math.max(first.left, bounds.left) +
+        Math.min(first.right, bounds.right)) /
+      2;
+    const page = Array.from(
+      stage.querySelectorAll('[data-testid="editor-page"]'),
+    )
+      .map((el) => el.getBoundingClientRect())
+      .find(
+        (rect) =>
+          first.top >= rect.top &&
+          first.top < rect.bottom &&
+          caretCenter >= rect.left &&
+          caretCenter <= rect.right,
+      );
 
     // With just a caret, center the floating strip across the visible page.
     // Avoid horizontal jitter on every typed character. A real selection
@@ -154,21 +237,28 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     const anchor = collapsed ? (pageLeft + pageRight) / 2 : caretCenter;
     const minLeft = pageLeft + gap;
     const maxRight = pageRight - gap;
-    const left = maxRight - minLeft >= width
-      ? Math.max(minLeft, Math.min(anchor - width / 2, maxRight - width))
-      : Math.max(bounds.left + 8, Math.min(anchor - width / 2, bounds.right - width - 8));
+    const left =
+      maxRight - minLeft >= width
+        ? Math.max(minLeft, Math.min(anchor - width / 2, maxRight - width))
+        : Math.max(
+            bounds.left + 8,
+            Math.min(anchor - width / 2, bounds.right - width - 8),
+          );
 
     // Prefer above the current line; use the visible end of a selection
     // for the below fallback to avoid covering its later lines.
     const above = first.top - height - gap;
-    const lastBottom = rects.reduce((bottom, rect) => Math.max(bottom, rect.bottom), first.bottom);
+    const lastBottom = rects.reduce(
+      (bottom, rect) => Math.max(bottom, rect.bottom),
+      first.bottom,
+    );
     const below = lastBottom + gap;
     const minTop = bounds.top + 8;
     const maxTop = Math.max(minTop, bounds.bottom - height - 8);
-    const top = Math.max(minTop, Math.min(
-      above >= minTop ? above : below,
-      maxTop,
-    ));
+    const top = Math.max(
+      minTop,
+      Math.min(above >= minTop ? above : below, maxTop),
+    );
     setPosition({ left: left - origin.left, top: top - origin.top });
   };
   const schedulePosition = (): void => {
@@ -184,16 +274,25 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     schedulePosition();
   };
 
-  const startDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = event => {
+  const startDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = (
+    event,
+  ) => {
     const current = position();
     if (!current || !event.isPrimary || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, ...current };
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      ...current,
+    };
     setDragging(true);
   };
-  const moveDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = event => {
+  const moveDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = (
+    event,
+  ) => {
     if (!drag || drag.id !== event.pointerId) return;
     event.preventDefault();
     setManualPosition({
@@ -202,7 +301,9 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     });
     updatePosition();
   };
-  const endDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = event => {
+  const endDrag: JSX.EventHandler<HTMLButtonElement, PointerEvent> = (
+    event,
+  ) => {
     if (drag?.id !== event.pointerId) return;
     drag = undefined;
     setDragging(false);
@@ -210,19 +311,26 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
   };
-  const moveByKeyboard: JSX.EventHandler<HTMLButtonElement, KeyboardEvent> = event => {
+  const moveByKeyboard: JSX.EventHandler<HTMLButtonElement, KeyboardEvent> = (
+    event,
+  ) => {
     const current = position();
     if (!current) return;
     const step = event.shiftKey ? 32 : 8;
     const directions: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0], ArrowRight: [step, 0],
-      ArrowUp: [0, -step], ArrowDown: [0, step],
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
     };
     const delta = directions[event.key];
     if (!delta) return;
     event.preventDefault();
     event.stopPropagation();
-    setManualPosition({ left: current.left + delta[0], top: current.top + delta[1] });
+    setManualPosition({
+      left: current.left + delta[0],
+      top: current.top + delta[1],
+    });
     updatePosition();
     setManualPosition(position());
   };
@@ -241,7 +349,9 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     schedulePosition();
   });
   onMount(() => {
-    const unsubscribe = props.toolbarRegistry.onChange(() => setRegistryVersion(v => v + 1));
+    const unsubscribe = props.toolbarRegistry.onChange(() =>
+      setRegistryVersion((v) => v + 1),
+    );
     const onPointerDown = (event: PointerEvent): void => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -258,12 +368,18 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         // Let the shared popover dismiss its deepest open panel first.
-        if (moreOpen() || (event.target instanceof Element &&
-          event.target.closest(".oasis-editor-portal-theme"))) return;
+        if (
+          moreOpen() ||
+          (event.target instanceof Element &&
+            event.target.closest(".oasis-editor-portal-theme"))
+        )
+          return;
         setEngaged(false);
-      }
-      else if (event.target instanceof Element &&
-        event.target.matches('[data-testid="editor-input"]') && stage?.contains(event.target)) {
+      } else if (
+        event.target instanceof Element &&
+        event.target.matches('[data-testid="editor-input"]') &&
+        stage?.contains(event.target)
+      ) {
         setEngaged(true);
       }
     };
@@ -272,7 +388,10 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     document.addEventListener("keydown", onKeyDown);
     window.addEventListener("scroll", schedulePosition, true);
     window.addEventListener("resize", schedulePosition);
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedulePosition) : undefined;
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(schedulePosition)
+        : undefined;
     if (stage) observer?.observe(stage);
     schedulePosition();
     onCleanup(() => {
@@ -291,7 +410,11 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     <div class="oasis-balloon-shell">
       <PluginUiHost editor={props.runtimeEditor}>
         <div class="oasis-editor-main-container">
-          <section ref={stage} class="oasis-editor-stage" style={{ padding: "0", position: "relative" }}>
+          <section
+            ref={stage}
+            class="oasis-editor-stage"
+            style={{ padding: "0", position: "relative" }}
+          >
             <OasisEditorEditor
               state={() => props.state}
               layout={{
@@ -339,9 +462,11 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                   "box-shadow": "0 4px 16px rgba(0,0,0,.18)",
                   "--oasis-dropdown-chevron-size": "12px",
                 }}
-                onMouseDown={event => {
-                  if (!(event.target instanceof Element) ||
-                    !event.target.closest("select, input, textarea, label")) {
+                onMouseDown={(event) => {
+                  if (
+                    !(event.target instanceof Element) ||
+                    !event.target.closest("select, input, textarea, label")
+                  ) {
                     event.preventDefault();
                   }
                 }}
@@ -356,7 +481,8 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                     cursor: dragging() ? "grabbing" : "grab",
                     "touch-action": "none",
                     "user-select": "none",
-                    "border-right": "1px solid var(--oasis-toolbar-border, #d0d5dd)",
+                    "border-right":
+                      "1px solid var(--oasis-toolbar-border, #d0d5dd)",
                     "border-radius": "0",
                   }}
                   onPointerDown={startDrag}
@@ -366,14 +492,23 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                   onLostPointerCapture={endDrag}
                   onKeyDown={moveByKeyboard}
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <circle cx="5" cy="3.5" r="1.4" /><circle cx="11" cy="3.5" r="1.4" />
-                    <circle cx="5" cy="8" r="1.4" /><circle cx="11" cy="8" r="1.4" />
-                    <circle cx="5" cy="12.5" r="1.4" /><circle cx="11" cy="12.5" r="1.4" />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <circle cx="5" cy="3.5" r="1.4" />
+                    <circle cx="11" cy="3.5" r="1.4" />
+                    <circle cx="5" cy="8" r="1.4" />
+                    <circle cx="11" cy="8" r="1.4" />
+                    <circle cx="5" cy="12.5" r="1.4" />
+                    <circle cx="11" cy="12.5" r="1.4" />
                   </svg>
                 </button>
                 <For each={items()}>
-                  {item => <ToolbarItemRenderer item={item} api={api} />}
+                  {(item) => <ToolbarItemRenderer item={item} api={api} />}
                 </For>
                 <button
                   type="button"
@@ -382,9 +517,22 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                   aria-label={api.t("toolbar.balloonReset")}
                   title={api.t("toolbar.balloonReset")}
                   disabled={!manualPosition()}
-                  onClick={() => { resetPosition(); api.focusEditor(); }}
+                  onClick={() => {
+                    resetPosition();
+                    api.focusEditor();
+                  }}
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
                     <path d="M3 7a5 5 0 1 1 1.4 4.5M3 3v4h4" />
                   </svg>
                 </button>
@@ -396,22 +544,30 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                   observeSize
                   panelClass="oasis-editor-toolbar-dropdown-menu oasis-editor-balloon-more-panel"
                   panelTestId="editor-balloon-more-panel"
-                  trigger={trigger => (
+                  trigger={(trigger) => (
                     <button
                       ref={trigger.ref}
                       type="button"
                       class="oasis-editor-tool-button"
-                      classList={{ "oasis-editor-tool-button-active": trigger.open }}
+                      classList={{
+                        "oasis-editor-tool-button-active": trigger.open,
+                      }}
                       data-testid="editor-balloon-more"
                       title={api.t("ribbon.moreOptions")}
                       aria-label={api.t("ribbon.moreOptions")}
                       aria-haspopup="dialog"
                       aria-expanded={trigger.open}
-                      onClick={event => {
+                      onClick={(event) => {
                         const opening = !trigger.open;
                         trigger.toggle();
-                        if (opening && event.detail === 0) queueMicrotask(() =>
-                          morePanel?.querySelector<HTMLElement>("button:not([disabled]), select:not([disabled]), input:not([disabled])")?.focus({ preventScroll: true }));
+                        if (opening && event.detail === 0)
+                          queueMicrotask(() =>
+                            morePanel
+                              ?.querySelector<HTMLElement>(
+                                "button:not([disabled]), select:not([disabled]), input:not([disabled])",
+                              )
+                              ?.focus({ preventScroll: true }),
+                          );
                       }}
                     >
                       <ToolIcon name="ellipsis" />
@@ -422,19 +578,33 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                     ref={morePanel}
                     role="dialog"
                     aria-label={api.t("ribbon.moreOptions")}
-                    onMouseDown={event => {
-                      if (!(event.target instanceof Element) ||
-                        !event.target.closest("select, input, textarea, label")) event.preventDefault();
+                    onMouseDown={(event) => {
+                      if (
+                        !(event.target instanceof Element) ||
+                        !event.target.closest("select, input, textarea, label")
+                      )
+                        event.preventDefault();
                     }}
                   >
                     <For each={registryGroups()}>
-                      {group => (
-                        <Show when={group.items.some(item => bindItem(item, api).visible())}>
-                          <section class="oasis-editor-balloon-more-group" aria-label={api.t(group.label)}>
-                            <div class="oasis-editor-balloon-more-heading">{api.t(group.label)}</div>
+                      {(group) => (
+                        <Show
+                          when={group.items.some((item) =>
+                            bindItem(item, api).visible(),
+                          )}
+                        >
+                          <section
+                            class="oasis-editor-balloon-more-group"
+                            aria-label={api.t(group.label)}
+                          >
+                            <div class="oasis-editor-balloon-more-heading">
+                              {api.t(group.label)}
+                            </div>
                             <div class="oasis-editor-balloon-more-items">
                               <For each={group.items}>
-                                {item => <ToolbarItemRenderer item={item} api={api} />}
+                                {(item) => (
+                                  <ToolbarItemRenderer item={item} api={api} />
+                                )}
                               </For>
                             </div>
                           </section>
