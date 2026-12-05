@@ -50,7 +50,7 @@ test("site editor modes use real shells and share browser history", async ({ pag
   await runtime.evaluate(el => el.setAttribute("data-smoke-runtime", "original"));
   await page.getByTestId("site-shell-inline").click();
   await expect(host.locator(".oasis-inline-shell")).toBeVisible();
-  await expect(host.locator(".oasis-editor-ribbon-two-line-panel")).toBeVisible();
+  await expect(host.getByRole("tabpanel").and(host.locator(".oasis-editor-ribbon-two-line-panel"))).toBeVisible();
   await expect(host.getByTestId("editor-ribbon-tab-home")).toBeVisible();
   await expect(host.getByTestId("editor-ribbon-tab-insert")).toBeVisible();
   await expect(host.getByTestId("editor-ribbon-tab-file")).toHaveCount(0);
