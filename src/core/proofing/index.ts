@@ -148,3 +148,27 @@ export {
   handleEngineRequest,
   type ProofingWasmEngine,
 } from "./worker-handler.js";
+export {
+  buildProofingSnapshot,
+  type ProofingSnapshotOptions,
+  type ProofingSnapshotParagraph,
+  type ProofingStoryZone,
+} from "./document-snapshot.js";
+export {
+  PROOFING_ISSUE_STORE_DEFAULT_MAX_ENTRIES,
+  ProofingIssueStore,
+  type ParagraphProofingState,
+  type ProofingIssueStoreListener,
+  type ProofingIssueStoreOptions,
+  type ProofingParagraphStatus,
+  type SetParagraphResultInput,
+  type StoredProofingIssue,
+} from "./issue-store.js";
+export {
+  PROOFING_CONTROLLER_DEFAULT_DEBOUNCE_MS,
+  PROOFING_CONTROLLER_DEFAULT_MAX_IN_FLIGHT,
+  ProofingController,
+  type ProofingControllerFeatureOptions,
+  type ProofingControllerOptions,
+  type ProofingControllerProvider,
+} from "./controller.js";

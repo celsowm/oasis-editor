@@ -1,0 +1,456 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ProofingController,
+  ProofingOperationError,
+  type ProofingCheckRequest,
+  type ProofingCheckResponse,
+  type ProofingControllerOptions,
+  type ProofingControllerProvider,
+} from "@/core/proofing/index.js";
+import { createEditorDocument } from "@/core/editorState.js";
+import type { EditorDocument, EditorParagraphNode, EditorTextRun } from "@/core/model.js";
+
+function run(id: string, text: string): EditorTextRun {
+  return { id, kind: "text", text };
+}
+
+function para(id: string, text: string): EditorParagraphNode {
+  return { id, type: "paragraph", runs: [run(`${id}-run`, text)] };
+}
+
+function docWith(id: string, paragraphs: EditorParagraphNode[]): EditorDocument {
+  return { ...createEditorDocument(paragraphs), id };
+}
+
+interface FakeProvider {
+  provider: ProofingControllerProvider;
+  calls: ProofingCheckRequest[];
+  getGeneration: () => number | null;
+  setGeneration: (generation: number) => void;
+}
+
+function okResponse(request: ProofingCheckRequest, generation: number): ProofingCheckResponse {
+  return {
+    ok: true,
+    protocol: 1,
+    status: "ok",
+    issues: [],
+    coverage: request.spans.map((span) => ({
+      start: span.start,
+      end: span.end,
+      language: span.language,
+      spelling: "checked" as const,
+      grammar: "skipped" as const,
+      qualified: true,
+    })),
+    dictionaryGeneration: generation,
+  };
+}
+
+function createFakeProvider(
+  options: {
+    generation?: number;
+    respond?: (
+      request: ProofingCheckRequest,
+      generation: number,
+    ) => ProofingCheckResponse | Promise<ProofingCheckResponse>;
+  } = {},
+): FakeProvider {
+  const calls: ProofingCheckRequest[] = [];
+  let generation = options.generation ?? 7;
+  const respond =
+    options.respond ??
+    ((request: ProofingCheckRequest, current: number): ProofingCheckResponse =>
+      okResponse(request, current));
+  const provider: ProofingControllerProvider = {
+    getGeneration: () => generation,
+    check: (request) => {
+      calls.push(request);
+      return Promise.resolve(respond(request, generation));
+    },
+  };
+  return {
+    provider,
+    calls,
+    getGeneration: () => generation,
+    setGeneration: (next: number) => {
+      generation = next;
+    },
+  };
+}
+
+function createController(
+  fake: FakeProvider,
+  overrides: Partial<ProofingControllerOptions> = {},
+): ProofingController {
+  return new ProofingController({
+    provider: fake.provider,
+    fallbackLanguage: "pt-BR",
+    debounceMs: 250,
+    ...overrides,
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("ProofingController", () => {
+  it("checks every paragraph after the debounce with a full-partition request", async () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "O autor apresentou a contestaçao."), para("p2", "A saude é um direito.")]));
+
+    expect(controller.queuedCount).toBe(2);
+    expect(fake.calls).toHaveLength(0);
+
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(2);
+    const request = fake.calls[0];
+    expect(request?.text).toBe("O autor apresentou a contestaçao.");
+    expect(request?.spelling).toBe(true);
+    expect(request?.grammar).toBe(false);
+    expect(request?.listItem).toBe(false);
+    expect(request?.dictionaryGeneration).toBe(7);
+    // Full contiguous partition from 0 to text.length.
+    expect(request?.spans).toEqual([
+      { start: 0, end: request.text.length, language: "pt-BR", skip: false },
+    ]);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    expect(controller.getState("p2")?.status).toBe("ok");
+    expect(controller.getState("p1")?.dictionaryGeneration).toBe(7);
+    controller.dispose();
+  });
+
+  it("coalesces repeated updates inside the debounce window", async () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    const doc = docWith("doc-1", [para("p1", "texto")]);
+    controller.updateDocument(doc);
+    controller.updateDocument(doc);
+    controller.updateDocument(doc);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(1);
+    controller.dispose();
+  });
+
+  it("re-checks only the paragraphs whose proofing-relevant content changed", async () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "antes"), para("p2", "inalterado")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(2);
+
+    fake.calls.length = 0;
+    controller.updateDocument(docWith("doc-1", [para("p1", "depois"), para("p2", "inalterado")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.text).toBe("depois");
+    controller.dispose();
+  });
+
+  it("stores engine issues with paragraph keys", async () => {
+    const fake = createFakeProvider({
+      respond: (request, generation) => ({
+        ok: true,
+        protocol: 1,
+        status: "ok",
+        issues: [
+          {
+            start: 20,
+            end: 30,
+            kind: "spelling",
+            language: "pt-BR",
+            message: "Erro ortográfico",
+            suggestions: ["contestação"],
+          },
+        ],
+        coverage: request.spans.map((span) => ({
+          start: span.start,
+          end: span.end,
+          language: span.language,
+          spelling: "checked" as const,
+          grammar: "skipped" as const,
+          qualified: true,
+        })),
+        dictionaryGeneration: generation,
+      }),
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "O autor apresentou a contestaçao.")]));
+    await vi.advanceTimersByTimeAsync(250);
+
+    const issues = controller.listIssues();
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.paragraphKey).toBe("p1");
+    expect(issues[0]?.kind).toBe("spelling");
+    expect(issues[0]?.suggestions).toEqual(["contestação"]);
+    expect(typeof issues[0]?.id).toBe("string");
+    controller.dispose();
+  });
+
+  it("discards a stale reply when the paragraph changes while in flight", async () => {
+    const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
+    const fake = createFakeProvider({
+      respond: (request) =>
+        new Promise<ProofingCheckResponse>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "versão um")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(1);
+    expect(controller.inFlightCount).toBe(1);
+
+    // Edit the paragraph while the first request is in flight.
+    controller.updateDocument(docWith("doc-1", [para("p1", "versão dois")]));
+    await vi.advanceTimersByTimeAsync(250);
+    // Still in flight: the queued entry is not dispatched concurrently.
+    expect(fake.calls).toHaveLength(1);
+
+    // The stale reply arrives and must be discarded.
+    resolvers[0]?.(okResponse(fake.calls[0]!, 7));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState("p1")?.status).not.toBe("ok");
+    // The newer version is dispatched once capacity frees.
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.calls[1]?.text).toBe("versão dois");
+
+    resolvers[1]?.(okResponse(fake.calls[1]!, 7));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    controller.dispose();
+  });
+
+  it("bumps the epoch and wipes results on document swap, rejecting old replies", async () => {
+    const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
+    const fake = createFakeProvider({
+      respond: () => new Promise<ProofingCheckResponse>((resolve) => resolvers.push(resolve)),
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "doc um")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(controller.currentEpoch).toBe(0);
+
+    controller.updateDocument(docWith("doc-2", [para("p9", "doc dois")]));
+    expect(controller.currentEpoch).toBe(1);
+    // Old results are gone; the new document's paragraph is queued.
+    expect(controller.issueStore.get("p1")).toBeUndefined();
+    expect(controller.getState("p9")?.status).toBe("queued");
+
+    // The pre-swap reply arrives late and must not land in the store.
+    resolvers[0]?.(okResponse({ text: "doc um", spans: [], spelling: true, grammar: false }, 7));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(controller.getState("p1")).toBeUndefined();
+    // The swap dispatched a fresh request for the new document.
+    expect(fake.calls).toHaveLength(2);
+    resolvers[1]?.(okResponse(fake.calls[1]!, 7));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState("p9")?.status).toBe("ok");
+    controller.dispose();
+  });
+
+  it("refuses oversized paragraphs before dispatch with paragraph_too_large", async () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "a".repeat(100_001))]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(0);
+    expect(controller.getState("p1")?.status).toBe("skipped");
+    expect(controller.getState("p1")?.error).toBe("paragraph_too_large");
+    controller.dispose();
+  });
+
+  it("refuses checked runs without language when no fallback is configured", async () => {
+    const fake = createFakeProvider();
+    const controller = new ProofingController({
+      provider: fake.provider,
+      debounceMs: 250,
+      // no fallbackLanguage
+    });
+    controller.updateDocument(docWith("doc-1", [para("p1", "sem idioma")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(0);
+    expect(controller.getState("p1")?.status).toBe("skipped");
+    expect(controller.getState("p1")?.error).toBe("missing_language");
+    controller.dispose();
+  });
+
+  it("suppresses dispatch and markers during IME composition and re-checks after", async () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "digitando")]));
+
+    controller.setCompositionActive(["p1"], true);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fake.calls).toHaveLength(0);
+    expect(controller.getState("p1")?.suppressed).toBe(true);
+    expect(controller.listIssues()).toEqual([]);
+
+    controller.setCompositionActive(["p1"], false);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(1);
+    expect(controller.getState("p1")?.suppressed).toBe(false);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    controller.dispose();
+  });
+
+  it("re-checks everything when features change and bumps the options generation", async () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "um"), para("p2", "dois")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(2);
+    expect(controller.currentOptionsGeneration).toBe(0);
+
+    controller.setFeatures({ grammar: true });
+    expect(controller.currentOptionsGeneration).toBe(1);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(4);
+    expect(fake.calls[2]?.grammar).toBe(true);
+
+    // A no-op setFeatures does not re-check.
+    controller.setFeatures({ grammar: true });
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(4);
+    expect(controller.currentOptionsGeneration).toBe(1);
+    controller.dispose();
+  });
+
+  it("bounds concurrent engine requests to maxInFlight", async () => {
+    const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
+    const fake = createFakeProvider({
+      respond: () => new Promise<ProofingCheckResponse>((resolve) => resolvers.push(resolve)),
+    });
+    const controller = new ProofingController({
+      provider: fake.provider,
+      fallbackLanguage: "pt-BR",
+      debounceMs: 250,
+      maxInFlight: 2,
+    });
+    controller.updateDocument(
+      docWith("doc-1", [para("p1", "a"), para("p2", "b"), para("p3", "c"), para("p4", "d"), para("p5", "e")]),
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(2);
+    expect(controller.inFlightCount).toBe(2);
+
+    resolvers.splice(0).forEach((resolve, index) => resolve(okResponse(fake.calls[index]!, 7)));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.calls).toHaveLength(4);
+
+    resolvers.splice(0).forEach((resolve, index) => resolve(okResponse(fake.calls[index + 2]!, 7)));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.calls).toHaveLength(5);
+
+    resolvers.splice(0).forEach((resolve) => resolve(okResponse(fake.calls[4]!, 7)));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.inFlightCount).toBe(0);
+    for (const key of ["p1", "p2", "p3", "p4", "p5"]) {
+      expect(controller.getState(key)?.status).toBe("ok");
+    }
+    controller.dispose();
+  });
+
+  it("priority requestCheck dispatches immediately and returns false for unknown keys", async () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+
+    expect(controller.requestCheck("ghost")).toBe(false);
+    expect(controller.requestCheck("p1", { priority: true })).toBe(true);
+    // No timer advance: priority requests bypass the debounce.
+    expect(fake.calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    controller.dispose();
+  });
+
+  it("records engine error responses as error status with the sanitized code", async () => {
+    const fake = createFakeProvider({
+      respond: (): ProofingCheckResponse => ({
+        ok: false,
+        protocol: 1,
+        error: { code: "dictionary_unavailable", message: "sem dicionário" },
+      }),
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(controller.getState("p1")?.status).toBe("error");
+    expect(controller.getState("p1")?.error).toBe("dictionary_unavailable");
+    controller.dispose();
+  });
+
+  it("records thrown provider errors, using the typed code when available", async () => {
+    const fake = createFakeProvider({
+      respond: (): ProofingCheckResponse => {
+        throw new ProofingOperationError("worker_timeout", "expirou");
+      },
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(controller.getState("p1")?.status).toBe("error");
+    expect(controller.getState("p1")?.error).toBe("worker_timeout");
+    controller.dispose();
+  });
+
+  it("re-checks against the current generation when the dictionary generation changes", async () => {
+    let mismatchOnce = true;
+    const fake = createFakeProvider({
+      respond: (request, generation) => {
+        if (mismatchOnce) {
+          mismatchOnce = false;
+          return okResponse(request, 999); // stale generation: must be dropped
+        }
+        return okResponse(request, generation);
+      },
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(250);
+    // The stale-generation reply was dropped and the paragraph re-checked.
+    expect(fake.calls.length).toBe(2);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    expect(controller.getState("p1")?.dictionaryGeneration).toBe(7);
+
+    fake.calls.length = 0;
+    fake.setGeneration(8);
+    controller.invalidateForDictionaryGeneration();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.dictionaryGeneration).toBe(8);
+    expect(controller.getState("p1")?.dictionaryGeneration).toBe(8);
+    controller.dispose();
+  });
+
+  it("dispose aborts in-flight work and ignores late replies", async () => {
+    const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
+    const fake = createFakeProvider({
+      respond: () => new Promise<ProofingCheckResponse>((resolve) => resolvers.push(resolve)),
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(controller.inFlightCount).toBe(1);
+
+    controller.dispose();
+    expect(controller.inFlightCount).toBe(0);
+    expect(controller.queuedCount).toBe(0);
+    expect(controller.issueStore.size).toBe(0);
+
+    resolvers[0]?.(okResponse(fake.calls[0]!, 7));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(controller.issueStore.size).toBe(0);
+    // After dispose the controller is inert.
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fake.calls).toHaveLength(1);
+  });
+});
