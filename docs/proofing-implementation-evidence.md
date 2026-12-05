@@ -189,7 +189,7 @@ Artifacts (gitignored) are `rust/proofing/pkg/oasis_proofing_wasm.js`,
 `cargo clean` rebuild all produced the same WASM SHA-256. Generated artifacts are
 not committed; consumers are not required to install Rust.
 
-`Cargo.lock` pins 34 packages including craft-libs
+`Cargo.lock` pins 35 packages (including the local crate) and craft-libs
 `ad10c35ae545f0fb816364381a1a8154012b2359`. The crate is built without
 `CRAFT_I18N_DIR`, so no craft-i18n checkout or embedded SCOWL data participates.
 
