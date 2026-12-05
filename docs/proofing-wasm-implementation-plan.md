@@ -1,6 +1,6 @@
 # Proofing 1.0 — Wordcraft-inspired Rust/WASM implementation plan
 
-**Status:** Proposed engineering plan; no implementation or performance claims.  
+**Status:** Proposed engineering plan; revised after independent DeepSeek review and upstream source verification. No implementation or performance claims.  
 **Target:** Oasis Editor, main branch.  
 **Date:** 2026-12-05.  
 **Baseline:** Oasis [c10160f](https://github.com/celsowm/oasis-editor/tree/c10160f0531a012c931dce7dc36fc89af3f95bf4); Wordcraft [31b7bd6](https://github.com/storytold/wordcraft/tree/31b7bd6a634fc89d4ffde908a449e2925ad8e098); craft-libs [ad10c35](https://github.com/storytold/craft-libs/tree/ad10c35ae545f0fb816364381a1a8154012b2359).  
@@ -57,7 +57,7 @@ Re-check upstream at implementation start. Documentation and code can diverge (i
 | Area | Existing source / contract | Reuse |
 | --- | --- | --- |
 | Semantic styles | src/core/model/types/styles.ts | EditorTextStyle.language, noProof and hidden already exist. |
-| Effective formatting | src/core/model.js exports; src/core/textStyle/ | Resolve inherited run properties, distinguish absent vs explicit false. |
+| Effective formatting | src/core/model.ts exports; src/core/textStyle/ | Resolve inherited run properties, distinguish absent vs explicit false. |
 | DOCX import/export | src/import/docx/runStyle.ts; src/export/docx/text/runPropertiesXml.ts; source-preserving OPC patchers | Existing w:lang and w:noProof read/write paths; extend tests rather than invent storage. |
 | Text input | src/app/controllers/useEditorTextInput.ts | Existing typing/composition lifecycle; no duplicate DOM input. |
 | History | src/core/commands/history.ts; src/app/controllers/useEditorHistoryActions.ts | One undoable correction transaction. |
@@ -70,6 +70,12 @@ Re-check upstream at implementation start. Documentation and code can diverge (i
 | Commands/plugins | src/core/commands/publicCommandTypes.ts; src/plugins/internal/essentialsCommandGroups/; docs/plugin-api.md | Use existing command registration, permissions and plugin boundaries. |
 | Worker precedent | src/import/docx/importDocxInWorker.ts; importDocxWorker.ts | Follow Vite worker loading conventions; test all distribution formats. |
 | Hyphenation | src/ui/textMeasurement/hyphenation.ts; src/core/commands/hyphenation.ts | Existing Hypher pt/en patterns and OOXML settings; leave intact initially. |
+
+### 2.3 Follow-up repository audit (2026-12-05)
+
+At Oasis [6f6b697](https://github.com/celsowm/oasis-editor/tree/6f6b69757aae4290d0763dfa5f1b5f0710149a88), the root package still declares obsolete wasm:build, dev:rust and build:all scripts referencing the absent rust-core directory; .gitignore still contains rust-core/target, rust-core/pkg, rust-core/wasm-pack and public/wasm entries. The root is a single npm package without workspaces; vite.config.js emits ES and UMD formats. The existing DOCX worker uses new Worker(new URL(..., import.meta.url)); this confirms a packaging risk to test, not a demonstrated UMD runtime failure. No dedicated Rust/WASM proofing workflow exists. The independent review also reported no native authoring support for hideSpellingErrors/proofState; confirm this via source and preservation fixtures in PF-00 rather than assuming unsupported XML is lost.
+
+PF-00 must record exact script consumers before removing or replacing obsolete scripts and update ignore rules in the same tooling slice. Do not resurrect the removed Rust document-model port. No cleanup or runtime changes are included in this documentation revision.
 
 This is static source review, not an exhaustive runtime audit. Proposed names below may be adapted to repository conventions after inspection. Follow AGENTS.md: core and integration slices in separate commits, type-only imports, lint, unit tests and ribbon audit; do not race npm release commits.
 
@@ -105,7 +111,7 @@ Do not ship multiple engines by default. Select craft-proof only after milestone
 
 ### Proposed layout
 
-    packages/proofing-wasm/
+    rust/proofing/
       Cargo.toml
       Cargo.lock
       rust-toolchain.toml
@@ -134,15 +140,15 @@ Do not ship multiple engines by default. Select craft-proof only after milestone
     tests/e2e/proofing.spec.ts
     docs/proofing-implementation-evidence.md
 
-These are suggested new locations, not files claimed to exist. Keep core/provider independent of Solid and DOM; isolate Rust from browser-specific editor logic. A standalone npm package (potentially @oasis-editor/proofing-wasm, subject to ownership and publish policy) can be considered after the in-repo integration stabilizes. Initially ship a lazy optional module, not a new npm release pipeline.
+The proposed PF-00 structural decision is a standalone Rust wrapper under rust/proofing/ (its own Cargo.toml, Cargo.lock and toolchain pin), with the JS integration in the existing single-root npm package. Do not introduce npm workspaces for the POC. Use an explicit generated-asset directory and narrowly scoped .gitignore entries; define proofing:wasm:build and proofing:wasm:test scripts with documented outputs rather than retaining misleading rust-core commands. Inspect existing script consumers before retiring legacy aliases. These are proposed locations, not files claimed to exist. Keep core/provider independent of Solid and DOM; isolate Rust from browser-specific editor logic. A standalone npm package (potentially @oasis-editor/proofing-wasm, subject to ownership and publish policy) can be considered after the in-repo integration stabilizes. Initially ship a lazy optional module, not a new npm release pipeline.
 
 ## 5. PF-01: Rust/WASM proof of concept
 
 1. Pin the upstream commit, Rust toolchain, wasm-bindgen crate/CLI and lockfile. Record sources and license notices. Use a minimal wrapper crate with cdylib and rlib; avoid pulling in Wordcraft or egui.
-2. Build using wasm-pack or cargo build --target wasm32-unknown-unknown plus a matching wasm-bindgen CLI. Use web/ES module bindings compatible with Vite, verify release size and inspect imports. Do not depend on native filesystem, network, OS time, getrandom or threading without explicit browser support.
+2. Build using wasm-pack or cargo build --target wasm32-unknown-unknown plus a matching wasm-bindgen CLI. For the first Portuguese POC, deliberately leave CRAFT_I18N_DIR unset and CRAFT_I18N_REQUIRED off: upstream CI checks this configuration and the crate has a built-in Moby English fallback. Do not fetch craft-i18n or embed every language for the POC. Mark fallback English as unqualified; production English (including dialect quality) requires a separate data/benchmark decision. Pin Rust 1.95 or a verified compatible exact toolchain, matching wasm-bindgen version and lockfile. Use web/ES module bindings compatible with Vite, verify release size and inspect imports. Do not depend on native filesystem, network, OS time, getrandom or threading without explicit browser support.
 3. Expose a small API: engine_version, load_dictionary, has_dictionary, check_paragraph, suggest, set_user_words/reset_session and dispose semantics where appropriate. The wrapper validates all payloads, bounds and locales and returns typed errors instead of trapping.
 4. Download real VERO pt_BR.aff and pt_BR.dic from an approved pinned source; record hashes, sizes, upstream version and licenses. Test UTF-8 and declared legacy encoding. Use upstream decoder or explicitly validate decoding before calling install_dictionary; never decode ISO-8859-1 as UTF-8 and silently replace bytes.
-5. Call craft_proof::pt::install_dictionary with decoded strings and confirm has_dictionary before checking. Check the exact pinned API for English and other locales rather than assuming a generic install function exists.
+5. Call craft_proof::pt::install_dictionary with decoded strings and confirm has_dictionary before checking. Upstream hunspell/search.rs::search_tiers returns early for wasm32, so browser filesystem auto-discovery cannot be relied on. Require explicit in-memory installation in each worker and a successful availability check before marking that locale ready. Revalidate availability for each dictionary generation (and after worker restart/reset or a failed install); never infer success from an empty issue list. Options are per call, while dictionaries, user/ignored words and dictionary_generation() are process-wide. Track the actual installed generation in acknowledgments. Check the exact pinned API for English and other locales rather than assuming a generic install function exists.
 6. Verify correct and incorrect words, accents (coraçao, saude), seje, compounds, punctuation, legal vocabulary, unknown words and user dictionary. Compare against native Rust results with the same data; compare core acceptance/suggestions with a reference Hunspell fixture where licensing allows.
 7. Run browser harness in Chromium, Firefox and WebKit using a worker and production-built assets. Verify no network request contains document text, no main-thread spellchecking, no WASM trap and no false all-correct state when dictionary loading fails.
 8. Measure cold and warm initialization, transfer size, peak memory, check latency, suggestion latency and UI responsiveness. Retain raw benchmark JSON, fixture hashes, browser/OS and build provenance.
@@ -156,8 +162,23 @@ Rust issue positions are UTF-8 byte offsets. Oasis's JS strings and current canv
 - Define transport offsets as half-open UTF-16 [start, end) in the exact submitted paragraph projection; Rust converts to byte offsets for input spans and converts issue ranges back before returning. One linear boundary map per paragraph is sufficient; avoid repeatedly encoding prefixes.
 - Reject invalid span endpoints, surrogate halves, non-character boundaries, reversed ranges and out-of-bounds issues. Ensure replacement never splits a grapheme cluster. Preserve original text for offsets; normalize only for dictionary lookup. Never compute positions against NFC-normalized copies without an explicit reversible mapping.
 - Handle combining accents, surrogate pairs, emoji/ZWJ, RTL text, smart apostrophes, soft/nonbreaking hyphens and adjacent runs in tests. If projection excludes objects or tracked deletions, maintain explicit original-to-projected mapping or length-preserving sentinels in the chosen coordinate space.
-- Merge adjacent compatible language spans across formatting changes; a word split between bold and regular runs remains one word. Mixed-language and no-proof boundaries need an explicit, tested policy; avoid false positives for partial words.
+- Merge adjacent compatible language spans across formatting changes; a word split between bold and regular runs remains one word. **Require a sorted, non-overlapping, contiguous partition covering 100% of the projected paragraph, including whitespace and excluded regions.** An upstream gap defaults to ProofLang::En (or Other under its Vietnamese heuristic). Never remove skipped spans or pass an empty span list for non-empty text. Fill genuinely unspecified language using the configured document fallback; map skipped/unsupported regions to ProofLang::Other and retain their original skip intervals. Reject invalid partitions at both transport and Rust boundaries. Empty text is a distinct valid empty result.
+- Upstream check_text_once resolves spelling by word position and grammar by issue start, so Other spans alone do not guarantee exclusion. Post-filter every returned issue whose half-open range intersects a skipped interval or an unsupported/unavailable language boundary; refuse corrections spanning incompatible language or protected boundaries. Mask objects/deletions in the projection using offset-preserving sentinels where appropriate. For mixed-language grammar, require an issue to be wholly inside one compatible language segment (or initially disable mixed-language grammar); test context-sensitive cross-boundary false positives. Explicitly test upstream Vietnamese detection, which can turn English spans into Other, and do not misreport unchecked text as checked.
+- Upstream check_text_with always computes spelling; its grammar flag only controls additional grammar rules. For grammar-only mode, filter spelling issues or use a qualified dedicated grammar entry point; assert no spelling marks or suggestions when spelling is disabled.
 - Reject results with ranges outside the submitted text or stale epoch. Rust and JS independently validate request bounds and result shapes.
+
+### Locale dispatch contract
+
+| Effective Oasis locale / state | Rust dispatch for the initial qualified set |
+| --- | --- |
+| pt-BR (and pt only when host explicitly chooses Brazilian fallback) | ProofLang::Pt; require installed pt_BR data. |
+| en-US | ProofLang::En; Moby fallback POC only until qualified. |
+| en-GB | ProofLang::EnGb; never alias to American English. |
+| pt-PT or other unqualified regional Portuguese | Other for 1.0 until its own pack is qualified; upstream from_tag maps European regions to Pack(pt-PT). |
+| Explicit unsupported locale / noProof / hidden / object sentinel | Other, preserving original locale and exclusion reason in metadata. |
+| Missing language | Resolve document/host fallback explicitly; never call from_tag(None) by accident. |
+
+Use an allowlist of qualified locales rather than allowing upstream from_tag to silently select a dictionary or Pack for arbitrary valid tags. Preserve canonical Oasis locale in returned metadata/cache keys; upstream ProofLang::tag/code collapse several built-in variants (e.g. English) to a primary language, so they cannot be used alone as a dialect-aware cache key. Record separate coverage for spelling and grammar when their readiness differs.
 
 Proposed worker protocol (illustrative, versioned):
 
@@ -177,7 +198,10 @@ Proposed worker protocol (illustrative, versioned):
       protocol: 1; requestId: number; editorId: string;
       documentEpoch: number; paragraphKey: string; textVersion: number;
       dictionaryGeneration: number; optionsGeneration: number;
-      issues: ProofIssue[]; status: "ok" | "unavailable" | "error";
+      issues: ProofIssue[]; status: "ok" | "partial" | "unavailable" | "error";
+      coverage: { start: number; end: number; language: string;
+        spelling: "checked" | "skipped" | "unavailable";
+        grammar: "checked" | "skipped" | "unavailable" }[];
     };
 
 Additional messages: init/ready, loadLanguage/unload (where supported), configure, suggest, setLexicon, cancel/supersede and shutdown. Use discriminated unions and bounded plain data, no callbacks over postMessage. Never trust an issue ID alone to apply an edit; keep a source snapshot fingerprint and expected source text.
@@ -274,8 +298,8 @@ Status bar shows active text language and availability; mixed selection displays
 
 ## 13. Packaging, build and security
 
-- Add reproducible Rust build scripts and a dedicated CI job; generate wasm-bindgen JS/types/binary in a documented output path. Lock toolchain and dependencies; verify build from clean checkout. Decide whether to commit generated artifacts only after review; do not require consumer applications to install Rust.
-- Ship WASM and worker URLs using Vite-compatible asset resolution (including GitHub Pages /oasis-editor/ base). Test ESM, UMD/standalone where supported, React/Vue adapters and npm tarball installation from a clean sample host. Avoid copying an existing import.meta URL pitfall into UMD; allow explicit asset/worker factory override where a format cannot resolve URLs automatically. SSR import must not instantiate Worker or access window/IndexedDB until client initialization.
+- Add reproducible Rust build scripts and a dedicated CI job (proposed .github/workflows/proofing-wasm.yml). Pin the Rust toolchain and wasm32 target, cache Cargo registry/git/target by OS, target, lockfile and toolchain, and pin the matching wasm-bindgen CLI; do not cache unverified dictionary downloads. Test the minimal no-CRAFT_I18N_DIR build and separately the release data configuration when selected. Retire or migrate obsolete root Rust scripts/ignore rules in PF-00 after checking consumers. Generate wasm-bindgen JS/types/binary in a documented output path. Lock toolchain and dependencies; verify build from clean checkout. Decide whether to commit generated artifacts only after review; do not require consumer applications to install Rust.
+- Ship WASM and worker URLs using Vite-compatible asset resolution (including GitHub Pages /oasis-editor/ base). Test ESM, UMD/standalone, React/Vue adapters and npm tarball installation from a clean sample host. PF-03 must explicitly exercise the published UMD bundle (not only a Vite source import) and dist-app under the Pages subpath, including worker creation, actual WASM fetch and pt-BR dictionary installation. If UMD requires an injected worker factory/asset URL, document and test that path as part of the supported contract; do not claim automatic UMD support without proof. Avoid copying an existing import.meta URL pitfall into UMD; allow explicit asset/worker factory override where a format cannot resolve URLs automatically. SSR import must not instantiate Worker or access window/IndexedDB until client initialization.
 - Verify MIME application/wasm, streaming/fallback loading, CSP worker-src/script-src and WASM policies. Document self-hosting, restrictive CSP, bundler integration, base URLs and offline operation; no blanket CSP relaxation or unsafe-eval suggestion. No SharedArrayBuffer prerequisite.
 - Validate untrusted dictionary bytes, malformed affix files, oversized input, excessive suggestions and unexpected worker messages. Use pinned assets, Rust parser tests/fuzzing, bounded memory, watchdog timeout/recovery and sanitized diagnostics. Render suggestion strings as text, never HTML.
 - Feature disabled/unavailable must leave editor fully usable. Worker errors become recoverable status, not unhandled rejections; bounded retry and backoff; cancellation and termination on disposal. No silent permanent loading.
@@ -322,8 +346,8 @@ Browser tests must assert actual pixels or geometry/annotation state and real te
 
 | ID | Work package | Depends on | Acceptance / deliverable |
 | --- | --- | --- | --- |
-| PF-00 | Inventory, licensing and design ADR | none | Confirm baselines, offset model, dependencies, package/asset strategy; approved fixture and notice plan. |
-| PF-01 | Rust/WASM pt-BR POC | PF-00 | Real browser worker, real VERO data, native/WASM differential, reproducible build and benchmark report. Go/no-go engine decision. |
+| PF-00 | Inventory, licensing and design ADR | none | Correct paths; decide standalone rust/proofing layout, legacy script migration and ignore rules, exact toolchain/cache, locale allowlist and full-span offset ADR; pin VERO source/hash/license and approve fixture/notice strategy. |
+| PF-01 | Rust/WASM pt-BR POC | PF-00 | Minimal build without CRAFT_I18N_DIR, explicit dictionary installation and generation readiness, full-span/noProof boundary fixtures, real browser worker and VERO data, native/WASM differential, per-worker and multi-editor memory benchmarks. Go/no-go engine decision. |
 | PF-02 | Typed contracts and offset/snapshot adapter | PF-01 | Pure TS tests; mixed runs, Unicode and noProof validated; no UI. |
 | PF-03 | Worker provider, dictionary manager and storage | PF-01, PF-02 | Lazy loading, verified bytes, offline, status, failure recovery, no content network traffic. |
 | PF-04 | Per-editor controller and IssueStore | PF-02, PF-03 | Incremental invalidation, bounded queue/cache, IME, document/version isolation, deterministic tests. |
@@ -374,4 +398,4 @@ Open decisions for PF-00/PF-01: exact VERO revision and license approval; Englis
 - [ ] Benchmarks and screenshots retained; remaining limitations and any budget exceptions explicitly documented.
 - [ ] Public client/plugin documentation and user-facing setup/disable/uninstall instructions complete.
 
-The next implementation action is PF-00 followed by PF-01, not integrating a toolbar button backed by an unqualified dictionary engine.
+The next implementation action is PF-00 followed by PF-01, not integrating a toolbar button backed by an unqualified dictionary engine. PF-00 is not completed by this review: VERO pin/hash/license approval, script migration, exact build tooling and test evidence remain deliverables.
