@@ -1,0 +1,2768 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-05T13:44:49.693Z",
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v26.11.1",
+    "build": {
+      "schemaVersion": 1,
+      "crate": "oasis_proofing_wasm",
+      "target": "wasm32-unknown-unknown",
+      "rust": "1.95.0",
+      "wasmBindgen": "0.2.130",
+      "craftLibsRevision": "ad10c35ae545f0fb816364381a1a8154012b2359",
+      "i18nEmbedded": false,
+      "artifacts": {
+        "wasm": {
+          "file": "oasis_proofing_wasm_bg.wasm",
+          "bytes": 1580263,
+          "gzipBytes": 785176,
+          "sha256": "d399369745dc85fdd1ca241cf7a8f44a1879d61ffa336f9512ce6b73f1dd83e9"
+        },
+        "js": {
+          "file": "oasis_proofing_wasm.js",
+          "bytes": 13789,
+          "sha256": "7b32476e17820ece0a4e5652b35069cf791319315b98073b5714e8a0e13c38f6"
+        }
+      }
+    },
+    "fixtureSha256": "489927fc0780aab1265eebbdca4cd4491cc05335b23764c0a1d8506512e6ce9f",
+    "dictionary": {
+      "affBytes": 979792,
+      "affSha256": "21d8ad2a769a60e17e2b5ea4ef11d4d593a58b9e2a82d642ef82d6a4c5523865",
+      "dicBytes": 4477695,
+      "dicSha256": "a38bfb26b68ece2834e79fe83e48d5792652970ace12db89d1b9674bf9933183"
+    }
+  },
+  "budgets": {
+    "coldInitMs": 3000,
+    "warmInitMs": 2000,
+    "checkP95Ms": 25,
+    "suggestP95Ms": 150,
+    "wasmMemoryBytesPerWorker": 134217728,
+    "multiEditorWasmMemoryBytes": 536870912
+  },
+  "browsers": {
+    "chromium": {
+      "browser": "chromium",
+      "version": "153.0.8010.12",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36",
+      "hardwareConcurrency": 10,
+      "crossOriginIsolated": true,
+      "crossOriginIsolatedMemory": {
+        "error": "SecurityError: Failed to execute 'measureUserAgentSpecificMemory' on 'Performance': performance.measureUserAgentSpecificMemory is not available."
+      },
+      "jsHeap": {
+        "jsHeapSizeLimit": 4395630592,
+        "totalJSHeapSize": 2429193,
+        "usedJSHeapSize": 1348997
+      },
+      "mainThreadWasmCalls": 0,
+      "uiMaxGapMs": 17.649999976158142,
+      "requestCount": 28,
+      "requests": [
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/index.html",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/page.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/fixtures/pf01-cases.json",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        }
+      ],
+      "consoleErrors": [],
+      "single": {
+        "apiVersion": {
+          "apiVersion": 1,
+          "ok": true,
+          "protocol": 1
+        },
+        "engineInfo": {
+          "apiVersion": 1,
+          "engines": {
+            "craftLibsRevision": "ad10c35ae545f0fb816364381a1a8154012b2359",
+            "craftProof": "0.1.0",
+            "i18nEmbedded": false
+          },
+          "locales": [
+            {
+              "grammar": "available",
+              "qualified": true,
+              "spelling": "requires-installed-dictionary",
+              "tag": "pt-BR"
+            },
+            {
+              "grammar": "available-unqualified",
+              "qualified": false,
+              "spelling": "moby-fallback-unqualified",
+              "tag": "en-US"
+            },
+            {
+              "grammar": "available-unqualified",
+              "qualified": false,
+              "spelling": "moby-fallback-unqualified",
+              "tag": "en-GB"
+            }
+          ],
+          "ok": true,
+          "protocol": 1,
+          "wrapperVersion": "0.1.0"
+        },
+        "statusBefore": {
+          "dictionary": null,
+          "generation": 0,
+          "grammar": "checked",
+          "installed": false,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "unavailable"
+        },
+        "unavailable": {
+          "coverage": [
+            {
+              "end": 33,
+              "grammar": "skipped",
+              "grammarReason": "disabled",
+              "language": "pt-BR",
+              "qualified": false,
+              "spelling": "unavailable",
+              "spellingReason": "dictionary_unavailable",
+              "start": 0
+            }
+          ],
+          "dictionaryGeneration": 0,
+          "issues": [],
+          "ok": true,
+          "protocol": 1,
+          "status": "unavailable"
+        },
+        "loaded": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "statusAfter": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "statusFinal": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "suggestions": [
+          "contestação",
+          "contestadão",
+          "contestarão",
+          "contestara",
+          "contestaram",
+          "contestaras"
+        ],
+        "fixtureResponses": [
+          {
+            "name": "empty-text",
+            "request": {
+              "text": "",
+              "spans": [],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "missing-cedilla",
+            "request": {
+              "text": "O autor apresentou a contestaçao.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "suggestions": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 32,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 21,
+                  "suggestions": [
+                    "contestação",
+                    "contestadão",
+                    "contestarão",
+                    "contestara",
+                    "contestaram",
+                    "contestaras"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "correct-cedilla",
+            "request": {
+              "text": "O autor apresentou a contestação.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "missing-accent-saude",
+            "request": {
+              "text": "A saude é um direito.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 21,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "suggestions": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 21,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 2,
+                  "suggestions": [
+                    "saúde",
+                    "saudê",
+                    "salde",
+                    "saide",
+                    "suade",
+                    "sude"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "legal-vocabulary",
+            "request": {
+              "text": "Nos termos do artigo 5º, o direito é assegurado.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 48,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 48,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "hyphenated-compound",
+            "request": {
+              "text": "A guarda-roupa está organizada.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 31,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 31,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "no-proof-skip-partial",
+            "request": {
+              "text": "A contestaçao está correta.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 2,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 13,
+                  "language": "pt-BR",
+                  "skip": true
+                },
+                {
+                  "start": 13,
+                  "end": 27,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 2,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                },
+                {
+                  "end": 13,
+                  "grammar": "skipped",
+                  "grammarReason": "skipped",
+                  "language": "pt-BR",
+                  "qualified": false,
+                  "spelling": "skipped",
+                  "spellingReason": "skipped",
+                  "start": 2
+                },
+                {
+                  "end": 27,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 13
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "partial"
+            }
+          },
+          {
+            "name": "unsupported-locale-unavailable",
+            "request": {
+              "text": "O autor apresentou a contestação.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-PT"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-PT",
+                  "qualified": false,
+                  "spelling": "unavailable",
+                  "spellingReason": "unsupported_language",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "unavailable"
+            }
+          },
+          {
+            "name": "emoji-before-typo",
+            "request": {
+              "text": "😀 contestaçao",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 14,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 14,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 14,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 3,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "word-split-by-formatting",
+            "request": {
+              "text": "O autor apresentou a contestaçao.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 23,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 23,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 32,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 21,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "grammar-only-no-spelling",
+            "request": {
+              "text": "Ele ele apresentou o pedido.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 28,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": false,
+              "grammar": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 28,
+                  "grammar": "checked",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "skipped",
+                  "spellingReason": "disabled",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "grammar",
+                  "language": "pt-BR",
+                  "message": "Palavra repetida: \"ele\"",
+                  "start": 0,
+                  "suggestions": [
+                    "Ele"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "mixed-enabled-features-partial-coverage",
+            "request": {
+              "text": "A saude é um direito.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 21,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 21,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 2,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "rejects-gap-partition",
+            "request": {
+              "text": "abc",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 1,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 3,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "error": {
+                "code": "invalid_spans",
+                "message": "span 1 starts at 2 but the partition expects 1"
+              },
+              "ok": false,
+              "protocol": 1
+            }
+          },
+          {
+            "name": "rejects-surrogate-split",
+            "request": {
+              "text": "A😀B",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 2,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 4,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "error": {
+                "code": "invalid_spans",
+                "message": "invalid span 0..2"
+              },
+              "ok": false,
+              "protocol": 1
+            }
+          }
+        ],
+        "latency": {
+          "short": {
+            "textLength": 21,
+            "count": 40,
+            "minMs": 0.004999995231628418,
+            "p50Ms": 0.009999990463256836,
+            "p95Ms": 0.014999985694885254,
+            "maxMs": 0.015000104904174805,
+            "meanMs": 0.011375001072883606
+          },
+          "long": {
+            "textLength": 1730,
+            "count": 40,
+            "minMs": 0.19999992847442627,
+            "p50Ms": 0.22999989986419678,
+            "p95Ms": 0.3049999475479126,
+            "maxMs": 0.33500003814697266,
+            "meanMs": 0.23725000023841858
+          },
+          "fixtureChecks": {
+            "count": 14,
+            "minMs": 0.009999990463256836,
+            "p50Ms": 0.039999961853027344,
+            "p95Ms": 35.864999890327454,
+            "maxMs": 35.864999890327454,
+            "meanMs": 2.718928567000798
+          },
+          "suggestion": {
+            "count": 40,
+            "minMs": 25.304999947547913,
+            "p50Ms": 26.539999961853027,
+            "p95Ms": 27.37999999523163,
+            "maxMs": 29.100000023841858,
+            "meanMs": 26.55287500023842
+          }
+        },
+        "memory": {
+          "wasmMemoryBytes": 54984704,
+          "wasmMemoryPages": 839
+        },
+        "timings": {
+          "wasmFetchMs": 2.25,
+          "wasmInitMs": 1.2100000381469727,
+          "engineReadyMs": 4.014999985694885,
+          "unavailableCheckMs": 1.0299999713897705,
+          "dictionaryFetchMs": 5.670000076293945,
+          "dictionaryBytes": {
+            "aff": 979792,
+            "dic": 4477695
+          },
+          "dictionaryInstallMs": 203.75,
+          "readyMs": 214.99500000476837,
+          "totalReadyMs": 1326.8300000429153
+        }
+      },
+      "multiEditor": {
+        "editors": 4,
+        "workers": [
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 285.18500006198883,
+            "initMs": 1.34499990940094,
+            "installMs": 269.9799998998642,
+            "checkMs": 0.1499999761581421
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 285.9850000143051,
+            "initMs": 2.6100000143051147,
+            "installMs": 266.92000007629395,
+            "checkMs": 0.07500004768371582
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 284.9599999189377,
+            "initMs": 2.0049999952316284,
+            "installMs": 266.20500004291534,
+            "checkMs": 0.07499992847442627
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 282.1999999284744,
+            "initMs": 1.5700000524520874,
+            "installMs": 262.0499999523163,
+            "checkMs": 1.5049999952316284
+          }
+        ],
+        "totalWasmMemoryBytes": 219938816,
+        "totalTimeMs": 285.9850000143051
+      },
+      "budgetFailures": [],
+      "failures": [],
+      "pass": true
+    },
+    "firefox": {
+      "browser": "firefox",
+      "version": "155.0",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:155.0) Gecko/20100101 Firefox/155.0",
+      "hardwareConcurrency": 10,
+      "crossOriginIsolated": true,
+      "crossOriginIsolatedMemory": null,
+      "jsHeap": null,
+      "mainThreadWasmCalls": 0,
+      "uiMaxGapMs": 17.660000000000082,
+      "requestCount": 28,
+      "requests": [
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/index.html",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/page.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/fixtures/pf01-cases.json",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        }
+      ],
+      "consoleErrors": [],
+      "single": {
+        "apiVersion": {
+          "apiVersion": 1,
+          "ok": true,
+          "protocol": 1
+        },
+        "engineInfo": {
+          "apiVersion": 1,
+          "engines": {
+            "craftLibsRevision": "ad10c35ae545f0fb816364381a1a8154012b2359",
+            "craftProof": "0.1.0",
+            "i18nEmbedded": false
+          },
+          "locales": [
+            {
+              "grammar": "available",
+              "qualified": true,
+              "spelling": "requires-installed-dictionary",
+              "tag": "pt-BR"
+            },
+            {
+              "grammar": "available-unqualified",
+              "qualified": false,
+              "spelling": "moby-fallback-unqualified",
+              "tag": "en-US"
+            },
+            {
+              "grammar": "available-unqualified",
+              "qualified": false,
+              "spelling": "moby-fallback-unqualified",
+              "tag": "en-GB"
+            }
+          ],
+          "ok": true,
+          "protocol": 1,
+          "wrapperVersion": "0.1.0"
+        },
+        "statusBefore": {
+          "dictionary": null,
+          "generation": 0,
+          "grammar": "checked",
+          "installed": false,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "unavailable"
+        },
+        "unavailable": {
+          "coverage": [
+            {
+              "end": 33,
+              "grammar": "skipped",
+              "grammarReason": "disabled",
+              "language": "pt-BR",
+              "qualified": false,
+              "spelling": "unavailable",
+              "spellingReason": "dictionary_unavailable",
+              "start": 0
+            }
+          ],
+          "dictionaryGeneration": 0,
+          "issues": [],
+          "ok": true,
+          "protocol": 1,
+          "status": "unavailable"
+        },
+        "loaded": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "statusAfter": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "statusFinal": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "suggestions": [
+          "contestação",
+          "contestadão",
+          "contestarão",
+          "contestara",
+          "contestaram",
+          "contestaras"
+        ],
+        "fixtureResponses": [
+          {
+            "name": "empty-text",
+            "request": {
+              "text": "",
+              "spans": [],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "missing-cedilla",
+            "request": {
+              "text": "O autor apresentou a contestaçao.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "suggestions": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 32,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 21,
+                  "suggestions": [
+                    "contestação",
+                    "contestadão",
+                    "contestarão",
+                    "contestara",
+                    "contestaram",
+                    "contestaras"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "correct-cedilla",
+            "request": {
+              "text": "O autor apresentou a contestação.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "missing-accent-saude",
+            "request": {
+              "text": "A saude é um direito.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 21,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "suggestions": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 21,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 2,
+                  "suggestions": [
+                    "saúde",
+                    "saudê",
+                    "salde",
+                    "saide",
+                    "suade",
+                    "sude"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "legal-vocabulary",
+            "request": {
+              "text": "Nos termos do artigo 5º, o direito é assegurado.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 48,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 48,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "hyphenated-compound",
+            "request": {
+              "text": "A guarda-roupa está organizada.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 31,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 31,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "no-proof-skip-partial",
+            "request": {
+              "text": "A contestaçao está correta.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 2,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 13,
+                  "language": "pt-BR",
+                  "skip": true
+                },
+                {
+                  "start": 13,
+                  "end": 27,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 2,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                },
+                {
+                  "end": 13,
+                  "grammar": "skipped",
+                  "grammarReason": "skipped",
+                  "language": "pt-BR",
+                  "qualified": false,
+                  "spelling": "skipped",
+                  "spellingReason": "skipped",
+                  "start": 2
+                },
+                {
+                  "end": 27,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 13
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "partial"
+            }
+          },
+          {
+            "name": "unsupported-locale-unavailable",
+            "request": {
+              "text": "O autor apresentou a contestação.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-PT"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-PT",
+                  "qualified": false,
+                  "spelling": "unavailable",
+                  "spellingReason": "unsupported_language",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "unavailable"
+            }
+          },
+          {
+            "name": "emoji-before-typo",
+            "request": {
+              "text": "😀 contestaçao",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 14,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 14,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 14,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 3,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "word-split-by-formatting",
+            "request": {
+              "text": "O autor apresentou a contestaçao.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 23,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 23,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 32,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 21,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "grammar-only-no-spelling",
+            "request": {
+              "text": "Ele ele apresentou o pedido.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 28,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": false,
+              "grammar": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 28,
+                  "grammar": "checked",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "skipped",
+                  "spellingReason": "disabled",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "grammar",
+                  "language": "pt-BR",
+                  "message": "Palavra repetida: \"ele\"",
+                  "start": 0,
+                  "suggestions": [
+                    "Ele"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "mixed-enabled-features-partial-coverage",
+            "request": {
+              "text": "A saude é um direito.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 21,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 21,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 2,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "rejects-gap-partition",
+            "request": {
+              "text": "abc",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 1,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 3,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "error": {
+                "code": "invalid_spans",
+                "message": "span 1 starts at 2 but the partition expects 1"
+              },
+              "ok": false,
+              "protocol": 1
+            }
+          },
+          {
+            "name": "rejects-surrogate-split",
+            "request": {
+              "text": "A😀B",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 2,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 4,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "error": {
+                "code": "invalid_spans",
+                "message": "invalid span 0..2"
+              },
+              "ok": false,
+              "protocol": 1
+            }
+          }
+        ],
+        "latency": {
+          "short": {
+            "textLength": 21,
+            "count": 40,
+            "minMs": 0,
+            "p50Ms": 0.01999999999998181,
+            "p95Ms": 0.020000000000038654,
+            "maxMs": 0.020000000000038654,
+            "meanMs": 0.016500000000000625
+          },
+          "long": {
+            "textLength": 1730,
+            "count": 40,
+            "minMs": 0.2999999999999545,
+            "p50Ms": 0.3199999999999932,
+            "p95Ms": 0.36000000000001364,
+            "maxMs": 0.39999999999997726,
+            "meanMs": 0.32999999999999974
+          },
+          "fixtureChecks": {
+            "count": 14,
+            "minMs": 0,
+            "p50Ms": 0.03999999999996362,
+            "p95Ms": 39.81999999999999,
+            "maxMs": 39.81999999999999,
+            "meanMs": 3.030000000000005
+          },
+          "suggestion": {
+            "count": 40,
+            "minMs": 28.939999999999827,
+            "p50Ms": 30.279999999999973,
+            "p95Ms": 34.51999999999998,
+            "maxMs": 36,
+            "meanMs": 31.061499999999995
+          }
+        },
+        "memory": {
+          "wasmMemoryBytes": 54984704,
+          "wasmMemoryPages": 839
+        },
+        "timings": {
+          "wasmFetchMs": 2.379999999999999,
+          "wasmInitMs": 9.14,
+          "engineReadyMs": 11.579999999999998,
+          "unavailableCheckMs": 0.09999999999999787,
+          "dictionaryFetchMs": 13.96,
+          "dictionaryBytes": {
+            "aff": 979792,
+            "dic": 4477695
+          },
+          "dictionaryInstallMs": 238.9,
+          "readyMs": 264.74,
+          "totalReadyMs": 1566.08
+        }
+      },
+      "multiEditor": {
+        "editors": 4,
+        "workers": [
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 311.18,
+            "initMs": 33.24,
+            "installMs": 263.4,
+            "checkMs": 0.13999999999998636
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 301.18,
+            "initMs": 22.619999999999997,
+            "installMs": 261.46,
+            "checkMs": 0.1400000000000432
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 281.02000000000004,
+            "initMs": 9.5,
+            "installMs": 260.34,
+            "checkMs": 0.1400000000000432
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 308.53999999999996,
+            "initMs": 12.260000000000002,
+            "installMs": 274.74,
+            "checkMs": 0.12000000000000455
+          }
+        ],
+        "totalWasmMemoryBytes": 219938816,
+        "totalTimeMs": 311.18
+      },
+      "budgetFailures": [],
+      "failures": [],
+      "pass": true
+    },
+    "webkit": {
+      "browser": "webkit",
+      "version": "26.6",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+      "hardwareConcurrency": 8,
+      "crossOriginIsolated": true,
+      "crossOriginIsolatedMemory": null,
+      "jsHeap": null,
+      "mainThreadWasmCalls": 0,
+      "uiMaxGapMs": 17.59999999999991,
+      "requestCount": 22,
+      "requests": [
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/index.html",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/page.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/fixtures/pf01-cases.json",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        },
+        {
+          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "hasBody": false
+        }
+      ],
+      "consoleErrors": [],
+      "single": {
+        "apiVersion": {
+          "apiVersion": 1,
+          "ok": true,
+          "protocol": 1
+        },
+        "engineInfo": {
+          "apiVersion": 1,
+          "engines": {
+            "craftLibsRevision": "ad10c35ae545f0fb816364381a1a8154012b2359",
+            "craftProof": "0.1.0",
+            "i18nEmbedded": false
+          },
+          "locales": [
+            {
+              "grammar": "available",
+              "qualified": true,
+              "spelling": "requires-installed-dictionary",
+              "tag": "pt-BR"
+            },
+            {
+              "grammar": "available-unqualified",
+              "qualified": false,
+              "spelling": "moby-fallback-unqualified",
+              "tag": "en-US"
+            },
+            {
+              "grammar": "available-unqualified",
+              "qualified": false,
+              "spelling": "moby-fallback-unqualified",
+              "tag": "en-GB"
+            }
+          ],
+          "ok": true,
+          "protocol": 1,
+          "wrapperVersion": "0.1.0"
+        },
+        "statusBefore": {
+          "dictionary": null,
+          "generation": 0,
+          "grammar": "checked",
+          "installed": false,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "unavailable"
+        },
+        "unavailable": {
+          "coverage": [
+            {
+              "end": 33,
+              "grammar": "skipped",
+              "grammarReason": "disabled",
+              "language": "pt-BR",
+              "qualified": false,
+              "spelling": "unavailable",
+              "spellingReason": "dictionary_unavailable",
+              "start": 0
+            }
+          ],
+          "dictionaryGeneration": 0,
+          "issues": [],
+          "ok": true,
+          "protocol": 1,
+          "status": "unavailable"
+        },
+        "loaded": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "statusAfter": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "statusFinal": {
+          "dictionary": "pt_BR",
+          "generation": 1,
+          "grammar": "checked",
+          "installed": true,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "checked"
+        },
+        "suggestions": [
+          "contestação",
+          "contestadão",
+          "contestarão",
+          "contestara",
+          "contestaram",
+          "contestaras"
+        ],
+        "fixtureResponses": [
+          {
+            "name": "empty-text",
+            "request": {
+              "text": "",
+              "spans": [],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "missing-cedilla",
+            "request": {
+              "text": "O autor apresentou a contestaçao.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "suggestions": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 32,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 21,
+                  "suggestions": [
+                    "contestação",
+                    "contestadão",
+                    "contestarão",
+                    "contestara",
+                    "contestaram",
+                    "contestaras"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "correct-cedilla",
+            "request": {
+              "text": "O autor apresentou a contestação.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "missing-accent-saude",
+            "request": {
+              "text": "A saude é um direito.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 21,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "suggestions": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 21,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 2,
+                  "suggestions": [
+                    "saúde",
+                    "saudê",
+                    "salde",
+                    "saide",
+                    "suade",
+                    "sude"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "legal-vocabulary",
+            "request": {
+              "text": "Nos termos do artigo 5º, o direito é assegurado.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 48,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 48,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "hyphenated-compound",
+            "request": {
+              "text": "A guarda-roupa está organizada.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 31,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 31,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "no-proof-skip-partial",
+            "request": {
+              "text": "A contestaçao está correta.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 2,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 13,
+                  "language": "pt-BR",
+                  "skip": true
+                },
+                {
+                  "start": 13,
+                  "end": 27,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 2,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                },
+                {
+                  "end": 13,
+                  "grammar": "skipped",
+                  "grammarReason": "skipped",
+                  "language": "pt-BR",
+                  "qualified": false,
+                  "spelling": "skipped",
+                  "spellingReason": "skipped",
+                  "start": 2
+                },
+                {
+                  "end": 27,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 13
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "partial"
+            }
+          },
+          {
+            "name": "unsupported-locale-unavailable",
+            "request": {
+              "text": "O autor apresentou a contestação.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 33,
+                  "language": "pt-PT"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-PT",
+                  "qualified": false,
+                  "spelling": "unavailable",
+                  "spellingReason": "unsupported_language",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [],
+              "ok": true,
+              "protocol": 1,
+              "status": "unavailable"
+            }
+          },
+          {
+            "name": "emoji-before-typo",
+            "request": {
+              "text": "😀 contestaçao",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 14,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 14,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 14,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 3,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "word-split-by-formatting",
+            "request": {
+              "text": "O autor apresentou a contestaçao.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 23,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 23,
+                  "end": 33,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 33,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 32,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 21,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "grammar-only-no-spelling",
+            "request": {
+              "text": "Ele ele apresentou o pedido.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 28,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": false,
+              "grammar": true,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 28,
+                  "grammar": "checked",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "skipped",
+                  "spellingReason": "disabled",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "grammar",
+                  "language": "pt-BR",
+                  "message": "Palavra repetida: \"ele\"",
+                  "start": 0,
+                  "suggestions": [
+                    "Ele"
+                  ]
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "mixed-enabled-features-partial-coverage",
+            "request": {
+              "text": "A saude é um direito.",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 21,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "coverage": [
+                {
+                  "end": 21,
+                  "grammar": "skipped",
+                  "grammarReason": "disabled",
+                  "language": "pt-BR",
+                  "qualified": true,
+                  "spelling": "checked",
+                  "start": 0
+                }
+              ],
+              "dictionaryGeneration": 1,
+              "issues": [
+                {
+                  "end": 7,
+                  "kind": "spelling",
+                  "language": "pt-BR",
+                  "message": "Possível erro de ortografia",
+                  "start": 2,
+                  "suggestions": []
+                }
+              ],
+              "ok": true,
+              "protocol": 1,
+              "status": "ok"
+            }
+          },
+          {
+            "name": "rejects-gap-partition",
+            "request": {
+              "text": "abc",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 1,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 3,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "error": {
+                "code": "invalid_spans",
+                "message": "span 1 starts at 2 but the partition expects 1"
+              },
+              "ok": false,
+              "protocol": 1
+            }
+          },
+          {
+            "name": "rejects-surrogate-split",
+            "request": {
+              "text": "A😀B",
+              "spans": [
+                {
+                  "start": 0,
+                  "end": 2,
+                  "language": "pt-BR"
+                },
+                {
+                  "start": 2,
+                  "end": 4,
+                  "language": "pt-BR"
+                }
+              ],
+              "spelling": true,
+              "grammar": false,
+              "dictionaryGeneration": 1
+            },
+            "response": {
+              "error": {
+                "code": "invalid_spans",
+                "message": "invalid span 0..2"
+              },
+              "ok": false,
+              "protocol": 1
+            }
+          }
+        ],
+        "latency": {
+          "short": {
+            "textLength": 21,
+            "count": 40,
+            "minMs": 0,
+            "p50Ms": 0.01999999999998181,
+            "p95Ms": 0.03999999999999204,
+            "maxMs": 0.18000000000000682,
+            "meanMs": 0.019999999999999574
+          },
+          "long": {
+            "textLength": 1730,
+            "count": 40,
+            "minMs": 0.1599999999999966,
+            "p50Ms": 0.20000000000001705,
+            "p95Ms": 0.4399999999999977,
+            "maxMs": 0.5999999999999943,
+            "meanMs": 0.24450000000000002
+          },
+          "fixtureChecks": {
+            "count": 14,
+            "minMs": 0,
+            "p50Ms": 0.19999999999998863,
+            "p95Ms": 36.08000000000001,
+            "maxMs": 36.08000000000001,
+            "meanMs": 2.9028571428571417
+          },
+          "suggestion": {
+            "count": 40,
+            "minMs": 22.540000000000077,
+            "p50Ms": 23.620000000000005,
+            "p95Ms": 25.160000000000082,
+            "maxMs": 26.440000000000026,
+            "meanMs": 23.761000000000003
+          }
+        },
+        "memory": {
+          "wasmMemoryBytes": 54984704,
+          "wasmMemoryPages": 839
+        },
+        "timings": {
+          "wasmFetchMs": 2.1000000000000005,
+          "wasmInitMs": 2.8200000000000003,
+          "engineReadyMs": 5.5600000000000005,
+          "unavailableCheckMs": 0.33999999999999986,
+          "dictionaryFetchMs": 7.16,
+          "dictionaryBytes": {
+            "aff": 979792,
+            "dic": 4477695
+          },
+          "dictionaryInstallMs": 168.18,
+          "readyMs": 181.64,
+          "totalReadyMs": 1186.2
+        }
+      },
+      "multiEditor": {
+        "editors": 4,
+        "workers": [
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 261.24,
+            "initMs": 3.5999999999999996,
+            "installMs": 240.62,
+            "checkMs": 0.4600000000000364
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 287.1,
+            "initMs": 2.620000000000001,
+            "installMs": 261.8,
+            "checkMs": 0.5199999999999818
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 260.42,
+            "initMs": 4.18,
+            "installMs": 238.46000000000004,
+            "checkMs": 0.4000000000000341
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 268.92,
+            "initMs": 2.960000000000001,
+            "installMs": 241.44000000000003,
+            "checkMs": 0.6000000000000227
+          }
+        ],
+        "totalWasmMemoryBytes": 219938816,
+        "totalTimeMs": 287.1
+      },
+      "budgetFailures": [],
+      "failures": [],
+      "pass": true
+    }
+  },
+  "failures": [],
+  "pass": true
+}

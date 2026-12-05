@@ -1,6 +1,6 @@
 # ADR: Proofing 1.0 layout, toolchain and boundary contracts
 
-**Status:** Accepted for PF-00 (2026-12-05); engine selection remains conditional on PF-01.  
+**Status:** Accepted for PF-00 (2026-12-05); PF-01 selected craft-proof for the isolated engine (GO, 2026-12-05). Dictionary redistribution remains unapproved.  
 **Baseline:** Oasis `4a71bb14` (plan revision of 2026-12-05).  
 **Specification:** [proofing-wasm-implementation-plan.md](proofing-wasm-implementation-plan.md).  
 **Evidence:** [proofing-implementation-evidence.md](proofing-implementation-evidence.md).  
@@ -174,9 +174,11 @@ termination as the hard reset path.
   `has_dictionary` for that generation before flipping the locale to ready.
 - A failed install leaves the previous status intact and returns a typed error; it
   never silently accepts all words.
-- `reset_session` clears Oasis-scoped state (user words, ignore state) and bumps a
-  session generation. If upstream reset is insufficient, the worker is recreated.
-- PF-01 measures one-worker and two-editor memory. Multi-editor dictionary sharing
+- `reset_session` removes words this session added and bumps a session generation.
+  craft-proof exposes no API to clear the process-wide Ignore All list, so a
+  session that used Ignore All must recreate the worker; the reset response says
+  so explicitly.
+- PF-01 measures one-worker and four-editor memory. Multi-editor dictionary sharing
   is out of scope and is not assumed.
 
 ## D8 — Testing and evidence strategy
@@ -195,8 +197,8 @@ termination as the hard reset path.
   asserts DOM results, offsets, coverage and suggestions, and records that no
   request contains document text.
 - **Performance evidence** records cold/warm initialization, transfer size, check
-  and suggestion p50/p95, one-worker and two-editor memory, plus environment,
-  browser versions and dictionary hashes. Raw JSON and screenshots are retained
+  and suggestion p50/p95, one-worker and four-editor memory, main-thread frame
+  gaps, plus environment, browser versions and dictionary hashes. Raw JSON is retained
   under `docs/proofing-evidence/pf-01/`.
 - CI (`.github/workflows/proofing-wasm.yml`) runs the minimal no-`CRAFT_I18N_DIR`
   build, native tests, artifact smoke and dictionary-free checks. Dictionary-backed

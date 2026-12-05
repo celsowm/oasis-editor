@@ -111,14 +111,194 @@ PF-00 acceptance criteria from plan §16 are resolved in
 
 ## PF-01 — Rust/WASM pt-BR proof of concept
 
-_Pending execution._
+**Code commit:** `32eafbb46b12e477c7f20c0d2e778906f5642656` (PF-01 engine,
+harness, fixtures and CI). Evidence below was produced from that tree with the
+pinned toolchain and the final clean rebuild.
 
-Required evidence before the go/no-go decision:
+**Status: GO for the isolated engine.** Real Portuguese spelling, suggestions
+and conservative grammar run locally in dedicated module workers in Chromium,
+Firefox and WebKit with the pinned VERO data. The engine remains unintegrated
+into the editor; PF-02 and later slices are still required.
 
-- minimal build with `CRAFT_I18N_DIR` unset;
-- explicit dictionary installation + generation readiness;
-- full-span/noProof/Unicode boundary fixtures;
-- real browser worker with the pinned VERO data in Chromium, Firefox and WebKit;
-- native/WASM differential;
-- per-worker and multi-editor memory benchmarks;
-- raw benchmark JSON, screenshots and environment recorded below.
+### Implementation surface
+
+The standalone crate is `rust/proofing/` (own `Cargo.toml`, `Cargo.lock`,
+`rust-toolchain.toml` and `README.md`). It is a thin JSON-in/JSON-out
+`wasm-bindgen` adapter over `craft-proof`; no Oasis document model, layout,
+selection, history or OOXML code is present.
+
+| File | Purpose |
+| --- | --- |
+| `src/lib.rs` | wasm-bindgen exports; panic hook; no business logic. |
+| `src/engine.rs` | validation, full-span partition, locale dispatch, checking, suggestions, user words, generations. |
+| `src/locale.rs` | closed allowlist: `pt-BR`, `en-US`, `en-GB`; unknown tags never reach `ProofLang::from_tag(None)`. |
+| `src/utf16.rs` | UTF-16 half-open ↔ UTF-8 byte boundary map; rejects surrogate halves and non-boundaries. |
+| `src/bin/native_probe.rs` | native differential runner over the shared fixtures. |
+| `tests/dictionary.rs` | dictionary-backed native fixtures. |
+| `../../tests/proofing/fixtures/pf01-cases.json` | 14 shared Node/native/browser cases. |
+| `../../tests/proofing/browser/` | page and module worker used by the browser harness. |
+
+Exports: `api_version`, `engine_info`, `load_dictionary`, `dictionary_status`,
+`check_paragraph`, `suggest`, `add_word`, `remove_word`, `ignore_word`,
+`reset_session`, `init_panic_hook`. Payload errors return
+`{"ok":false,"error":{"code","message"}}`; they do not trap.
+
+Contract highlights:
+
+- Non-empty text requires a sorted, contiguous, non-overlapping UTF-16 partition
+  covering 100% of the text. Gaps, overlaps, empty spans, out-of-bounds spans and
+  surrogate splits return `invalid_spans`.
+- Adjacent spans of the same language and state are merged into one logical
+  segment, so a word split between two formatting runs remains one word. Issues
+  crossing a checked/skipped or checked/unsupported boundary are dropped.
+- Skip regions (`w:noProof` projection) and unsupported locales are reported as
+  `skipped`/`unavailable` with a reason; they are never reported as checked.
+- `pt-BR` requires an explicit `load_dictionary` and a matching generation.
+  A missing dictionary produces `status: unavailable`, zero issues and no
+  false all-clear. `en-US`/`en-GB` use the crate fallback and are marked
+  unqualified.
+- Grammar-only requests filter spelling issues; the native and WASM fixtures
+  assert that only grammar kinds appear.
+- Suggestions are explicit. `check_paragraph` returns suggestions only when the
+  request sets `"suggestions":true`; `suggest` is the bounded on-demand path
+  (maximum six). This keeps ordinary checking independent of suggestion cost.
+
+### Build and reproducibility
+
+Build command (`CRAFT_I18N_DIR` and `CRAFT_I18N_REQUIRED` unset):
+
+```
+$ npm run proofing:wasm:build
+Rust:          rustc 1.95.0 (59807616e 2026-04-14)
+wasm-bindgen:  wasm-bindgen 0.2.130
+
+WASM: 1580263 bytes (785176 gzip)
+JS:   13789 bytes
+SHA:  d399369745dc85fdd1ca241cf7a8f44a1879d61ffa336f9512ce6b73f1dd83e9
+```
+
+The compiled module imports only four wasm-bindgen glue functions
+(`__wbg_error`, `__wbg_stack`, `__wbg_new` and `__wbindgen_init_externref_table`).
+It has no WASI, filesystem, network, clock, randomness or threading imports. A
+unit test decodes both BOM-prefixed UTF-8 and a declared ISO-8859-1 dictionary.
+
+Artifacts (gitignored) are `rust/proofing/pkg/oasis_proofing_wasm.js`,
+`.d.ts`, `_bg.wasm` and `build-info.json`. Two consecutive builds and a
+`cargo clean` rebuild all produced the same WASM SHA-256. Generated artifacts are
+not committed; consumers are not required to install Rust.
+
+`Cargo.lock` pins 34 packages including craft-libs
+`ad10c35ae545f0fb816364381a1a8154012b2359`. The crate is built without
+`CRAFT_I18N_DIR`, so no craft-i18n checkout or embedded SCOWL data participates.
+
+### Node contract and native/WASM differential
+
+```
+$ npm run proofing:wasm:test
+== cargo test (native)            19 passed
+== wasm build                     SHA-256 d3993697…
+== Node wasm contract
+  unavailable path: ok (status=unavailable, 0 issues)
+  loading pinned pt-BR dictionary
+  fixtures: 14 ok
+== native/WASM differential
+  differential: 14 case(s) identical
+```
+
+The Node run instantiates the exact `--target web` artifact through
+`init({ module_or_path: bytes })`. Native and WASM responses are compared on
+status, issue range/kind/language/message/suggestions, coverage and dictionary
+generation; typed error responses compare on error code.
+
+Fixture SHA-256:
+`489927fc0780aab1265eebbdca4cd4491cc05335b23764c0a1d8506512e6ce9f`.
+Cases cover empty text, missing cedilla/accent with suggestions, correct legal
+vocabulary, hyphenated compounds, `w:noProof` partial coverage, `pt-PT`
+unavailability, emoji offsets, a word split by formatting, grammar-only mode,
+mixed enabled features, and rejected gap/surrogate partitions.
+
+### Browser qualification
+
+```
+$ npm run proofing:dictionary
+$ npm run proofing:wasm:browser
+== chromium   pass
+== firefox    pass
+== webkit     pass
+```
+
+Raw report: [proofing-benchmarks/pf01-browser.json](proofing-benchmarks/pf01-browser.json).
+Environment: macOS 27.0.1, Apple M5, 24 GB; Node 26.11.1; Playwright 1.63.0;
+Chromium 153.0.8010.12, Firefox 155.0, WebKit 26.6 (Playwright builds). WebKit
+here is the macOS Playwright build, not Safari desktop; Linux headless WebKit in
+CI is not evidence of Safari parity.
+
+| Metric | Chromium | Firefox | WebKit | POC budget |
+| --- | ---: | ---: | ---: | ---: |
+| Cold engine + dictionary ready | 215 ms | 265 ms | 182 ms | 3,000 ms |
+| Dictionary install | 204 ms | 239 ms | 168 ms | — |
+| Short check p95 (21 UTF-16) | 0.01 ms | 0.02 ms | 0.04 ms | 25 ms |
+| Long check p95 (1,730 UTF-16) | 0.30 ms | 0.36 ms | 0.44 ms | 25 ms |
+| Suggestion p95 (6 results) | 27.4 ms | 34.5 ms | 25.2 ms | 150 ms |
+| Main-thread longest frame gap | 17.6 ms | 17.7 ms | 17.6 ms | measured |
+| WASM linear memory per worker | 54,984,704 B | 54,984,704 B | 54,984,704 B | 134,217,728 B |
+| 4-editor WASM linear memory | 219,938,816 B | 219,938,816 B | 219,938,816 B | 536,870,912 B |
+
+Cold time includes WASM fetch/compile, 5.5 MB dictionary fetch and in-memory
+install. Warm four-worker runs (init + dictionary + one check) were 286 ms
+(Chromium), 311 ms (Firefox) and 287 ms (WebKit) worst-case. The main thread
+kept a 60 Hz tick while workers installed and checked; the longest frame gap was
+17.6 ms (Chromium), 17.7 ms (Firefox) and 17.6 ms (WebKit). These are POC
+budgets, not production targets; they must be rebaselined with the real editor
+controller, UI and larger documents.
+
+Each browser run asserted:
+
+- exactly one WASM instance per worker and one worker per editor scenario;
+- `mainThreadWasmCalls == 0` (the harness page never imports or instantiates WASM);
+- no fixture text appeared in any request URL or request body (22–28 static
+  asset requests per run; document text only crossed `postMessage`);
+- no worker trap: worker errors would reject the scenario, and console error
+  count was zero in all three engines;
+- dictionary readiness was false before install, true after install, and the
+  generation matched at the final status check;
+- all 14 fixtures passed in each browser and the suggestion list included
+  `contestação`;
+- four concurrent workers each installed the dictionary and returned one issue
+  for `A saude é um direito.`
+
+### PF-01 gate results
+
+| Plan requirement | Result |
+| --- | --- |
+| Minimal build without `CRAFT_I18N_DIR` | pass |
+| Explicit dictionary installation and generation readiness | pass |
+| Full-span/noProof/Unicode boundary fixtures | pass (native, Node/WASM, browser) |
+| Real browser worker with pinned VERO in Chromium/Firefox/WebKit | pass |
+| Native/WASM differential | 14/14 identical |
+| Per-worker and multi-editor memory | 52.4 MiB per worker; 209.8 MiB for 4 editors |
+| Reproducible build | identical SHA-256 after two builds and a clean rebuild |
+| License strategy | VERO redistribution **not approved**; local gitignored cache only |
+| Measured budgets | pass under the documented POC budgets |
+
+### Decision and open conditions
+
+**Go** for `craft-proof` as the isolated proofing engine: the engine works in all
+three browser engines with the real Brazilian Portuguese dictionary, the wrapper
+is reproducible, and the native/WASM results are identical.
+
+This is not approval to ship dictionaries or editor UI:
+
+1. VERO redistribution remains unapproved. Shipping requires an explicit legal
+   decision or a different licensed dictionary distribution.
+2. English uses the crate fallback and is unqualified; production English needs
+   its own data and benchmark decision.
+3. PF-01 budgets are POC-scale. PF-04/PF-06 must re-measure with the editor
+   controller, UI, incremental invalidation and large documents.
+4. The `check_paragraph` and `suggest` JSON boundary still needs the typed TS
+   adapter, worker provider, issue store and offset/snapshot integration in
+   PF-02–PF-04.
+5. The CI job `.github/workflows/proofing-wasm.yml` runs format, clippy, native
+   tests, the locked release build, the Node differential and three-browser
+   qualification. It downloads (never commits) and hash-verifies the pinned
+   dictionary on each run.
