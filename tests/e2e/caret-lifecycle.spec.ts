@@ -107,40 +107,57 @@ test("Caret 2.0 glides after a real ArrowRight and lands exactly", async ({
 }, testInfo) => {
   await gotoEditor(page);
   await focusCanvas(page);
+  const logicalLeft = () => page.locator("textarea.oasis-editor-input").evaluate(
+    element => Number.parseFloat((element as HTMLElement).style.left),
+  );
+  const initialLeft = await logicalLeft();
   await page.keyboard.type("abcdefgh");
   await page.keyboard.press("Home");
-  await page.waitForTimeout(250);
+  // A fixed delay can leave Home's preceding leftward glide in flight on a
+  // busy WebKit runner. Establish the logical and painted origin first.
+  await expect.poll(logicalLeft).toBeCloseTo(initialLeft, 0);
+  await expect.poll(() => caret(page).evaluate(element =>
+    Number.parseFloat((element as HTMLElement).style.left),
+  )).toBeCloseTo(initialLeft, 0);
 
-  const sampling = page.evaluate(async () => {
-    const overlay = document.querySelector(
-      ".oasis-editor-caret",
-    ) as HTMLElement;
+  // Arm the sampler before sending a real key. Start recording in the
+  // capture phase of that keydown, not when a separate evaluate RPC happens
+  // to run. This excludes the preceding Home animation.
+  const sampleHandle = await page.evaluateHandle(() => {
     const samples: Array<{ at: number; left: number }> = [];
-    const started = performance.now();
-    const read = (): void => {
+    let complete = false;
+    const read = (started: number): void => {
+      const overlay = document.querySelector(".oasis-editor-caret") as HTMLElement;
       samples.push({
         at: performance.now() - started,
         left: Number.parseFloat(overlay.style.left),
       });
     };
-    read();
-    // Sample every frame for the whole glide window; fixed timeouts can all
-    // miss the animation on a slow runner.
-    await new Promise<void>((resolve) => {
+    const start = (event: KeyboardEvent): void => {
+      if (event.key !== "ArrowRight") return;
+      window.removeEventListener("keydown", start, true);
+      const started = performance.now();
+      read(started);
       const tick = (): void => {
-        read();
-        if (performance.now() - started >= 600) resolve();
+        read(started);
+        if (performance.now() - started >= 600) complete = true;
         else requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-    });
-    return samples;
+    };
+    window.addEventListener("keydown", start, true);
+    return { samples, get complete() { return complete; } };
   });
   await page.keyboard.press("ArrowRight");
-  const samples = await sampling;
+  await expect.poll(() => sampleHandle.evaluate(state => state.complete)).toBe(true);
+  const samples = await sampleHandle.evaluate(state => state.samples);
+  await sampleHandle.dispose();
   const first = samples[0]!.left;
   const last = samples[samples.length - 1]!.left;
+  expect(first).toBeCloseTo(initialLeft, 0);
   expect(last).toBeGreaterThan(first);
+  // Verify the exact logical destination as well as the visual progression.
+  expect(last).toBeCloseTo(await logicalLeft(), 0);
   // Never moves backwards while gliding.
   for (let index = 1; index < samples.length; index += 1) {
     expect(samples[index]!.left).toBeGreaterThanOrEqual(
