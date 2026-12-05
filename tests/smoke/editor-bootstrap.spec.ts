@@ -217,3 +217,39 @@ test("balloon more options exposes real commands and preserves the floating tool
   await expect(panel).toHaveCount(0);
   await expect(balloon).toHaveCount(0);
 });
+
+
+test("balloon starts centered over the visible page and stays clear of the caret", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem("oasis.welcomeSeen", "1"));
+  await page.goto("/oasis-editor/?demo=1&shell=balloon#/editor");
+  const balloon = page.getByTestId("editor-balloon-toolbar");
+  const paper = page.getByTestId("editor-page").first();
+  const input = page.getByTestId("editor-input");
+  await expect(balloon).toBeVisible();
+  await expect(paper).toBeVisible();
+
+  const geometry = () => page.evaluate(() => {
+    const bar = document.querySelector('[data-testid="editor-balloon-toolbar"]')!.getBoundingClientRect();
+    const sheet = document.querySelector('[data-testid="editor-page"]')!.getBoundingClientRect();
+    const viewport = document.querySelector('[data-testid="editor-editor"]')!.getBoundingClientRect();
+    const marker = (document.querySelector(".oasis-editor-caret") ??
+      document.querySelector('[data-testid="editor-selection-box"]'))!.getBoundingClientRect();
+    const center = (Math.max(sheet.left, viewport.left) + Math.min(sheet.right, viewport.right)) / 2;
+    return {
+      centerError: Math.abs(bar.left + bar.width / 2 - center),
+      lineGap: marker.top - bar.bottom,
+      left: bar.left,
+    };
+  });
+  await expect.poll(async () => (await geometry()).centerError).toBeLessThanOrEqual(2);
+  await expect.poll(async () => (await geometry()).lineGap).toBeGreaterThanOrEqual(8);
+  const initial = await geometry();
+  await input.focus();
+  await page.keyboard.type("A short line of text");
+  await expect.poll(async () => Math.abs((await geometry()).left - initial.left)).toBeLessThanOrEqual(2);
+  await expect.poll(async () => (await geometry()).lineGap).toBeGreaterThanOrEqual(8);
+  await page.keyboard.press("Shift+Home");
+  await expect(page.getByTestId("editor-selection-box").first()).toBeVisible();
+  await expect.poll(async () => (await geometry()).centerError).toBeGreaterThan(10);
+});

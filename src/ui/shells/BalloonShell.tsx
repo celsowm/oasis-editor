@@ -139,22 +139,35 @@ export function BalloonShell(props: ShellProps): JSX.Element {
     }
     const width = toolbar.offsetWidth;
     const height = toolbar.offsetHeight;
-    const gap = 8;
-    const anchor = (Math.max(first.left, bounds.left) + Math.min(first.right, bounds.right)) / 2;
+    const gap = 12;
+    const caretCenter = (Math.max(first.left, bounds.left) + Math.min(first.right, bounds.right)) / 2;
     const page = Array.from(stage.querySelectorAll('[data-testid="editor-page"]'))
       .map(el => el.getBoundingClientRect())
       .find(rect => first.top >= rect.top && first.top < rect.bottom &&
-        anchor >= rect.left && anchor <= rect.right);
-    const minLeft = Math.max(bounds.left, page?.left ?? bounds.left) + gap;
-    const maxRight = Math.min(bounds.right, page?.right ?? bounds.right) - gap;
+        caretCenter >= rect.left && caretCenter <= rect.right);
+
+    // With just a caret, center the floating strip across the visible page.
+    // Avoid horizontal jitter on every typed character. A real selection
+    // still anchors the strip to the selected text.
+    const pageLeft = Math.max(bounds.left, page?.left ?? bounds.left);
+    const pageRight = Math.min(bounds.right, page?.right ?? bounds.right);
+    const anchor = collapsed ? (pageLeft + pageRight) / 2 : caretCenter;
+    const minLeft = pageLeft + gap;
+    const maxRight = pageRight - gap;
     const left = maxRight - minLeft >= width
       ? Math.max(minLeft, Math.min(anchor - width / 2, maxRight - width))
-      : Math.max(bounds.left + gap, Math.min(anchor - width / 2, bounds.right - width - gap));
+      : Math.max(bounds.left + 8, Math.min(anchor - width / 2, bounds.right - width - 8));
+
+    // Prefer above the current line; use the visible end of a selection
+    // for the below fallback to avoid covering its later lines.
     const above = first.top - height - gap;
-    const below = first.bottom + gap;
-    const top = Math.max(bounds.top + gap, Math.min(
-      above >= bounds.top + gap ? above : below,
-      bounds.bottom - height - gap,
+    const lastBottom = rects.reduce((bottom, rect) => Math.max(bottom, rect.bottom), first.bottom);
+    const below = lastBottom + gap;
+    const minTop = bounds.top + 8;
+    const maxTop = Math.max(minTop, bounds.bottom - height - 8);
+    const top = Math.max(minTop, Math.min(
+      above >= minTop ? above : below,
+      maxTop,
     ));
     setPosition({ left: left - origin.left, top: top - origin.top });
   };
