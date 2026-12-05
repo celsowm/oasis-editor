@@ -35,6 +35,7 @@ export {
   commandRefName,
   resolveCommandRef,
 } from "./core/commands/CommandRef.js";
+export * as Proofing from "./core/proofing/index.js";
 export { createEditorCommandBus } from "./core/commands/CommandBus.js";
 export { OASIS_BUILTIN_COMMANDS } from "./core/commands/builtinCommands.js";
 export type { OasisBuiltinCommand } from "./core/commands/builtinCommands.js";

@@ -1,8 +1,9 @@
 /**
- * PF-02 proofing contracts and pure snapshot/offset adapters.
+ * Proofing core: PF-02 contracts/adapters plus the PF-03 worker provider.
  *
- * No DOM, Solid, worker or WASM import belongs in this module tree. The worker
- * provider (PF-03) and editor controller (PF-04) consume these helpers.
+ * Everything here is side-effect free at import time. The worker provider and
+ * its dictionary manager only touch Worker, IndexedDB or fetch on the first
+ * action, so SSR and hosts that never enable proofing stay unaffected.
  */
 
 export {
@@ -13,6 +14,14 @@ export {
   PROOFING_PROTOCOL,
   type ProofingCheckRequest,
   type ProofingCheckResponse,
+  type ProofingDictionaryStatusSuccess,
+  type ProofingEngineInfo,
+  type ProofingLoadDictionarySuccess,
+  type ProofingResetSessionSuccess,
+  type ProofingSuggestRequest,
+  type ProofingSuggestSuccess,
+  type ProofingWordAction,
+  type ProofingWordActionSuccess,
   type ProofingCheckStatus,
   type ProofingCheckSuccess,
   type ProofingCoverage,
@@ -56,3 +65,86 @@ export {
   validateCheckResponse,
   type ProofingResponseContext,
 } from "./response.js";
+export {
+  parseDictionaryStatus,
+  parseEngineEnvelope,
+  parseEngineInfo,
+  parseLoadDictionaryResponse,
+  parseResetSessionResponse,
+  parseSuggestResponse,
+  parseWordActionResponse,
+  type DictionaryStatusContext,
+} from "./engine-responses.js";
+export {
+  ProofingOperationError,
+  isProofingOperationError,
+  proofingErrorInfo,
+} from "./errors.js";
+export {
+  dictionaryCacheKey,
+  validateDictionaryManifest,
+  type ProofingDictionaryFileSpec,
+  type ProofingDictionaryLicense,
+  type ProofingDictionaryLocaleSpec,
+  type ProofingDictionaryManifest,
+} from "./dictionary-manifest.js";
+export {
+  createFallbackDictionaryStore,
+  createMemoryDictionaryStore,
+  type DictionaryStore,
+  type StoredDictionary,
+} from "./dictionary-store.js";
+export {
+  createIndexedDbDictionaryStore,
+  type IndexedDbDictionaryStoreOptions,
+} from "./dictionary-idb-store.js";
+export {
+  ProofingDictionaryManager,
+  type DictionaryDigest,
+  type DictionaryFetch,
+  type DictionaryFetchResponse,
+  type DictionaryInstaller,
+  type DictionaryLoadPhase,
+  type DictionaryManagerOptions,
+  type DictionarySource,
+  type ProofingDictionaryReady,
+  type ProofingDictionaryStatus,
+} from "./dictionary-manager.js";
+export {
+  PT_BR_DICTIONARY,
+  createPtBrDictionaryManifest,
+  type PtBrDictionaryManifestOptions,
+} from "./dictionary-preset.js";
+export {
+  ProofingProvider,
+  type ProofingProviderOptions,
+  type ProofingProviderStatus,
+  type ProofingRequestOptions,
+  type ProofingStatusListener,
+} from "./provider.js";
+export {
+  createProofingProvider,
+  type CreateProofingProviderOptions,
+} from "./create-provider.js";
+export {
+  createModuleProofingWorker,
+  createUrlProofingWorker,
+} from "./worker-factory.js";
+export {
+  isProofingWorkerRequest,
+  isProofingWorkerResponse,
+  workerFailure,
+  workerSuccess,
+  type ProofingWorkerBootConfig,
+  type ProofingWorkerFactory,
+  type ProofingWorkerFailure,
+  type ProofingWorkerLike,
+  type ProofingWorkerRequest,
+  type ProofingWorkerResponse,
+  type ProofingWorkerState,
+  type ProofingWorkerSuccess,
+} from "./worker-protocol.js";
+export {
+  handleEngineRequest,
+  type ProofingWasmEngine,
+} from "./worker-handler.js";

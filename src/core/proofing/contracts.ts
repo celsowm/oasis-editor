@@ -85,11 +85,19 @@ export interface ProofingCheckSuccess {
   dictionaryGeneration: number;
 }
 
-/** Error codes used by the Rust engine and the local validation adapter. */
+/** Error codes used by the Rust engine and the local adapters. */
 export const PROOFING_ERROR_CODES = [
+  "dictionary_cache_corrupt",
   "dictionary_decode_error",
+  "dictionary_hash_mismatch",
+  "dictionary_install_failed",
+  "dictionary_network_error",
+  "dictionary_not_configured",
+  "dictionary_not_found",
   "dictionary_parse_error",
+  "dictionary_size_mismatch",
   "dictionary_unavailable",
+  "invalid_manifest",
   "invalid_dictionary",
   "invalid_json",
   "invalid_language",
@@ -101,10 +109,14 @@ export const PROOFING_ERROR_CODES = [
   "missing_language",
   "paragraph_too_large",
   "protocol_mismatch",
+  "provider_disposed",
+  "request_aborted",
   "stale_dictionary_generation",
   "unsupported_dictionary_install",
   "unsupported_language",
   "word_not_found",
+  "worker_crashed",
+  "worker_timeout",
 ] as const;
 
 export type ProofingErrorCode =
@@ -127,3 +139,84 @@ export type ProofingCheckResponse =
 /** Local, non-throwing result used by the pure validation helpers. */
 export type ProofingResult<T> =
   { ok: true; value: T } | { ok: false; error: ProofingErrorInfo };
+
+// ---------------------------------------------------------------------------
+// Additional engine entry points used by the worker provider
+// ---------------------------------------------------------------------------
+
+export interface ProofingEngineInfo {
+  ok: true;
+  protocol: typeof PROOFING_PROTOCOL;
+  apiVersion: number;
+  wrapperVersion: string;
+  engines: {
+    craftProof: string;
+    craftLibsRevision: string;
+    i18nEmbedded: boolean;
+  };
+  locales: Array<{
+    tag: string;
+    qualified: boolean;
+    spelling: string;
+    grammar: string;
+  }>;
+}
+
+export interface ProofingDictionaryStatusSuccess {
+  ok: true;
+  protocol: typeof PROOFING_PROTOCOL;
+  locale: ProofingLocale;
+  qualified: boolean;
+  installed: boolean;
+  generation: number;
+  dictionary: string | null;
+  spelling: "checked" | "unavailable";
+  grammar: "checked" | "unavailable";
+}
+
+export interface ProofingLoadDictionarySuccess {
+  ok: true;
+  protocol: typeof PROOFING_PROTOCOL;
+  locale: ProofingLocale;
+  installed: true;
+  dictionary: string;
+  generation: number;
+  spelling: "checked";
+  grammar: "checked";
+  qualified: boolean;
+}
+
+export interface ProofingSuggestRequest {
+  word: string;
+  language: string;
+  max?: number;
+}
+
+export interface ProofingSuggestSuccess {
+  ok: true;
+  protocol: typeof PROOFING_PROTOCOL;
+  word: string;
+  language: ProofingLocale;
+  qualified: boolean;
+  suggestions: string[];
+}
+
+export type ProofingWordAction = "add" | "remove" | "ignore";
+
+export interface ProofingWordActionSuccess {
+  ok: true;
+  protocol: typeof PROOFING_PROTOCOL;
+  action: ProofingWordAction;
+  word: string;
+  generation: number;
+}
+
+export interface ProofingResetSessionSuccess {
+  ok: true;
+  protocol: typeof PROOFING_PROTOCOL;
+  sessionGeneration: number;
+  removedWords: number;
+  ignoredWordsCleared: boolean;
+  note: string;
+  generation: number;
+}
