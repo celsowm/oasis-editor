@@ -101,7 +101,7 @@ const copy = {
       tips: {
         document: "Editor completo, com faixa de opções e estrutura de documento.",
         inline: "Editor integrado: barra de ferramentas no próprio campo de edição, sem o chrome documental completo.",
-        balloon: "Editor sem barra de ferramentas fixa. Selecione texto para testar as ações contextuais disponíveis.",
+        balloon: "A barra flutuante acompanha o cursor ou o texto selecionado. Clique fora ou pressione Esc para ocultá-la.",
       },
     },
     about: {
@@ -251,7 +251,7 @@ export const TimestampPlugin: OasisPlugin = {
       tips: {
         document: "Full document editor with a ribbon and document layout.",
         inline: "Embedded editor: a toolbar inside the editing field, without the full document chrome.",
-        balloon: "Editor without a fixed toolbar. Select text to try available contextual actions.",
+        balloon: "The floating toolbar follows the caret or selected text. Click outside or press Esc to dismiss it.",
       },
     },
     about: {

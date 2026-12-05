@@ -58,6 +58,7 @@ test("site editor modes use real shells and share browser history", async ({ pag
 
   await page.getByTestId("site-shell-balloon").click();
   await expect(host.locator(".oasis-balloon-shell")).toBeVisible();
+  await expect(host.getByTestId("editor-balloon-toolbar")).toBeVisible();
   await expect(paper).toBeVisible();
   await expectBoundedEditor();
   await expect(runtime).toHaveAttribute("data-smoke-runtime", "original");
@@ -121,7 +122,7 @@ test("balloon shell shows functional contextual formatting for a text selection"
   const input = page.getByTestId("editor-input");
   const balloon = page.getByTestId("editor-balloon-toolbar");
   await expect(page.getByTestId("editor-page").first()).toBeVisible();
-  await expect(balloon).toHaveCount(0);
+  await expect(balloon).toBeVisible();
   await input.focus();
   await page.keyboard.type("Balloon");
   for (let i = 0; i < 7; i++) await page.keyboard.press("Shift+ArrowLeft");
@@ -132,6 +133,12 @@ test("balloon shell shows functional contextual formatting for a text selection"
   await expect(bold).toHaveAttribute("aria-pressed", "true");
   await input.focus();
   await page.keyboard.press("ArrowRight");
+  await expect(balloon).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(balloon).toHaveCount(0);
+  await page.keyboard.press("ArrowLeft");
+  await expect(balloon).toBeVisible();
+  await page.getByTestId("site-shell-document").click();
   await expect(balloon).toHaveCount(0);
   expect(errors).toEqual([]);
 });
