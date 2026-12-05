@@ -111,9 +111,11 @@ PF-00 acceptance criteria from plan §16 are resolved in
 
 ## PF-01 — Rust/WASM pt-BR proof of concept
 
-**Code commit:** `32eafbb46b12e477c7f20c0d2e778906f5642656` (PF-01 engine,
-harness, fixtures and CI). Evidence below was produced from that tree with the
-pinned toolchain and the final clean rebuild.
+**Engine commit:** `32eafbb46b12e477c7f20c0d2e778906f5642656` (crate, fixtures,
+CI and initial harness). **Evidence commit:** the commit containing this document
+and `proofing-benchmarks/pf01-browser.json`; the report was regenerated after the
+failed-install browser scenario was added. All runs used the pinned toolchain and
+a clean rebuild.
 
 **Status: GO for the isolated engine.** Real Portuguese spelling, suggestions
 and conservative grammar run locally in dedicated module workers in Chromium,
@@ -235,20 +237,20 @@ CI is not evidence of Safari parity.
 
 | Metric | Chromium | Firefox | WebKit | POC budget |
 | --- | ---: | ---: | ---: | ---: |
-| Cold engine + dictionary ready | 215 ms | 265 ms | 182 ms | 3,000 ms |
-| Dictionary install | 204 ms | 239 ms | 168 ms | — |
-| Short check p95 (21 UTF-16) | 0.01 ms | 0.02 ms | 0.04 ms | 25 ms |
-| Long check p95 (1,730 UTF-16) | 0.30 ms | 0.36 ms | 0.44 ms | 25 ms |
-| Suggestion p95 (6 results) | 27.4 ms | 34.5 ms | 25.2 ms | 150 ms |
-| Main-thread longest frame gap | 17.6 ms | 17.7 ms | 17.6 ms | measured |
+| Cold engine + dictionary ready | 228 ms | 242 ms | 186 ms | 3,000 ms |
+| Dictionary install | 204 ms | 220 ms | 169 ms | — |
+| Short check p95 (21 UTF-16) | 0.02 ms | 0.04 ms | 0.04 ms | 25 ms |
+| Long check p95 (1,730 UTF-16) | 0.30 ms | 0.34 ms | 0.44 ms | 25 ms |
+| Suggestion p95 (6 results) | 29.4 ms | 33.1 ms | 24.7 ms | 150 ms |
+| Main-thread longest frame gap | 17.6 ms | 17.6 ms | 18.5 ms | measured |
 | WASM linear memory per worker | 54,984,704 B | 54,984,704 B | 54,984,704 B | 134,217,728 B |
 | 4-editor WASM linear memory | 219,938,816 B | 219,938,816 B | 219,938,816 B | 536,870,912 B |
 
 Cold time includes WASM fetch/compile, 5.5 MB dictionary fetch and in-memory
-install. Warm four-worker runs (init + dictionary + one check) were 286 ms
-(Chromium), 311 ms (Firefox) and 287 ms (WebKit) worst-case. The main thread
+install. Warm four-worker runs (init + dictionary + one check) were 239 ms
+(Chromium), 301 ms (Firefox) and 274 ms (WebKit) worst-case. The main thread
 kept a 60 Hz tick while workers installed and checked; the longest frame gap was
-17.6 ms (Chromium), 17.7 ms (Firefox) and 17.6 ms (WebKit). These are POC
+17.6 ms (Chromium), 17.6 ms (Firefox) and 18.5 ms (WebKit). These are POC
 budgets, not production targets; they must be rebaselined with the real editor
 controller, UI and larger documents.
 
@@ -262,6 +264,9 @@ Each browser run asserted:
   count was zero in all three engines;
 - dictionary readiness was false before install, true after install, and the
   generation matched at the final status check;
+- an invalid dictionary payload returned `dictionary_decode_error`, left
+  `installed:false`, and the next check stayed `unavailable` with zero issues in
+  all three engines;
 - all 14 fixtures passed in each browser and the suggestion list included
   `contestação`;
 - four concurrent workers each installed the dictionary and returned one issue

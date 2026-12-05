@@ -84,6 +84,29 @@ async function runScenario({ dictionaryBase, iterations = 40 }) {
   );
   timings.unavailableCheckMs = now() - beforeStarted;
 
+  // A failed install must return a typed error and leave the locale unavailable;
+  // it must never look like an all-clear.
+  const failedLoad = json(
+    "load_dictionary/invalid",
+    load_dictionary("pt-BR", new Uint8Array([0xff, 0xfe]), new Uint8Array([0xff, 0xfe])),
+  );
+  const statusAfterFailedLoad = json(
+    "dictionary_status/failed",
+    dictionary_status(JSON.stringify({ locale: "pt-BR" })),
+  );
+  const afterFailedLoad = json(
+    "check_paragraph/failed",
+    check_paragraph(
+      JSON.stringify({
+        text: "O autor apresentou a contestaçao.",
+        spans: [{ start: 0, end: 33, language: "pt-BR" }],
+        spelling: true,
+        grammar: false,
+        dictionaryGeneration: 0,
+      }),
+    ),
+  );
+
   const aff = await fetchBytes(`${dictionaryBase}pt_BR.aff`);
   const dic = await fetchBytes(`${dictionaryBase}pt_BR.dic`);
   timings.dictionaryFetchMs = aff.ms + dic.ms;
@@ -187,6 +210,9 @@ async function runScenario({ dictionaryBase, iterations = 40 }) {
     engineInfo,
     statusBefore,
     unavailable,
+    failedLoad,
+    statusAfterFailedLoad,
+    afterFailedLoad,
     loaded,
     statusAfter,
     statusFinal,

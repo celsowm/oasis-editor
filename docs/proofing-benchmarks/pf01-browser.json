@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T13:44:49.693Z",
+  "generatedAt": "2026-12-05T13:46:02.476Z",
   "environment": {
     "platform": "darwin",
     "arch": "arm64",
@@ -56,122 +56,122 @@
       "jsHeap": {
         "jsHeapSizeLimit": 4395630592,
         "totalJSHeapSize": 2429193,
-        "usedJSHeapSize": 1348997
+        "usedJSHeapSize": 1350381
       },
       "mainThreadWasmCalls": 0,
-      "uiMaxGapMs": 17.649999976158142,
+      "uiMaxGapMs": 17.639999985694885,
       "requestCount": 28,
       "requests": [
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/index.html",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/index.html",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/page.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/page.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/fixtures/pf01-cases.json",
+          "url": "http://127.0.0.1:52602/tests/proofing/fixtures/pf01-cases.json",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         }
       ],
@@ -225,6 +225,44 @@
           "spelling": "unavailable"
         },
         "unavailable": {
+          "coverage": [
+            {
+              "end": 33,
+              "grammar": "skipped",
+              "grammarReason": "disabled",
+              "language": "pt-BR",
+              "qualified": false,
+              "spelling": "unavailable",
+              "spellingReason": "dictionary_unavailable",
+              "start": 0
+            }
+          ],
+          "dictionaryGeneration": 0,
+          "issues": [],
+          "ok": true,
+          "protocol": 1,
+          "status": "unavailable"
+        },
+        "failedLoad": {
+          "error": {
+            "code": "dictionary_decode_error",
+            "message": ".aff line 1: not UTF-8: invalid utf-8 sequence of 1 bytes from index 0"
+          },
+          "ok": false,
+          "protocol": 1
+        },
+        "statusAfterFailedLoad": {
+          "dictionary": null,
+          "generation": 0,
+          "grammar": "checked",
+          "installed": false,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "unavailable"
+        },
+        "afterFailedLoad": {
           "coverage": [
             {
               "end": 33,
@@ -850,34 +888,34 @@
             "count": 40,
             "minMs": 0.004999995231628418,
             "p50Ms": 0.009999990463256836,
-            "p95Ms": 0.014999985694885254,
-            "maxMs": 0.015000104904174805,
-            "meanMs": 0.011375001072883606
+            "p95Ms": 0.015000104904174805,
+            "maxMs": 0.019999980926513672,
+            "meanMs": 0.011749997735023499
           },
           "long": {
             "textLength": 1730,
             "count": 40,
-            "minMs": 0.19999992847442627,
-            "p50Ms": 0.22999989986419678,
-            "p95Ms": 0.3049999475479126,
-            "maxMs": 0.33500003814697266,
-            "meanMs": 0.23725000023841858
+            "minMs": 0.2049999237060547,
+            "p50Ms": 0.2250000238418579,
+            "p95Ms": 0.30000007152557373,
+            "maxMs": 0.309999942779541,
+            "meanMs": 0.23487499952316285
           },
           "fixtureChecks": {
             "count": 14,
-            "minMs": 0.009999990463256836,
-            "p50Ms": 0.039999961853027344,
-            "p95Ms": 35.864999890327454,
-            "maxMs": 35.864999890327454,
-            "meanMs": 2.718928567000798
+            "minMs": 0.004999995231628418,
+            "p50Ms": 0.029999971389770508,
+            "p95Ms": 37.62000000476837,
+            "maxMs": 37.62000000476837,
+            "meanMs": 2.842857147966112
           },
           "suggestion": {
             "count": 40,
-            "minMs": 25.304999947547913,
-            "p50Ms": 26.539999961853027,
-            "p95Ms": 27.37999999523163,
-            "maxMs": 29.100000023841858,
-            "meanMs": 26.55287500023842
+            "minMs": 25.585000038146973,
+            "p50Ms": 26.705000042915344,
+            "p95Ms": 29.365000009536743,
+            "maxMs": 46.22499990463257,
+            "meanMs": 27.449375000596046
           }
         },
         "memory": {
@@ -885,18 +923,18 @@
           "wasmMemoryPages": 839
         },
         "timings": {
-          "wasmFetchMs": 2.25,
-          "wasmInitMs": 1.2100000381469727,
-          "engineReadyMs": 4.014999985694885,
-          "unavailableCheckMs": 1.0299999713897705,
-          "dictionaryFetchMs": 5.670000076293945,
+          "wasmFetchMs": 4.564999938011169,
+          "wasmInitMs": 8.254999995231628,
+          "engineReadyMs": 14.370000004768372,
+          "unavailableCheckMs": 1.4449999332427979,
+          "dictionaryFetchMs": 7.085000038146973,
           "dictionaryBytes": {
             "aff": 979792,
             "dic": 4477695
           },
-          "dictionaryInstallMs": 203.75,
-          "readyMs": 214.99500000476837,
-          "totalReadyMs": 1326.8300000429153
+          "dictionaryInstallMs": 203.52999997138977,
+          "readyMs": 227.75999999046326,
+          "totalReadyMs": 1377.3700000047684
         }
       },
       "multiEditor": {
@@ -910,10 +948,10 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 285.18500006198883,
-            "initMs": 1.34499990940094,
-            "installMs": 269.9799998998642,
-            "checkMs": 0.1499999761581421
+            "totalMs": 238.79499995708466,
+            "initMs": 1.6649999618530273,
+            "installMs": 222.38499999046326,
+            "checkMs": 0.08999991416931152
           },
           {
             "ok": true,
@@ -923,10 +961,10 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 285.9850000143051,
-            "initMs": 2.6100000143051147,
-            "installMs": 266.92000007629395,
-            "checkMs": 0.07500004768371582
+            "totalMs": 236.5900000333786,
+            "initMs": 1.6449999809265137,
+            "installMs": 218.97499990463257,
+            "checkMs": 0.09999990463256836
           },
           {
             "ok": true,
@@ -936,10 +974,10 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 284.9599999189377,
-            "initMs": 2.0049999952316284,
-            "installMs": 266.20500004291534,
-            "checkMs": 0.07499992847442627
+            "totalMs": 234.91999995708466,
+            "initMs": 1.1049998998641968,
+            "installMs": 216.94000005722046,
+            "checkMs": 0.11000001430511475
           },
           {
             "ok": true,
@@ -949,14 +987,14 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 282.1999999284744,
-            "initMs": 1.5700000524520874,
-            "installMs": 262.0499999523163,
-            "checkMs": 1.5049999952316284
+            "totalMs": 231.70000004768372,
+            "initMs": 1.3350000381469727,
+            "installMs": 206.72500002384186,
+            "checkMs": 1.5350000858306885
           }
         ],
         "totalWasmMemoryBytes": 219938816,
-        "totalTimeMs": 285.9850000143051
+        "totalTimeMs": 238.79499995708466
       },
       "budgetFailures": [],
       "failures": [],
@@ -971,119 +1009,119 @@
       "crossOriginIsolatedMemory": null,
       "jsHeap": null,
       "mainThreadWasmCalls": 0,
-      "uiMaxGapMs": 17.660000000000082,
+      "uiMaxGapMs": 17.620000000000005,
       "requestCount": 28,
       "requests": [
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/index.html",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/index.html",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/page.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/page.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/fixtures/pf01-cases.json",
+          "url": "http://127.0.0.1:52602/tests/proofing/fixtures/pf01-cases.json",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         }
       ],
@@ -1137,6 +1175,44 @@
           "spelling": "unavailable"
         },
         "unavailable": {
+          "coverage": [
+            {
+              "end": 33,
+              "grammar": "skipped",
+              "grammarReason": "disabled",
+              "language": "pt-BR",
+              "qualified": false,
+              "spelling": "unavailable",
+              "spellingReason": "dictionary_unavailable",
+              "start": 0
+            }
+          ],
+          "dictionaryGeneration": 0,
+          "issues": [],
+          "ok": true,
+          "protocol": 1,
+          "status": "unavailable"
+        },
+        "failedLoad": {
+          "error": {
+            "code": "dictionary_decode_error",
+            "message": ".aff line 1: not UTF-8: invalid utf-8 sequence of 1 bytes from index 0"
+          },
+          "ok": false,
+          "protocol": 1
+        },
+        "statusAfterFailedLoad": {
+          "dictionary": null,
+          "generation": 0,
+          "grammar": "checked",
+          "installed": false,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "unavailable"
+        },
+        "afterFailedLoad": {
           "coverage": [
             {
               "end": 33,
@@ -1762,34 +1838,34 @@
             "count": 40,
             "minMs": 0,
             "p50Ms": 0.01999999999998181,
-            "p95Ms": 0.020000000000038654,
-            "maxMs": 0.020000000000038654,
-            "meanMs": 0.016500000000000625
+            "p95Ms": 0.03999999999996362,
+            "maxMs": 0.040000000000020464,
+            "meanMs": 0.018000000000000682
           },
           "long": {
             "textLength": 1730,
             "count": 40,
-            "minMs": 0.2999999999999545,
-            "p50Ms": 0.3199999999999932,
-            "p95Ms": 0.36000000000001364,
-            "maxMs": 0.39999999999997726,
-            "meanMs": 0.32999999999999974
+            "minMs": 0.2799999999999727,
+            "p50Ms": 0.30000000000001137,
+            "p95Ms": 0.34000000000003183,
+            "maxMs": 0.36000000000001364,
+            "meanMs": 0.30900000000000033
           },
           "fixtureChecks": {
             "count": 14,
             "minMs": 0,
             "p50Ms": 0.03999999999996362,
-            "p95Ms": 39.81999999999999,
-            "maxMs": 39.81999999999999,
-            "meanMs": 3.030000000000005
+            "p95Ms": 37.079999999999984,
+            "maxMs": 37.079999999999984,
+            "meanMs": 2.828571428571422
           },
           "suggestion": {
             "count": 40,
-            "minMs": 28.939999999999827,
-            "p50Ms": 30.279999999999973,
-            "p95Ms": 34.51999999999998,
-            "maxMs": 36,
-            "meanMs": 31.061499999999995
+            "minMs": 28.819999999999936,
+            "p50Ms": 30.019999999999982,
+            "p95Ms": 33.08000000000004,
+            "maxMs": 33.97999999999996,
+            "meanMs": 30.1
           }
         },
         "memory": {
@@ -1797,18 +1873,18 @@
           "wasmMemoryPages": 839
         },
         "timings": {
-          "wasmFetchMs": 2.379999999999999,
-          "wasmInitMs": 9.14,
-          "engineReadyMs": 11.579999999999998,
+          "wasmFetchMs": 2.1799999999999997,
+          "wasmInitMs": 9.8,
+          "engineReadyMs": 12.059999999999999,
           "unavailableCheckMs": 0.09999999999999787,
-          "dictionaryFetchMs": 13.96,
+          "dictionaryFetchMs": 8.900000000000002,
           "dictionaryBytes": {
             "aff": 979792,
             "dic": 4477695
           },
-          "dictionaryInstallMs": 238.9,
-          "readyMs": 264.74,
-          "totalReadyMs": 1566.08
+          "dictionaryInstallMs": 220.3,
+          "readyMs": 241.64,
+          "totalReadyMs": 1500.82
         }
       },
       "multiEditor": {
@@ -1822,9 +1898,9 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 311.18,
-            "initMs": 33.24,
-            "installMs": 263.4,
+            "totalMs": 288.06,
+            "initMs": 21.960000000000004,
+            "installMs": 248.26,
             "checkMs": 0.13999999999998636
           },
           {
@@ -1835,9 +1911,9 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 301.18,
-            "initMs": 22.619999999999997,
-            "installMs": 261.46,
+            "totalMs": 284.20000000000005,
+            "initMs": 12.96,
+            "installMs": 251.77999999999997,
             "checkMs": 0.1400000000000432
           },
           {
@@ -1848,27 +1924,27 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 281.02000000000004,
-            "initMs": 9.5,
-            "installMs": 260.34,
-            "checkMs": 0.1400000000000432
-          },
-          {
-            "ok": true,
-            "installed": true,
-            "generation": 1,
-            "issueCount": 1,
-            "wasmBytes": 1580263,
-            "dictionaryBytes": 5457487,
-            "memoryBytes": 54984704,
-            "totalMs": 308.53999999999996,
-            "initMs": 12.260000000000002,
-            "installMs": 274.74,
+            "totalMs": 276.08000000000004,
+            "initMs": 8.440000000000001,
+            "installMs": 255.86,
             "checkMs": 0.12000000000000455
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 301.38,
+            "initMs": 32.5,
+            "installMs": 251.14,
+            "checkMs": 0.0999999999999659
           }
         ],
         "totalWasmMemoryBytes": 219938816,
-        "totalTimeMs": 311.18
+        "totalTimeMs": 301.38
       },
       "budgetFailures": [],
       "failures": [],
@@ -1883,95 +1959,95 @@
       "crossOriginIsolatedMemory": null,
       "jsHeap": null,
       "mainThreadWasmCalls": 0,
-      "uiMaxGapMs": 17.59999999999991,
+      "uiMaxGapMs": 18.54000000000019,
       "requestCount": 22,
       "requests": [
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/index.html",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/index.html",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/page.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/page.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/fixtures/pf01-cases.json",
+          "url": "http://127.0.0.1:52602/tests/proofing/fixtures/pf01-cases.json",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/tests/proofing/browser/proofing-worker.js",
+          "url": "http://127.0.0.1:52602/tests/proofing/browser/proofing-worker.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm.js",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm.js",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
+          "url": "http://127.0.0.1:52602/rust/proofing/pkg/oasis_proofing_wasm_bg.wasm",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.aff",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         },
         {
-          "url": "http://127.0.0.1:52547/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
+          "url": "http://127.0.0.1:52602/rust/proofing/.cache/dictionaries/pt-BR/pt_BR.dic",
           "hasBody": false
         }
       ],
@@ -2025,6 +2101,44 @@
           "spelling": "unavailable"
         },
         "unavailable": {
+          "coverage": [
+            {
+              "end": 33,
+              "grammar": "skipped",
+              "grammarReason": "disabled",
+              "language": "pt-BR",
+              "qualified": false,
+              "spelling": "unavailable",
+              "spellingReason": "dictionary_unavailable",
+              "start": 0
+            }
+          ],
+          "dictionaryGeneration": 0,
+          "issues": [],
+          "ok": true,
+          "protocol": 1,
+          "status": "unavailable"
+        },
+        "failedLoad": {
+          "error": {
+            "code": "dictionary_decode_error",
+            "message": ".aff line 1: not UTF-8: invalid utf-8 sequence of 1 bytes from index 0"
+          },
+          "ok": false,
+          "protocol": 1
+        },
+        "statusAfterFailedLoad": {
+          "dictionary": null,
+          "generation": 0,
+          "grammar": "checked",
+          "installed": false,
+          "locale": "pt-BR",
+          "ok": true,
+          "protocol": 1,
+          "qualified": true,
+          "spelling": "unavailable"
+        },
+        "afterFailedLoad": {
           "coverage": [
             {
               "end": 33,
@@ -2650,34 +2764,34 @@
             "count": 40,
             "minMs": 0,
             "p50Ms": 0.01999999999998181,
-            "p95Ms": 0.03999999999999204,
-            "maxMs": 0.18000000000000682,
-            "meanMs": 0.019999999999999574
+            "p95Ms": 0.040000000000020464,
+            "maxMs": 0.3199999999999932,
+            "meanMs": 0.0259999999999998
           },
           "long": {
             "textLength": 1730,
             "count": 40,
             "minMs": 0.1599999999999966,
-            "p50Ms": 0.20000000000001705,
+            "p50Ms": 0.19999999999998863,
             "p95Ms": 0.4399999999999977,
-            "maxMs": 0.5999999999999943,
-            "meanMs": 0.24450000000000002
+            "maxMs": 0.47999999999998977,
+            "meanMs": 0.2489999999999995
           },
           "fixtureChecks": {
             "count": 14,
             "minMs": 0,
-            "p50Ms": 0.19999999999998863,
-            "p95Ms": 36.08000000000001,
-            "maxMs": 36.08000000000001,
-            "meanMs": 2.9028571428571417
+            "p50Ms": 0.13999999999998636,
+            "p95Ms": 35.39999999999998,
+            "maxMs": 35.39999999999998,
+            "meanMs": 2.8514285714285705
           },
           "suggestion": {
             "count": 40,
-            "minMs": 22.540000000000077,
-            "p50Ms": 23.620000000000005,
-            "p95Ms": 25.160000000000082,
-            "maxMs": 26.440000000000026,
-            "meanMs": 23.761000000000003
+            "minMs": 22.41999999999996,
+            "p50Ms": 23.660000000000025,
+            "p95Ms": 24.680000000000007,
+            "maxMs": 25.71999999999997,
+            "meanMs": 23.69600000000001
           }
         },
         "memory": {
@@ -2685,18 +2799,18 @@
           "wasmMemoryPages": 839
         },
         "timings": {
-          "wasmFetchMs": 2.1000000000000005,
-          "wasmInitMs": 2.8200000000000003,
-          "engineReadyMs": 5.5600000000000005,
-          "unavailableCheckMs": 0.33999999999999986,
-          "dictionaryFetchMs": 7.16,
+          "wasmFetchMs": 2.0600000000000005,
+          "wasmInitMs": 4.68,
+          "engineReadyMs": 8.06,
+          "unavailableCheckMs": 0.8199999999999985,
+          "dictionaryFetchMs": 6.379999999999999,
           "dictionaryBytes": {
             "aff": 979792,
             "dic": 4477695
           },
-          "dictionaryInstallMs": 168.18,
-          "readyMs": 181.64,
-          "totalReadyMs": 1186.2
+          "dictionaryInstallMs": 169.22,
+          "readyMs": 186.44,
+          "totalReadyMs": 1188.5
         }
       },
       "multiEditor": {
@@ -2710,9 +2824,35 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 261.24,
-            "initMs": 3.5999999999999996,
-            "installMs": 240.62,
+            "totalMs": 258.56,
+            "initMs": 2.820000000000002,
+            "installMs": 234.97999999999996,
+            "checkMs": 0.45999999999997954
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 273.47999999999996,
+            "initMs": 2.9400000000000013,
+            "installMs": 250.02,
+            "checkMs": 0.6200000000000045
+          },
+          {
+            "ok": true,
+            "installed": true,
+            "generation": 1,
+            "issueCount": 1,
+            "wasmBytes": 1580263,
+            "dictionaryBytes": 5457487,
+            "memoryBytes": 54984704,
+            "totalMs": 271.42,
+            "initMs": 3.5,
+            "installMs": 249.64000000000001,
             "checkMs": 0.4600000000000364
           },
           {
@@ -2723,40 +2863,14 @@
             "wasmBytes": 1580263,
             "dictionaryBytes": 5457487,
             "memoryBytes": 54984704,
-            "totalMs": 287.1,
-            "initMs": 2.620000000000001,
-            "installMs": 261.8,
-            "checkMs": 0.5199999999999818
-          },
-          {
-            "ok": true,
-            "installed": true,
-            "generation": 1,
-            "issueCount": 1,
-            "wasmBytes": 1580263,
-            "dictionaryBytes": 5457487,
-            "memoryBytes": 54984704,
-            "totalMs": 260.42,
-            "initMs": 4.18,
-            "installMs": 238.46000000000004,
-            "checkMs": 0.4000000000000341
-          },
-          {
-            "ok": true,
-            "installed": true,
-            "generation": 1,
-            "issueCount": 1,
-            "wasmBytes": 1580263,
-            "dictionaryBytes": 5457487,
-            "memoryBytes": 54984704,
-            "totalMs": 268.92,
-            "initMs": 2.960000000000001,
-            "installMs": 241.44000000000003,
-            "checkMs": 0.6000000000000227
+            "totalMs": 263.74,
+            "initMs": 2.92,
+            "installMs": 242.22000000000003,
+            "checkMs": 0.4399999999999977
           }
         ],
         "totalWasmMemoryBytes": 219938816,
-        "totalTimeMs": 287.1
+        "totalTimeMs": 273.47999999999996
       },
       "budgetFailures": [],
       "failures": [],
