@@ -300,10 +300,71 @@ This is not approval to ship dictionaries or editor UI:
    its own data and benchmark decision.
 3. PF-01 budgets are POC-scale. PF-04/PF-06 must re-measure with the editor
    controller, UI, incremental invalidation and large documents.
-4. The `check_paragraph` and `suggest` JSON boundary still needs the typed TS
-   adapter, worker provider, issue store and offset/snapshot integration in
-   PF-02–PF-04.
+4. The worker provider, issue store and editor controller integration remain in
+   PF-03–PF-04; PF-02 supplies the typed contract and snapshot adapter.
 5. The CI job `.github/workflows/proofing-wasm.yml` runs format, clippy, native
    tests, the locked release build, the Node differential and three-browser
    qualification. It downloads (never commits) and hash-verifies the pinned
    dictionary on each run.
+
+---
+
+## PF-02 — Typed contracts and offset/snapshot adapter
+
+**Status: complete (pure TypeScript; no UI or worker wiring).**
+
+The integration seam lives in `src/core/proofing/` and imports neither Solid,
+DOM, the worker provider nor WASM. It mirrors the Rust JSON boundary from
+`rust/proofing/src/engine.rs` and independently re-validates both directions.
+
+| File | Purpose |
+| --- | --- |
+| `contracts.ts` | Protocol `1`, request/response types, typed errors, 100,000-byte and six-suggestion caps, locale allowlist. |
+| `locale.ts` | BCP-47 canonicalization (`pt-br`/`PT_BR` → `pt-BR`), allowlist classification and qualified/unqualified flags. |
+| `projection.ts` | Editor paragraph adapter: run kinds, tracked deletions, direct `w:noProof`/hidden formatting, injectable effective-style resolver. |
+| `request.ts` | Full-partition construction, UTF-16 boundary checks, language fallback, offset-preserving masking and independent request validation. |
+| `response.ts` | Response parsing and independent validation of coverage, issue ranges, languages, status, generation and suggestion bounds. |
+| `index.ts` | Public surface for PF-03/PF-04. |
+
+Contract decisions:
+
+- Transport ranges remain half-open UTF-16. Run boundaries inside a surrogate
+  pair are rejected unless the adjacent runs merge first (same language and skip
+  state); a word or emoji split by formatting therefore stays intact.
+- Every non-empty paragraph is sent as a sorted, contiguous partition from `0` to
+  `text.length`. Empty text requires an empty span list.
+- Adjacent runs merge only when their canonical language and skip state match.
+  `pt-BR` / `pt-br` formatting runs merge; a `w:noProof` or language change keeps
+  the boundary.
+- Objects, tracked deletions, field instructions and hidden text are replaced by
+  one U+FFFC per UTF-16 unit. Offsets never move, and non-prose bytes are not
+  sent as checkable text.
+- A checked run without an explicit language uses the paragraph's explicit
+  document fallback. Without a fallback the adapter fails with
+  `missing_language`; it never silently calls the upstream `from_tag(None)`.
+- Structurally valid but unsupported tags (`pt-PT`, `fr-FR`) pass through
+  canonically so the engine can report `unavailable`; malformed tags fail with
+  `invalid_language`.
+- The JS response validator rejects out-of-bounds or surrogate-splitting issues,
+  issues in skipped/unavailable coverage, language mismatches, non-canonical
+  tags, checked or qualified claims for unqualified locales, more than six
+  suggestions, coverage gaps, stale generations and a status that does not match
+  the reported coverage.
+
+Pure verification (no browser or Rust required):
+
+```
+$ npx vitest run tests/vitest/__tests__/core/proofing
+ Test Files  2 passed (2)
+      Tests  36 passed (36)
+```
+
+Coverage includes mixed formatting runs, a word split across runs, `noProof`
+boundaries, `pt-PT` unavailability, fallback resolution, object/deletion/field/
+hidden masking with stable offsets, emoji and lone-surrogate boundaries, the
+UTF-8 cap, malformed partitions, stale generations, skipped-region issues and
+suggestion bounds.
+
+Gate results: `npm run typecheck`, `npm run lint`, the focused PF-02 suites and
+the full non-UI `npm test` pass. No UI files, worker protocol or WASM artifacts
+changed in this milestone.
