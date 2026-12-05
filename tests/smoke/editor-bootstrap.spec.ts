@@ -111,3 +111,27 @@ test("tab stop lab opens the actual editable document and ruler", async ({ page 
   await expect(marker).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+
+test("balloon shell shows functional contextual formatting for a text selection", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.addInitScript(() => localStorage.setItem("oasis.welcomeSeen", "1"));
+  await page.goto("/oasis-editor/?demo=1&shell=balloon#/editor");
+  const input = page.getByTestId("editor-input");
+  const balloon = page.getByTestId("editor-balloon-toolbar");
+  await expect(page.getByTestId("editor-page").first()).toBeVisible();
+  await expect(balloon).toHaveCount(0);
+  await input.focus();
+  await page.keyboard.type("Balloon");
+  for (let i = 0; i < 7; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await expect(balloon).toBeVisible();
+  const bold = balloon.getByTestId("editor-toolbar-bold");
+  await expect(bold).toBeEnabled();
+  await bold.click();
+  await expect(bold).toHaveAttribute("aria-pressed", "true");
+  await input.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(balloon).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

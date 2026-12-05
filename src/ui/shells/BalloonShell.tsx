@@ -1,14 +1,112 @@
-import type { JSX } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js";
+import { isSelectionCollapsed } from "@/core/selection.js";
+import { useI18n } from "@/i18n/I18nContext.js";
+import { createToolbarApi } from "@/ui/components/Toolbar/state/createToolbarApi.js";
+import { ToolbarItemRenderer } from "@/ui/components/Toolbar/renderers/ToolbarItemRenderer.js";
+import { OASIS_TOOLBAR_ITEMS } from "@/ui/components/Toolbar/presets/builtinToolbarIds.js";
+import "@/ui/components/Toolbar/toolbar.css";
 import { OasisEditorEditor } from "@/ui/OasisEditorEditor.js";
 import type { ShellProps } from "./DocumentShell.js";
 import { PluginUiHost } from "@/ui/components/PluginUi/PluginUiHost.js";
 
+const balloonItems = new Set<string>([
+  OASIS_TOOLBAR_ITEMS.bold,
+  OASIS_TOOLBAR_ITEMS.italic,
+  OASIS_TOOLBAR_ITEMS.underlineControl,
+  OASIS_TOOLBAR_ITEMS.strike,
+  OASIS_TOOLBAR_ITEMS.color,
+  OASIS_TOOLBAR_ITEMS.highlight,
+  OASIS_TOOLBAR_ITEMS.link,
+]);
+
 export function BalloonShell(props: ShellProps): JSX.Element {
+  const api = createToolbarApi(props.toolbarHost, useI18n());
+  const [registryVersion, setRegistryVersion] = createSignal(0);
+  const [position, setPosition] = createSignal<{ left: number; top: number } | null>(null);
+  let stage: HTMLElement | undefined;
+  let toolbar: HTMLDivElement | undefined;
+  let frame: number | undefined;
+
+  const items = createMemo(() => {
+    registryVersion();
+    return props.toolbarRegistry.getOrdered().filter(item => balloonItems.has(item.id));
+  });
+  const visible = (): boolean =>
+    props.showChrome && props.showToolbar && !props.isReadOnly &&
+    !isSelectionCollapsed(props.state.selection) &&
+    props.overlays.selectionBoxes().length > 0 && items().length > 0;
+
+  // Read the rendered selection overlay rather than native window.getSelection():
+  // the canvas owns selection, and its DOM rectangles already include zoom.
+  const updatePosition = (): void => {
+    if (!visible() || !stage || !toolbar) {
+      setPosition(null);
+      return;
+    }
+    const viewport = stage.querySelector('[data-testid="editor-editor"]');
+    if (!viewport) {
+      setPosition(null);
+      return;
+    }
+    const bounds = viewport.getBoundingClientRect();
+    const origin = stage.getBoundingClientRect();
+    const rects = Array.from(stage.querySelectorAll('[data-testid="editor-selection-box"]'))
+      .map(el => el.getBoundingClientRect())
+      .filter(rect => rect.bottom > bounds.top && rect.top < bounds.bottom &&
+        rect.right > bounds.left && rect.left < bounds.right);
+    const first = rects[0];
+    if (!first) {
+      setPosition(null);
+      return;
+    }
+    const width = toolbar.offsetWidth;
+    const height = toolbar.offsetHeight;
+    const gap = 8;
+    const anchor = (Math.max(first.left, bounds.left) + Math.min(first.right, bounds.right)) / 2;
+    const left = Math.max(bounds.left + gap, Math.min(anchor - width / 2, bounds.right - width - gap));
+    const above = first.top - height - gap;
+    const below = first.bottom + gap;
+    const top = Math.max(bounds.top + gap, Math.min(
+      above >= bounds.top + gap ? above : below,
+      bounds.bottom - height - gap,
+    ));
+    setPosition({ left: left - origin.left, top: top - origin.top });
+  };
+  const schedulePosition = (): void => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      updatePosition();
+    });
+  };
+
+  createEffect(() => {
+    if (!visible()) setPosition(null);
+    props.overlays.selectionBoxes();
+    props.layout.zoomFactor?.();
+    schedulePosition();
+  });
+  onMount(() => {
+    const unsubscribe = props.toolbarRegistry.onChange(() => setRegistryVersion(v => v + 1));
+    window.addEventListener("scroll", schedulePosition, true);
+    window.addEventListener("resize", schedulePosition);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedulePosition) : undefined;
+    if (stage) observer?.observe(stage);
+    schedulePosition();
+    onCleanup(() => {
+      unsubscribe();
+      observer?.disconnect();
+      window.removeEventListener("scroll", schedulePosition, true);
+      window.removeEventListener("resize", schedulePosition);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    });
+  });
+
   return (
     <div class="oasis-balloon-shell">
       <PluginUiHost editor={props.runtimeEditor}>
         <div class="oasis-editor-main-container">
-          <section class="oasis-editor-stage" style={{ padding: "0" }}>
+          <section ref={stage} class="oasis-editor-stage" style={{ padding: "0", position: "relative" }}>
             <OasisEditorEditor
               state={() => props.state}
               layout={{
@@ -30,6 +128,44 @@ export function BalloonShell(props: ShellProps): JSX.Element {
               inputHandlers={props.inputHandlers}
               fileHandlers={props.fileHandlers}
             />
+            <Show when={visible()}>
+              <div
+                ref={toolbar}
+                role="toolbar"
+                aria-label={api.t("toolbar.font")}
+                class="oasis-editor-balloon-toolbar"
+                data-testid="editor-balloon-toolbar"
+                style={{
+                  position: "absolute",
+                  left: `${position()?.left ?? 0}px`,
+                  top: `${position()?.top ?? 0}px`,
+                  visibility: position() ? "visible" : "hidden",
+                  "z-index": "40",
+                  display: "flex",
+                  "flex-wrap": "wrap",
+                  "align-items": "center",
+                  gap: "2px",
+                  padding: "4px",
+                  "max-width": "calc(100% - 16px)",
+                  "box-sizing": "border-box",
+                  background: "var(--oasis-toolbar-bg, #fff)",
+                  border: "1px solid var(--oasis-toolbar-border, #d0d5dd)",
+                  "border-radius": "8px",
+                  "box-shadow": "0 4px 16px rgba(0,0,0,.18)",
+                  "--oasis-dropdown-chevron-size": "12px",
+                }}
+                onMouseDown={event => {
+                  if (!(event.target instanceof Element) ||
+                    !event.target.closest("select, input, textarea, label")) {
+                    event.preventDefault();
+                  }
+                }}
+              >
+                <For each={items()}>
+                  {item => <ToolbarItemRenderer item={item} api={api} />}
+                </For>
+              </div>
+            </Show>
           </section>
         </div>
       </PluginUiHost>
