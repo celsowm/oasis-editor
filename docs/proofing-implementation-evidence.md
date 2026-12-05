@@ -538,3 +538,60 @@ and `eslint` on the changed files are clean.
   the integration slice after this core commit.
 - Performance budgets from PF-01 remain POC-scale; they must be re-measured
   with this controller, the real UI and large documents in PF-11.
+
+---
+
+## PF-05 — Editor-only annotation geometry and mark painter
+
+**Status: core complete (geometry + painter, pure functions). Renderer/overlay
+wiring and cross-browser pixel evidence are the integration follow-up.**
+
+### What was added
+
+| File | Purpose |
+| --- | --- |
+| `src/ui/proofing/proofingGeometry.ts` | `computeProofingAnnotations(snapshot, issues, { visiblePages? })`: maps half-open UTF-16 issue ranges (projected == source offsets, because the projection masks non-prose with one U+FFFC per UTF-16 unit) onto snapshot line slots. One segment per (issue, line) intersection, per occurrence (repeated headers/page/column fragments each painted), clamped to fragment and line ranges, RTL-aware x-extent, interpolation for compressed display offsets, vertical text reported as `unsupported-layout`, unknown paragraphs as `not-in-snapshot`. |
+| `src/ui/proofing/proofingPainter.ts` | `paintProofingAnnotations(ctx, segments, { colors?, amplitude?, wavelength? })`: strokes one wavy underline per segment, red `#d13438` spelling / blue `#2b6cb0` grammar by default, wave clamped inside the line box (`y + amplitude <= top + height`). Structural `ProofingPaintContext`, so a real `CanvasRenderingContext2D` satisfies it and tests use a mock. |
+
+### Geometry decisions
+
+- Snapshot slot offsets are source paragraph offsets after
+  `displayOffsetToSource`, so issue ranges need no remapping; the 1:1 mapping
+  relies on the projection's length-preserving U+FFFC masking (PF-02).
+- Segment x-extent uses the per-character boundary slots: LTR takes
+  `slot[segEnd].left` as the right edge; RTL (slot lefts decreasing) takes
+  `slot[segStart].left + advance`. Mixed-direction bidi lines use the line's
+  overall direction — an accepted 1.0 approximation, flagged for PF-11
+  qualification.
+- Segments are emitted in the snapshot's surface-anchored space; the future
+  overlay subtracts the surface origin exactly like selection boxes do, so
+  zoom/DPR are accounted for once by the existing snapshot contract.
+- Nothing here touches layout, hit testing, selection, export, print or the
+  document model; marks are presentation-only by construction.
+
+### Behaviour verified by unit tests (`tests/vitest/__tests__/ui/proofing/`)
+
+- Exact slot-boundary segment for a single-line issue (left/width/baseline/
+  descent), wrapped issues split per line, fragment clamping, out-of-bounds
+  clamping, repeated headers on multiple pages, `visiblePages` filtering
+  (filtered pages are not reported skipped), table-cell occurrences, vertical
+  text → `unsupported-layout`, unknown paragraph → `not-in-snapshot`, RTL
+  extents, empty ranges ignored, multiple issues per paragraph, sparse-slot
+  interpolation.
+- Painter: one path per segment, kind→color mapping, custom colors, exact
+  right-edge landing, wave clamped inside the line box for low baselines,
+  empty input paints nothing.
+
+Test counts: new proofing UI suites 19 tests across 2 files; full UI project
+545 passed (`npx vitest run --project ui`), core project 2659 passed /
+4 skipped; `npm run typecheck` and `eslint` on changed files clean.
+
+### Not done in this slice (by design)
+
+- No hookup into `canvasPageRenderer`/overlay yet — that is the PF-05
+  integration commit (paint only visible pages, repaint coalescing, theme
+  tokens instead of hardcoded defaults, dark-theme colors).
+- No cross-browser pixel/geometry evidence yet; that lands with the renderer
+  integration (assert actual pixels/geometry, retain screenshots per plan §15).
+- No context-menu hit testing of marks, no F7 navigation (PF-07/PF-08).
+- Bidi mixed-direction lines and rotated text remain approximations/skips.
