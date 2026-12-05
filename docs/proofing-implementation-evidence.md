@@ -454,3 +454,87 @@ by the zero additional dictionary fetches from a fresh provider.
 The harness is intentionally not part of CI yet: it depends on local VERO
 artifacts that are not redistributable, so it stays an opt-in local check like
 `proofing:wasm:browser`.
+
+---
+
+## PF-04 — Per-editor controller, document snapshot and IssueStore
+
+**Status: complete (core only; no UI, canvas or editor-state wiring).**
+
+Depends on PF-02 (contracts/projection) and PF-03 (provider). Everything here is
+pure TypeScript in `src/core/proofing/`: no DOM, no Solid, no direct worker
+access — the controller talks to the engine through the structural
+`ProofingControllerProvider` interface that the PF-03 `ProofingProvider` already
+satisfies.
+
+### What was added
+
+| File | Purpose |
+| --- | --- |
+| `document-snapshot.ts` | `buildProofingSnapshot(document)`: walks sections, all header/footer variants, footnotes/endnotes and descends into tables; adapts every paragraph with *effective* styles (named-style chain + local overrides), so inherited `w:lang`/`w:noProof`/hidden are honoured; reports zone, section index and list participation per logical paragraph key. |
+| `issue-store.ts` | `ProofingIssueStore`: transient observable store of current issues + coverage per paragraph key, with stable issue ids, listener notification, a monotonic revision, IME suppression flags and LRU eviction (bounded at 500 entries by default; queued/in-flight entries are never evicted). Never serialized into the document. |
+| `controller.ts` | `ProofingController`: per-editor orchestration — snapshot diffing, dirty queue with 250 ms debounce, bounded in-flight requests (default 4, abortable), stale-reply rejection, document epoch, options generation, dictionary-generation invalidation, priority (F7-style) requests, disposal. |
+| `index.ts` | Exports the three modules. |
+
+### Contract decisions
+
+- Checking keys on the stable logical paragraph id, never a page/screen index.
+  `updateDocument` fingerprints each paragraph over the proofing-relevant
+  projection only (text, per-run language/noProof/hidden/kind, list flag,
+  fallback language), so pure styling edits do not re-check and only edited
+  paragraphs are re-queued.
+- A document id change bumps the epoch, clears the store and rejects every
+  reply from the previous epoch. The first document is not a swap.
+- Queue entries coalesce by key; dispatch is latest-version-wins. An in-flight
+  paragraph is never dispatched twice — the queued entry waits for the reply,
+  and a stale reply leaves it queued so the new version is checked immediately
+  when capacity frees. A fresh reply supersedes any queued duplicate.
+- Replies are additionally rejected when the engine dictionary generation moved
+  between dispatch and reply; the paragraph is re-queued against the current
+  generation instead of trusting the stale result.
+- Requests refused before dispatch (100,000 UTF-8 byte cap, missing language
+  without a fallback) are recorded as `skipped` with the sanitized code and
+  never reach the provider. Engine error responses and thrown provider errors
+  are recorded as `error`; prior issues are preserved.
+- IME composition (`setCompositionActive`) drops queued work for the affected
+  paragraphs, suppresses their markers in `listIssues` and re-queues them when
+  composition ends.
+- `requestCheck(key, { priority: true })` bypasses the debounce for explicit
+  review actions; `setFeatures` bumps the options generation and re-checks
+  everything; `invalidateForDictionaryGeneration` re-checks paragraphs whose
+  stored generation differs from the provider's.
+
+### Behaviour verified by unit tests (`tests/vitest/__tests__/core/proofing/`)
+
+- Snapshot order/zones across sections, header/footer variants, tables,
+  footnotes and endnotes; effective language/noProof inheritance through named
+  styles with explicit `false` override; hidden/webHidden/specVanish; list
+  detection direct and inherited; fallback plumbing.
+- Store: result storage with stable deduped ids, listener/revision semantics,
+  throwing-listener isolation, queued/checking/failure transitions preserving
+  prior issues, suppression visibility, LRU eviction protecting queued and
+  in-flight entries, capacity clamping.
+- Controller (fake provider + fake timers): debounce dispatch with full-partition
+  requests, update coalescing, incremental re-check of changed paragraphs only,
+  issue storage, stale-reply discard + re-dispatch, epoch swap semantics,
+  pre-dispatch refusals (`paragraph_too_large`, `missing_language`), IME
+  suppression/resume, feature changes, max-in-flight bounding, priority
+  dispatch, error response/throw recording, dictionary-generation mismatch
+  re-check and invalidation, disposal inertness.
+
+Test counts: proofing suites 104 tests across 9 files; full non-UI suite
+2659 passed, 4 skipped (`npx vitest run --project core`); `npm run typecheck`
+and `eslint` on the changed files are clean.
+
+### Not done in PF-04 (by design)
+
+- No canvas geometry, annotations, context menu, review pane, F7 handler or
+  ribbon entries (PF-05–PF-08).
+- No correction transactions, ignore/personal-dictionary actions (PF-06).
+- No viewport-first prioritization of offscreen paragraphs; the queue is FIFO
+  with explicit priority only.
+- The host must call `updateDocument` on committed document changes and
+  `setCompositionActive` from the IME lifecycle; that editor-state wiring is
+  the integration slice after this core commit.
+- Performance budgets from PF-01 remain POC-scale; they must be re-measured
+  with this controller, the real UI and large documents in PF-11.
