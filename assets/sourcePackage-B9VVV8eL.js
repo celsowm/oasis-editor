@@ -1,1 +1,0 @@
-import{n as s,r,t as a}from"./OasisEditorApp-B3Fcj1KY.js";export{r as captureDocxSourcePackage};
