@@ -430,6 +430,68 @@ describe("ProofingController", () => {
     controller.dispose();
   });
 
+  it("treats replies from a previous options generation as stale", async () => {
+    const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
+    const fake = createFakeProvider({
+      respond: () => new Promise<ProofingCheckResponse>((resolve) => resolvers.push(resolve)),
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.grammar).toBe(false);
+
+    // Options change while the request is in flight: its reply must not win
+    // over the queued re-check with the new options.
+    controller.setFeatures({ grammar: true });
+    resolvers[0]?.(okResponse(fake.calls[0]!, 7));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState("p1")?.status).not.toBe("ok");
+    expect(fake.calls).toHaveLength(2);
+    expect(fake.calls[1]?.grammar).toBe(true);
+
+    resolvers[1]?.(okResponse(fake.calls[1]!, 7));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    controller.dispose();
+  });
+
+  it("does not let an in-flight priority entry starve other paragraphs", async () => {
+    const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
+    const fake = createFakeProvider({
+      respond: () => new Promise<ProofingCheckResponse>((resolve) => resolvers.push(resolve)),
+    });
+    const controller = new ProofingController({
+      provider: fake.provider,
+      fallbackLanguage: "pt-BR",
+      debounceMs: 250,
+      maxInFlight: 2,
+    });
+    controller.updateDocument(docWith("doc-1", [para("p1", "um"), para("p2", "dois")]));
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fake.calls).toHaveLength(2);
+
+    // p2 finishes, freeing one in-flight slot.
+    resolvers[1]?.(okResponse(fake.calls[1]!, 7));
+    await vi.advanceTimersByTimeAsync(0);
+
+    // A new paragraph arrives and p1 gets a priority (F7-style) request while
+    // still in flight. p1's queued duplicate must not block p3.
+    controller.updateDocument(
+      docWith("doc-1", [para("p1", "um"), para("p2", "dois"), para("p3", "três")]),
+    );
+    expect(controller.requestCheck("p1", { priority: true })).toBe(true);
+    expect(fake.calls).toHaveLength(3);
+    expect(fake.calls[2]?.text).toBe("três");
+
+    resolvers[0]?.(okResponse(fake.calls[0]!, 7));
+    resolvers[2]?.(okResponse(fake.calls[2]!, 7));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    expect(controller.getState("p3")?.status).toBe("ok");
+    controller.dispose();
+  });
+
   it("dispose aborts in-flight work and ignores late replies", async () => {
     const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
     const fake = createFakeProvider({

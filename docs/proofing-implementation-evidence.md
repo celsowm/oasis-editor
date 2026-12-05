@@ -526,6 +526,25 @@ Test counts: proofing suites 104 tests across 9 files; full non-UI suite
 2659 passed, 4 skipped (`npx vitest run --project core`); `npm run typecheck`
 and `eslint` on the changed files are clean.
 
+### Review hardening (post-slice)
+
+- The options generation is now part of the in-flight request identity: a
+  `setFeatures` after dispatch makes the reply stale, so the queued re-check
+  with the new options can no longer be superseded by the old reply.
+- `flush` no longer head-of-line blocks: an in-flight paragraph's queued
+  duplicate (including a priority/F7 request) stays queued without starving
+  other paragraphs while in-flight capacity is free.
+- The paragraph fingerprint is structured JSON (no concatenated-field
+  collisions, no control characters in source), and the dispatch captures the
+  dictionary generation exactly once.
+- `proofingMarkY` takes the wave amplitude, so the clamp is correct for custom
+  painter options instead of hardcoding the default.
+- Known, documented gaps left for later slices: `updateDocument` rebuilds the
+  whole snapshot per call (O(document) per edit; needs an incremental API
+  before the PF-11 large-document budget), and `listIssues` is insertion
+  ordered — F7 navigation must sort by document order and use
+  `(paragraphKey, id)` as issue identity.
+
 ### Not done in PF-04 (by design)
 
 - No canvas geometry, annotations, context menu, review pane, F7 handler or

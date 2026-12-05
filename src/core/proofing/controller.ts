@@ -105,6 +105,8 @@ interface InFlightEntry {
   key: string;
   version: string;
   epoch: number;
+  /** Options generation at dispatch; a later setFeatures makes the reply stale. */
+  optionsGeneration: number;
   generation: number | null;
   abort: AbortController;
 }
@@ -116,22 +118,18 @@ interface InFlightEntry {
  * pure styling edits do not re-check the paragraph.
  */
 function fingerprintParagraph(snapshot: ProofingSnapshotParagraph): string {
-  const parts: string[] = [
-    snapshot.listItem ? "list" : "-",
-    snapshot.projection.fallbackLanguage ?? "",
-  ];
-  for (const run of snapshot.projection.runs) {
-    parts.push(
-      [
-        run.text,
-        run.language ?? "",
-        run.noProof === true ? "noproof" : "",
-        run.hidden === true ? "hidden" : "",
-        run.kind ?? "text",
-      ].join(""),
-    );
-  }
-  return parts.join("");
+  // Structured JSON, not concatenation: field boundaries can never collide.
+  return JSON.stringify([
+    snapshot.listItem,
+    snapshot.projection.fallbackLanguage ?? null,
+    snapshot.projection.runs.map((run) => [
+      run.text,
+      run.language ?? null,
+      run.noProof === true,
+      run.hidden === true,
+      run.kind ?? "text",
+    ]),
+  ]);
 }
 
 export class ProofingController {
@@ -410,31 +408,31 @@ export class ProofingController {
   private flush(): void {
     if (this.disposed) return;
     this.clearTimer();
-    while (this.queue.size > 0 && this.inFlight.size < this.maxInFlight) {
-      const entry = this.peekNext();
+    while (this.inFlight.size < this.maxInFlight) {
+      const entry = this.takeNextDispatchable();
       if (!entry) break;
       const record = this.paragraphs.get(entry.key);
-      if (!record) {
-        this.queue.delete(entry.key); // paragraph vanished since enqueueing
-        continue;
-      }
-      if (this.store.get(entry.key)?.suppressed) {
-        this.queue.delete(entry.key); // IME composition; re-queued on end
-        continue;
-      }
-      if (this.inFlight.has(entry.key)) {
-        // Wait for the in-flight reply: if it turns out stale, the queued
-        // entry stays and is dispatched when capacity frees.
-        break;
-      }
+      if (!record) continue; // deleted as vanished inside takeNextDispatchable
       this.queue.delete(entry.key);
       this.dispatch(record);
     }
   }
 
-  private peekNext(): QueueEntry | null {
+  /**
+   * Highest-priority, oldest dispatchable entry. Vanished and suppressed
+   * entries are dropped; in-flight entries stay queued (their stale replies
+   * re-dispatch them) but never block other paragraphs from using free
+   * in-flight capacity.
+   */
+  private takeNextDispatchable(): QueueEntry | null {
     let best: QueueEntry | null = null;
-    for (const entry of this.queue.values()) {
+    for (const entry of [...this.queue.values()]) {
+      const record = this.paragraphs.get(entry.key);
+      if (!record || this.store.get(entry.key)?.suppressed) {
+        this.queue.delete(entry.key);
+        continue;
+      }
+      if (this.inFlight.has(entry.key)) continue;
       if (
         !best ||
         entry.priority > best.priority ||
@@ -448,12 +446,13 @@ export class ProofingController {
 
   private dispatch(record: ParagraphRecord): void {
     const key = record.snapshot.key;
+    const generation = this.provider.getGeneration();
     const build = buildParagraphCheckRequest(record.snapshot.projection, {
       spelling: this.features.spelling,
       grammar: this.features.grammar,
       suggestions: this.features.suggestions,
       listItem: record.snapshot.listItem,
-      dictionaryGeneration: this.provider.getGeneration() ?? undefined,
+      dictionaryGeneration: generation ?? undefined,
       options: this.features.options,
     });
     if (!build.ok) {
@@ -466,7 +465,8 @@ export class ProofingController {
       key,
       version: record.version,
       epoch: this.epoch,
-      generation: this.provider.getGeneration(),
+      optionsGeneration: this.optionsGeneration,
+      generation,
       abort,
     };
     this.inFlight.set(key, inFlight);
@@ -532,6 +532,9 @@ export class ProofingController {
   private isStale(inFlight: InFlightEntry): boolean {
     if (this.disposed) return true;
     if (inFlight.epoch !== this.epoch) return true;
+    // A setFeatures after dispatch makes the reply stale even when the
+    // paragraph text is unchanged; the queued re-check must survive.
+    if (inFlight.optionsGeneration !== this.optionsGeneration) return true;
     const current = this.paragraphs.get(inFlight.key);
     return !current || current.version !== inFlight.version;
   }

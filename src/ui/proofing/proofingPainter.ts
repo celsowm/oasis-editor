@@ -49,10 +49,13 @@ const DEFAULT_WAVELENGTH = 6;
 
 /**
  * Y position of the wavy line for a segment: just under the baseline, inside
- * the descent, never past the line box bottom.
+ * the descent, never past the line box bottom for the given amplitude.
  */
-export function proofingMarkY(segment: ProofingAnnotationSegment): number {
-  const inBoxLimit = segment.top + segment.height - DEFAULT_AMPLITUDE - 0.5;
+export function proofingMarkY(
+  segment: ProofingAnnotationSegment,
+  amplitude: number = DEFAULT_AMPLITUDE,
+): number {
+  const inBoxLimit = segment.top + segment.height - amplitude - 0.5;
   return Math.min(segment.baseline + segment.descent * 0.5, inBoxLimit);
 }
 
@@ -99,12 +102,7 @@ export function paintProofingAnnotations(
   const wavelength = Math.max(2, options.wavelength ?? DEFAULT_WAVELENGTH);
   for (const segment of segments) {
     const color = segment.kind === "grammar" ? colors.grammar : colors.spelling;
-    const y = proofingMarkY(segment);
-    // Keep the wave inside the line box even for custom amplitudes.
-    const clampedY = Math.min(
-      y,
-      segment.top + segment.height - amplitude - 0.5,
-    );
+    const clampedY = proofingMarkY(segment, amplitude);
     paintWavyLine(ctx, segment.left, clampedY, segment.width, color, {
       amplitude,
       wavelength,
