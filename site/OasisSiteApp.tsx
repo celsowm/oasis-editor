@@ -101,7 +101,7 @@ const copy = {
       tips: {
         document: "Editor completo, com faixa de opções e estrutura de documento.",
         inline: "Editor de formulário: faixa fixa de duas linhas, comandos essenciais e página ajustada à largura.",
-        balloon: "Editor sem barra de ferramentas fixa. Selecione texto para testar as ações contextuais disponíveis.",
+        balloon: "A barra flutuante aparece ao entrar no modo e acompanha o cursor ou a seleção. Clique fora ou pressione Esc para ocultá-la.",
       },
     },
     about: {
@@ -251,7 +251,7 @@ export const TimestampPlugin: OasisPlugin = {
       tips: {
         document: "Full document editor with a ribbon and document layout.",
         inline: "Embedded form editor: fixed two-line ribbon, essential commands and fit-to-width pages.",
-        balloon: "Editor without a fixed toolbar. Select text to try available contextual actions.",
+        balloon: "The floating toolbar appears on entry and follows the caret or selection. Click outside or press Esc to dismiss it.",
       },
     },
     about: {
