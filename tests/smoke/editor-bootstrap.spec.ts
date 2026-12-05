@@ -185,3 +185,35 @@ test("balloon can be dragged without losing selection and reset to the caret", a
   await expect(reset).toBeDisabled();
   await expect.poll(async () => (await balloon.boundingBox())!.y).toBeLessThan(moved.y - 40);
 });
+
+
+test("balloon more options exposes real commands and preserves the floating toolbar", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("oasis.welcomeSeen", "1"));
+  await page.goto("/oasis-editor/?demo=1&shell=balloon#/editor");
+  const balloon = page.getByTestId("editor-balloon-toolbar");
+  const more = balloon.getByTestId("editor-balloon-more");
+  const panel = page.getByTestId("editor-balloon-more-panel");
+  await expect(more).toBeVisible();
+  await page.getByTestId("editor-input").focus();
+  await page.keyboard.type("More");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await more.click();
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId("editor-toolbar-font-family")).toBeVisible();
+  await expect(panel.getByTestId("editor-toolbar-font-size")).toBeVisible();
+  await expect(panel.getByTestId("editor-toolbar-insert-table")).toBeVisible();
+  await expect(panel.getByTestId("editor-toolbar-export-pdf")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(balloon).toBeVisible();
+  await more.click();
+  await expect(panel.getByTestId("editor-toolbar-superscript")).toBeEnabled();
+  await panel.getByTestId("editor-toolbar-superscript").click();
+  await expect(panel).toHaveCount(0);
+  await expect(balloon).toBeVisible();
+  await more.click();
+  await expect(panel.getByTestId("editor-toolbar-superscript")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("site-shell-document").click();
+  await expect(panel).toHaveCount(0);
+  await expect(balloon).toHaveCount(0);
+});

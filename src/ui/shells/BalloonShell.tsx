@@ -3,6 +3,11 @@ import { isSelectionCollapsed } from "@/core/selection.js";
 import { useI18n } from "@/i18n/I18nContext.js";
 import { createToolbarApi } from "@/ui/components/Toolbar/state/createToolbarApi.js";
 import { ToolbarItemRenderer } from "@/ui/components/Toolbar/renderers/ToolbarItemRenderer.js";
+import { Popover } from "@/ui/components/Toolbar/primitives/Popover.js";
+import { ToolIcon } from "@/ui/utils/customIcons.js";
+import type { TranslationKey } from "@/i18n/index.js";
+import type { ToolbarItem } from "@/ui/components/Toolbar/schema/items.js";
+import { bindItem } from "@/ui/components/Toolbar/state/bindItem.js";
 import { OASIS_TOOLBAR_ITEMS } from "@/ui/components/Toolbar/presets/builtinToolbarIds.js";
 import "@/ui/components/Toolbar/toolbar.css";
 import { OasisEditorEditor } from "@/ui/OasisEditorEditor.js";
@@ -19,6 +24,40 @@ const balloonItems = new Set<string>([
   OASIS_TOOLBAR_ITEMS.link,
 ]);
 
+// Keep the floating strip small. The overflow uses the same registry entries
+// and command bindings as the ribbon, never parallel formatting commands.
+const moreGroups: { label: TranslationKey; ids: readonly string[] }[] = [
+  { label: "ribbon.group.font", ids: [
+    OASIS_TOOLBAR_ITEMS.fontFamily, OASIS_TOOLBAR_ITEMS.fontSize,
+    "editor-toolbar-font-increase", "editor-toolbar-font-decrease",
+    OASIS_TOOLBAR_ITEMS.superscript, OASIS_TOOLBAR_ITEMS.subscript,
+    "editor-toolbar-change-case", "editor-toolbar-clear-formatting",
+    OASIS_TOOLBAR_ITEMS.textShading,
+  ] },
+  { label: "ribbon.group.paragraph", ids: [
+    OASIS_TOOLBAR_ITEMS.alignLeft, OASIS_TOOLBAR_ITEMS.alignCenter,
+    OASIS_TOOLBAR_ITEMS.alignRight, OASIS_TOOLBAR_ITEMS.alignJustify,
+    OASIS_TOOLBAR_ITEMS.bulletList, OASIS_TOOLBAR_ITEMS.orderedList,
+    OASIS_TOOLBAR_ITEMS.outdent, OASIS_TOOLBAR_ITEMS.indent,
+    OASIS_TOOLBAR_ITEMS.lineSpacing, OASIS_TOOLBAR_ITEMS.listOptions,
+  ] },
+  { label: "ribbon.tab.insert", ids: [
+    OASIS_TOOLBAR_ITEMS.insertImage, OASIS_TOOLBAR_ITEMS.insertTable,
+    "editor-toolbar-insert-shape", OASIS_TOOLBAR_ITEMS.symbols,
+    OASIS_TOOLBAR_ITEMS.unlink, "editor-toolbar-page-break",
+    OASIS_TOOLBAR_ITEMS.footnote,
+  ] },
+  { label: "ribbon.group.history", ids: [
+    OASIS_TOOLBAR_ITEMS.undo, OASIS_TOOLBAR_ITEMS.redo,
+    "editor-toolbar-cut", "editor-toolbar-copy", "editor-toolbar-paste",
+    "editor-toolbar-find", "editor-toolbar-select-all",
+  ] },
+  { label: "ribbon.tab.file", ids: [
+    OASIS_TOOLBAR_ITEMS.saveDocument, OASIS_TOOLBAR_ITEMS.importDocument,
+    OASIS_TOOLBAR_ITEMS.exportDocx, OASIS_TOOLBAR_ITEMS.exportPdf, OASIS_TOOLBAR_ITEMS.print,
+  ] },
+];
+
 export function BalloonShell(props: ShellProps): JSX.Element {
   const api = createToolbarApi(props.toolbarHost, useI18n());
   const [registryVersion, setRegistryVersion] = createSignal(0);
@@ -30,11 +69,24 @@ export function BalloonShell(props: ShellProps): JSX.Element {
   let frame: number | undefined;
   const [manualPosition, setManualPosition] = createSignal<{ left: number; top: number } | null>(null);
   const [dragging, setDragging] = createSignal(false);
+  const [moreOpen, setMoreOpen] = createSignal(false);
+  let morePanel: HTMLDivElement | undefined;
   let drag: { id: number; x: number; y: number; left: number; top: number } | undefined;
 
   const items = createMemo(() => {
     registryVersion();
     return props.toolbarRegistry.getOrdered().filter(item => balloonItems.has(item.id));
+  });
+  const registryGroups = createMemo(() => {
+    registryVersion();
+    const groups = moreGroups.map(group => ({
+      label: group.label,
+      items: group.ids.map(id => props.toolbarRegistry.get(id))
+        .filter((item): item is ToolbarItem => Boolean(item)),
+    }));
+    const plugins = props.toolbarRegistry.getOrdered().filter(item =>
+      item.tab === "plugins" && item.type !== "separator" && !balloonItems.has(item.id));
+    return [...groups, { label: "ribbon.tab.plugins" as const, items: plugins }];
   });
   const visible = (): boolean =>
     props.showChrome && props.showToolbar && !props.isReadOnly &&
@@ -168,6 +220,7 @@ export function BalloonShell(props: ShellProps): JSX.Element {
       setPosition(null);
       drag = undefined;
       setDragging(false);
+      setMoreOpen(false);
     }
     props.overlays.selectionBoxes();
     props.overlays.caretBox();
@@ -190,7 +243,12 @@ export function BalloonShell(props: ShellProps): JSX.Element {
       }
     };
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") setEngaged(false);
+      if (event.key === "Escape") {
+        // Let the shared popover dismiss its deepest open panel first.
+        if (moreOpen() || (event.target instanceof Element &&
+          event.target.closest(".oasis-editor-portal-theme"))) return;
+        setEngaged(false);
+      }
       else if (event.target instanceof Element &&
         event.target.matches('[data-testid="editor-input"]') && stage?.contains(event.target)) {
         setEngaged(true);
@@ -317,6 +375,61 @@ export function BalloonShell(props: ShellProps): JSX.Element {
                     <path d="M3 7a5 5 0 1 1 1.4 4.5M3 3v4h4" />
                   </svg>
                 </button>
+                <Popover
+                  open={moreOpen()}
+                  onOpenChange={setMoreOpen}
+                  placement="bottom-end"
+                  fitViewport
+                  observeSize
+                  panelClass="oasis-editor-toolbar-dropdown-menu oasis-editor-balloon-more-panel"
+                  panelTestId="editor-balloon-more-panel"
+                  trigger={trigger => (
+                    <button
+                      ref={trigger.ref}
+                      type="button"
+                      class="oasis-editor-tool-button"
+                      classList={{ "oasis-editor-tool-button-active": trigger.open }}
+                      data-testid="editor-balloon-more"
+                      title={api.t("ribbon.moreOptions")}
+                      aria-label={api.t("ribbon.moreOptions")}
+                      aria-haspopup="dialog"
+                      aria-expanded={trigger.open}
+                      onClick={event => {
+                        const opening = !trigger.open;
+                        trigger.toggle();
+                        if (opening && event.detail === 0) queueMicrotask(() =>
+                          morePanel?.querySelector<HTMLElement>("button:not([disabled]), select:not([disabled]), input:not([disabled])")?.focus({ preventScroll: true }));
+                      }}
+                    >
+                      <ToolIcon name="ellipsis" />
+                    </button>
+                  )}
+                >
+                  <div
+                    ref={morePanel}
+                    role="dialog"
+                    aria-label={api.t("ribbon.moreOptions")}
+                    onMouseDown={event => {
+                      if (!(event.target instanceof Element) ||
+                        !event.target.closest("select, input, textarea, label")) event.preventDefault();
+                    }}
+                  >
+                    <For each={registryGroups()}>
+                      {group => (
+                        <Show when={group.items.some(item => bindItem(item, api).visible())}>
+                          <section class="oasis-editor-balloon-more-group" aria-label={api.t(group.label)}>
+                            <div class="oasis-editor-balloon-more-heading">{api.t(group.label)}</div>
+                            <div class="oasis-editor-balloon-more-items">
+                              <For each={group.items}>
+                                {item => <ToolbarItemRenderer item={item} api={api} />}
+                              </For>
+                            </div>
+                          </section>
+                        </Show>
+                      )}
+                    </For>
+                  </div>
+                </Popover>
               </div>
             </Show>
           </section>

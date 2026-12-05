@@ -4037,3 +4037,32 @@
   font-size: 12px;
   text-align: center;
 }
+
+
+/* Balloon overflow: a compact, scrollable panel of the existing controls. */
+.oasis-editor-balloon-more-panel {
+  width: min(360px, calc(100vw - 16px));
+  min-width: 0;
+  max-height: min(68vh, 520px);
+  overflow: auto;
+  box-sizing: border-box;
+  --oasis-dropdown-chevron-size: 12px;
+}
+.oasis-editor-balloon-more-group {
+  padding: 6px 4px;
+}
+.oasis-editor-balloon-more-group + .oasis-editor-balloon-more-group {
+  border-top: 1px solid var(--oasis-toolbar-border);
+}
+.oasis-editor-balloon-more-heading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--oasis-text-muted);
+  margin: 0 0 5px 3px;
+}
+.oasis-editor-balloon-more-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
