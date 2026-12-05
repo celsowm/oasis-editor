@@ -614,3 +614,64 @@ Test counts: new proofing UI suites 19 tests across 2 files; full UI project
   integration (assert actual pixels/geometry, retain screenshots per plan §15).
 - No context-menu hit testing of marks, no F7 navigation (PF-07/PF-08).
 - Bidi mixed-direction lines and rotated text remain approximations/skips.
+
+---
+
+## PF-06 — Typed correction and lexicon actions
+
+**Status: core complete (no UI; context menu and pane arrive in PF-07/PF-08).**
+
+### What was added
+
+| File | Purpose |
+| --- | --- |
+| `src/core/proofing/correction.ts` | `applyProofingCorrection(state, input)`: validates the issue range against the *current* paragraph (bounds, order, surrogate boundaries), requires the exact `expectedText` the issue was computed against (`stale_text` otherwise), and applies one immutable EditorState transition through `setSelection` → `syncActiveSectionToSelection` → `insertTextAtSelection`/`deleteSelectionRange`. |
+| `controller.ts` (additions) | `ignoreOnce`, `ignoreAll`, `addWordToDictionary`, `removeWordFromDictionary`. Lexicon actions go through optional provider methods (`addWord`/`removeWord`/`ignoreWord`), typed `unsupported_operation` when absent, then `invalidateForDictionaryGeneration` re-checks stale results. |
+| `issue-store.ts` (additions) | Ignore Once suppressions per (paragraph, issue id): filtered from `listIssues`/`issueCount` by default (`includeIgnoredOnce` opt-in), observable via the normal revision/listener path, dropped by `remove`/`clear`. |
+
+### Contract decisions
+
+- **Formatting inheritance is deterministic:** the replacement adopts the direct
+  style of the run containing the range start. The editing primitive alone
+  samples the deletion *boundary* style, which dropped bold from corrected
+  words (caught by a test, fixed by passing `styleOverride`). Replacements
+  spanning differently-styled runs collapse to that one style.
+- **Editor refusals become typed errors:** when the document does not change
+  (lock, field or content-control protection) the correction fails with
+  `protected_range` and the input state is untouched. With tracking off, an
+  exact resulting-text postcondition double-checks the edit.
+- **Tracked changes are honoured:** deletion/insertion is revision-marked, not
+  physically removed; the exact-text postcondition only applies untracked.
+- **Undo/redo:** the returned state is one ordinary immutable transition; the
+  host's apply/history path records a single undoable transaction, and the
+  resulting document change re-queues the paragraph for checking.
+- **Ignore Once** is cleared when the paragraph version changes or on an
+  explicit (priority) recheck — including `requestCheckAll({ priority })`.
+- **Ignore All / user dictionary** are scoped to the controller's provider
+  (per-editor worker/session), never global. Durable persistence and host/user
+  permission for Add to Dictionary remain the host's responsibility; nothing
+  is written to storage here.
+
+### Behaviour verified by unit tests
+
+- Correction: exact replacement, empty-replacement deletion, formatting
+  preserved on the corrected run, stale text, missing paragraph, invalid
+  ranges incl. emoji surrogate splits, lone-surrogate replacement, document
+  lock → `protected_range`, tracked-changes insert/delete revisions.
+- Store: ignore-once filtering, idempotent and missing-issue handling,
+  per-key and global clearing, `remove`/`clear` dropping suppressions.
+- Controller: Ignore Once lifecycle (hide → revive on explicit recheck →
+  drop on text change), lexicon calls propagating the generation into
+  re-checks, `unsupported_operation` and `provider_disposed` rejections.
+
+Test counts: proofing suites 120 tests across 10 files; full non-UI suite
+2675 passed, 4 skipped; UI project 545 passed; `npm run typecheck` and
+`eslint` on changed files clean.
+
+### Not done in PF-06 (by design)
+
+- No Replace All (needs preview + per-occurrence validation in one atomic
+  transaction), no UI surface, no host-side personal-dictionary persistence
+  or import/export UI.
+- Corrections in stories whose selection the editor cannot represent are
+  conservatively refused as `protected_range` until individually qualified.
