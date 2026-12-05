@@ -240,3 +240,56 @@ it from this repository.
 Open items deliberately left for PF-01 or later: actual build/engine evidence,
 final English data decision, redistribution approval, npm/package naming and
 editor integration.
+
+## D10 — PF-03 worker provider, dictionary manager and storage
+
+**Decision.** The editor owns a dedicated, lazily created module worker
+(`src/core/proofing/proofing-worker.ts`) with exactly one WASM instance and one
+installed pt-BR dictionary. The library exports a `Proofing` namespace from the
+package root but nothing is constructed, fetched or opened at import time.
+
+- **Transport.** The worker protocol carries validated requests only: raw text,
+  UTF-16 ranges, canonical locales. Raw engine JSON crosses the boundary and is
+  parsed and re-validated on the main thread (`engine-responses.ts`); the worker
+  additionally re-validates before calling the engine. Document text never
+  appears in a URL or HTTP request.
+- **Lazy start.** `ProofingProvider` constructor, `createProofingProvider` and
+  module import have no side effects. The first `check`/`suggest`/`ensure`
+  boots the worker. Disposal rejects pending requests and terminates the
+  worker.
+- **Timeouts and recovery.** Every request has a timeout (default 10 s, boot
+  20 s). Time-out or `error`/`messageerror` rejects pending requests with typed
+  codes, terminates the worker and allows one automatic retry for read-only
+  `check`/`suggest`; the next action recreates the worker and re-installs from
+  the verified cache. Non-retryable failures (hash/size mismatch, missing
+  dictionary) are not retried automatically; network failures get a bounded
+  per-file retry and a 30 s cooldown instead of per-keystroke refetching.
+- **Verified bytes only.** The dictionary manager validates the host-supplied
+  manifest, downloads to memory, checks byte size and SHA-256 before
+  installation, and writes the cache entry only after the engine confirms
+  `installed: true` at the reported generation. Cache hits are re-verified on
+  every read. A corrupt entry is deleted, never used.
+- **Storage.** Verified bytes are stored in an IndexedDB database
+  (`oasis-proofing-dictionaries`) when available, with an in-memory fallback
+  for private browsing or denied storage. Storage failures never block a check;
+  they degrade to memory-only caching.
+- **Generation discipline.** The provider tracks the dictionary generation
+  observed from the engine, propagates it to checks, and updates it after word
+  actions and session resets. A stale generation is a typed error, not a silent
+  pass.
+- **Host assets.** The worker receives the WASM glue and binary URLs in its
+  boot message; both must be same-origin/http(s) URLs hosting the verified
+  `rust/proofing/pkg` artifacts. The default `createModuleProofingWorker()`
+  works for ESM/Vite (the emitted `proofing-worker-*.js` chunk fetches the
+  WASM the host serves). UMD/self-hosted consumers must pass
+  `createUrlProofingWorker(url)` and explicit asset URLs — `import.meta.url` is
+  not usable in `umd` output, exactly as with the DOCX importer worker.
+- **No bundled dictionary.** The repository ships no `.aff`/`.dic` bytes.
+  Hosts opt in with `createProofingProvider({ dictionaryBaseUrl })` or an
+  explicit manifest; VERO redistribution remains unapproved (see
+  `docs/proofing-dictionary-provenance.md`).
+
+**Not decided.** Automatic retry policy for the UI, offline placeholder UI,
+and hosted dictionary mirrors remain PF-04/PF-07 work. PF-03 proves the
+transport, verification and recovery paths with fake-engine tests; the
+browser-level qualification remains a separate milestone.

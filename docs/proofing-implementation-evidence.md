@@ -368,3 +368,62 @@ suggestion bounds.
 Gate results: `npm run typecheck`, `npm run lint`, the focused PF-02 suites and
 the full non-UI `npm test` pass. No UI files, worker protocol or WASM artifacts
 changed in this milestone.
+
+---
+
+## PF-03 — Worker provider, dictionary manager and storage
+
+**Status: complete (no UI, no controller wiring).**
+
+### What was added
+
+| File | Purpose |
+| --- | --- |
+| `src/core/proofing/worker-protocol.ts` | Typed request/response envelope, boot config, worker-like interface, runtime guards. |
+| `src/core/proofing/worker-handler.ts` | Engine-facing dispatcher; re-validates every message before calling WASM. |
+| `src/core/proofing/proofing-worker.ts` | Module worker entry: fetches the WASM binary, initialises wasm-bindgen, owns one instance. |
+| `src/core/proofing/worker-factory.ts` | `createModuleProofingWorker()` (ESM/Vite) and `createUrlProofingWorker()` (UMD/self-hosted URLs). |
+| `src/core/proofing/provider.ts` | Lazy provider: boot, request/timeout/abort, crash recovery, generation tracking, status subscription, disposal. |
+| `src/core/proofing/create-provider.ts` | One-call setup for hosts (worker factory + pinned or explicit manifest). |
+| `src/core/proofing/dictionary-manifest.ts` | Manifest schema validation (canonical locales, URL, size/SHA-256, license block). |
+| `src/core/proofing/dictionary-preset.ts` | Pinned VERO pt-BR manifest metadata (hashes only; no redistributed bytes). |
+| `src/core/proofing/dictionary-manager.ts` | Verified download, IndexedDB/memory cache, install + readiness confirmation, cooldown/backoff, per-file retry. |
+| `src/core/proofing/dictionary-idb-store.ts` | Lazily opened IndexedDB store with in-memory fallback path. |
+| `src/core/proofing/dictionary-store.ts` | Store interface and in-memory/fallback implementations. |
+| `src/core/proofing/engine-responses.ts` | Typed parsers for every engine response; protocol and context checks. |
+| `src/index.ts` | Exports the `Proofing` namespace (no import-time side effects). |
+
+### Behaviour verified by unit tests (`tests/vitest/__tests__/core/proofing/`)
+
+- Lazy start: no Worker, IndexedDB or fetch until the first `check`/`suggest`.
+- Boot → dictionary status → verified install → confirmed readiness → check, with
+  the engine-reported generation echoed into the request.
+- Cache hit skips the network; corrupt cache entry is deleted and re-downloaded;
+  install is committed to the cache only after engine confirmation.
+- Frozen failure modes: 404 (no retry), 500 (per-file retry), hash/size mismatch
+  (no retry), unconfirmed readiness (no cache write), unsupported locale,
+  post-error cooldown and `forceRetry`.
+- Timeout terminates and recreates the worker once; a stale generation is
+  rejected; a crash triggers recreation on the next call; abort before send
+  never boots the worker; disposal rejects pending work.
+- Suggestion, word add/ignore/remove and session reset propagate the generation,
+  so a subsequent check uses the new one.
+- Worker-handler validation: malformed spans never reach the engine, non-boot
+  messages before boot are rejected, and engine exceptions become typed errors.
+
+Test counts: proofing suites 73 tests across 6 files; full non-UI suite
+3154 passed, 4 skipped (import-graph check clean; `npm run build` passes; the
+library emits `dist/assets/proofing-worker-*.js`).
+
+### Not done in PF-03 (by design)
+
+- No editor integration, issue store, annotations, UI, or server round trip.
+- No redistributed VERO bytes; hosts supply `dictionaryBaseUrl` and serve files
+  they are licensed to serve. Redistribution approval is still pending.
+- The UMD build needs `createUrlProofingWorker`; `import.meta.url` is empty in
+  `umd` output (same limitation as the existing DOCX importer worker), so the
+  default factory is ESM/Vite-only. No runtime path pretends otherwise.
+- Browser qualification of the production provider path (real WASM + real
+  dictionary through `ProofingProvider`) is not yet recorded; PF-01 covers the
+  raw engine, PF-03 covers the orchestration logic. Both must be run together
+  before a user-visible rollout.
