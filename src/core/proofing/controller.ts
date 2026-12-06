@@ -441,12 +441,16 @@ export class ProofingController {
    * actions such as F7) bypasses the debounce and dispatches immediately.
    * @returns false when the key is unknown to the current snapshot.
    */
-  requestCheck(key: string, options: { priority?: boolean } = {}): boolean {
+  requestCheck(
+    key: string,
+    options: { priority?: boolean; reviveIgnoredOnce?: boolean } = {},
+  ): boolean {
     if (this.disposed) return false;
     if (!this.paragraphs.has(key)) return false;
     const priority = options.priority === true ? 1 : 0;
-    if (priority) {
-      // An explicit recheck revives occurrences hidden by Ignore Once.
+    if (priority && options.reviveIgnoredOnce !== false) {
+      // Check Again revives occurrences hidden by Ignore Once. F7 opts out:
+      // navigation alone must never make an ignored occurrence reappear.
       this.store.clearIgnoredOnce(key);
     }
     this.enqueue(key, priority);

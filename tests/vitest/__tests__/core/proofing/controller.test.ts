@@ -582,7 +582,16 @@ describe("ProofingController", () => {
     expect(controller.listIssues({ includeIgnoredOnce: true })).toHaveLength(1);
     expect(controller.issueStore.isIgnoredOnce("p1", issueId!)).toBe(true);
 
-    // An explicit (priority) recheck revives the occurrence.
+    // F7 can prioritize its active paragraph without reviving the occurrence.
+    controller.requestCheck("p1", {
+      priority: true,
+      reviveIgnoredOnce: false,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.listIssues()).toHaveLength(0);
+    expect(controller.issueStore.isIgnoredOnce("p1", issueId!)).toBe(true);
+
+    // An explicit Check Again recheck revives the occurrence by default.
     controller.requestCheck("p1", { priority: true });
     await vi.advanceTimersByTimeAsync(0);
     expect(controller.listIssues()).toHaveLength(1);
