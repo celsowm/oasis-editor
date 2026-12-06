@@ -171,7 +171,19 @@ export {
   type ProofingControllerFeatureOptions,
   type ProofingControllerOptions,
   type ProofingControllerProvider,
+  type ProofingReviewStatus,
 } from "./controller.js";
+export {
+  clearProofingLanguage,
+  setProofingLanguage,
+  type ProofingLanguageField,
+} from "./language.js";
+export {
+  findProofingNavigationTarget,
+  type ProofingNavigationDirection,
+  type ProofingNavigationReference,
+  type ProofingNavigationResult,
+} from "./navigation.js";
 export {
   applyProofingCorrection,
   type ProofingCorrectionErrorCode,

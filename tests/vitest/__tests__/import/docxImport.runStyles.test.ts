@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
+import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
+import { createEditorStateFromDocument } from "@/core/editorState.js";
+import { paragraphOffsetToPosition } from "@/core/model.js";
+import { setProofingLanguage } from "@/core/proofing/index.js";
+import { toggleTextStyle } from "@/core/commands/textFormatting.js";
 import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import {
   getDocumentParagraphs,
@@ -298,6 +303,66 @@ describe("DOCX run style import", () => {
       .file("word/document.xml")
       ?.async("string");
     expect(reexported).toContain("<w:noProof/>");
+  });
+
+  it("preserves unrelated OOXML when language and noProof are edited", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "word/document.xml",
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:cx="urn:oasis:test">
+  <w:body>
+    <w:p>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:lang w:val="pt-BR" w:eastAsia="ja-JP" w:bidi="ar-SA"/>
+          <w:noProof w:val="0"/>
+          <cx:runProperty cx:value="keep"/>
+        </w:rPr>
+        <w:t>Texto</w:t>
+        <cx:runTail cx:value="keep"/>
+      </w:r>
+    </w:p>
+    <w:sectPr>
+      <w:pgSz w:w="12240" w:h="15840"/>
+      <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`,
+    );
+    const document = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const paragraph = getDocumentParagraphs(document)[0]!;
+    const state = createEditorStateFromDocument(document);
+    state.selection = {
+      anchor: paragraphOffsetToPosition(paragraph, 0),
+      focus: paragraphOffsetToPosition(paragraph, 5),
+    };
+
+    const languageResult = setProofingLanguage(state, "en-US");
+    expect(languageResult.ok).toBe(true);
+    if (!languageResult.ok) return;
+    const edited = toggleTextStyle(languageResult.value, "noProof");
+    const output = await JSZip.loadAsync(
+      await exportEditorDocumentToDocxPreservingSource(edited.document),
+    );
+    const xml = (await output.file("word/document.xml")?.async("string")) ?? "";
+
+    expect(xml).toContain(
+      '<w:lang w:val="en-US" w:eastAsia="ja-JP" w:bidi="ar-SA"/>',
+    );
+    expect(xml).toContain("<w:noProof/>");
+    expect(xml).not.toContain('<w:noProof w:val="0"/>');
+    expect(xml).toContain("<w:b/>");
+    expect(xml).toContain(
+      '<cx:runProperty xmlns:cx="urn:oasis:test" cx:value="keep"/>',
+    );
+    expect(xml).toContain(
+      '<cx:runTail xmlns:cx="urn:oasis:test" cx:value="keep"/>',
+    );
+    expect(xml).not.toContain('w:val="pt-BR"');
   });
 
   it("imports webHidden and round-trips it as w:webHidden", async () => {

@@ -37,6 +37,7 @@ import type {
 import {
   buildProofingSnapshot,
   type ProofingSnapshotParagraph,
+  type ProofingStoryZone,
 } from "./document-snapshot.js";
 import { isProofingOperationError, ProofingOperationError } from "./errors.js";
 import {
@@ -75,6 +76,17 @@ export interface ProofingControllerFeatureOptions {
   /** Ask the engine for suggestions alongside issues. */
   suggestions: boolean;
   options?: ProofingOptions;
+}
+
+export interface ProofingReviewStatus {
+  paragraphCount: number;
+  issueCount: number;
+  uncheckedCount: number;
+  pendingCount: number;
+  partialCount: number;
+  unavailableCount: number;
+  skippedCount: number;
+  errorCount: number;
 }
 
 export interface ProofingControllerOptions {
@@ -224,6 +236,63 @@ export class ProofingController {
     options: { includeSuppressed?: boolean; includeIgnoredOnce?: boolean } = {},
   ): StoredProofingIssue[] {
     return this.store.listIssues(options);
+  }
+
+  /**
+   * Current issues in logical document order (not Map insertion order), with
+   * per-paragraph ranges sorted deterministically. Optionally scope to one
+   * story for F7/review-pane navigation.
+   */
+  listIssuesInDocumentOrder(
+    options: { story?: ProofingStoryZone } = {},
+  ): StoredProofingIssue[] {
+    const ordered: StoredProofingIssue[] = [];
+    for (const [key, record] of this.paragraphs) {
+      if (options.story && record.snapshot.zone !== options.story) continue;
+      const state = this.store.get(key);
+      if (!state || state.suppressed) continue;
+      const issues = state.issues
+        .filter((issue) => !this.store.isIgnoredOnce(key, issue.id))
+        .sort(
+          (left, right) =>
+            left.start - right.start ||
+            left.end - right.end ||
+            left.id.localeCompare(right.id),
+        );
+      ordered.push(...issues);
+    }
+    return ordered;
+  }
+
+  /** Coverage/status for the review pane, optionally scoped to one story. */
+  getReviewStatus(
+    options: { story?: ProofingStoryZone } = {},
+  ): ProofingReviewStatus {
+    const status: ProofingReviewStatus = {
+      paragraphCount: 0,
+      issueCount: 0,
+      uncheckedCount: 0,
+      pendingCount: 0,
+      partialCount: 0,
+      unavailableCount: 0,
+      skippedCount: 0,
+      errorCount: 0,
+    };
+    for (const [key, record] of this.paragraphs) {
+      if (options.story && record.snapshot.zone !== options.story) continue;
+      status.paragraphCount += 1;
+      const state = this.store.get(key);
+      if (!state || state.status === "unchecked") status.uncheckedCount += 1;
+      if (state?.status === "queued" || state?.status === "checking") {
+        status.pendingCount += 1;
+      }
+      if (state?.status === "partial") status.partialCount += 1;
+      if (state?.status === "unavailable") status.unavailableCount += 1;
+      if (state?.status === "skipped") status.skippedCount += 1;
+      if (state?.status === "error") status.errorCount += 1;
+    }
+    status.issueCount = this.listIssuesInDocumentOrder(options).length;
+    return status;
   }
 
   /** One currently visible issue, or null after ignore/suppression/removal. */

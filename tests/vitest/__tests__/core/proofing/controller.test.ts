@@ -745,6 +745,81 @@ describe("ProofingController", () => {
     controller.dispose();
   });
 
+  it("orders review issues by document position and summarizes story coverage", () => {
+    const fake = createFakeProvider();
+    const controller = createController(fake);
+    const document = docWith("doc-1", [
+      para("p1", "dois erros"),
+      para("p2", "terceiro"),
+    ]);
+    document.sections![0]!.header = [para("h1", "cabeçalho")];
+    controller.updateDocument(document);
+    const issue = (start: number, end: number) => ({
+      start,
+      end,
+      kind: "spelling" as const,
+      language: "pt-BR",
+      message: "Erro",
+      suggestions: [],
+    });
+    // Deliberately write p2 before p1 and ranges out of order: Map insertion
+    // order must never become F7 order.
+    controller.issueStore.setResult("p2", {
+      issues: [issue(0, 8)],
+      coverage: [],
+      status: "ok",
+      dictionaryGeneration: 7,
+      checkedAt: 1,
+    });
+    controller.issueStore.setResult("p1", {
+      issues: [issue(5, 10), issue(0, 4)],
+      coverage: [],
+      status: "partial",
+      dictionaryGeneration: 7,
+      checkedAt: 1,
+    });
+    controller.issueStore.setResult("h1", {
+      issues: [issue(0, 9)],
+      coverage: [],
+      status: "unavailable",
+      dictionaryGeneration: 7,
+      checkedAt: 1,
+    });
+    controller.issueStore.setFailure("p2", "error", "worker_crashed");
+
+    expect(
+      controller.listIssuesInDocumentOrder({ story: "main" }).map((entry) => [
+        entry.paragraphKey,
+        entry.start,
+      ]),
+    ).toEqual([
+      ["p1", 0],
+      ["p1", 5],
+      ["p2", 0],
+    ]);
+    expect(
+      controller.listIssuesInDocumentOrder({ story: "header" }).map(
+        (entry) => entry.paragraphKey,
+      ),
+    ).toEqual(["h1"]);
+    expect(controller.getReviewStatus({ story: "main" })).toEqual({
+      paragraphCount: 2,
+      issueCount: 3,
+      uncheckedCount: 0,
+      pendingCount: 0,
+      partialCount: 1,
+      unavailableCount: 0,
+      skippedCount: 0,
+      errorCount: 1,
+    });
+    expect(controller.getReviewStatus({ story: "header" })).toMatchObject({
+      paragraphCount: 1,
+      issueCount: 1,
+      unavailableCount: 1,
+    });
+    controller.dispose();
+  });
+
   it("dispose aborts in-flight work and ignores late replies", async () => {
     const resolvers: Array<(response: ProofingCheckResponse) => void> = [];
     const fake = createFakeProvider({

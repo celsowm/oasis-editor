@@ -274,16 +274,35 @@ export function setTextStyleValue<K extends ValueTextStyleKey>(
   key: K,
   value: EditorTextStyle[K] | null,
 ): EditorState {
+  return updateTextStyleValue(state, key, () => value);
+}
+
+/**
+ * Per-run variant of `setTextStyleValue`. The updater can preserve fields the
+ * caller did not change (for example `w:lang/@eastAsia` while setting `w:val`)
+ * and can account for mixed formatting across the selection.
+ */
+export function updateTextStyleValue<K extends ValueTextStyleKey>(
+  state: EditorState,
+  key: K,
+  update: (
+    current: EditorTextStyle[K] | undefined,
+    run: EditorTextRun,
+  ) => EditorTextStyle[K] | null,
+): EditorState {
   return applyCoreContentControlEdit(
     state,
-    setTextStyleValueImpl(state, key, value),
+    updateTextStyleValueImpl(state, key, update),
   );
 }
 
-function setTextStyleValueImpl<K extends ValueTextStyleKey>(
+function updateTextStyleValueImpl<K extends ValueTextStyleKey>(
   state: EditorState,
   key: K,
-  value: EditorTextStyle[K] | null,
+  update: (
+    current: EditorTextStyle[K] | undefined,
+    run: EditorTextRun,
+  ) => EditorTextStyle[K] | null,
 ): EditorState {
   if (isDocumentTextLocked(state)) return state;
   const normalized = normalizeSelection(state);
@@ -317,7 +336,11 @@ function setTextStyleValueImpl<K extends ValueTextStyleKey>(
         endOffset,
         (run) => ({
           ...run,
-          styles: setValueStyle(run.styles, key, value),
+          styles: setValueStyle(
+            run.styles,
+            key,
+            update(run.styles?.[key], run),
+          ),
         }),
       );
     },
