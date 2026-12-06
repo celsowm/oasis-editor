@@ -213,6 +213,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     canvasSnapshotProvider,
     inputBox,
     selectionBoxes,
+    proofingAnnotations,
     commentHighlights,
     revisionMarkupBoxes,
     changeBarBoxes,
@@ -248,6 +249,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
   });
 
   const interaction = createEditorInteractionRuntime({
+    proofing: documentRuntime.proofing,
     clipboardActions,
     state: state as EditorState,
     getStateSnapshot,
@@ -452,6 +454,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     },
     overlays: {
       selectionBoxes,
+      proofingAnnotations,
       commentHighlights,
       revisionMarkupBoxes,
       changeBarBoxes,

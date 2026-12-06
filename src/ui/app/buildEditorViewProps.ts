@@ -13,6 +13,7 @@ import type {
   SelectionBox,
 } from "@/ui/editorUiTypes.js";
 import type { EditorLayoutDocument } from "@/core/model.js";
+import type { ProofingAnnotationSegment } from "@/ui/proofing/proofingGeometry.js";
 import type {
   OasisEditorEditorFileHandlers,
   OasisEditorEditorInputHandlers,
@@ -50,6 +51,7 @@ export interface EditorViewLayoutInput {
 /** Overlay accessors (selection, caret, boxes, progress) for the overlay bundle. */
 export interface EditorViewOverlayInput {
   selectionBoxes: Accessor<SelectionBox[]>;
+  proofingAnnotations?: Accessor<ProofingAnnotationSegment[]>;
   commentHighlights: Accessor<CommentHighlightBox[]>;
   revisionMarkupBoxes: Accessor<RevisionMarkupBox[]>;
   changeBarBoxes: Accessor<ChangeBarBox[]>;
@@ -173,6 +175,7 @@ export function buildEditorViewProps(
 
   const overlays: OasisEditorEditorOverlayProps = {
     selectionBoxes: overlayInput.selectionBoxes,
+    proofingAnnotations: overlayInput.proofingAnnotations,
     commentHighlights: overlayInput.commentHighlights,
     revisionMarkupBoxes: overlayInput.revisionMarkupBoxes,
     changeBarBoxes: overlayInput.changeBarBoxes,

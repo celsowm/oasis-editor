@@ -15,6 +15,7 @@ import type { createEditorImageOperations } from "@/app/controllers/useEditorIma
 import type { createEditorStyleController } from "@/app/controllers/useEditorStyle.js";
 import type { EditorFormatPainter } from "./createEditorFormatPainter.js";
 import { createOutlineNavigator } from "@/ui/shells/outlineNavigator.js";
+import type { useEditorProofing } from "@/app/controllers/useEditorProofing.js";
 
 type TableDragParams = Parameters<typeof createEditorTableDrag>[0];
 type TextDragParams = Parameters<typeof createEditorTextDrag>[0];
@@ -65,6 +66,8 @@ export interface EditorInteractionWiringContext {
     initial?: import("@/core/model.js").EditorMathExpression,
     targetRunId?: string,
   ) => void;
+  /** Optional proofing session for IME composition suppression (PF-05). */
+  proofing?: ReturnType<typeof useEditorProofing>;
 }
 
 export interface EditorInteractionWiring {
@@ -177,6 +180,7 @@ export function useEditorInteractionWiring(
     applyTransactionalState: ctx.applyTransactionalState,
     applyTableAwareParagraphEdit: ctx.tableOps.applyTableAwareParagraphEdit,
     focusInput: ctx.focusInput,
+    proofing: ctx.proofing,
   });
 
   const navigation = createEditorNavigation({

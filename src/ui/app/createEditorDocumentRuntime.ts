@@ -4,6 +4,7 @@ import type { OasisEditorClientController } from "@/app/client/OasisEditorClient
 import { createEditorStateFromDocument } from "@/core/editorState.js";
 import { createEditorDocumentIO } from "@/app/controllers/useEditorDocumentIO.js";
 import { useEditorLayout } from "@/app/controllers/useEditorLayout.js";
+import { useEditorProofing } from "@/app/controllers/useEditorProofing.js";
 import { useEditorPersistence } from "@/app/controllers/useEditorPersistence.js";
 import { createEditorHistoryActions } from "@/app/controllers/useEditorHistoryActions.js";
 import type { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
@@ -104,6 +105,11 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     docIO.importProgress()?.phase !== "error" &&
     docIO.importProgress() !== null;
 
+  const proofing = useEditorProofing({
+    state,
+    config: () => documentOptions().proofing,
+  });
+
   const {
     measuredBlockHeights,
     measuredParagraphLayouts,
@@ -138,6 +144,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     isImporting: isImportInProgress,
     zoomFactor,
     caretPreferences: deps.caretPreferences,
+    proofing,
   });
 
   // Default persistence is created once per editor instance, keyed so two
@@ -214,6 +221,9 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
   return {
     docIO,
     isImportInProgress,
+    proofing,
+    proofingAnnotations: proofing.annotations,
+    proofingIssueCount: proofing.issueCount,
     measuredBlockHeights,
     measuredParagraphLayouts,
     documentLayout,

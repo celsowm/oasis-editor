@@ -46,6 +46,12 @@ import type {
   SelectedTextBoxSelectionBox,
   SelectedTableBox,
 } from "@/ui/canvas/CanvasSelectionGeometry.js";
+import type { CanvasLayoutSnapshot } from "@/ui/canvas/CanvasLayoutSnapshot.js";
+
+/** Proofing session port (PF-05): receives every layout snapshot sync. */
+export interface EditorLayoutProofingPort {
+  syncSnapshot: (snapshot: CanvasLayoutSnapshot | null) => void;
+}
 
 interface UseEditorLayoutProps {
   state: EditorState;
@@ -59,6 +65,8 @@ interface UseEditorLayoutProps {
    * documented defaults and follows the OS reduced-motion signal.
    */
   caretPreferences?: () => CaretMotionPreferences | undefined;
+  /** Optional proofing session; receives null on every cleared snapshot. */
+  proofing?: EditorLayoutProofingPort;
 }
 
 type LayoutSyncReason =
@@ -283,6 +291,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
   const syncInputBox = (reason: LayoutSyncReason = "selection"): void => {
     const surface = props.surfaceRef();
     if (!surface) {
+      props.proofing?.syncSnapshot(null);
       setSelectionBoxes([]);
       setCommentHighlights([]);
       setRevisionMarkupBoxes([]);
@@ -309,6 +318,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       zoomFactor: props.zoomFactor?.(),
     });
     if (!snapshot) {
+      props.proofing?.syncSnapshot(null);
       setSelectionBoxes([]);
       setCommentHighlights([]);
       setRevisionMarkupBoxes([]);
@@ -346,6 +356,9 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     // (the projected paragraphs keep the raw document's ids).
     const mode = props.state.reviewDisplayMode ?? "all";
     if (mode !== "all") {
+      // Resolved review views hide selection/inline decorations, so proofing
+      // marks are hidden too (their geometry would not match the projection).
+      props.proofing?.syncSnapshot(null);
       setSelectionBoxes([]);
       setSelectedImageBox(null);
       setSelectedTextBoxBox(null);
@@ -368,6 +381,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       props.state,
       caretVisualHint,
     );
+    props.proofing?.syncSnapshot(snapshot);
     setChangeBarBoxes([]);
     setSelectionBoxes(geometry.selectionBoxes);
     setRevisionMarkupBoxes(

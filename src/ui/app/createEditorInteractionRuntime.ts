@@ -55,6 +55,8 @@ export interface EditorInteractionRuntimeDeps {
   measuredParagraphLayouts: DocRuntime["measuredParagraphLayouts"];
   documentLayout: DocRuntime["documentLayout"];
   canvasSnapshotProvider: DocRuntime["canvasSnapshotProvider"];
+  /** Optional proofing session (IME composition suppression, PF-05). */
+  proofing?: DocRuntime["proofing"];
   openEquationDialog: (
     initial?: import("@/core/model.js").EditorMathExpression,
     targetRunId?: string,
@@ -231,6 +233,7 @@ function createEditorInteractionRuntimeImpl(
     clipboardActions: deps.clipboardActions,
     insertImageFromFile,
     openEquationDialog: deps.openEquationDialog,
+    proofing: deps.proofing,
   });
 
   const onEditorPointerDown = (event: PointerEvent): void => {

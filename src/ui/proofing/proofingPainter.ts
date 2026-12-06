@@ -14,6 +14,7 @@
  */
 
 import type { ProofingAnnotationSegment } from "./proofingGeometry.js";
+import { proofingWavePoints } from "./proofingWavePath.js";
 
 export interface ProofingMarkColors {
   spelling: string;
@@ -71,20 +72,16 @@ export function paintWavyLine(
     wavelength: DEFAULT_WAVELENGTH,
   },
 ): void {
-  const { amplitude, wavelength } = options;
-  const half = wavelength / 2;
+  const points = proofingWavePoints(width, options);
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(x, y);
-  let up = true;
-  for (let dx = 0; dx < width; dx += half) {
-    const nextX = Math.min(x + dx + half, x + width);
-    ctx.lineTo(nextX, y + (up ? -amplitude : amplitude));
-    up = !up;
+  const first = points[0]!;
+  ctx.moveTo(x + first.x, y + first.y);
+  for (let index = 1; index < points.length; index += 1) {
+    const point = points[index]!;
+    ctx.lineTo(x + point.x, y + point.y);
   }
-  // Land exactly on the right edge at the center line.
-  ctx.lineTo(x + width, y);
   ctx.stroke();
 }
 

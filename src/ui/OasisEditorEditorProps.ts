@@ -5,6 +5,7 @@ import type {
   EditorState,
 } from "@/core/model.js";
 import type { ImportProgressState } from "@/app/controllers/useEditorDocumentIO.js";
+import type { ProofingAnnotationSegment } from "./proofing/proofingGeometry.js";
 import type { ToolbarHost } from "./components/Toolbar/state/createToolbarApi.js";
 import type {
   CaretBox,
@@ -44,6 +45,8 @@ export interface OasisEditorEditorLayoutProps {
 
 export interface OasisEditorEditorOverlayProps {
   selectionBoxes: Accessor<SelectionBox[]>;
+  /** PF-05 proofing annotation segments; absent when proofing is disabled. */
+  proofingAnnotations?: Accessor<ProofingAnnotationSegment[]>;
   commentHighlights: Accessor<CommentHighlightBox[]>;
   revisionMarkupBoxes: Accessor<RevisionMarkupBox[]>;
   changeBarBoxes: Accessor<ChangeBarBox[]>;

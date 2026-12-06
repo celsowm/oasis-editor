@@ -24,6 +24,10 @@ export interface UseEditorTextInputProps {
     edit: (temp: EditorState) => EditorState,
   ) => EditorState;
   focusInput: () => void;
+  /** Proofing session: composing paragraphs are not checked (PF-05). */
+  proofing?: {
+    setCompositionActive: (keys: Iterable<string>, active: boolean) => void;
+  };
 }
 
 export function createEditorTextInput(
@@ -45,6 +49,15 @@ function createEditorTextInputImpl(deps: UseEditorTextInputProps) {
   // The `input` event Chrome fires right after `compositionend` repeats the
   // committed text; it must not be inserted a second time.
   let justCommitted: string | null = null;
+  // Paragraph whose marks are suppressed while the IME composition is active.
+  let compositionParagraphKey: string | null = null;
+
+  const releaseCompositionSuppression = (): void => {
+    if (compositionParagraphKey) {
+      deps.proofing?.setCompositionActive([compositionParagraphKey], false);
+      compositionParagraphKey = null;
+    }
+  };
 
   const resetComposition = (): void => {
     previewLength = 0;
@@ -164,6 +177,10 @@ function createEditorTextInputImpl(deps: UseEditorTextInputProps) {
     // Captured once: after the first preview insertion the caret sits inside
     // the inserted run, so the pending style would no longer be reported.
     compositionStyle = cloneStyle(deps.pendingCaretTextStyle());
+    compositionParagraphKey = deps.state().selection.focus.paragraphId;
+    if (compositionParagraphKey) {
+      deps.proofing?.setCompositionActive([compositionParagraphKey], true);
+    }
     setComposing(true);
   };
 
@@ -181,6 +198,7 @@ function createEditorTextInputImpl(deps: UseEditorTextInputProps) {
     event: CompositionEvent & { currentTarget: HTMLTextAreaElement },
   ): void => {
     setComposing(false);
+    releaseCompositionSuppression();
     if (deps.isReadOnly()) {
       event.currentTarget.value = "";
       resetComposition();

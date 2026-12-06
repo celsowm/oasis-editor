@@ -11,6 +11,7 @@ import { HorizontalRuler } from "./components/Ruler/HorizontalRuler.js";
 import { resolvePageGutter } from "./editorLayoutConstants.js";
 import { CaretOverlay } from "./components/CaretOverlay.js";
 import { SelectionOverlay } from "./components/SelectionOverlay.js";
+import { ProofingOverlay } from "./components/ProofingOverlay.js";
 import { RevisionOverlay } from "./components/RevisionOverlay.js";
 import { CommentHighlightOverlay } from "./components/CommentHighlightOverlay.js";
 import { RevisionMarkupOverlay } from "./components/RevisionMarkupOverlay.js";
@@ -413,6 +414,12 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
 
             <Show when={overlays().selectionBoxes().length > 0}>
               <SelectionOverlay boxes={overlays().selectionBoxes()} />
+            </Show>
+
+            <Show when={(overlays().proofingAnnotations?.() ?? []).length > 0}>
+              <ProofingOverlay
+                segments={overlays().proofingAnnotations?.() ?? []}
+              />
             </Show>
 
             <Show when={overlays().revisionMarkupBoxes().length > 0}>

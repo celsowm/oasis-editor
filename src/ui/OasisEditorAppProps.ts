@@ -3,6 +3,7 @@ import type { EditorDocument, EditorState } from "@/core/model.js";
 import type { ToolbarRegistry } from "./components/Toolbar/registry/ToolbarRegistry.js";
 import type { MenuRegistry } from "./components/Menubar/menuRegistry.js";
 import type { DocumentPersistence } from "@/app/controllers/useEditorPersistence.js";
+import type { EditorProofingConfig } from "@/app/controllers/useEditorProofing.js";
 import type { OasisPlugin } from "@/core/plugin.js";
 import type {
   OasisEditorClient,
@@ -82,6 +83,12 @@ export interface OasisEditorAppDocumentProps {
    * Ignored when a custom `persistence` is provided.
    */
   persistenceKey?: string;
+  /**
+   * Opt-in local proofing (PF-05). Disabled by default: no worker, WASM or
+   * dictionary is touched unless `enabled` is true. Dictionary/WASM assets are
+   * host-served (VERO bytes are not redistributed).
+   */
+  proofing?: EditorProofingConfig;
 }
 
 /**
