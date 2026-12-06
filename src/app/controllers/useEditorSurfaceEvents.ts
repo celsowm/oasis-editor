@@ -102,6 +102,8 @@ export interface UseEditorSurfaceEventsProps {
   focusInputAfterPointerSelection: () => void;
   /** Synchronous focus, required for touch to raise the on-screen keyboard. */
   focusInputSync: () => void;
+  /** Opens a proofing-only context menu for a logical touch hit (PF-07). */
+  onEditorContextMenuAtPoint?: (clientX: number, clientY: number) => void;
   resolveSurfaceHitAtPoint: (
     clientX: number,
     clientY: number,
@@ -821,6 +823,10 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     );
     dragAnchor = startPos;
     deps.focusInputSync();
+    // Native contextmenu after touch is inconsistent (notably WebKit). Offer
+    // proofing through the same logical hit path; ordinary text keeps the
+    // existing word-selection gesture because the app callback is opt-in.
+    deps.onEditorContextMenuAtPoint?.(touch.clientX, touch.clientY);
   };
 
   const handleSurfacePointerDown = (event: PointerEvent): void => {

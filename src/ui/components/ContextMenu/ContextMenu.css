@@ -2,8 +2,11 @@
   position: fixed;
   z-index: 2147483600;
   min-width: 200px;
-  background: #ffffff;
-  border: 1px solid #dadce0;
+  max-width: min(420px, calc(100vw - 8px));
+  max-height: calc(100vh - 8px);
+  overflow-y: auto;
+  background: var(--oasis-ribbon-panel-bg, var(--oasis-bg, #ffffff));
+  border: 1px solid var(--oasis-ribbon-border, #dadce0);
   border-radius: 8px;
   box-shadow:
     0 8px 24px rgba(15, 23, 42, 0.18),
@@ -13,7 +16,7 @@
   flex-direction: column;
   user-select: none;
   font-size: 13px;
-  color: #1f1f1f;
+  color: var(--oasis-ribbon-text, #1f1f1f);
   animation: oasis-editor-context-menu-in 0.1s ease-out;
 }
 
@@ -67,6 +70,7 @@
 
 .oasis-editor-context-menu-label {
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .oasis-editor-context-menu-shortcut {

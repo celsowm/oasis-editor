@@ -916,6 +916,14 @@ export const en = {
   "contextmenu.tableProperties": "Table Properties...",
   "contextmenu.bordersAndShading": "Borders and Shading...",
 
+  // Proofing
+  "proofing.loadingSuggestions": "Loading suggestions…",
+  "proofing.noSuggestions": "No suggestions",
+  "proofing.suggestionsUnavailable": "Suggestions unavailable",
+  "proofing.ignoreOnce": "Ignore Once",
+  "proofing.ignoreAll": "Ignore All",
+  "proofing.addToDictionary": "Add to Dictionary",
+
   // Status Bar
   "status.words": "{0} words",
   "status.characters": "{0} characters",

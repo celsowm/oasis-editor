@@ -31,6 +31,7 @@ export const MERGE_KEYS = {
   paragraphMoveDown: "paragraphMoveDown",
   findReplace: "findReplace",
   findReplaceAll: "findReplaceAll",
+  proofingCorrection: "proofingCorrection",
   tableProperties: "tableProperties",
   paragraphDialog: "paragraph-dialog",
   fontDialog: "font-dialog",

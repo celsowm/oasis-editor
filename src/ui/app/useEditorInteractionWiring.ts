@@ -68,6 +68,8 @@ export interface EditorInteractionWiringContext {
   ) => void;
   /** Optional proofing session for IME composition suppression (PF-05). */
   proofing?: ReturnType<typeof useEditorProofing>;
+  /** Proofing-aware touch long-press menu entry (PF-07). */
+  onEditorContextMenuAtPoint?: (clientX: number, clientY: number) => void;
 }
 
 export interface EditorInteractionWiring {
@@ -169,6 +171,7 @@ export function useEditorInteractionWiring(
     },
     logger: ctx.logger,
     openEquationDialog: ctx.openEquationDialog,
+    onEditorContextMenuAtPoint: ctx.onEditorContextMenuAtPoint,
   });
 
   const textInput = createEditorTextInput({

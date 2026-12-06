@@ -78,10 +78,21 @@ export function useEditorProofing(props: UseEditorProofingProps) {
     setIssueCount(issues.length);
     // The snapshot only contains pages that actually exist in the DOM, so the
     // renderer's page virtualization already bounds painting to visible pages.
+    const snapshot = lastSnapshot;
+    if (!snapshot) {
+      setAnnotations([]);
+      return;
+    }
+    // Snapshot geometry is client/surface anchored; the overlay lives inside
+    // the surface's scaled layer. Match selection/caret geometry by converting
+    // once here — otherwise marks drift by the editor's viewport page offset.
+    const { left: surfaceLeft, top: surfaceTop } = snapshot.surfaceRect;
     setAnnotations(
-      lastSnapshot
-        ? computeProofingAnnotations(lastSnapshot, issues).segments
-        : [],
+      computeProofingAnnotations(snapshot, issues).segments.map((segment) => ({
+        ...segment,
+        left: segment.left - surfaceLeft,
+        top: segment.top - surfaceTop,
+      })),
     );
   };
 

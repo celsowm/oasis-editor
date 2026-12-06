@@ -248,7 +248,12 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     focusInput,
   });
 
+  let openContextMenuAtPoint: (clientX: number, clientY: number) => void = () =>
+    undefined;
+
   const interaction = createEditorInteractionRuntime({
+    onEditorContextMenuAtPoint: (clientX, clientY): void =>
+      openContextMenuAtPoint(clientX, clientY),
     proofing: documentRuntime.proofing,
     clipboardActions,
     state: state as EditorState,
@@ -405,7 +410,9 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     setParagraphDialogDefault,
     applyTablePropertiesDialogValues,
     buildContextMenuItems,
+    openEditorContextMenuAtPoint,
     handleEditorContextMenu,
+    handleEditorContextMenuKeyboard,
     closeContextMenu,
   } = createEditorChrome({
     clipboardActions,
@@ -426,7 +433,12 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     focusInput,
     promptForLink: commandsController.promptForLink,
     tableOps,
+    proofing: documentRuntime.proofing,
+    resolveSurfaceHitAtPoint: interaction.resolveSurfaceHitAtPoint,
   });
+  openContextMenuAtPoint = (clientX, clientY): void => {
+    openEditorContextMenuAtPoint(clientX, clientY, { requireProofing: true });
+  };
 
   const {
     layout: editorLayoutProps,
@@ -506,6 +518,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       handleTextBoxRotateHandlePointerDown:
         textBoxOps.handleTextBoxRotateHandlePointerDown,
       handleEditorContextMenu,
+      handleEditorContextMenuKeyboard,
     },
     input: {
       textInput,

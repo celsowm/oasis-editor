@@ -27,7 +27,7 @@ function documentWith(id: string): EditorDocument {
   return { ...createEditorDocument([paragraph()]), id };
 }
 
-function fakeSnapshot(): CanvasLayoutSnapshot {
+function fakeSnapshot(surfaceLeft = 0, surfaceTop = 0): CanvasLayoutSnapshot {
   const slots = Array.from({ length: TEXT.length + 1 }, (_, offset) => ({
     offset,
     left: 100 + offset * 10,
@@ -50,7 +50,12 @@ function fakeSnapshot(): CanvasLayoutSnapshot {
     lines: [{ startOffset: 0, endOffset: TEXT.length, top: 50, height: 20, slots }],
   };
   return {
-    surfaceRect: { left: 0, top: 0, width: 900, height: 700 } as DOMRect,
+    surfaceRect: {
+      left: surfaceLeft,
+      top: surfaceTop,
+      width: 900,
+      height: 700,
+    } as DOMRect,
     pages: [],
     paragraphs: [occurrence],
     paragraphsById: new Map([["p1", [occurrence]]]),
@@ -169,6 +174,21 @@ describe("useEditorProofing", () => {
         left: 100,
         width: 110,
         top: 50,
+      });
+      dispose();
+    });
+  });
+
+  it("converts surface-anchored geometry into overlay-local coordinates", async () => {
+    const { state, config } = setup({ enabled: true });
+    await createRoot(async (dispose) => {
+      const session = useEditorProofing({ state, config });
+      await vi.advanceTimersByTimeAsync(0);
+      session.syncSnapshot(fakeSnapshot(420, 175));
+      expect(session.annotations()[0]).toMatchObject({
+        left: -320,
+        top: -125,
+        width: 110,
       });
       dispose();
     });

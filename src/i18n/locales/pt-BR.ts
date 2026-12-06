@@ -924,6 +924,14 @@ export const ptBR = {
   "contextmenu.tableProperties": "Propriedades da tabela...",
   "contextmenu.bordersAndShading": "Bordas e sombreamento...",
 
+  // Revisão de texto
+  "proofing.loadingSuggestions": "Carregando sugestões…",
+  "proofing.noSuggestions": "Nenhuma sugestão",
+  "proofing.suggestionsUnavailable": "Sugestões indisponíveis",
+  "proofing.ignoreOnce": "Ignorar uma vez",
+  "proofing.ignoreAll": "Ignorar tudo",
+  "proofing.addToDictionary": "Adicionar ao dicionário",
+
   // Status Bar
   "status.words": "{0} palavras",
   "status.characters": "{0} caracteres",

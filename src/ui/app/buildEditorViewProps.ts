@@ -106,6 +106,9 @@ export interface EditorViewSurfaceInput {
   >;
   handleTextBoxRotateHandlePointerDown: OasisEditorEditorSurfaceHandlers["onTextBoxRotateHandlePointerDown"];
   handleEditorContextMenu: (event: MouseEvent) => void;
+  handleEditorContextMenuKeyboard?: (
+    event: KeyboardEvent & { currentTarget: HTMLTextAreaElement },
+  ) => void;
 }
 
 /** Text-input / clipboard / keyboard handlers for the input bundle. */
@@ -259,7 +262,18 @@ export function buildEditorViewProps(
     onCopy: input.handleCopy,
     onCut: input.handleCut,
     onInput: input.textInput.handleTextInput,
-    onKeyDown: input.handleKeyDown,
+    onKeyDown: (event): void => {
+      if (
+        event.key === "ContextMenu" ||
+        (event.key === "F10" && event.shiftKey)
+      ) {
+        if (surface.handleEditorContextMenuKeyboard) {
+          surface.handleEditorContextMenuKeyboard(event);
+          return;
+        }
+      }
+      input.handleKeyDown(event);
+    },
     onKeyUp: input.handleKeyUp,
     onPaste: input.handlePaste,
   };

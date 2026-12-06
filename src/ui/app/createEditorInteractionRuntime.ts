@@ -57,6 +57,8 @@ export interface EditorInteractionRuntimeDeps {
   canvasSnapshotProvider: DocRuntime["canvasSnapshotProvider"];
   /** Optional proofing session (IME composition suppression, PF-05). */
   proofing?: DocRuntime["proofing"];
+  /** Proofing-aware touch long-press menu entry (PF-07). */
+  onEditorContextMenuAtPoint?: (clientX: number, clientY: number) => void;
   openEquationDialog: (
     initial?: import("@/core/model.js").EditorMathExpression,
     targetRunId?: string,
@@ -234,6 +236,7 @@ function createEditorInteractionRuntimeImpl(
     insertImageFromFile,
     openEquationDialog: deps.openEquationDialog,
     proofing: deps.proofing,
+    onEditorContextMenuAtPoint: deps.onEditorContextMenuAtPoint,
   });
 
   const onEditorPointerDown = (event: PointerEvent): void => {
