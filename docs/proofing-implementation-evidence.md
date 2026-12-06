@@ -729,3 +729,75 @@ Test counts: proofing UI suites 33 tests across 5 files; full UI project
 - No context menu, F7, review pane, language commands or correction dispatch
   from the UI yet (PF-07/PF-08).
 - The demo app does not yet expose the opt-in flag or serve dictionary assets.
+
+---
+
+## PF-07 — Context menu and three-shell access
+
+**Status: complete with deterministic real-browser evidence. Engine/WASM
+correctness remains covered separately by PF-01/PF-03 harnesses; this slice
+uses a local fake provider so no dictionary bytes or network are required.**
+
+### Core targeting and suggestions (`265dd6ad`)
+
+- `ProofingController.findIssueAtOffset` resolves a current, visible issue by
+  logical paragraph id and UTF-16 offset. A caret at a word's right edge finds
+  the issue ending there; adjacent issues prefer the one starting at the
+  offset. Ignored, suppressed, missing and invalid hits return null.
+- `getIssue` observes the same visibility rules. `suggest` slices the exact
+  checked projection range, asks the optional provider operation for at most
+  six suggestions, and rejects replies as `stale_issue` if the paragraph
+  version or issue changes while waiting. Missing provider support is typed
+  `unsupported_operation`.
+- Four core tests cover right-edge and missed hits, request word/language/max,
+  result bounding, stale replies and unsupported providers.
+
+### Menu wiring and interaction (`4373261b`)
+
+| Area | Behavior |
+| --- | --- |
+| Pointer | The existing canvas hit resolver supplies the actual logical hit. Right click does not reuse the caret/native selection; misses preserve the exact clipboard/table menu. |
+| Keyboard | Shift+F10 and the Menu key target the logical caret, including a word's right edge. Arrow/Home/End navigation skips disabled rows and wraps; Escape restores editor focus; outside dismissal remains non-modal. |
+| Touch | The existing long-press word-selection gesture invokes the same logical hit path. It opens only when a proofing issue is hit, so ordinary touch selection behavior is unchanged and no native `contextmenu` event is required. |
+| Suggestions/actions | Cached suggestions render immediately; lazy loading never delays opening. Close/retarget aborts and invalidates pending replies. Suggestions use `applyProofingCorrection` and the `proofingCorrection` history merge key. Ignore Once/All and Add to Dictionary use the PF-06 APIs; read-only disables corrections but not transient ignore actions. |
+| Presentation | The shared menu is portalled above all shells, inherits the owning editor's theme/CSS tokens (including pointer-opened dark Balloon), clamps/scrolls within the viewport, and recovers focus when async suggestions replace the loading row. Suggestions/messages are text, never HTML. |
+| Localization | Loading/no/unavailable suggestions, Ignore Once, Ignore All and Add to Dictionary have English and pt-BR strings. |
+
+### PF-05 integration regression found by browser evidence
+
+The first real-browser run showed the painted mark hundreds of pixels away from
+its word, so a right click on the underline resolved a different offset. The
+PF-05 geometry core deliberately returns client/surface-anchored coordinates,
+but `useEditorProofing` inserted them directly into the surface-local overlay.
+The session now subtracts `snapshot.surfaceRect.left/top`, exactly as selection
+and caret geometry do. A unit regression test covers the conversion; the
+Playwright correction tests fail without it. This also completes the previously
+pending PF-05 cross-browser geometry/pixel evidence for the three shells and a
+dark Balloon menu (not a claim of real-dictionary engine coverage).
+
+### Verification
+
+- Focused proofing UI suites: 46 tests across 7 files.
+- Full non-UI suite: **2679 passed, 4 skipped**; full UI suite: **572 passed**.
+- `npm run typecheck`, ESLint on changed files and `npm run audit:ribbon` clean.
+- `npm run proofing:ui:browser`: **22 passed, 2 intentionally skipped** across
+  Chromium, Firefox and WebKit. The skips are Firefox/WebKit copies of the
+  Chromium-only CDP touch test.
+- Browser assertions cover real mark bounding boxes and pointer hit-testing,
+  correction text and mark removal, six-item suggestion bound, ordinary-menu
+  fallback, Shift+F10 focus/Escape/outside dismissal, abort-on-close, all three
+  ignore/dictionary actions, dark portal theme/stacking, and an actual Chromium
+  touchStart/long-press/touchEnd sequence.
+- The Playwright run retains `test-results/proofing-browser.json` and menu
+  screenshots for Document/Inline/Balloon in each engine plus dark Balloon.
+  These generated artifacts are intentionally gitignored and reproducible with
+  the command above.
+
+### Not done in PF-07 (by design)
+
+- No F7/review pane, language/noProof commands or personal-dictionary manager
+  (PF-08 and later slices).
+- No real-WASM dictionary claim in the UI matrix; the deterministic provider
+  isolates menu/geometry behavior from engine availability and licensing.
+- Touch long-press has explicit Chromium device evidence; Firefox/WebKit run
+  the shared pointer and keyboard paths, not the CDP-specific gesture.
