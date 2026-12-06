@@ -48,6 +48,38 @@ function okResponse(request: ProofingCheckRequest, generation: number): Proofing
   };
 }
 
+function responseWithIssue(
+  request: ProofingCheckRequest,
+  generation: number,
+  start = 0,
+  end = request.text.length,
+): ProofingCheckResponse {
+  return {
+    ok: true,
+    protocol: 1,
+    status: "ok",
+    issues: [
+      {
+        start,
+        end,
+        kind: "spelling",
+        language: "pt-BR",
+        message: "Erro ortográfico",
+        suggestions: [],
+      },
+    ],
+    coverage: request.spans.map((span) => ({
+      start: span.start,
+      end: span.end,
+      language: span.language,
+      spelling: "checked" as const,
+      grammar: "skipped" as const,
+      qualified: true,
+    })),
+    dictionaryGeneration: generation,
+  };
+}
+
 function createFakeProvider(
   options: {
     generation?: number;
@@ -603,6 +635,114 @@ describe("ProofingController", () => {
     await expect(controller.ignoreAll("x")).rejects.toMatchObject({
       code: "provider_disposed",
     });
+  });
+
+  it("finds issues by logical hit offset, including right-edge caret placement", async () => {
+    const fake = createFakeProvider({ respond: responseWithIssue });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "errado")]));
+    await vi.advanceTimersByTimeAsync(250);
+    const issue = controller.listIssues()[0]!;
+
+    expect(controller.findIssueAtOffset("p1", 0)?.id).toBe(issue.id);
+    expect(controller.findIssueAtOffset("p1", 3)?.id).toBe(issue.id);
+    expect(controller.findIssueAtOffset("p1", 6)?.id).toBe(issue.id);
+    expect(controller.findIssueAtOffset("p1", 7)).toBeNull();
+    expect(controller.findIssueAtOffset("ghost", 3)).toBeNull();
+    expect(controller.findIssueAtOffset("p1", -1)).toBeNull();
+
+    controller.ignoreOnce("p1", issue.id);
+    expect(controller.findIssueAtOffset("p1", 3)).toBeNull();
+    expect(controller.getIssue("p1", issue.id)).toBeNull();
+    controller.dispose();
+  });
+
+  it("loads bounded lazy suggestions for the exact current issue word", async () => {
+    const suggest = vi.fn(async () => ({
+      ok: true as const,
+      protocol: 1 as const,
+      word: "contestaçao",
+      language: "pt-BR" as const,
+      qualified: true,
+      suggestions: ["um", "dois", "três", "quatro", "cinco", "seis", "sete"],
+    }));
+    const targetedFake = createFakeProvider({
+      respond: (request, generation) => {
+        const start = request.text.indexOf("contestaçao");
+        return responseWithIssue(
+          request,
+          generation,
+          start,
+          start + "contestaçao".length,
+        );
+      },
+    });
+    targetedFake.provider.suggest = suggest;
+    const targeted = createController(targetedFake);
+    targeted.updateDocument(
+      docWith("doc-1", [para("p1", "O autor apresentou a contestaçao.")]),
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    const issue = targeted.listIssues()[0]!;
+
+    await expect(targeted.suggest("p1", issue.id)).resolves.toEqual([
+      "um",
+      "dois",
+      "três",
+      "quatro",
+      "cinco",
+      "seis",
+    ]);
+    expect(suggest).toHaveBeenCalledWith(
+      { word: "contestaçao", language: "pt-BR", max: 6 },
+      {},
+    );
+    targeted.dispose();
+  });
+
+  it("rejects lazy suggestions that arrive after the issue becomes stale", async () => {
+    const fake = createFakeProvider({ respond: responseWithIssue });
+    let resolveSuggestions!: (value: {
+      ok: true;
+      protocol: 1;
+      word: string;
+      language: "pt-BR";
+      qualified: boolean;
+      suggestions: string[];
+    }) => void;
+    fake.provider.suggest = async () =>
+      new Promise((resolve) => {
+        resolveSuggestions = resolve;
+      });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "errado")]));
+    await vi.advanceTimersByTimeAsync(250);
+    const issue = controller.listIssues()[0]!;
+    const pending = controller.suggest("p1", issue.id);
+
+    controller.updateDocument(docWith("doc-1", [para("p1", "outro")]));
+    resolveSuggestions({
+      ok: true,
+      protocol: 1,
+      word: "errado",
+      language: "pt-BR",
+      qualified: true,
+      suggestions: ["errada"],
+    });
+    await expect(pending).rejects.toMatchObject({ code: "stale_issue" });
+    controller.dispose();
+  });
+
+  it("rejects lazy suggestions when the provider has no suggest operation", async () => {
+    const fake = createFakeProvider({ respond: responseWithIssue });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "errado")]));
+    await vi.advanceTimersByTimeAsync(250);
+    const issue = controller.listIssues()[0]!;
+    await expect(controller.suggest("p1", issue.id)).rejects.toMatchObject({
+      code: "unsupported_operation",
+    });
+    controller.dispose();
   });
 
   it("dispose aborts in-flight work and ignores late replies", async () => {

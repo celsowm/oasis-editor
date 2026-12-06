@@ -31,6 +31,8 @@ import type {
   ProofingCheckRequest,
   ProofingCheckResponse,
   ProofingOptions,
+  ProofingSuggestRequest,
+  ProofingSuggestSuccess,
 } from "./contracts.js";
 import {
   buildProofingSnapshot,
@@ -56,6 +58,11 @@ export interface ProofingControllerProvider {
   ): Promise<ProofingCheckResponse>;
   /** Current engine dictionary/lexicon generation, if known. */
   getGeneration(): number | null;
+  /** Optional lazy suggestions (PF-07); the PF-03 provider implements this. */
+  suggest?(
+    request: ProofingSuggestRequest,
+    options?: { signal?: AbortSignal },
+  ): Promise<ProofingSuggestSuccess>;
   /** Optional lexicon actions (PF-06); the PF-03 provider implements all. */
   addWord?(word: string): Promise<unknown>;
   removeWord?(word: string): Promise<unknown>;
@@ -217,6 +224,94 @@ export class ProofingController {
     options: { includeSuppressed?: boolean; includeIgnoredOnce?: boolean } = {},
   ): StoredProofingIssue[] {
     return this.store.listIssues(options);
+  }
+
+  /** One currently visible issue, or null after ignore/suppression/removal. */
+  getIssue(paragraphKey: string, issueId: string): StoredProofingIssue | null {
+    const state = this.store.get(paragraphKey);
+    if (!state || state.suppressed) return null;
+    const issue = state.issues.find((candidate) => candidate.id === issueId);
+    if (!issue || this.store.isIgnoredOnce(paragraphKey, issueId)) return null;
+    return issue;
+  }
+
+  /**
+   * Logical hit lookup for context menus. Caret offsets at a word's right edge
+   * select the issue ending there; between two adjacent issues the one starting
+   * at the offset wins. Never falls back to the current selection.
+   */
+  findIssueAtOffset(
+    paragraphKey: string,
+    offset: number,
+  ): StoredProofingIssue | null {
+    if (!Number.isInteger(offset) || offset < 0) return null;
+    const state = this.store.get(paragraphKey);
+    if (!state || state.suppressed) return null;
+    const issues = state.issues.filter(
+      (issue) => !this.store.isIgnoredOnce(paragraphKey, issue.id),
+    );
+    return (
+      issues.find((issue) => issue.start <= offset && offset < issue.end) ??
+      issues.find((issue) => issue.start < issue.end && issue.end === offset) ??
+      null
+    );
+  }
+
+  /**
+   * Fetch at most six lazy suggestions for a current issue. The exact word is
+   * sliced from the checked projection, never from a native selection. A reply
+   * arriving after the issue/text changed is rejected as `stale_issue`.
+   */
+  async suggest(
+    paragraphKey: string,
+    issueId: string,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<string[]> {
+    if (this.disposed) {
+      throw new ProofingOperationError(
+        "provider_disposed",
+        "proofing controller was disposed",
+      );
+    }
+    const suggest = this.provider.suggest;
+    if (!suggest) {
+      throw new ProofingOperationError(
+        "unsupported_operation",
+        "proofing provider does not support suggest",
+      );
+    }
+    const issue = this.getIssue(paragraphKey, issueId);
+    const record = this.paragraphs.get(paragraphKey);
+    if (!issue || !record) {
+      throw new ProofingOperationError(
+        "stale_issue",
+        "proofing issue is no longer current",
+      );
+    }
+    const version = record.version;
+    const text =
+      record.snapshot.projection.text ??
+      record.snapshot.projection.runs.map((run) => run.text).join("");
+    const response = await suggest.call(
+      this.provider,
+      {
+        word: text.slice(issue.start, issue.end),
+        language: issue.language,
+        max: 6,
+      },
+      options,
+    );
+    if (
+      this.disposed ||
+      this.paragraphs.get(paragraphKey)?.version !== version ||
+      this.getIssue(paragraphKey, issueId) === null
+    ) {
+      throw new ProofingOperationError(
+        "stale_issue",
+        "proofing issue changed while suggestions were loading",
+      );
+    }
+    return response.suggestions.slice(0, 6);
   }
 
   /** All known logical paragraph keys, in snapshot order. */
