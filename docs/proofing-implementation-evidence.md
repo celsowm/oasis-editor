@@ -675,3 +675,57 @@ Test counts: proofing suites 120 tests across 10 files; full non-UI suite
   or import/export UI.
 - Corrections in stories whose selection the editor cannot represent are
   conservatively refused as `protected_range` until individually qualified.
+
+---
+
+## PF-05 — Renderer wiring (editor overlay + IME)
+
+**Status: wired behind an opt-in flag, unit/UI tested. Cross-browser pixel and
+geometry evidence is still pending — it needs the local (non-redistributable)
+VERO assets and a demo opt-in run, and is not claimed here.**
+
+### What was added
+
+| File | Purpose |
+| --- | --- |
+| `src/app/controllers/useEditorProofing.ts` | Per-editor session: lazy provider + controller creation on `document.proofing.enabled`, document-reference sync via `on(() => state.document)` (selection-only updates never re-check), coalesced microtask repaints on store revisions, `annotations`/`issueCount` signals, IME suppression, cleanup on owner dispose. |
+| `src/ui/proofing/proofingWavePath.ts` | Shared wave math: `proofingWavePoints` feeds both the canvas painter and the SVG overlay so the two layers cannot diverge. |
+| `src/ui/components/ProofingOverlay.tsx` | Decorative SVG underlines in the scaled document layer (zoom/DPR inherited from the existing transform), `aria-hidden`, `pointer-events: none`, CSS-variable colors (`--oasis-proofing-spelling-color` / `--oasis-proofing-grammar-color`) for theme overrides. |
+| Wiring | `useEditorLayout` forwards every snapshot sync (including null on missing surface/snapshot and on resolved review modes, which hide inline decorations); `createEditorDocumentRuntime` owns the session; `buildEditorViewProps`/`OasisEditorEditor` render the overlay; `useEditorTextInput` suppresses the composing paragraph from `compositionstart` to `compositionend`. |
+| Config | `OasisEditorAppDocumentProps.proofing`: `enabled` (default false), `fallbackLanguage`, `dictionaryBaseUrl`/`manifest`, `wasmModuleUrl`/`wasmBinaryUrl`, `providerFactory`, `debounceMs`. |
+
+### Decisions
+
+- Page virtualization already bounds painting: the snapshot only contains pages
+  present in the DOM, so no extra visible-page filter is needed at this layer.
+- Marks are hidden in resolved review views (final/original/simple), matching
+  selection/inline-decoration behavior; Simple Markup's change bars are
+  unaffected.
+- The app state proxy (signal + live `Proxy`) is what makes `state.document`
+  reactive; the session tests use `createEditorAppState` itself rather than
+  `createStore`, which merges nested objects instead of replacing them.
+- Feature-off behavior is total: no provider, worker, dictionary or controller
+  is created, `annotations`/`issueCount` stay empty, and no proofing work
+  happens on keystrokes.
+
+### Behaviour verified by unit/UI tests
+
+- Wave points/path: exact edges, alternation, clamping, rounding.
+- Overlay: one decorative SVG per segment, kind/paragraph/issue metadata,
+  positioning and viewBox, grammar color variable, empty input.
+- Session (with `createEditorAppState` and a fake provider): disabled does
+  nothing; lazy check + annotation mapping; IME suppression/resume; re-check on
+  document reference change; cleanup stops all work.
+
+Test counts: proofing UI suites 33 tests across 5 files; full UI project
+559 passed, core project 2675 passed / 4 skipped; `npm run typecheck`,
+`eslint` on changed files and `npm run audit:ribbon` clean.
+
+### Not done in this slice
+
+- Cross-browser pixel/geometry evidence (Playwright, three engines, light/dark
+  and three shells) with retained screenshots — required before PF-05 can be
+  called fully qualified.
+- No context menu, F7, review pane, language commands or correction dispatch
+  from the UI yet (PF-07/PF-08).
+- The demo app does not yet expose the opt-in flag or serve dictionary assets.
