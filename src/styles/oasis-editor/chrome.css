@@ -64,7 +64,7 @@
   padding: 6px 0;
   border: 1px solid var(--oasis-toolbar-border);
   border-radius: 6px;
-  background: var(--oasis-paper);
+  background: var(--oasis-surface);
   box-shadow: var(--oasis-menu-shadow);
 }
 
@@ -135,7 +135,7 @@
   flex-direction: column;
   width: 248px;
   border-right: 1px solid var(--oasis-border-color-muted);
-  background: rgba(255, 255, 255, 0.68);
+  background: var(--oasis-shell-bg);
   overflow: hidden;
   transition:
     width 0.18s ease,

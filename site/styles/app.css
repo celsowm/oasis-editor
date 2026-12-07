@@ -8,6 +8,8 @@
 .oasis-site {
   --bg: #f6f7f9;
   --surface: #ffffff;
+  --hover: #f1f3f7;
+  --accent-ink: #ffffff;
   --ink: #0f172a;
   --muted: #64748b;
   --faint: #94a3b8;
@@ -111,7 +113,7 @@
 }
 
 .oasis-site-nav-item:hover {
-  background: #f1f3f7;
+  background: var(--hover);
 }
 
 .oasis-site-nav-ico {
@@ -122,7 +124,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  background: #f1f3f7;
+  background: var(--hover);
   border: 1px solid var(--border);
   color: var(--muted);
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -145,7 +147,7 @@
 .oasis-site-nav-item-active .oasis-site-nav-ico {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 /* Language toggle pinned to the rail footer */
@@ -168,7 +170,7 @@
 }
 
 .oasis-site-lang:hover {
-  background: #f1f3f7;
+  background: var(--hover);
 }
 
 .oasis-site-lang-ico {
@@ -815,3 +817,23 @@
 .oasis-site-tab-demo-link { display:inline-flex; align-self:flex-start; margin:12px 0 0; padding:8px 12px; border:1px solid currentColor; border-radius:6px; font-size:13px; text-decoration:none; font-weight:600; }
 .oasis-site-tab-demo-help { margin:14px 0; font-size:13px; line-height:1.5; }
 .oasis-site-tab-demo-help p { margin:6px 0; }
+
+/* Theme the playground chrome independently of document paint. */
+.oasis-site[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18181b;
+  --surface: #202024;
+  --hover: #303036;
+  --ink: #f4f4f5;
+  --muted: #b6b6c0;
+  --faint: #a1a1aa;
+  --border: #3d3d45;
+  --border-strong: #575762;
+  --accent: #a99aff;
+  --accent-strong: #c4b9ff;
+  --accent-soft: #342c50;
+  --accent-ink: #18181b;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 25%);
+  --shadow-md: 0 10px 30px rgb(0 0 0 / 35%);
+  --shadow-lg: 0 16px 44px rgb(0 0 0 / 45%);
+}

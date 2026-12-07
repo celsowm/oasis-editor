@@ -59,7 +59,7 @@
 .oasis-editor-ui-icon-button-secondary,
 .oasis-editor-ui-surface-button-secondary {
   border-color: var(--oasis-border-color);
-  background: var(--oasis-paper);
+  background: var(--oasis-surface);
 }
 
 .oasis-editor-ui-button-ghost,
@@ -751,7 +751,9 @@
   min-width: 0;
   border: 1px solid rgba(148, 163, 184, 0.4);
   border-radius: var(--oasis-radius);
-  background: var(--oasis-paper);
+  background: var(--oasis-input-bg);
+  color: var(--oasis-text);
+  border-color: var(--oasis-input-border);
   padding: 0 10px;
   font-size: 13px;
 }
@@ -866,7 +868,7 @@
   padding: 4px 10px;
   font-size: 13px;
   color: var(--oasis-text);
-  background: var(--oasis-paper);
+  background: var(--oasis-surface);
   cursor: pointer;
   transition:
     background 0.15s ease,

@@ -402,12 +402,23 @@ function loadLanguage(): Language {
   return stored === "en" ? "en" : "pt";
 }
 
+function loadTheme(): EditorTheme {
+  const override = window.__oasisEditorTestProps?.ui?.theme;
+  if (override) return override;
+  try { return window.localStorage.getItem("oasis-site-theme") === "dark" ? "dark" : "light"; }
+  catch { return "light"; }
+}
+
 export function OasisSiteApp() {
   const [activeRoute, setActiveRoute] = createSignal<RouteId>(getHashRoute());
   const [language, setLanguage] = createSignal<Language>(loadLanguage());
   const [navOpen, setNavOpen] = createSignal(false);
   const [shell, setShell] = createSignal<EditorShell>(getRequestedShell());
-  const [theme, setTheme] = createSignal<EditorTheme>(window.__oasisEditorTestProps?.ui?.theme ?? "light");
+  const [theme, setTheme] = createSignal<EditorTheme>(loadTheme());
+  const selectTheme = (next: EditorTheme) => {
+    setTheme(next);
+    try { window.localStorage.setItem("oasis-site-theme", next); } catch { /* Storage may be blocked. */ }
+  };
   const text = createMemo(() => copy[language()]);
 
   const syncRoute = () => {
@@ -448,7 +459,7 @@ export function OasisSiteApp() {
   });
 
   return (
-    <div classList={{ "oasis-site": true, "oasis-site-nav-open": navOpen() }}>
+    <div data-theme={theme()} classList={{ "oasis-site": true, "oasis-site-nav-open": navOpen() }}>
       <Show when={navOpen()}>
         <button
           class="oasis-site-scrim"
@@ -509,8 +520,8 @@ export function OasisSiteApp() {
           <Show when={activeRoute() === "editor"}>
             <div class="oasis-site-editor-controls">
               <div class="oasis-site-shell-switch oasis-site-theme-switch" role="group" aria-label={language() === "pt" ? "Tema do editor" : "Editor theme"} data-testid="site-editor-theme">
-                <button type="button" aria-pressed={theme() === "light"} data-testid="site-theme-light" onClick={() => setTheme("light")}><span aria-hidden="true">☀</span> Light</button>
-                <button type="button" aria-pressed={theme() === "dark"} data-testid="site-theme-dark" onClick={() => setTheme("dark")}><span aria-hidden="true">☾</span> Dark</button>
+                <button type="button" aria-pressed={theme() === "light"} data-testid="site-theme-light" onClick={() => selectTheme("light")}><span aria-hidden="true">☀</span> Light</button>
+                <button type="button" aria-pressed={theme() === "dark"} data-testid="site-theme-dark" onClick={() => selectTheme("dark")}><span aria-hidden="true">☾</span> Dark</button>
               </div>
               <div class="oasis-site-shell-switch" role="group" aria-label={text().editor.modeLabel} data-testid="site-editor-mode">
               <For each={editorShells}>
