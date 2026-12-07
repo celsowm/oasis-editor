@@ -157,9 +157,19 @@ try {
                 assert.ok(Math.abs(g.rows[0][0].x - g.rows[1][0].x) <= 1, JSON.stringify(g));
                 assert.ok(Math.abs(g.rows[0][0].width - g.rows[1][0].width) <= 1, JSON.stringify(g));
               }
-              if (g.id === "changes" || g.id === "comments") {
+              if (g.id === "changes") {
+                assert.deepEqual(g.rows.map((row) => row.length), [1, 1, 2], JSON.stringify(g));
+                assert.ok(Math.abs(g.rows[0][0].x - g.rows[1][0].x) <= 1, JSON.stringify(g));
+                assert.ok(Math.abs(g.rows[0][0].width - g.rows[1][0].width) <= 1, JSON.stringify(g));
+                assert.ok(Math.abs(g.rows[0][0].x - g.rows[2][0].x) <= 1, JSON.stringify(g));
+                assert.ok(g.rows[2][1].x >= g.rows[2][0].x + g.rows[2][0].width - 1, JSON.stringify(g));
+                // The previous WebKit pt-BR compact baseline was 345.25px.
+                // Require a meaningful width reduction in both locale variants.
+                assert.ok(g.group.width < 320, "Changes group remains too wide: " + JSON.stringify(g));
+              }
+              if (g.id === "comments") {
                 // The comment lifecycle row packs independently across both columns.
-                for (const row of g.rows.slice(1, g.id === "comments" ? 2 : undefined)) for (let i = 0; i < Math.min(row.length, g.rows[0].length); i++) {
+                for (const row of g.rows.slice(1, 2)) for (let i = 0; i < Math.min(row.length, g.rows[0].length); i++) {
                   assert.ok(Math.abs(row[i].x - g.rows[0][i].x) <= 1, JSON.stringify(g));
                 }
               }

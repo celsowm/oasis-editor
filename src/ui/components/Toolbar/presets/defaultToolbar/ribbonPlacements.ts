@@ -21,7 +21,7 @@ const RIBBON_GRIDS: Partial<
   },
   review: {
     tracking: { columns: 2, fullRows: [1, 2] },
-    changes: { columns: 2 },
+    changes: { columns: 2, fullRows: [1, 2] },
     // Comments uses two paired rows and one independently packed status row.
   },
 };
@@ -136,12 +136,14 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "changes",
     row: 2,
   },
+  // Bulk actions stay separate and independently enabled; navigation
+  // shares the third row, so two long labels no longer compete horizontally.
   "editor-toolbar-previous-revision": {
     tab: "review",
     group: "changes",
-    row: 1,
+    row: 3,
   },
-  "editor-toolbar-next-revision": { tab: "review", group: "changes", row: 2 },
+  "editor-toolbar-next-revision": { tab: "review", group: "changes", row: 3 },
   // Two paired rows (authoring/navigation) and a packed status row. The
   // third row must not create a third empty column above it.
   "editor-toolbar-new-comment": { tab: "review", group: "comments", row: 1 },
