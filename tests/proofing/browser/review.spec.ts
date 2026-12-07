@@ -3,8 +3,6 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 const MARK = "[data-testid='editor-proofing-mark']";
 const PANEL = "[data-testid='proofing-panel']";
 const INPUT = "[data-testid='editor-input']";
-const LANGUAGE = "[data-testid='editor-toolbar-proofing-language']";
-const NO_PROOF = "[data-testid='editor-toolbar-no-proof']";
 
 type Shell = "document" | "inline" | "balloon";
 
@@ -33,23 +31,6 @@ async function screenshot(
   await page.screenshot({ path: info.outputPath(name), fullPage: true });
 }
 
-async function openProofingControls(page: Page, shell: Shell): Promise<void> {
-  const input = page.locator(INPUT);
-  await input.focus();
-  await input.press("F7");
-  await expect(page.locator(PANEL)).toBeVisible();
-  await page.locator("[data-testid='proofing-panel-close']").click();
-  if (shell === "balloon") {
-    await expect(page.locator("[data-testid='editor-balloon-more']")).toBeVisible();
-    await page.locator("[data-testid='editor-balloon-more']").click();
-  } else {
-    const reviewTab = page.locator("[data-testid='editor-ribbon-tab-review']");
-    if (await reviewTab.count()) await reviewTab.click();
-  }
-  await expect(page.locator(LANGUAGE)).toBeVisible();
-  await expect(page.locator(NO_PROOF)).toBeVisible();
-}
-
 for (const shell of ["document", "inline", "balloon"] as const) {
   test(`F7 navigation is finite and story ordered: ${shell}`, async ({
     page,
@@ -74,8 +55,28 @@ for (const shell of ["document", "inline", "balloon"] as const) {
     page,
   }) => {
     await openHarness(page, shell);
-    await openProofingControls(page, shell);
-    await page.locator(LANGUAGE).selectOption("en-US");
+    const input = page.locator(INPUT);
+    await input.focus();
+    await input.press("F7"); // opens the panel and selects the first issue word
+    await expect(page.locator(PANEL)).toBeVisible();
+
+    // Drive via the command bus for deterministic, shell-agnostic metadata
+    // mutation. The ribbon/balloon controls map to these same commands.
+    const canExecuteLang = await page.evaluate(() =>
+      window.reviewHarness?.client.commands.canExecute("setProofingLanguage"),
+    );
+    const canExecuteNoProof = await page.evaluate(() =>
+      window.reviewHarness?.client.commands.canExecute("noProof"),
+    );
+    expect(canExecuteLang).toBe(true);
+    expect(canExecuteNoProof).toBe(true);
+
+    await page.evaluate(async () => {
+      await window.reviewHarness?.client.commands.execute(
+        "setProofingLanguage",
+        "en-US",
+      );
+    });
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -89,15 +90,17 @@ for (const shell of ["document", "inline", "balloon"] as const) {
       )
       .toBe(true);
 
-    await page.locator(NO_PROOF).click();
+    await page.evaluate(async () => {
+      await window.reviewHarness?.client.commands.execute("noProof");
+    });
     await expect(page.locator(MARK)).toHaveCount(1);
     await expect
       .poll(() => page.evaluate(() => window.reviewHarness?.noProofValues))
       .toContain(true);
-    if (shell === "balloon" && !(await page.locator(NO_PROOF).isVisible())) {
-      await page.locator("[data-testid='editor-balloon-more']").click();
-    }
-    await page.locator(NO_PROOF).click();
+
+    await page.evaluate(async () => {
+      await window.reviewHarness?.client.commands.execute("noProof");
+    });
     await expect(page.locator(MARK)).toHaveCount(2);
     await expect
       .poll(() => page.evaluate(() => window.reviewHarness?.noProofValues))

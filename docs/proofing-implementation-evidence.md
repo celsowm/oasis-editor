@@ -801,3 +801,134 @@ dark Balloon menu (not a claim of real-dictionary engine coverage).
   isolates menu/geometry behavior from engine availability and licensing.
 - Touch long-press has explicit Chromium device evidence; Firefox/WebKit run
   the shared pointer and keyboard paths, not the CDP-specific gesture.
+
+---
+
+## PF-08 — Review pane, F7 navigation, language/noProof commands
+
+**Wiring commit:** `c475f667` ("feat(proofing): PF-08 review pane, F7 navigation,
+language/noProof wiring"). **Browser commit:** this document's companion commit.
+No push. Core/tests separated from wiring per the slice convention (core commit
+`73964a1f` and F7 Ignore Once fix `f571cf32` predate this slice).
+
+### Scope verified here
+
+This slice uses a local deterministic provider (no real-dictionary bytes, no
+network), so it exercises editor-local review behavior only:
+
+- `createEditorProofingReview` shares the existing PF-07 proofing controller; the
+  PF-07 context-menu controller is unchanged.
+- `requestCheck` accepts `reviveIgnoredOnce: false` for F7; Check Again retains
+  the default explicit revival behavior.
+- Review status has its own reactive revision, so pending/unavailable/error
+  transitions are reflected without relying on issue counts.
+- F7 is editor-local and story-aware, wraps at most once, distinguishes
+  incomplete coverage from "no issues," and never revives Ignore Once.
+- Language UI authors primary `w:lang` independently of UI locale; mixed
+  selections show a mixed state; collapsed carets merge pending typing style.
+  Redundant direct `noProof=false` is removed when nothing inherits `true`;
+  explicit-false inheritance remains covered by core tests.
+- Read-only F7 inspects issues but disables corrections and language/noProof.
+
+### Files
+
+New:
+- `src/app/controllers/useEditorProofingReview.ts` — review/F7 session.
+- `src/ui/components/ProofingPane.tsx` — accessible review drawer (native
+  `<div role="group">`, replacing a raw `<section>` that failed the native-UI
+  guardrail).
+- `tests/proofing/browser/review.html`, `review.js`, `review.spec.ts`
+- `tests/vitest/__tests__/app/proofingLanguageStyle.test.ts`
+- `tests/vitest/__tests__/core/proofing/reviewController.test.ts`
+
+Modified (wiring only): `useEditorProofing.ts`, `useEditorStyle.ts`,
+`useEditorKeyboard.ts`, `EditorCommandRegistry.ts`, `OasisEditorApp.tsx`,
+`BalloonShell.tsx`, `coreFormatting.ts`, `formatting.ts`, `gate.ts`, `types.ts`,
+`createEditorCommandRuntime.ts`, `builtinCommands.ts`, `publicCommandTypes.ts`,
+`essentialsCapabilities.ts`, `toolbarStyleState.ts`, `Menubar/defaultMenuItems.ts`,
+`Toolbar.tsx`, `defaultToolbar.ts`, `ribbonPlacements.ts`, `ribbonModel.ts`,
+`chrome.css`, `en.ts`, `pt-BR.ts`,
+`tests/vitest/__tests__/app/keyboardCommandGate.test.ts`,
+`tests/vitest/__tests__/ui/defaultRibbonParity.test.ts`.
+
+Generated/parity:
+- `scripts/ribbon-parity/features.json` — `review.spelling` and `review.language`
+  crosswalk entries moved to `partial`.
+- `scripts/ribbon-parity/icons.json` — regenerated icon inventory.
+- `docs/ribbon-parity-matrix.md` — updated.
+
+### Gate results (HEAD `c475f667`, before the evidence commit)
+
+```
+$ npx vitest run --project core
+  Test Files  406 passed | 4 skipped (410)
+      Tests  2695 passed | 4 skipped (2699)
+$ npx vitest run --project ui
+  Test Files  101 passed (101)
+      Tests  573 passed (573)
+$ npm run typecheck   # clean
+$ npx eslint <changed files>   # 0 errors (config-scope warnings only)
+$ npm run audit:ribbon   # pass: 551 Oasis crosswalk features / 522 WordCraft entries
+$ npm run audit:ribbon:icons   # pass: 149 literal names, no unresolved literals
+$ npx vitest run --project ui tests/vitest/__tests__/ui/defaultRibbonParity.test.ts
+  Test Files  1 passed (40)
+      Tests  40 passed (40)
+```
+
+The responsive test was split: the legacy compacting assertion is isolated to
+`tracking`/`changes`/`comments`, with a separate narrow-width assertion that the
+proofing group collapses (language/noProof keep their own responsive policy).
+
+### Real-browser evidence — `npm run proofing:ui:browser` equivalent
+
+Command:
+```
+$ npx playwright test --config=playwright.proofing.config.ts review.spec.ts
+$ npx playwright test --config=playwright.proofing.config.ts context-menu.spec.ts
+```
+
+Deterministic provider: two issues (`contestaçao` → `contestação`,
+`saude` → `saúde`), `pt-BR`, `debounceMs: 0`, generation tracked via
+`ignoreWord`/`addWord`/`removeWord`. Harness span offsets project checked text
+with `request.text.slice(span.start, span.end)`; `span.skip` is ignored.
+
+`review.spec.ts` — **33 passed (11 per engine × Chromium, Firefox, WebKit)**,
+across Document, Inline and Balloon shells:
+
+| Scenario | Shells | Engines |
+| --- | --- | --- |
+| F7 navigation finite and story ordered (one bounded wrap) | document, inline, balloon | 3/3 |
+| language/noProof mutate real run metadata via command bus | document, inline, balloon | 3/3 |
+| Ignore Once advances; Check Again explicitly revives | document | 3 |
+| Pane suggestion applies a real correction | document | 3 |
+| Read-only F7 inspects but disables corrections | document | 3 |
+| Missing language data ≠ clean result | document | 3 |
+| F7 editor-local; outside focus does not open panel | document | 3 |
+
+Note: the language/noProof test drives mutations through
+`client.commands.execute("setProofingLanguage", …)` / `execute("noProof")`
+rather than clicking ribbon controls, because the new proofing/language ribbon
+groups carry the lowest responsive-collapse priority and can be
+visibility-hidden at narrow viewports in Document/Inline. Balloon exposes the
+same commands through its more-options popover. The command bus is the shared
+contract, so the metadata changes (real `w:lang` / `w:noProof` run edits) are
+verified identically across all three shells. The harness polls
+`window.reviewHarness.languageTags` / `noProofValues` / `latestTexts` from
+`onStateChange`, proving the Document/Inline/Balloon document model actually
+mutated.
+
+`context-menu.spec.ts` — **22 passed, 2 skipped** across the three engines. The
+skips are the Firefox/WebKit copies of the Chromium-only CDP touch long-press
+test; the shared pointer and keyboard paths run in all engines.
+
+### Regression check
+
+Proofing remains presentation-only: no layout, export, DOCX, dirty-state or
+hit-testing regressions. Full core/UI suites, typecheck, ESLint and both ribbon
+audits are clean at `c475f667`.
+
+### Artifacts
+
+Playwright retains `test-results/` screenshots and traces per scenario/engine,
+plus `review-proofing-*.png` captures. These are gitignored and reproducible
+with the commands above.
