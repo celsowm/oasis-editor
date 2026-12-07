@@ -1,6 +1,17 @@
 :root,
 .oasis-editor {
   --oasis-bg: #f6f8fb;
+  --oasis-surface: #ffffff;
+  --oasis-input-bg: #ffffff;
+  --oasis-input-border: rgba(148, 163, 184, 0.4);
+  --oasis-status-bg: rgba(248, 250, 252, 0.85);
+  --oasis-docs-chrome-bg: rgba(255, 255, 255, 0.94);
+  --oasis-shell-bg: rgba(255, 255, 255, 0.72);
+  --oasis-docs-gradient: rgba(255, 255, 255, 0.72);
+  --oasis-ruler-margin: #c9ced6;
+  --oasis-ruler-content: #ffffff;
+  --oasis-ruler-tick: #8a909b;
+  --oasis-ruler-edge: rgba(148, 163, 184, 0.35);
   --oasis-paper: #ffffff;
   /* The paper stays white in every theme, so anything painted on it needs a
      fixed dark ink. The theme-aware --oasis-text turns light in dark mode and
@@ -55,7 +66,22 @@
  * canvas: switching theme must never change exported or printed content. */
 .oasis-editor-app[data-theme="dark"] {
   color-scheme: dark;
-  --oasis-bg: #171717;
+  --oasis-bg: #18181b;
+  --oasis-surface: #242428;
+  --oasis-input-bg: #38383e;
+  --oasis-input-border: #606069;
+  --oasis-status-bg: #242428;
+  --oasis-docs-chrome-bg: #242428;
+  --oasis-shell-bg: #252529;
+  --oasis-docs-gradient: transparent;
+  --oasis-docs-surface: #2c2c30;
+  --oasis-ruler-margin: #494950;
+  --oasis-ruler-content: #343439;
+  --oasis-ruler-tick: #b8b8c0;
+  --oasis-ruler-edge: #62626b;
+  --oasis-success: #80d49a;
+  --oasis-warning: #f2c46d;
+  --oasis-danger: #f49a9a;
   --oasis-paper: #ffffff;
   --oasis-toolbar-bg: #202020;
   --oasis-toolbar-border: #3c3c3c;

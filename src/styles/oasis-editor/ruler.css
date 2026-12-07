@@ -26,7 +26,7 @@
   position: absolute;
   top: 4px;
   bottom: 4px;
-  background: #c9ced6;
+  background: var(--oasis-ruler-margin);
   border-radius: 2px;
 }
 
@@ -34,8 +34,8 @@
   position: absolute;
   top: 4px;
   bottom: 4px;
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+  background: var(--oasis-ruler-content);
+  box-shadow: inset 0 0 0 1px var(--oasis-ruler-edge);
   border-radius: 2px;
 }
 
@@ -43,7 +43,7 @@
   position: absolute;
   top: 50%;
   width: 1px;
-  background: #8a909b;
+  background: var(--oasis-ruler-tick);
   transform: translateY(-50%);
   pointer-events: none;
 }
@@ -160,7 +160,7 @@
 .oasis-editor-ruler-tab-marker,
 .oasis-editor-ruler-tab-lane {
   position: absolute; padding: 0; margin: 0; border: 0;
-  background: transparent; color: var(--oasis-text-color, #334155);
+  background: transparent; color: var(--oasis-text);
 }
 .oasis-editor-ruler-tab-selector {
   left: 4px; top: 3px; width: 22px; height: 24px; z-index: 8;
