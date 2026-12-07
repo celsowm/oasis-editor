@@ -974,11 +974,34 @@ under `/oasis-editor/`. The new cases assert:
 
 No page errors were raised during either locale run.
 
+### CI regression: deferred dictionary generation (`6292713f`)
+
+The first deploy run exposed a real race that the local machine usually won:
+the startup dictionary-status probe reports generation `0` before VERO is
+installed, and the controller could capture that value for the first check.
+The provider then installed the dictionary (generation `1`) but sent the
+pre-install `0`, so the engine correctly rejected the fresh check as
+`stale_dictionary_generation`. The review pane surfaced that as
+`Falha em algumas verificações (1)` instead of a clean paragraph.
+
+Two layers now prevent it:
+
+- `ProofingProvider.check` replaces the captured generation with the current
+  engine generation after `ensureRequestDictionaries`, so the install performed
+  by that same call can never make the request stale.
+- `ProofingController` treats a `stale_dictionary_generation` reply as a routing
+  race: it re-queues the paragraph instead of recording a permanent error.
+
+Regression tests cover both the provider request generation and the controller
+re-check. The production smoke was repeated five times for pt-BR after the fix
+(5/5 passed), then the full suite once (10/10). This race was reproducible
+locally before the fix (2/3 failures) and explains the CI failure.
+
 ### Repository gates
 
-At `7f87e857` plus this evidence commit:
+At `7f87e857` plus the evidence and regression commits:
 
-- `npm test`: **507 passed / 4 skipped test files; 3268 passed / 4 skipped tests**.
+- `npm test`: **507 passed / 4 skipped test files; 3270 passed / 4 skipped tests**.
 - `npm run typecheck`: clean.
 - `npm run lint`: clean.
 - `npm run audit:ribbon`: 551 crosswalk features / 522 pinned WordCraft entries.
