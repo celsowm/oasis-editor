@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "engine": {
+    "schemaVersion": 1,
+    "crate": "oasis_proofing_wasm",
+    "target": "wasm32-unknown-unknown",
+    "rust": "1.95.0",
+    "wasmBindgen": "0.2.130",
+    "craftLibsRevision": "ad10c35ae545f0fb816364381a1a8154012b2359",
+    "i18nEmbedded": false,
+    "artifacts": {
+      "wasm": {
+        "file": "oasis_proofing_wasm_bg.wasm",
+        "bytes": 1580172,
+        "gzipBytes": 789626,
+        "sha256": "a9537c52fcc972d380e04abbb0845075ba72f3cb07a40601b56378626e6f4c03"
+      },
+      "js": {
+        "file": "oasis_proofing_wasm.js",
+        "bytes": 13789,
+        "sha256": "7b32476e17820ece0a4e5652b35069cf791319315b98073b5714e8a0e13c38f6"
+      }
+    }
+  },
+  "fallbackEnglish": {
+    "source": "craft-proof built-in Moby word list",
+    "qualified": false
+  },
+  "portuguese": {
+    "locale": "pt-BR",
+    "name": "VERO",
+    "version": "3.2",
+    "source": {
+      "repository": "https://github.com/LibreOffice/dictionaries",
+      "commit": "79195b017e6d70151337856c59e7d13d311d6630",
+      "directory": "pt_BR"
+    },
+    "license": {
+      "spdx": "LGPL-3.0-only AND MPL-2.0",
+      "statement": "LGPLv3 and Mozilla Public License (unversioned)",
+      "redistribution": "approved"
+    },
+    "files": [
+      {
+        "file": "pt_BR.aff",
+        "bytes": 979792,
+        "sha256": "21d8ad2a769a60e17e2b5ea4ef11d4d593a58b9e2a82d642ef82d6a4c5523865"
+      },
+      {
+        "file": "pt_BR.dic",
+        "bytes": 4477695,
+        "sha256": "a38bfb26b68ece2834e79fe83e48d5792652970ace12db89d1b9674bf9933183"
+      },
+      {
+        "file": "README_pt_BR.txt",
+        "bytes": 16348,
+        "sha256": "9974ce691fdc1fe731717d7a2dc668244405fdc2bf9bf3367eb9b29e85177c88"
+      },
+      {
+        "file": "README_en.txt",
+        "bytes": 1461,
+        "sha256": "bb064f3db7ba5f5536da7d079773f692c5f928822e8aebc3d78259ff6cceb9e5"
+      },
+      {
+        "file": "package-description.txt",
+        "bytes": 345,
+        "sha256": "6a5222e27772752bae7c5508414cd1a0ef10abb2e5362ebaae35fede37c0db4a"
+      },
+      {
+        "file": "description.xml",
+        "bytes": 1030,
+        "sha256": "5b8a783cb5d6db9ad7c2a88de9bacde8f264fdbf8c9233f32f3c094f02eb37d5"
+      }
+    ]
+  },
+  "wasm": [
+    {
+      "file": "oasis_proofing_wasm_bg.wasm",
+      "bytes": 1580172,
+      "sha256": "a9537c52fcc972d380e04abbb0845075ba72f3cb07a40601b56378626e6f4c03"
+    },
+    {
+      "file": "oasis_proofing_wasm.js",
+      "bytes": 13789,
+      "sha256": "7b32476e17820ece0a4e5652b35069cf791319315b98073b5714e8a0e13c38f6"
+    }
+  ]
+}
