@@ -1179,7 +1179,6 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-no-proof",
     testId: "editor-toolbar-no-proof",
     iconName: "eye",
-    labelKey: "proofing.doNotCheck",
     tooltipKey: "proofing.doNotCheck",
     command: "noProof",
   });
