@@ -437,6 +437,33 @@ describe("ProofingController", () => {
     controller.dispose();
   });
 
+  it("re-checks a stale-generation error instead of recording a failed check", async () => {
+    let staleOnce = true;
+    const fake = createFakeProvider({
+      respond: (request, generation) => {
+        if (staleOnce) {
+          staleOnce = false;
+          return {
+            ok: false,
+            protocol: 1,
+            error: {
+              code: "stale_dictionary_generation",
+              message: "dictionary moved on",
+            },
+          };
+        }
+        return okResponse(request, generation);
+      },
+    });
+    const controller = createController(fake);
+    controller.updateDocument(docWith("doc-1", [para("p1", "texto")]));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(controller.getState("p1")?.status).toBe("ok");
+    expect(controller.getState("p1")?.error).toBeNull();
+    expect(fake.calls).toHaveLength(2);
+    controller.dispose();
+  });
+
   it("records thrown provider errors, using the typed code when available", async () => {
     const fake = createFakeProvider({
       respond: (): ProofingCheckResponse => {

@@ -263,10 +263,12 @@ export class ProofingProvider {
       }
       try {
         await this.ensureRequestDictionaries(normalized, options);
-        if (
-          normalized.dictionaryGeneration === undefined &&
-          this.generation !== null
-        ) {
+        // Installing the dictionary above advances the engine generation. The
+        // controller may have captured the pre-install generation (for example
+        // the 0 reported by the startup status probe), so send the current
+        // generation instead of letting the engine reject a fresh check as
+        // stale.
+        if (this.generation !== null) {
           normalized.dictionaryGeneration = this.generation;
         }
         const payload = await this.call(

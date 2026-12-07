@@ -739,6 +739,14 @@ export class ProofingController {
     // A fresh reply supersedes any queued duplicate of the same paragraph.
     this.queue.delete(inFlight.key);
     if (!response.ok) {
+      if (response.error.code === "stale_dictionary_generation") {
+        // The dictionary moved on between dispatch and execution. That is a
+        // routing race, not a failed check: re-check against the new
+        // generation instead of leaving a permanent error in the review pane.
+        this.enqueue(inFlight.key, 0);
+        this.schedule();
+        return;
+      }
       this.store.setFailure(inFlight.key, "error", response.error.code);
       return;
     }

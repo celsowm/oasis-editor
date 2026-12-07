@@ -341,6 +341,26 @@ describe("proofing provider", () => {
     provider.dispose();
   });
 
+  it("refreshes the captured generation after installing the dictionary", async () => {
+    const { provider, workers } = providerFixture();
+    // The startup status probe reports the engine's pre-install generation.
+    // A controller that dispatches from that value must not send it after the
+    // install has advanced the generation.
+    await provider.dictionaryStatus("pt-BR");
+    expect(provider.getGeneration()).toBe(0);
+
+    const result = await provider.check({
+      ...request(),
+      dictionaryGeneration: 0,
+    });
+    expect(result.ok).toBe(true);
+    expect(workers[0].messages.at(-1)).toMatchObject({
+      type: "check",
+      request: { dictionaryGeneration: 1 },
+    });
+    provider.dispose();
+  });
+
   it("reuses a warm worker and ready locale", async () => {
     const { provider, workers, factory, fetch } = providerFixture();
     await provider.check(request());
