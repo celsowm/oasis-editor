@@ -1267,7 +1267,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-previous-revision",
     testId: "editor-toolbar-previous-revision",
     iconName: "reviewPrevious",
-    labelKey: "toolbar.previousRevision",
+    labelKey: "ribbon.reviewShort.previous",
     tooltipKey: "toolbar.previousRevision",
     command: "previousRevision",
   });
@@ -1276,7 +1276,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-next-revision",
     testId: "editor-toolbar-next-revision",
     iconName: "reviewNext",
-    labelKey: "toolbar.nextRevision",
+    labelKey: "ribbon.reviewShort.nextRevision",
     tooltipKey: "toolbar.nextRevision",
     command: "nextRevision",
   });
@@ -1314,7 +1314,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-edit-comment",
     testId: "editor-toolbar-edit-comment",
     iconName: "commentEdit",
-    labelKey: "toolbar.editComment",
+    labelKey: "ribbon.reviewShort.edit",
     tooltipKey: "toolbar.editComment",
     command: "editComment",
   });
@@ -1323,7 +1323,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-previous-comment",
     testId: "editor-toolbar-previous-comment",
     iconName: "commentPrevious",
-    labelKey: "toolbar.previousComment",
+    labelKey: "ribbon.reviewShort.previous",
     tooltipKey: "toolbar.previousComment",
     command: "previousComment",
   });
@@ -1332,7 +1332,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-next-comment",
     testId: "editor-toolbar-next-comment",
     iconName: "commentNext",
-    labelKey: "toolbar.nextComment",
+    labelKey: "ribbon.reviewShort.nextComment",
     tooltipKey: "toolbar.nextComment",
     command: "nextComment",
   });
@@ -1341,7 +1341,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-resolve-comment",
     testId: "editor-toolbar-resolve-comment",
     iconName: "commentResolve",
-    labelKey: "toolbar.resolveComment",
+    labelKey: "ribbon.reviewShort.resolve",
     tooltipKey: "toolbar.resolveComment",
     command: "resolveComment",
   });
@@ -1350,7 +1350,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-reopen-comment",
     testId: "editor-toolbar-reopen-comment",
     iconName: "commentReopen",
-    labelKey: "toolbar.reopenComment",
+    labelKey: "ribbon.reviewShort.reopen",
     tooltipKey: "toolbar.reopenComment",
     command: "reopenComment",
   });
@@ -1359,7 +1359,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-delete-comment",
     testId: "editor-toolbar-delete-comment",
     iconName: "commentDelete",
-    labelKey: "toolbar.deleteComment",
+    labelKey: "ribbon.reviewShort.delete",
     tooltipKey: "toolbar.deleteComment",
     command: "deleteComment",
   });

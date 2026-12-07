@@ -715,6 +715,13 @@ export const en = {
   "field.panel.value": "Value",
   "field.panel.refused":
     "The field action could not be applied in this context.",
+  "ribbon.reviewShort.previous": "Previous",
+  "ribbon.reviewShort.nextRevision": "Next",
+  "ribbon.reviewShort.nextComment": "Next",
+  "ribbon.reviewShort.edit": "Edit",
+  "ribbon.reviewShort.resolve": "Resolve",
+  "ribbon.reviewShort.reopen": "Reopen",
+  "ribbon.reviewShort.delete": "Delete",
   "ribbon.replyComment": "Reply",
   "ribbon.group.proofing": "Proofing",
   "ribbon.group.language": "Language",

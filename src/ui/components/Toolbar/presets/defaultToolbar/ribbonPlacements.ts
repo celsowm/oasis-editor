@@ -22,7 +22,7 @@ const RIBBON_GRIDS: Partial<
   review: {
     tracking: { columns: 2, fullRows: [1, 2] },
     changes: { columns: 2 },
-    comments: { columns: 3 },
+    // Comments uses two paired rows and one independently packed status row.
   },
 };
 
@@ -142,8 +142,8 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     row: 1,
   },
   "editor-toolbar-next-revision": { tab: "review", group: "changes", row: 2 },
-  // Three rows of three keep the nine comment actions ~300px wide instead of
-  // ~700px in two rows, which made the group collapse first at any width.
+  // Two paired rows (authoring/navigation) and a packed status row. The
+  // third row must not create a third empty column above it.
   "editor-toolbar-new-comment": { tab: "review", group: "comments", row: 1 },
   "editor-toolbar-reply-comment": { tab: "review", group: "comments", row: 1 },
   "editor-toolbar-edit-comment": { tab: "review", group: "comments", row: 1 },

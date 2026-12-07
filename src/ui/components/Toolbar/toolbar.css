@@ -4087,3 +4087,30 @@
   gap: 4px;
   align-items: center;
 }
+
+/* Review comments: keep the two upper rows paired, but let the three
+ * lifecycle actions share one independently packed row. A third intrinsic
+ * column would otherwise reserve empty space in both upper rows. This uses
+ * the same 20px stacked controls and 63px body as Insert; it also applies to
+ * inert measurement copies and the collapsed group popup. */
+[data-ribbon-content-group="comments"]:not(.oasis-editor-ribbon-simplified *)
+  > .oasis-editor-ribbon-normal-rows {
+  grid-template-columns: minmax(0, max-content);
+}
+[data-ribbon-content-group="comments"]:not(.oasis-editor-ribbon-simplified *)
+  > .oasis-editor-ribbon-normal-rows > .oasis-editor-ribbon-row:nth-child(-n+2) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  column-gap: 4px;
+}
+[data-ribbon-content-group="comments"]:not(.oasis-editor-ribbon-simplified *)
+  > .oasis-editor-ribbon-normal-rows > .oasis-editor-ribbon-row:last-child {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-start;
+}
+[data-ribbon-content-group="comments"]:not(.oasis-editor-ribbon-simplified *)
+  > .oasis-editor-ribbon-normal-rows > .oasis-editor-ribbon-row
+  .oasis-editor-tool-button {
+  justify-content: flex-start;
+}

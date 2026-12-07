@@ -721,6 +721,13 @@ export const ptBR = {
   "field.panel.value": "Valor",
   "field.panel.refused":
     "Não foi possível aplicar a ação de campo neste contexto.",
+  "ribbon.reviewShort.previous": "Anterior",
+  "ribbon.reviewShort.nextRevision": "Próxima",
+  "ribbon.reviewShort.nextComment": "Próximo",
+  "ribbon.reviewShort.edit": "Editar",
+  "ribbon.reviewShort.resolve": "Resolver",
+  "ribbon.reviewShort.reopen": "Reabrir",
+  "ribbon.reviewShort.delete": "Excluir",
   "ribbon.replyComment": "Responder",
   "ribbon.group.proofing": "Revisão de Texto",
   "ribbon.group.language": "Idioma",
