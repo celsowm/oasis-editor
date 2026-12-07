@@ -1142,7 +1142,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-proofing-panel",
     testId: "editor-toolbar-proofing-panel",
     iconName: "reviewPane",
-    labelKey: "proofing.reviewPane",
+    labelKey: "ribbon.reviewShort.spelling",
     tooltipKey: "proofing.reviewPane",
     command: "toggleProofingPanel",
     ribbonSize: "large",
@@ -1152,9 +1152,10 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-proofing-check-again",
     testId: "editor-toolbar-proofing-check-again",
     iconName: "reviewNext",
-    labelKey: "proofing.checkAgain",
+    labelKey: "ribbon.reviewShort.recheck",
     tooltipKey: "proofing.checkAgain",
     command: "checkProofingAgain",
+    ribbonSize: "large",
   });
   items.push({
     type: "select",
@@ -1179,6 +1180,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-no-proof",
     testId: "editor-toolbar-no-proof",
     iconName: "eye",
+    labelKey: "ribbon.reviewShort.noProof",
     tooltipKey: "proofing.doNotCheck",
     command: "noProof",
   });
@@ -1197,7 +1199,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-revision-markup",
     testId: "editor-toolbar-revision-markup",
     iconName: "reviewMarkup",
-    labelKey: "toolbar.revisionMarkup",
+    labelKey: "ribbon.reviewShort.markup",
     tooltipKey: "toolbar.revisionMarkup",
     command: "toggleRevisionMarkup",
   });
@@ -1218,7 +1220,7 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     id: "editor-toolbar-revisions-panel",
     testId: "editor-toolbar-revisions-panel",
     iconName: "reviewPane",
-    labelKey: "toolbar.revisionsPanel",
+    labelKey: "ribbon.reviewShort.pane",
     tooltipKey: "toolbar.revisionsPanel",
     command: "toggleRevisionsPanel",
   });

@@ -4125,3 +4125,25 @@
   .oasis-editor-tool-button {
   justify-content: flex-start;
 }
+
+/* Review: like Insert, primary actions use a complete icon/label band.
+ * Keep the language selector and its toggle on aligned tracks in the classic
+ * ribbon and collapsed popups, without changing the native select behavior. */
+[data-ribbon-content-group="language"]:not(.oasis-editor-ribbon-simplified *)
+  > .oasis-editor-ribbon-normal-rows > .oasis-editor-ribbon-row {
+  align-items: center;
+}
+[data-ribbon-content-group="language"]:not(.oasis-editor-ribbon-simplified *)
+  > .oasis-editor-ribbon-normal-rows > .oasis-editor-ribbon-row
+  > .oasis-editor-toolbar-item {
+  width: 100%;
+}
+[data-ribbon-content-group="language"]:not(.oasis-editor-ribbon-simplified *)
+  .oasis-editor-tool-button {
+  width: 100%;
+  justify-content: flex-start;
+}
+[data-ribbon-content-group="proofing"]:not(.oasis-editor-ribbon-simplified *)
+  > .oasis-editor-ribbon-normal-rows:has(> .oasis-editor-ribbon-row:empty):not(:has(> .oasis-editor-ribbon-row > *)) {
+  display: none;
+}
