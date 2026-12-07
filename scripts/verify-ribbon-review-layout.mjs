@@ -164,6 +164,14 @@ try {
                 }
               }
             }
+            // Capture Insert at the same host width for direct visual comparison.
+            if (fixture === "text" && (width === 1152 || width === 800)) {
+              await page.getByTestId("editor-ribbon-tab-insert").click();
+              await waitForRibbonSettled(page);
+              await page.screenshot({ path: resolve(output, `${engine}-${theme}-${locale}-insert-${width}.png`) });
+              await page.getByTestId("editor-ribbon-tab-review").click();
+              await waitForRibbonSettled(page);
+            }
             const file = `${engine}-${theme}-${locale}-${fixture}-${width}.png`;
             await page.screenshot({ path: resolve(output, file) });
             records.push({ sha, engine, theme, locale, fixture, width, geometry, alignment, screenshot: file });
