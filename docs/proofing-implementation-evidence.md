@@ -932,3 +932,56 @@ audits are clean at `c475f667`.
 Playwright retains `test-results/` screenshots and traces per scenario/engine,
 plus `review-proofing-*.png` captures. These are gitignored and reproducible
 with the commands above.
+
+---
+
+## Demo activation — real pt-BR and English proofing
+
+**Status: complete for the first-party Pages demo. The npm/library default
+remains opt-in (`enabled` unset/false).**
+
+The deployed demo previously exposed PF-08 Review controls without enabling the
+proofing session or serving its assets, so Spelling & Grammar and Check Again
+were disabled and typing produced no marks. This slice closes that host-wiring
+gap; it does not change the document model, layout, export or PF-08 behavior.
+
+### Host wiring (`7f87e857`)
+
+| Area | Change |
+| --- | --- |
+| Site config | `site/proofing.ts` explicitly enables proofing and follows the selected site language: `pt-BR` or `en-US`. Worker/WASM/dictionary URLs are absolute, derived from `document.baseURI` so the GitHub Pages subpath works and the worker does not resolve assets relative to its emitted chunk. |
+| Portuguese | The demo serves the pinned VERO 3.2 `pt_BR.aff`/`.dic` pack. Every byte is size/SHA-256 verified again while copying into `dist-app/proofing/`. |
+| English | Uses craft-proof's built-in Moby fallback. It is explicitly unqualified, requires no downloaded pack and is not claimed as a separately qualified en-US/en-GB dictionary release. |
+| Build | `npm run build:demo` builds the release WASM, builds Vite, verifies/copies the dictionary and adds license/notice files. Deploy, Publish and PR CI use one composite action with Rust 1.95.0 and wasm-bindgen 0.2.130. |
+| Distribution | Approved for the first-party demo only: unmodified source-form `.aff`/`.dic`, both upstream READMEs, pinned upstream revision, MPL-2.0/LGPL-3.0/GPL-3.0 texts, craft-libs MIT notice and `public/proofing/NOTICE.txt`. The npm tarball remains dictionary-free. |
+
+### Production smoke
+
+Command:
+```
+$ npm run build:demo
+$ npx playwright test --config playwright.smoke.config.ts
+```
+
+Result: **10 passed (10)** in Chromium against the production `dist-app` served
+under `/oasis-editor/`. The new cases assert:
+
+| Locale | Input | Verified |
+| --- | --- | --- |
+| pt-BR | `ola tudo bem?` | F7 opens the real pane and reports `Nenhum erro de ortografia ou gramática`, with no marks. This is not a false clean result: VERO lists `ola/B` (a valid form of *olar*) next to `olá`. |
+| pt-BR | `contestaçao` | Exactly one real proofing mark; Review tab, Spelling & Grammar and Check Again are enabled; F7 selects `contestaçao`. |
+| en-US | `This sentnce has an error.` | Exactly one real proofing mark from the built-in English fallback; Review controls are enabled; F7 selects `sentnce`. |
+
+No page errors were raised during either locale run.
+
+### Repository gates
+
+At `7f87e857` plus this evidence commit:
+
+- `npm test`: **507 passed / 4 skipped test files; 3268 passed / 4 skipped tests**.
+- `npm run typecheck`: clean.
+- `npm run lint`: clean.
+- `npm run audit:ribbon`: 551 crosswalk features / 522 pinned WordCraft entries.
+- `npm run audit:ribbon:icons`: 149 literal names, 221 uses, 13 dynamic expressions; no unresolved literals.
+- YAML parse check for the deploy, Publish, PR and composite-action files: pass.
+- `dist-app/proofing/`: wasm, dictionary, both READMEs, source-form files, asset manifest, notices and license texts present (8.2 MiB).
