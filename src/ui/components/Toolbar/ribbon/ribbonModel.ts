@@ -360,28 +360,31 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
     },
   },
   review: {
+    // Keep proofing and language visible like Insert's primary groups.
+    // Dense comment actions compact first; tracking and changes retain
+    // readable captions rather than squeezing text into icon-only controls.
     proofing: {
-      priority: 5,
+      priority: 65,
       compactLabels: "show",
       collapsedIcon: "reviewPane",
     },
     language: {
-      priority: 4,
+      priority: 55,
       compactLabels: "show",
       collapsedIcon: "eye",
     },
     tracking: {
-      priority: 40,
+      priority: 45,
       compactLabels: "show",
       collapsedIcon: "reviewTrackChanges",
     },
     changes: {
-      priority: 30,
+      priority: 35,
       compactLabels: "show",
       collapsedIcon: "reviewAcceptAll",
     },
     comments: {
-      priority: 10,
+      priority: 20,
       compactLabels: "hide",
       collapsedIcon: "commentsPane",
     },
