@@ -11,6 +11,13 @@ import { waitForRibbonReference } from "./ribbon-reference-ready.mjs";
 
 const { base, engine, output, records, browser, sha } = await createSuite("review-layout");
 const commandIds = [
+  ["proofing", "proofing-panel", "toggleProofingPanel"],
+  ["proofing", "proofing-check-again", "checkProofingAgain"],
+  ["language", "proofing-language", "setProofingLanguage"],
+  ["language", "no-proof", "noProof"],
+  ["tracking", "track-changes", "toggleTrackChanges"],
+  ["tracking", "revision-markup", "toggleRevisionMarkup"],
+  ["tracking", "revisions-panel", "toggleRevisionsPanel"],
   ["changes", "accept-revisions", "acceptRevisions"],
   ["changes", "reject-revisions", "rejectRevisions"],
   ["changes", "accept-all-revisions", "requestAcceptAllRevisions"],
@@ -82,7 +89,19 @@ try {
               else await expect(control).toBeDisabled();
               await expect(control).toBeVisible();
               await expect(control).toHaveAccessibleName(/\S/);
-              await expect(control.locator("svg.oasis-review-icon")).toHaveCount(1);
+              if (id === "proofing-language") {
+                await expect(control).toHaveJSProperty("tagName", "SELECT");
+                await expect(control.locator('option[value="pt-BR"]')).toHaveCount(1);
+              } else if (id === "comments-panel" || id === "no-proof") {
+                // These two controls use the shared non-review SVG family.
+                await expect(control.locator("svg")).toHaveCount(1);
+              } else {
+                await expect(control.locator("svg.oasis-review-icon")).toHaveCount(1);
+              }
+              if (id === "no-proof") {
+                await expect(control).toContainText(locale === "pt-BR" ? "Não verificar" : "Do not check");
+                await expect(control).toHaveAccessibleName(locale === "pt-BR" ? "Não Verificar Ortografia ou Gramática" : "Do Not Check Spelling or Grammar");
+              }
               // A collapsed group may have a portalled copy. Close only after
               // checking all state for this action; openGroup locates the next.
               await page.keyboard.press("Escape");
@@ -120,6 +139,9 @@ try {
                   assert.ok(Math.abs(button.y - top) <= 1, "Wrapped review row: " + JSON.stringify(g));
                   assert.ok(button.y + button.height <= g.caption.y + 1, "Command overlaps group caption: " + JSON.stringify(g));
                 }
+              }
+              if (g.id === "proofing") {
+                assert.equal(g.large.length, 2, "Both proofing actions should use the shared large-action geometry");
               }
               if (g.id === "comments") {
                 assert.deepEqual(g.rows.map((row) => row.length), [2, 2, 3], JSON.stringify(g));
