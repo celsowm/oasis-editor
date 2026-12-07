@@ -20,6 +20,12 @@ const commandIds = [
   ["comments", "new-comment", "newComment"],
   ["comments", "previous-comment", "previousComment"],
   ["comments", "next-comment", "nextComment"],
+  ["comments", "reply-comment", "replyComment"],
+  ["comments", "edit-comment", "editComment"],
+  ["comments", "resolve-comment", "resolveComment"],
+  ["comments", "reopen-comment", "reopenComment"],
+  ["comments", "delete-comment", "deleteComment"],
+  ["comments", "comments-panel", "toggleCommentsPanel"],
 ];
 
 try {
@@ -117,6 +123,11 @@ try {
               }
               if (g.id === "comments") {
                 assert.deepEqual(g.rows.map((row) => row.length), [2, 2, 3], JSON.stringify(g));
+                const lifecycle = g.rows[2];
+                assert.ok(lifecycle.every((button) => button.x + button.width <= g.group.x + g.group.width + 1), "Lifecycle action outside comment group: " + JSON.stringify(g));
+                for (let i = 1; i < lifecycle.length; i++) {
+                  assert.ok(lifecycle[i].x >= lifecycle[i - 1].x + lifecycle[i - 1].width - 1, "Overlapping lifecycle buttons: " + JSON.stringify(g));
+                }
               }
               // Border accounts for the half-pixel center difference.
               assert.ok(Math.abs(g.group.x + (g.group.width - 1) / 2 - (g.caption.x + g.caption.width / 2)) <= 1.5, JSON.stringify(g));
@@ -125,7 +136,8 @@ try {
                 assert.ok(Math.abs(g.rows[0][0].width - g.rows[1][0].width) <= 1, JSON.stringify(g));
               }
               if (g.id === "changes" || g.id === "comments") {
-                for (const row of g.rows.slice(1)) for (let i = 0; i < Math.min(row.length, g.rows[0].length); i++) {
+                // The comment lifecycle row packs independently across both columns.
+                for (const row of g.rows.slice(1, g.id === "comments" ? 2 : undefined)) for (let i = 0; i < Math.min(row.length, g.rows[0].length); i++) {
                   assert.ok(Math.abs(row[i].x - g.rows[0][i].x) <= 1, JSON.stringify(g));
                 }
               }
