@@ -13,7 +13,8 @@
 }
 
 .oasis-editor-dialog {
-  background: white;
+  color: var(--oasis-text, #202124);
+  background: var(--oasis-surface, #fff);
   border-radius: 8px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
   min-width: 320px;
@@ -56,7 +57,7 @@
   min-width: 0;
   flex-direction: column;
   gap: 5px;
-  color: #70757a;
+  color: var(--oasis-text-muted, #70757a);
   font-size: 12px;
   font-weight: 600;
 }
@@ -67,10 +68,10 @@
   min-height: 32px;
   box-sizing: border-box;
   padding: 6px 8px;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--oasis-input-border, #dadce0);
   border-radius: 4px;
-  background: white;
-  color: #202124;
+  background: var(--oasis-surface, #fff);
+  color: var(--oasis-text, #202124);
   font: inherit;
   font-weight: 400;
 }
@@ -90,9 +91,9 @@
   max-height: 300px;
   overflow: auto;
   padding: 6px;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--oasis-input-border, #dadce0);
   border-radius: 4px;
-  background: #fafbfc;
+  background: var(--oasis-bg, #fafbfc);
 }
 
 .oasis-editor-symbol-dialog-recent {
@@ -100,8 +101,8 @@
   display: grid;
   gap: 4px;
   padding-bottom: 6px;
-  border-bottom: 1px solid #e3e5e8;
-  color: #70757a;
+  border-bottom: 1px solid var(--oasis-border-color, #e3e5e8);
+  color: var(--oasis-text-muted, #70757a);
   font-size: 11px;
   font-weight: 600;
 }
@@ -122,7 +123,7 @@
   border: 1px solid transparent;
   border-radius: 3px;
   background: transparent;
-  color: #202124;
+  color: var(--oasis-text, #202124);
   cursor: pointer;
   font-family: "Segoe UI Symbol", "Noto Sans Symbols", sans-serif;
   font-size: 20px;
@@ -131,8 +132,8 @@
 .oasis-editor-symbol-dialog-tile:hover,
 .oasis-editor-symbol-dialog-tile:focus-visible,
 .oasis-editor-symbol-dialog-tile-active {
-  background: #e8f0fe;
-  border-color: #8ab4f8;
+  background: var(--oasis-accent-soft, #e8f0fe);
+  border-color: var(--oasis-accent, #8ab4f8);
   outline: none;
 }
 
@@ -142,13 +143,13 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--oasis-input-border, #dadce0);
   border-radius: 4px;
-  background: white;
+  background: var(--oasis-surface, #fff);
 }
 
 .oasis-editor-symbol-dialog-preview-label {
-  color: #70757a;
+  color: var(--oasis-text-muted, #70757a);
   font-size: 12px;
   font-weight: 600;
 }
@@ -158,14 +159,14 @@
   min-height: 100px;
   align-items: center;
   justify-content: center;
-  color: #202124;
+  color: var(--oasis-text, #202124);
   font-size: 64px;
   line-height: 1;
 }
 
 .oasis-editor-symbol-dialog-help {
   margin: auto 0 0;
-  color: #70757a;
+  color: var(--oasis-text-muted, #70757a);
   font-size: 11px;
   line-height: 1.4;
 }
@@ -188,18 +189,18 @@
 
 .oasis-editor-dialog-header {
   padding: 12px 16px;
-  border-bottom: 1px solid #dadce0;
+  border-bottom: 1px solid var(--oasis-input-border, #dadce0);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f8f9fa;
+  background: var(--oasis-docs-chrome-bg, #f8f9fa);
 }
 
 .oasis-editor-dialog-title {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #444746;
+  color: var(--oasis-text, #444746);
 }
 
 .oasis-editor-dialog-close {
@@ -211,14 +212,14 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #70757a;
+  color: var(--oasis-text-muted, #70757a);
   border-radius: 4px;
   transition: background 0.2s;
 }
 
 .oasis-editor-dialog-close:hover {
-  background: rgba(0, 0, 0, 0.05);
-  color: #1f1f1f;
+  background: var(--oasis-hover-bg, rgba(0, 0, 0, 0.05));
+  color: var(--oasis-text, #1f1f1f);
 }
 
 .oasis-editor-dialog-body {
@@ -233,11 +234,11 @@
 .oasis-editor-dialog-footer {
   flex: 0 0 auto;
   padding: 12px 16px;
-  border-top: 1px solid #dadce0;
+  border-top: 1px solid var(--oasis-input-border, #dadce0);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  background: #f8f9fa;
+  background: var(--oasis-docs-chrome-bg, #f8f9fa);
 }
 
 .oasis-editor-dialog-input-group {
@@ -249,13 +250,15 @@
 .oasis-editor-dialog-label {
   font-size: 12px;
   font-weight: 500;
-  color: #70757a;
+  color: var(--oasis-text-muted, #70757a);
 }
 
 .oasis-editor-dialog-input {
+  background: var(--oasis-input-bg, #fff);
+  color: var(--oasis-text, #202124);
   padding: 8px 12px;
   font-size: 13px;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--oasis-input-border, #dadce0);
   border-radius: 4px;
   outline: none;
   transition:
@@ -264,7 +267,7 @@
 }
 
 .oasis-editor-dialog-input:focus {
-  border-color: #1a73e8;
+  border-color: var(--oasis-accent, #1a73e8);
   box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
 }
 
@@ -283,9 +286,9 @@
   width: 56px;
   height: 32px;
   padding: 2px;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--oasis-input-border, #dadce0);
   border-radius: 4px;
-  background: white;
+  background: var(--oasis-surface, #fff);
   cursor: pointer;
 }
 
@@ -297,18 +300,19 @@
 }
 
 .oasis-editor-dialog-preview {
+  color: var(--oasis-paper-ink, #202124);
   min-height: 56px;
   padding: 12px;
   border: 1px dashed #dadce0;
   border-radius: 4px;
-  background: #fafbfc;
+  background: var(--oasis-paper, #fafbfc);
   line-height: 1.4;
 }
 
 .oasis-editor-dialog-help-text {
   min-height: 16px;
   font-size: 12px;
-  color: #70757a;
+  color: var(--oasis-text-muted, #70757a);
 }
 
 .oasis-editor-font-dialog-body {
@@ -340,7 +344,7 @@
 .oasis-editor-dialog-fieldset {
   margin: 0 0 12px;
   padding: 12px 12px 10px;
-  border: 1px solid #e3e5e8;
+  border: 1px solid var(--oasis-border-color, #e3e5e8);
   border-radius: 6px;
 }
 
@@ -349,7 +353,7 @@
   padding: 0 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #444746;
+  color: var(--oasis-text, #444746);
 }
 
 .oasis-editor-paragraph-dialog-panel {
@@ -483,10 +487,11 @@
 }
 
 .oasis-editor-equation-palette button {
+  color: var(--oasis-text, #202124);
   min-height: 48px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--oasis-input-border, #d1d5db);
   border-radius: 4px;
-  background: #fff;
+  background: var(--oasis-input-bg, #fff);
   font-family: "Cambria Math", "Times New Roman", serif;
   font-size: 18px;
   cursor: pointer;
@@ -496,7 +501,7 @@
   display: grid;
   gap: 6px;
   font-size: 12px;
-  color: #374151;
+  color: var(--oasis-text, #374151);
 }
 
 .oasis-editor-equation-linear textarea {
@@ -513,11 +518,12 @@
 }
 
 .oasis-editor-equation-actions button {
+  color: var(--oasis-text, #202124);
   min-height: 28px;
   padding: 4px 10px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--oasis-input-border, #d1d5db);
   border-radius: 4px;
-  background: #fff;
+  background: var(--oasis-input-bg, #fff);
   cursor: pointer;
   font-size: 12px;
 }
@@ -529,7 +535,7 @@
   max-height: 96px;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--oasis-border-color, #e5e7eb);
   border-radius: 4px;
 }
 
@@ -537,30 +543,31 @@
   padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: 4px;
-  background: #f3f4f6;
+  background: var(--oasis-bg, #f3f4f6);
   font-family: "Cambria Math", "Times New Roman", serif;
   font-size: 14px;
   cursor: pointer;
 }
 
 .oasis-editor-equation-structure-list button.selected {
-  border-color: #2563eb;
-  background: #dbeafe;
+  border-color: var(--oasis-accent, #2563eb);
+  background: var(--oasis-accent-soft, #dbeafe);
 }
 
 .oasis-editor-equation-accessible {
   font-size: 12px;
-  color: #4b5563;
+  color: var(--oasis-text-muted, #4b5563);
   min-height: 16px;
 }
 
 .oasis-editor-equation-preview {
+  color: var(--oasis-paper-ink, #202124);
   min-height: 80px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 14px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--oasis-input-border, #d1d5db);
   background: #fff;
   font-family: "Cambria Math", "Times New Roman", serif;
   font-size: 24px;

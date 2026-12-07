@@ -8,7 +8,7 @@
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  border-bottom: 1px solid #c7cbd1;
+  border-bottom: 1px solid var(--oasis-input-border, #c7cbd1);
   padding: 0 8px;
 }
 
@@ -17,43 +17,44 @@
   bottom: -1px;
   min-height: 30px;
   padding: 6px 13px;
-  border: 1px solid #c7cbd1;
+  border: 1px solid var(--oasis-input-border, #c7cbd1);
   border-bottom-color: transparent;
   border-radius: 4px 4px 0 0;
-  background: #f3f4f6;
-  color: #202124;
+  background: var(--oasis-bg, #f3f4f6);
+  color: var(--oasis-text, #202124);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
 .oasis-editor-tabs-tab:hover:not(:disabled) {
-  background: #fff;
+  background: var(--oasis-surface, #fff);
 }
 
 .oasis-editor-tabs-tab:focus-visible {
-  outline: 2px solid #1a73e8;
+  outline: 2px solid var(--oasis-accent, #1a73e8);
   outline-offset: -2px;
 }
 
 .oasis-editor-tabs-tab.is-active {
   z-index: 1;
-  background: #fff;
-  border-bottom-color: #fff;
+  background: var(--oasis-surface, #fff);
+  border-bottom-color: var(--oasis-surface, #fff);
   font-weight: 500;
 }
 
 .oasis-editor-tabs-tab:disabled {
-  color: #9aa0a6;
+  color: var(--oasis-text-muted, #9aa0a6);
+  opacity: 0.55;
   cursor: default;
 }
 
 .oasis-editor-tabs-panel {
   display: none;
   min-width: 0;
-  border: 1px solid #c7cbd1;
+  border: 1px solid var(--oasis-input-border, #c7cbd1);
   border-top: 0;
-  background: #fff;
+  background: var(--oasis-surface, #fff);
 }
 
 .oasis-editor-tabs-panel.is-active {

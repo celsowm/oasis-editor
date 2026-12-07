@@ -3,8 +3,9 @@
   top: 100px;
   right: 40px;
   width: 320px;
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--oasis-surface, #fff);
+  color: var(--oasis-text, #202124);
+  border: 1px solid var(--oasis-border-color, #e2e8f0);
   border-radius: 8px;
   box-shadow:
     0 10px 15px -3px rgba(0, 0, 0, 0.1),
@@ -28,12 +29,12 @@
 
 .oasis-editor-fr-header {
   padding: 12px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--oasis-border-color-muted, #f1f5f9);
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--oasis-text, #1e293b);
   font-size: 0.875rem;
 }
 
@@ -41,15 +42,15 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #94a3b8;
+  color: var(--oasis-text-muted, #94a3b8);
   padding: 4px;
   border-radius: 4px;
   display: flex;
 }
 
 .oasis-editor-fr-close:hover {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--oasis-hover-bg, #f1f5f9);
+  color: var(--oasis-text-muted, #64748b);
 }
 
 .oasis-editor-fr-body {
@@ -72,25 +73,27 @@
 }
 
 .oasis-editor-fr-input {
+  background: var(--oasis-input-bg, #fff);
+  color: var(--oasis-text, #202124);
   width: 100%;
   padding: 8px 12px;
   padding-right: 80px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--oasis-input-border, #cbd5e1);
   border-radius: 4px;
   font-size: 0.875rem;
   outline: none;
 }
 
 .oasis-editor-fr-input:focus {
-  border-color: #3b82f6;
-  ring: 2px solid #bfdbfe;
+  border-color: var(--oasis-accent, #3b82f6);
+  box-shadow: var(--oasis-focus-ring, 0 0 0 2px #bfdbfe);
 }
 
 .oasis-editor-fr-counter {
   position: absolute;
   right: 12px;
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--oasis-text-muted, #94a3b8);
   pointer-events: none;
 }
 
@@ -101,19 +104,19 @@
 }
 
 .oasis-editor-fr-actions button {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--oasis-bg, #f8fafc);
+  border: 1px solid var(--oasis-border-color, #e2e8f0);
   border-radius: 4px;
   padding: 6px;
   cursor: pointer;
-  color: #475569;
+  color: var(--oasis-text, #475569);
   display: flex;
   align-items: center;
 }
 
 .oasis-editor-fr-actions button:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--oasis-hover-bg, #f1f5f9);
+  border-color: var(--oasis-input-border, #cbd5e1);
 }
 
 .oasis-editor-fr-actions button:disabled {
@@ -138,7 +141,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--oasis-text-muted, #64748b);
   cursor: pointer;
 }
 

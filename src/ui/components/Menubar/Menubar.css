@@ -33,14 +33,14 @@
 
 .oasis-editor-menubar-button:hover,
 .oasis-editor-menubar-button.active {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--oasis-hover-bg, rgba(0, 0, 0, 0.05));
 }
 
 .oasis-editor-menubar-menu {
   position: absolute;
   top: 100%;
   left: 0;
-  background: white;
+  background: var(--oasis-surface, #fff);
   border: 1px solid var(--oasis-toolbar-border);
   box-shadow: var(--oasis-paper-shadow);
   border-radius: 4px;
