@@ -7,6 +7,7 @@ import { createSiteProofingConfig } from "./proofing.js";
 type RouteId = "editor" | "about" | "api" | "plugins";
 type Language = "pt" | "en";
 type EditorShell = "document" | "inline" | "balloon";
+type EditorTheme = "light" | "dark";
 const editorShells: readonly EditorShell[] = ["document", "inline", "balloon"];
 
 declare global {
@@ -406,6 +407,7 @@ export function OasisSiteApp() {
   const [language, setLanguage] = createSignal<Language>(loadLanguage());
   const [navOpen, setNavOpen] = createSignal(false);
   const [shell, setShell] = createSignal<EditorShell>(getRequestedShell());
+  const [theme, setTheme] = createSignal<EditorTheme>(window.__oasisEditorTestProps?.ui?.theme ?? "light");
   const text = createMemo(() => copy[language()]);
 
   const syncRoute = () => {
@@ -505,10 +507,16 @@ export function OasisSiteApp() {
           </button>
           <span class="oasis-site-strip-title">{routeLabels[language()][activeRoute()]}</span>
           <Show when={activeRoute() === "editor"}>
-            <div class="oasis-site-shell-switch" role="group" aria-label={text().editor.modeLabel} data-testid="site-editor-mode">
+            <div class="oasis-site-editor-controls">
+              <div class="oasis-site-shell-switch oasis-site-theme-switch" role="group" aria-label={language() === "pt" ? "Tema do editor" : "Editor theme"} data-testid="site-editor-theme">
+                <button type="button" aria-pressed={theme() === "light"} data-testid="site-theme-light" onClick={() => setTheme("light")}><span aria-hidden="true">☀</span> Light</button>
+                <button type="button" aria-pressed={theme() === "dark"} data-testid="site-theme-dark" onClick={() => setTheme("dark")}><span aria-hidden="true">☾</span> Dark</button>
+              </div>
+              <div class="oasis-site-shell-switch" role="group" aria-label={text().editor.modeLabel} data-testid="site-editor-mode">
               <For each={editorShells}>
                 {mode => <button type="button" aria-pressed={shell() === mode} data-testid={`site-shell-${mode}`} onClick={() => selectShell(mode)}>{text().editor.modes[mode]}</button>}
               </For>
+            </div>
             </div>
             <div class="oasis-site-strip-actions">
               <a
@@ -540,7 +548,7 @@ export function OasisSiteApp() {
 
         <Switch>
           <Match when={activeRoute() === "editor"}>
-            <EditorPage language={language()} shell={shell()} />
+            <EditorPage language={language()} shell={shell()} theme={theme()} />
           </Match>
           <Match when={activeRoute() === "about"}>
             <AboutPage language={language()} />
@@ -557,7 +565,7 @@ export function OasisSiteApp() {
   );
 }
 
-function EditorPage(props: { language: Language; shell: EditorShell }) {
+function EditorPage(props: { language: Language; shell: EditorShell; theme: EditorTheme }) {
   const t = () => copy[props.language];
   const testProps = () => window.__oasisEditorTestProps ?? {};
   const isTabDemo = new URLSearchParams(window.location.search).get("demo") === "tabs";
@@ -613,6 +621,7 @@ function EditorPage(props: { language: Language; shell: EditorShell }) {
                 toolbar: { ...testProps().ui?.toolbar, view: "ribbon" as const, layout: "overflow" as const, ribbonStyle: "two-line" as const },
               } : {}),
               shell: props.shell,
+              theme: props.theme,
               uiVariant: "docs",
               locale: props.language === "pt" ? "pt-BR" : "en",
             }}

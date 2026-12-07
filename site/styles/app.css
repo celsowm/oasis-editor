@@ -745,7 +745,6 @@
   flex: 0 0 auto;
   gap: 2px;
   padding: 3px;
-  margin-inline-start: auto;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg);
@@ -777,7 +776,14 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.oasis-site-shell-switch + .oasis-site-strip-actions { margin-left: 0; }
+.oasis-site-editor-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+.oasis-site-editor-controls + .oasis-site-strip-actions { margin-left: 0; }
 /* On narrow screens the selector gets its own full-width row while the
  * title and support controls remain on the main strip. */
 @media (max-width: 840px) {
@@ -789,14 +795,15 @@
     column-gap: 8px;
     row-gap: 5px;
   }
-  .oasis-site-shell-switch {
+  .oasis-site-editor-controls {
     order: 2;
     flex: 1 0 100%;
     margin-inline: 0;
-    box-sizing: border-box;
+    flex-wrap: wrap;
   }
+  .oasis-site-shell-switch { flex: 1 1 auto; box-sizing: border-box; }
   .oasis-site-shell-switch button { flex: 1; }
-  .oasis-site-shell-switch + .oasis-site-strip-actions { margin-left: auto; }
+  .oasis-site-editor-controls + .oasis-site-strip-actions { margin-left: auto; }
 }
 @media (max-width: 420px) {
   .oasis-site-strip:has(.oasis-site-shell-switch) .oasis-site-support-link img { max-width: 110px; height: auto; }
