@@ -997,6 +997,31 @@ re-check. The production smoke was repeated five times for pt-BR after the fix
 (5/5 passed), then the full suite once (10/10). This race was reproducible
 locally before the fix (2/3 failures) and explains the CI failure.
 
+### Paint-order regression: invisible marks (`58bfdc91`)
+
+After the demo went live, the pane still reported the typo and F7 selected it,
+but screenshots showed no red wave. The mark existed in the DOM with the right
+geometry, stroke color and path length. Hit-testing the live page showed the
+canvas above the SVG, so the overlay was painted underneath it.
+
+Cause: every canvas page (`.oasis-editor-paper`) sets an inline `z-index: 1`,
+creating a stacking context. The proofing overlay is a sibling with
+`z-index: auto`, so it lost to the pages regardless of DOM order.
+
+Fix: `.oasis-editor-proofing-overlay-root { z-index: 2 }`, above the pages
+(`1`) and below the selection boxes (`3`).
+
+Regression coverage:
+
+- `tests/proofing/browser/review.spec.ts` asserts the mark is hit-tested above
+  the canvas. Commenting out the `z-index` fails it in Chromium, Firefox and
+  WebKit; with the rule all three pass.
+- `tests/smoke/editor-bootstrap.spec.ts` runs the same paint-order assertion
+  against the production `dist-app` for pt-BR and en-US, so a deployed demo
+  cannot pass on DOM counts alone.
+- The live check records `markPaintsAboveCanvas`: `false` for both locales
+  before the fix, `true` afterwards.
+
 ### Repository gates
 
 At `7f87e857` plus the evidence and regression commits:
