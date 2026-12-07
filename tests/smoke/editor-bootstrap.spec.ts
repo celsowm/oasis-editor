@@ -372,3 +372,25 @@ test("Quick Tables popup paints above the ruler and closes on insertion", async 
   await expect(panel).toHaveCount(0);
   await expect(page.getByTestId("editor-input")).toBeFocused();
 });
+
+
+test("playground theme follows the editor without remounting and persists", async ({ page }) => {
+  await page.goto("/oasis-editor/#/editor");
+  const editor = page.locator(".oasis-editor-app");
+  await expect(editor).toHaveAttribute("data-theme", "light");
+  await editor.evaluate(el => el.setAttribute("data-theme-test-instance", "original"));
+  await page.getByTestId("site-theme-dark").click();
+  await expect(editor).toHaveAttribute("data-theme", "dark");
+  await expect(editor).toHaveAttribute("data-theme-test-instance", "original");
+  await expect(page.locator(".oasis-site")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".oasis-editor-main-container")).toHaveCSS("background-color", "rgb(44, 44, 48)");
+  await expect(page.locator(".oasis-editor-statusbar")).toHaveCSS("background-color", "rgb(36, 36, 40)");
+  await page.getByTestId("site-shell-inline").click();
+  await expect(editor).toHaveAttribute("data-theme", "dark");
+  await page.getByTestId("site-shell-balloon").click();
+  await expect(editor).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(editor).toHaveAttribute("data-theme", "dark");
+  await page.getByTestId("site-theme-light").click();
+  await expect(editor).toHaveAttribute("data-theme", "light");
+});
