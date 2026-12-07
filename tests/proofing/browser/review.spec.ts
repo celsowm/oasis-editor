@@ -196,6 +196,7 @@ declare global {
       client: {
         commands: {
           canExecute: (command: string) => boolean;
+          execute: (command: string, payload?: unknown) => Promise<unknown>;
         };
       };
       latestTexts: string[];
