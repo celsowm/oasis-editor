@@ -31,6 +31,31 @@ async function screenshot(
   await page.screenshot({ path: info.outputPath(name), fullPage: true });
 }
 
+test("proofing waves paint above the canvas pages", async ({ page }) => {
+  await openHarness(page, "document");
+  const paintsAboveCanvas = await page.evaluate(() => {
+    const mark = document.querySelector<SVGElement>(
+      "[data-testid='editor-proofing-mark']",
+    );
+    if (!mark) return false;
+    const rect = mark.getBoundingClientRect();
+    const previous = mark.style.pointerEvents;
+    mark.style.pointerEvents = "auto";
+    const stack = document.elementsFromPoint(
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2,
+    );
+    mark.style.pointerEvents = previous;
+    const markIndex = stack.indexOf(mark);
+    const canvasIndex = stack.findIndex((el) => el instanceof HTMLCanvasElement);
+    return markIndex >= 0 && canvasIndex >= 0 && markIndex < canvasIndex;
+  });
+  // Canvas pages are their own stacking context (z-index: 1). A mark that
+  // exists in the DOM but paints underneath them is invisible, which is the
+  // regression this guards.
+  expect(paintsAboveCanvas).toBe(true);
+});
+
 for (const shell of ["document", "inline", "balloon"] as const) {
   test(`F7 navigation is finite and story ordered: ${shell}`, async ({
     page,

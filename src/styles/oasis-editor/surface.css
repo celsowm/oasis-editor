@@ -219,6 +219,18 @@
   pointer-events: none;
 }
 
+/*
+ * Each canvas page (`.oasis-editor-paper`) is its own stacking context with
+ * `z-index: 1`. The proofing overlay is a sibling of the pages, so without a
+ * z-index it paints beneath them and the red/blue waves are invisible even
+ * though the SVG nodes exist. Keep it above the pages but below selection
+ * boxes (`z-index: 3`).
+ */
+.oasis-editor-proofing-overlay-root {
+  z-index: 2;
+  pointer-events: none;
+}
+
 .oasis-editor-image-selection-overlay {
   cursor: grab;
 }

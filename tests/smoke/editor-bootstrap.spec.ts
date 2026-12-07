@@ -1,4 +1,34 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * The red/blue wave lives in an overlay beside the canvas pages. Each page is
+ * its own stacking context (`z-index: 1`), so a mark that exists in the DOM can
+ * still paint underneath the page and be invisible. Hit-testing proves paint
+ * order without relying on screenshot diffs.
+ */
+async function expectMarkPaintsAbovePage(page: Page): Promise<void> {
+  const paintsAbove = await page.evaluate(() => {
+    const mark = document.querySelector<SVGElement>(
+      "[data-testid='editor-proofing-mark']",
+    );
+    if (!mark) return false;
+    const rect = mark.getBoundingClientRect();
+    const previous = mark.style.pointerEvents;
+    mark.style.pointerEvents = "auto";
+    const stack = document.elementsFromPoint(
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2,
+    );
+    mark.style.pointerEvents = previous;
+    const markIndex = stack.indexOf(mark);
+    const canvasIndex = stack.findIndex((el) => el instanceof HTMLCanvasElement);
+    return markIndex >= 0 && canvasIndex >= 0 && markIndex < canvasIndex;
+  });
+  expect(
+    paintsAbove,
+    "proofing mark is hidden behind the canvas page",
+  ).toBe(true);
+}
 
 test("production editor boots without uncaught errors", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -63,6 +93,7 @@ for (const scenario of [
 
     await page.keyboard.type(scenario.typo);
     await expect(page.getByTestId("editor-proofing-mark")).toHaveCount(1);
+    await expectMarkPaintsAbovePage(page);
     await page.getByTestId("editor-ribbon-tab-review").click();
     await expect(page.getByTestId("editor-toolbar-proofing-panel")).toBeEnabled();
     await expect(page.getByTestId("editor-toolbar-proofing-check-again")).toBeEnabled();
