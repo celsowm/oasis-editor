@@ -54,7 +54,9 @@ test("site editor modes use real shells and share browser history", async ({ pag
   await expect(host.getByTestId("editor-ribbon-tab-home")).toBeVisible();
   await expect(host.getByTestId("editor-ribbon-tab-insert")).toBeVisible();
   await expect(host.getByTestId("editor-ribbon-tab-file")).toHaveCount(0);
-  await expect(host.getByTestId("editor-ribbon-tab-review")).toHaveCount(0);
+  // Proofing & Language are embedded editor-local controls, so the review tab
+  // is present in inline shell mode (PF-08).
+  await expect(host.getByTestId("editor-ribbon-tab-review")).toBeVisible();
   await expect(paper).toBeVisible();
   await expectBoundedEditor();
   await expect(page.getByTestId("site-shell-inline")).toHaveAttribute("aria-pressed", "true");
