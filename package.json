@@ -51,7 +51,7 @@
     "build:lib": "vite build --mode lib && vite build --config vite.adapters.config.js",
     "build:app": "vite build",
     "build:demo": "npm run proofing:wasm:build && npm run build:app && npm run proofing:demo:assets",
-    "build": "npm run build:lib && npm run build:demo",
+    "build": "npm run build:lib && npm run build:app",
     "prepack": "npm run build:lib",
     "preview": "vite preview",
     "test:perf": "playwright test",

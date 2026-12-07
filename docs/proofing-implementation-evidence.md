@@ -952,7 +952,7 @@ gap; it does not change the document model, layout, export or PF-08 behavior.
 | Site config | `site/proofing.ts` explicitly enables proofing and follows the selected site language: `pt-BR` or `en-US`. Worker/WASM/dictionary URLs are absolute, derived from `document.baseURI` so the GitHub Pages subpath works and the worker does not resolve assets relative to its emitted chunk. |
 | Portuguese | The demo serves the pinned VERO 3.2 `pt_BR.aff`/`.dic` pack. Every byte is size/SHA-256 verified again while copying into `dist-app/proofing/`. |
 | English | Uses craft-proof's built-in Moby fallback. It is explicitly unqualified, requires no downloaded pack and is not claimed as a separately qualified en-US/en-GB dictionary release. |
-| Build | `npm run build:demo` builds the release WASM, builds Vite, verifies/copies the dictionary and adds license/notice files. Deploy, Publish and PR CI use one composite action with Rust 1.95.0 and wasm-bindgen 0.2.130. |
+| Build | `npm run build:demo` builds the release WASM, builds Vite, verifies/copies the dictionary and adds license/notice files. Deploy, Publish and PR CI use one composite action with Rust 1.95.0 and wasm-bindgen 0.2.130. The general `npm run build` remains library + app only and does not require Rust, so the Caret and performance jobs keep working without the proofing toolchain. |
 | Distribution | Approved for the first-party demo only: unmodified source-form `.aff`/`.dic`, both upstream READMEs, pinned upstream revision, MPL-2.0/LGPL-3.0/GPL-3.0 texts, craft-libs MIT notice and `public/proofing/NOTICE.txt`. The npm tarball remains dictionary-free. |
 
 ### Production smoke
