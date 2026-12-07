@@ -1,9 +1,10 @@
 # Proofing third-party notices
 
 **Status:** Strategy recorded; Rust inventory verified at PF-01. Regenerate it from
-the committed `rust/proofing/Cargo.lock` before any distribution. VERO
-redistribution remains unapproved.  
-**Updated:** 2026-12-05 (PF-01).
+the committed `rust/proofing/Cargo.lock` before any release. The first-party
+demo is approved to serve the unmodified VERO pack with its source-form files and
+notices; the npm tarball remains dictionary-free.  
+**Updated:** 2026-12-07 (first-party demo distribution).
 
 This inventory covers the proofing engine only. It does not change the Oasis Editor
 root license (MIT) or the notices of unrelated dependencies.
@@ -14,7 +15,7 @@ root license (MIT) or the notices of unrelated dependencies.
 | --- | --- | --- | --- |
 | craft-libs / `craft-proof` | git `ad10c35ae545f0fb816364381a1a8154012b2359` | MIT OR Apache-2.0 | Include the MIT or Apache-2.0 notice and retain the license text. Confirm transitive crates from `Cargo.lock`. |
 | `wasm-bindgen` (crate and CLI) | `0.2.130` | MIT OR Apache-2.0 | Generated JS/TS glue includes the upstream header; retain it in the built asset. |
-| VERO `pt_BR.aff` / `pt_BR.dic` | LibreOffice dictionaries `79195b0`, VERO 3.2 | LGPLv3 and MPL (unversioned) | **Not approved for redistribution.** POC uses a hash-verified local cache only. See [proofing-dictionary-provenance.md](proofing-dictionary-provenance.md). |
+| VERO `pt_BR.aff` / `pt_BR.dic` | LibreOffice dictionaries `79195b0`, VERO 3.2 | LGPLv3 and MPL (unversioned) | **Approved for the first-party demo only.** Served unmodified with both upstream READMEs, source-form `.aff`/`.dic`, MPL-2.0/LGPL-3.0/GPL-3.0 texts and the pinned upstream URL. Not included in the npm tarball. See [proofing-dictionary-provenance.md](proofing-dictionary-provenance.md). |
 
 ## Rust dependency inventory (PF-01)
 
@@ -80,9 +81,10 @@ remain unqualified and no English release claim is made by PF-01.
    and the registry metadata, and fails if a license is missing or unapproved.
 3. The built WASM artifact keeps the wasm-bindgen header; the npm/Pages release
    includes a third-party notices file generated from that inventory.
-4. VERO bytes are not bundled until the LGPLv3/MPL redistribution review is
-   approved. Until then, releases use a host-supplied or explicit download path and
-   show the license/attribution where the data is installed.
+4. The npm package does not bundle VERO bytes. The first-party demo serves the
+   verified pack from `dist-app/proofing/`, keeps the source-form `.aff`/`.dic`
+   and upstream READMEs together, and links the license texts and revision in
+   `public/proofing/NOTICE.txt`. Other hosts must review their own distribution.
 5. Benchmark corpora derived from dictionary entries are treated as dictionary
    derivatives and are not committed.
 6. PGE-specific vocabulary and real legal documents never enter this repository or

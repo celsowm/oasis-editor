@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "Pinned proofing dictionary sources. The fetcher verifies every file by size and SHA-256. VERO redistribution is not approved; see docs/proofing-dictionary-provenance.md.",
+  "note": "Pinned proofing dictionary sources. The fetcher verifies every file by size and SHA-256. The first-party demo distributes the unmodified VERO pack with source-form files and notices; see docs/proofing-dictionary-provenance.md.",
   "locales": {
     "pt-BR": {
       "bcp47": "pt-BR",
@@ -19,7 +19,7 @@
         "license": {
           "spdx": "LGPL-3.0-only AND MPL-2.0",
           "statement": "LGPLv3 and Mozilla Public License (unversioned)",
-          "redistribution": "not-approved"
+          "redistribution": "approved"
         },
         "files": {
           "aff": {

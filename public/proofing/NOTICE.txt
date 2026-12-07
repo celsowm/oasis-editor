@@ -1,0 +1,41 @@
+Oasis Editor proofing demo — third-party notices
+================================================
+
+The proofing feature is optional in the Oasis Editor library and is explicitly
+enabled by this first-party demo. No document text is sent to a proofing server;
+checks run locally in a Web Worker using WebAssembly.
+
+VERO Brazilian Portuguese dictionary
+-------------------------------------
+The deployed pt_BR.aff and pt_BR.dic files are the unmodified, hash-pinned VERO
+3.2 files from LibreOffice/dictionaries commit
+79195b017e6d70151337856c59e7d13d311d6630 (pt_BR directory).
+
+Author: Raimundo Moura and the VERO/LibreOffice contributors.
+Copyright (C) 2006-2013 Raimundo Santos Moura and contributors.
+Upstream: https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/pt_BR
+
+The original upstream README files are distributed beside the dictionary. The
+source form is the directly served UTF-8 .aff and .dic text files themselves.
+The upstream notice states GNU Lesser General Public License version 3 and
+Mozilla Public License terms. License texts are in ./licenses/.
+
+craft-proof / craft-libs
+------------------------
+Revision: ad10c35ae545f0fb816364381a1a8154012b2359
+License: MIT OR Apache-2.0. This distribution retains the MIT license in
+./licenses/craft-libs-MIT.txt. The generated wasm-bindgen glue retains its own
+upstream header.
+
+English fallback word data
+--------------------------
+The engine's built-in English spelling fallback uses Grady Ward's Moby
+Hyphenator II word list (Project Gutenberg eBook #3204), which is in the public
+domain, plus the craft-libs/WordCraft contributors' en-extra.txt under MIT OR
+Apache-2.0. English results are explicitly reported as unqualified; this is a
+local fallback, not a separately qualified en-US/en-GB dictionary release.
+
+Oasis Editor
+------------
+Oasis Editor and its proofing wrapper are MIT licensed; see
+./licenses/oasis-editor-MIT.txt. Third-party components retain their own terms.

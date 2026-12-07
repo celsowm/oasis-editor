@@ -2,6 +2,7 @@ import { For, Match, Show, Switch, createMemo, createSignal, onCleanup, onMount 
 import { OasisEditorAppLazy } from "../src/ui/OasisEditorAppLazy.js";
 import type { OasisEditorAppProps } from "../src/ui/OasisEditorApp.js";
 import { createTabDemo } from "./tabDemo.js";
+import { createSiteProofingConfig } from "./proofing.js";
 
 type RouteId = "editor" | "about" | "api" | "plugins";
 type Language = "pt" | "en";
@@ -617,6 +618,7 @@ function EditorPage(props: { language: Language; shell: EditorShell }) {
             }}
             document={{
               remoteWebFonts: true,
+              proofing: createSiteProofingConfig(props.language),
               ...(tabDemoDocument ? {initialDocument:tabDemoDocument,persistenceEnabled:false} : {}),
               ...testProps().document,
             }}

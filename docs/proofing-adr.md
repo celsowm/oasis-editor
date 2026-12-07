@@ -210,17 +210,20 @@ event-driven; fixed sleeps are not used as correctness assertions.
 
 ## D9 — Licensing and distribution
 
-**Decision.** The POC uses the pinned VERO data locally and does not redistribute
-it from this repository.
+**Decision.** The npm package does not bundle VERO bytes. The first-party GitHub
+Pages demo explicitly opts in and serves the pinned, hash-verified, unmodified
+pack with its source-form files and notices. The maintainer approved that demo
+distribution on 2026-12-07.
 
 - Source, commit, file sizes, SHA-256 hashes, encoding and license statements are
   recorded in [proofing-dictionary-provenance.md](proofing-dictionary-provenance.md).
 - `scripts/proofing/fetch-dictionary.mjs` downloads to `rust/proofing/.cache/`,
   verifies size and hash, and refuses mismatches. The cache is gitignored.
-- Redistributing `.aff`/`.dic` bytes in a release, demo or npm package requires a
-  reviewed notice and maintainer approval of the LGPLv3/MPL obligations. Until
-  that approval exists, production distribution uses a host-provided or
-  explicitly downloaded asset path.
+- `scripts/proofing/package-demo-assets.mjs` re-verifies every copied file and
+  fails the deploy if an asset is missing or stale. The demo serves the dictionary
+  text itself, retains both upstream READMEs, and ships the MPL/LGPL/GPL texts.
+- Any other host distributing `.aff`/`.dic` bytes needs its own notice and
+  source-availability review; this approval is not a blanket redistribution grant.
 - The craft-libs, wasm-bindgen and transitive crate notices are tracked in
   [proofing-third-party-notices.md](proofing-third-party-notices.md) and must be
   completed from the generated `Cargo.lock` before any release.

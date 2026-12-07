@@ -86,7 +86,7 @@ export interface OasisEditorAppDocumentProps {
   /**
    * Opt-in local proofing (PF-05). Disabled by default: no worker, WASM or
    * dictionary is touched unless `enabled` is true. Dictionary/WASM assets are
-   * host-served (VERO bytes are not redistributed).
+   * host-served (generated/cache assets are packaged by the host, not npm).
    */
   proofing?: EditorProofingConfig;
 }

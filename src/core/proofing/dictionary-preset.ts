@@ -1,9 +1,10 @@
 import type { ProofingDictionaryManifest } from "./dictionary-manifest.js";
 
 /**
- * Pinned pt-BR dictionary metadata. The bytes are not redistributed: hosts run
+ * Pinned pt-BR dictionary metadata. Bytes stay out of source control: hosts run
  * `npm run proofing:dictionary` and serve the verified files from a cache or
- * their own asset pipeline. Redistribution approval is still pending; see
+ * their own asset pipeline. The first-party Pages demo is approved to distribute
+ * the unmodified pack with its source-form files and notices; see
  * `docs/proofing-dictionary-provenance.md`.
  */
 export const PT_BR_DICTIONARY = {
@@ -21,7 +22,7 @@ export const PT_BR_DICTIONARY = {
   },
   license: {
     spdx: "LGPL-3.0-only AND MPL-2.0",
-    redistribution: "not-approved" as const,
+    redistribution: "approved" as const,
     notice:
       "VERO dictionary from LibreOffice/dictionaries commit 79195b017e6d70151337856c59e7d13d311d6630.",
   },

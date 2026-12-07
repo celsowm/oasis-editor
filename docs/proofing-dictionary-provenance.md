@@ -1,8 +1,9 @@
 # Proofing dictionary provenance (PF-00)
 
-**Status:** Pinned for local POC use. Redistribution is **not** approved by this
-document.  
-**Recorded:** 2026-12-05.  
+**Status:** Pinned. Redistribution of the unmodified pack, source-form files and
+notices is **approved for the first-party demo** on GitHub Pages. The npm tarball
+does not contain dictionary bytes.  
+**Recorded:** 2026-12-05; demo approval recorded 2026-12-07.  
 **Manifest:** [`scripts/proofing/dictionary-manifest.json`](../scripts/proofing/dictionary-manifest.json).  
 **Fetcher:** [`scripts/proofing/fetch-dictionary.mjs`](../scripts/proofing/fetch-dictionary.mjs).
 
@@ -64,19 +65,25 @@ Copyright (C) 2006–2013 Raimundo Santos Moura `<raimundo.smoura@gmail.com>`.
 
 The upstream text names LGPLv3 and an unversioned Mozilla Public License. This
 document records the statement; it is not a legal interpretation. The conservative
-SPDX expression recorded in the manifest is `LGPL-3.0-only AND MPL-2.0`, pending a
-reviewed redistribution decision.
+SPDX expression recorded in the manifest is `LGPL-3.0-only AND MPL-2.0`.
 
-## PF-00 decision
+The maintainer approved redistribution for the first-party demo on 2026-12-07.
+The deployment serves the unmodified `.aff`/`.dic` text as the source form, retains
+both upstream READMEs, includes MPL-2.0/LGPL-3.0/GPL-3.0 texts, and links the
+upstream source and revision. The npm package remains dictionary-free.
 
-- The POC downloads the files into `rust/proofing/.cache/dictionaries/pt_BR/`,
-  which is gitignored.
-- No `.aff`/`.dic` bytes, benchmark corpora derived from them, or notices are
-  committed in this change.
-- Shipping the dictionary inside a release, demo, npm tarball or static asset
-  bundle requires a reviewed third-party notice, source-availability analysis for
-  LGPL, and maintainer approval. That approval is a release blocker and is not
-  claimed here.
+## Distribution decision
+
+- `npm run proofing:dictionary` downloads the files into
+  `rust/proofing/.cache/dictionaries/pt_BR/`, which is gitignored.
+- `.aff`/`.dic` bytes, benchmark corpora derived from them, and notices are not
+  committed to the repository.
+- `npm run build:demo` verifies size and SHA-256 before copying the unmodified
+  pack into `dist-app/proofing/dictionaries/pt-BR/`, together with the upstream
+  READMEs, license texts and notices.
+- Deploying through another host or adding the bytes to an npm tarball still needs
+  that host's own review of the same obligations; this approval is limited to the
+  first-party demo distribution described above.
 - Hosts may provide their own hash-pinned dictionary bytes through application
   configuration; the fetcher and manifest are one supported source, not the only
   one.

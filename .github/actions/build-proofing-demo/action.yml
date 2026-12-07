@@ -1,0 +1,27 @@
+name: Build demo with proofing assets
+description: Build the app with the pinned proofing WASM module and verified dictionary assets.
+
+runs:
+  using: composite
+  steps:
+    - name: Pin Rust and the proofing WASM target
+      uses: dtolnay/rust-toolchain@master
+      with:
+        toolchain: 1.95.0
+        targets: wasm32-unknown-unknown
+
+    - name: Cache proofing Cargo registry, git and target
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: rust/proofing -> target
+
+    - name: Install matching wasm-bindgen CLI
+      shell: bash
+      run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+
+    - name: Build app and verified proofing assets
+      shell: bash
+      env:
+        CRAFT_I18N_DIR: ""
+        CRAFT_I18N_REQUIRED: ""
+      run: npm run build:demo

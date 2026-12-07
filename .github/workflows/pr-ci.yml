@@ -31,7 +31,8 @@ jobs:
 
       - run: npm test
 
-      - run: npm run build:app
+      - name: Build app with verified proofing assets
+        uses: ./.github/actions/build-proofing-demo
 
       - run: npx playwright install --with-deps chromium
 

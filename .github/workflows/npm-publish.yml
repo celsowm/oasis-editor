@@ -43,8 +43,8 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Build app
-        run: npm run build:app
+      - name: Build app with verified proofing assets
+        uses: ./.github/actions/build-proofing-demo
 
       - name: Install Chromium
         run: |

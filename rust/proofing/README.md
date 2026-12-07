@@ -5,8 +5,8 @@ Isolated Rust/WASM proofing engine for Oasis Editor. This crate is a thin
 library. It contains no Oasis document model, layout, selection, history or
 OOXML code; the editor remains authoritative.
 
-**Status:** PF-01 proof of concept. The engine is not integrated into the editor
-UI yet.
+**Status:** PF-01 engine qualified; the editor integration is opt-in and enabled
+by the first-party demo for pt-BR plus the built-in English fallback.
 
 ## Toolchain
 
@@ -32,8 +32,9 @@ npm run proofing:wasm:test      # native tests, wasm build, Node contract, diffe
 npm run proofing:wasm:browser   # Playwright: Chromium, Firefox and WebKit workers
 ```
 
-`pkg/` and `.cache/` are gitignored. The dictionary is for local POC evidence
-only; redistribution is not approved. See
+`pkg/` and `.cache/` are gitignored. The first-party demo may distribute the
+unmodified, hash-verified dictionary with its source-form files and notices; the
+npm package does not bundle it. See
 [`docs/proofing-dictionary-provenance.md`](../../docs/proofing-dictionary-provenance.md).
 
 ## API

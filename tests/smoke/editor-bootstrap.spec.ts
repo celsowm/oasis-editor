@@ -19,6 +19,60 @@ test("production editor boots without uncaught errors", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+for (const scenario of [
+  {
+    language: "pt",
+    siteLanguage: "pt-BR",
+    cleanText: "ola tudo bem?",
+    cleanStatus: "Nenhum erro de ortografia ou gramática",
+    typo: "contestaçao",
+    expectedWord: "contestaçao",
+  },
+  {
+    language: "en",
+    siteLanguage: "en",
+    cleanText: null,
+    cleanStatus: null,
+    typo: "This sentnce has an error.",
+    expectedWord: "sentnce",
+  },
+] as const) {
+  test(`production proofing loads real local assets and marks a typo: ${scenario.language}`, async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await page.addInitScript(({ language }) => {
+      localStorage.setItem("oasis.welcomeSeen", "1");
+      localStorage.setItem("oasis-site-language", language);
+    }, { language: scenario.language });
+    await page.goto("/oasis-editor/#/editor");
+    const input = page.getByTestId("editor-input");
+    await expect(input).toBeVisible();
+    await input.focus();
+
+    if (scenario.cleanText) {
+      // `ola` is a valid VERO verb form (olar), not a forced demo typo. Wait
+      // for a completed clean check before replacing it with a definite typo.
+      await page.keyboard.type(scenario.cleanText);
+      await input.press("F7");
+      await expect(page.getByTestId("proofing-panel-status")).toHaveText(
+        scenario.cleanStatus!,
+      );
+      await expect(page.getByTestId("editor-proofing-mark")).toHaveCount(0);
+      await input.press("ControlOrMeta+A");
+    }
+
+    await page.keyboard.type(scenario.typo);
+    await expect(page.getByTestId("editor-proofing-mark")).toHaveCount(1);
+    await page.getByTestId("editor-ribbon-tab-review").click();
+    await expect(page.getByTestId("editor-toolbar-proofing-panel")).toBeEnabled();
+    await expect(page.getByTestId("editor-toolbar-proofing-check-again")).toBeEnabled();
+    await input.press("F7");
+    await expect(page.getByTestId("proofing-panel")).toBeVisible();
+    await expect(page.locator(".oasis-proofing-word")).toHaveText(scenario.expectedWord);
+    expect(pageErrors).toEqual([]);
+  });
+}
+
 
 test("site editor modes use real shells and share browser history", async ({ page }) => {
   const pageErrors: string[] = [];

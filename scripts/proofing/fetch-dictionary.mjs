@@ -183,10 +183,10 @@ async function main() {
     `  ${dictionary.name} is distributed under ${dictionary.license.statement}.`,
   );
   console.log(
-    "  Redistribution is NOT approved. This cache is for local POC evidence only;",
+    "  First-party demo redistribution is approved only for the unmodified,",
   );
   console.log(
-    "  see docs/proofing-dictionary-provenance.md before shipping these bytes.",
+    "  hash-verified pack with its source-form files and required notices.",
   );
 }
 

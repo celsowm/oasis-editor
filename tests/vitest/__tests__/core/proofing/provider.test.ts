@@ -506,7 +506,7 @@ describe("proofing provider", () => {
     );
     expect(manifest.locales["pt-BR"].files.dic.sha256).toHaveLength(64);
     expect(manifest.locales["pt-BR"].license?.redistribution).toBe(
-      "not-approved",
+      "approved",
     );
   });
 });
