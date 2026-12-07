@@ -131,3 +131,12 @@ The CI logs showed a collapsed trigger detaching before a real click, inaccessib
 ## Safari comment-row overflow follow-up
 
 The deployed screenshot showed a fourth row in Comments overlapping the caption. The common grid selector had greater specificity than the 3-column override, leaving a 2-column subgrid. The shared declaration now consumes an inherited column-count token (3 for Comments, 2 otherwise). Browser assertions verify the 2/2/3 distribution, equal y coordinates within each row and no overlap of its caption. The previous stability commit failed one unit test (trigger remounted on open/close) and all three Review jobs (transient undefined group during fixture changes). Keep popover trigger state reactive via a getter rather than eagerly evaluating it, and give the retiring RibbonGroup a valid fallback while its tab composition is being disposed. The tests remain required; new CI and Safari verification are outstanding.
+
+
+## Review Ribbon 2.0 — December 7 follow-up
+
+Reference: the existing Insert ribbon, with aligned primary actions and balanced group captions. The Safari demo screenshot shows Review groups collapsing early and a comments flyout wasting a third column above Delete. Retain all nine comment actions and all revision commands, including independently gated bulk confirmations.
+
+First slice: use short localized secondary labels while retaining full tooltips and accessible names. Keep New Comment and Discussions as large actions; pair Reply/Edit and Previous/Next in two shared intrinsic columns; pack Resolve/Reopen/Delete in a third row spanning those columns. The same CSS applies to measurement copies and expanded/collapsed group content; the simplified ribbon is excluded. Preserve the existing three-row body and selection/command behavior. Extend the geometry test to check all comment commands and the independent lifecycle row. The previous priority adjustment keeps proofing/language ahead of lower-priority groups.
+
+Remaining: compare actual screenshots against Insert, validate popup dimensions and keyboard interaction on all engines and locales, refine tracking and language layout, and evaluate a secondary More menu only if existing command reachability and confirmation tests remain intact. Check light/dark selector on the deployed Pages build (it still exists in main source). Do not certify until CI and actual browser screenshots pass.
