@@ -146,6 +146,10 @@ export interface OasisCommandPayloads {
   applyShowMarkup: ShowMarkupPayload;
   toggleOutlinePanel: undefined;
   toggleRevisionsPanel: undefined;
+  toggleProofingPanel: undefined;
+  nextProofingIssue: undefined;
+  previousProofingIssue: undefined;
+  checkProofingAgain: undefined;
   openCommandSearch: undefined;
   repeatLastAction: undefined;
   acceptRevisions: undefined;
@@ -185,6 +189,7 @@ export interface OasisCommandPayloads {
   insertRegistered: undefined;
   insertTrademark: undefined;
   setFontFamily: string | null;
+  setProofingLanguage: string | null;
   setFontSize: SetFontSizePayload | number | string | null;
   increaseFontSize: undefined;
   decreaseFontSize: undefined;

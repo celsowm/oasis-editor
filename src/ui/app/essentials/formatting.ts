@@ -33,6 +33,10 @@ import {
 } from "@/core/commands/selectUnit.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
 import {
+  canonicalizeLocaleTag,
+  setProofingLanguage as setProofingLanguageCore,
+} from "@/core/proofing/index.js";
+import {
   hasRevisionsInDocument,
   hasRevisionsInSelection,
 } from "@/core/commands/history.js";
@@ -473,6 +477,14 @@ export function buildEssentialsFormatting(
       true
     ),
     areRevisionsPanelVisible: (): boolean => options.revisionsPanelVisible(),
+    toggleProofingPanel: options.proofingReview.togglePanel,
+    isProofingPanelVisible: options.proofingReview.panelOpen,
+    hasProofingReview: options.proofingReview.isAvailable,
+    navigateProofingNext: (): boolean =>
+      options.proofingReview.navigate("next"),
+    navigateProofingPrevious: (): boolean =>
+      options.proofingReview.navigate("previous"),
+    checkProofingAgain: options.proofingReview.checkAgain,
     reviewDisplayMode: (): string => options.state().reviewDisplayMode ?? "all",
     setReviewDisplayMode: (mode): boolean => {
       options.commandsController.applySetReviewDisplayModeCommand(
@@ -577,6 +589,25 @@ export function buildEssentialsFormatting(
       ),
       true
     ),
+    setProofingLanguage: (value: string | null): boolean => {
+      const language =
+        value === null || value.trim() === ""
+          ? null
+          : canonicalizeLocaleTag(value);
+      if (language === null && value !== null && value.trim() !== "") {
+        return false;
+      }
+      if (isSelectionCollapsed(options.state().selection)) {
+        options.styleController.setPendingProofingLanguage(language);
+        return true;
+      }
+      options.applyTransactionalState((current): EditorState => {
+        const result = setProofingLanguageCore(current, language);
+        return result.ok ? result.value : current;
+      });
+      options.focusInput();
+      return true;
+    },
     setFontSize: (value: number | null): true => (
       options.styleController.applyToolbarValueStyleCommand("fontSize", value),
       true

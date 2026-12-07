@@ -117,6 +117,10 @@ export interface ToolbarStyleState {
   contextualAlternates: boolean;
   fontFamily: string;
   fontSize: string;
+  /** Effective primary w:lang value; empty when unset or mixed. */
+  language: string;
+  /** Distinguishes mixed languages from a uniform inherited/default language. */
+  languageMixed: boolean;
   color: string;
   highlight: string;
   textShading: string;
@@ -269,6 +273,22 @@ function getCollapsedRunStyle(
   }
 
   return paragraph.runs[paragraph.runs.length - 1]?.styles ?? undefined;
+}
+
+/** Direct run style at a collapsed caret, used by pending typing-style edits. */
+export function getCollapsedDirectTextStyle(
+  state: EditorState,
+): EditorTextStyle | undefined {
+  const paragraphs = getParagraphs(state);
+  const normalized = normalizeSelection(state, paragraphs);
+  if (!normalized.isCollapsed) return undefined;
+  const paragraph = paragraphs[normalized.startIndex];
+  return paragraph
+    ? getCollapsedRunStyle(
+        paragraph,
+        clampPosition(state, state.selection.focus),
+      )
+    : undefined;
 }
 
 function areAllBooleanStylesEnabled(
@@ -474,6 +494,9 @@ export function getToolbarStyleState(state: EditorState): ToolbarStyleState {
     normalized.endIndex + 1,
   );
   const boxBorder = resolveBoxBorder(paragraphStyles);
+  const languages = styles.map((style) => style.language?.value ?? "");
+  const firstLanguage = languages[0] ?? "";
+  const languageMixed = new Set(languages).size > 1;
 
   return {
     bold: areAllBooleanStylesEnabled(styles, "bold"),
@@ -513,6 +536,8 @@ export function getToolbarStyleState(state: EditorState): ToolbarStyleState {
     ),
     fontFamily: resolveUniformStyleValue(styles, "fontFamily"),
     fontSize: resolveUniformStyleValue(styles, "fontSize"),
+    language: languageMixed ? "" : firstLanguage,
+    languageMixed,
     color: resolveUniformStyleValue(styles, "color"),
     highlight: resolveUniformStyleValue(styles, "highlight"),
     textShading: resolveUniformStyleValue(styles, "shading"),

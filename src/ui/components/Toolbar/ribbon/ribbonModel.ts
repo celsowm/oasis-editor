@@ -80,6 +80,8 @@ const GROUP_LABEL_KEYS: Record<string, TranslationKey> = {
   tableOfContents: "ribbon.group.tableOfContents",
   fields: "ribbon.group.fields",
   index: "ribbon.group.index",
+  proofing: "ribbon.group.proofing",
+  language: "ribbon.group.language",
   tracking: "ribbon.group.tracking",
   comments: "ribbon.group.comments",
   changes: "ribbon.group.changes",
@@ -218,6 +220,8 @@ const RIBBON_GROUP_ORDER: Partial<Record<RibbonTabId, Record<string, number>>> =
       index: 20,
     },
     review: {
+      proofing: 5,
+      language: 7,
       tracking: 10,
       changes: 20,
       comments: 30,
@@ -356,6 +360,16 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
     },
   },
   review: {
+    proofing: {
+      priority: 5,
+      compactLabels: "show",
+      collapsedIcon: "reviewPane",
+    },
+    language: {
+      priority: 4,
+      compactLabels: "show",
+      collapsedIcon: "eye",
+    },
     tracking: {
       priority: 40,
       compactLabels: "show",

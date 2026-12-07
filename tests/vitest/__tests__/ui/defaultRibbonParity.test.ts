@@ -287,7 +287,9 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
   });
 
   it("compacts Comments before Changes and Tracking on the Review tab", () => {
-    const groups = buildRibbonGroups(items, "review", t);
+    const groups = buildRibbonGroups(items, "review", t).filter((group) =>
+      ["tracking", "changes", "comments"].includes(group.id),
+    );
     const resolved = resolveResponsiveRibbonGroups(groups, 650, {
       tracking: { full: 220, compact: 150, collapsed: 68 },
       changes: { full: 220, compact: 150, collapsed: 68 },
@@ -298,5 +300,16 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
       ["changes", "full"],
       ["comments", "compact"],
     ]);
+  });
+
+  it("collapses the proofing group at narrow widths", () => {
+    const groups = buildRibbonGroups(items, "review", t).filter((group) =>
+      ["proofing", "language"].includes(group.id),
+    );
+    expect(groups.map((group) => group.id)).toEqual(["proofing", "language"]);
+    const resolved = resolveResponsiveRibbonGroups(groups, 140);
+    expect(resolved.find((g) => g.id === "proofing")!.resizeState).toBe(
+      "collapsed",
+    );
   });
 });

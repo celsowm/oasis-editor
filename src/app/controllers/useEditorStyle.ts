@@ -2,7 +2,10 @@ import type { EditorUnderlineStyle } from "@/core/model.js";
 import { createSignal, createEffect } from "solid-js";
 import type { EditorState, EditorTextStyle } from "@/core/model.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
-import { getToolbarStyleState } from "@/ui/toolbarStyleState.js";
+import {
+  getCollapsedDirectTextStyle,
+  getToolbarStyleState,
+} from "@/ui/toolbarStyleState.js";
 import type {
   ToolbarStyleState,
   BooleanStyleKey,
@@ -105,7 +108,12 @@ function createEditorStyleControllerImpl(deps: UseEditorStyleProps) {
       strike: pending.strike ?? resolved.strike,
       superscript: pending.superscript ?? resolved.superscript,
       subscript: pending.subscript ?? resolved.subscript,
+      noProof: pending.noProof ?? resolved.noProof,
       fontFamily: pending.fontFamily ?? resolved.fontFamily,
+      language: pending.language
+        ? (pending.language.value ?? "")
+        : resolved.language,
+      languageMixed: pending.language ? false : resolved.languageMixed,
       fontSize:
         pending.fontSize !== undefined && pending.fontSize !== null
           ? String(pending.fontSize)
@@ -168,9 +176,27 @@ function createEditorStyleControllerImpl(deps: UseEditorStyleProps) {
     deps.commandsController().applyUnderlineStyleCommand(style);
   };
 
+  const setPendingProofingLanguage = (language: string | null): void => {
+    const directLanguage = getCollapsedDirectTextStyle(deps.state())?.language;
+    setPendingCaretTextStyle((current) => {
+      const nextLanguage = {
+        ...(current?.language ?? directLanguage ?? {}),
+      };
+      if (language === null) delete nextLanguage.value;
+      else nextLanguage.value = language;
+      // An empty object is intentional: it clears the inherited primary tag
+      // for subsequent typing instead of revealing the old direct run value.
+      return { ...current, language: nextLanguage };
+    });
+    deps.clearPreferredColumn();
+    deps.resetTransactionGrouping();
+    deps.focusInput();
+  };
+
   return {
     pendingCaretTextStyle,
     clearPendingCaretTextStyle,
+    setPendingProofingLanguage,
     toolbarStyleState,
     applyToolbarValueStyleCommand,
     applyToolbarUnderlineStyleCommand,

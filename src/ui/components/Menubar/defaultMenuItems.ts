@@ -192,6 +192,13 @@ export const defaultMenuItems: MenuItem[] = [
     icon: "undo-2",
   },
   {
+    id: "review_proofing_panel",
+    path: "Review/Spelling & Grammar",
+    labelKey: "proofing.reviewPane",
+    command: "toggleProofingPanel",
+    icon: "list-checks",
+  },
+  {
     id: "review_comments_panel",
     path: "Review/Comments Panel",
     labelKey: "review.commentsPanel",

@@ -32,6 +32,10 @@ const READ_ONLY_SAFE_COMMANDS: ReadonlySet<OasisBuiltinCommand> = new Set([
   "showMarkupOptions",
   "applyShowMarkup",
   "toggleRevisionsPanel",
+  "toggleProofingPanel",
+  "nextProofingIssue",
+  "previousProofingIssue",
+  "checkProofingAgain",
   "toggleOutlinePanel",
   "setReviewDisplayMode",
   // Context detectors drive contextual tabs and never mutate the document.
@@ -74,6 +78,7 @@ const RUN_FORMATTING_COMMANDS: ReadonlySet<OasisBuiltinCommand> = new Set([
   "superscript",
   "subscript",
   "setFontFamily",
+  "setProofingLanguage",
   "setFontSize",
   "increaseFontSize",
   "decreaseFontSize",

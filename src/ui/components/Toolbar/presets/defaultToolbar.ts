@@ -1136,7 +1136,53 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     },
   });
 
-  // --- Review: reuse existing tracked-revision commands ---
+  // --- Review: proofing, language, then tracked revisions ---
+  items.push({
+    type: "toggle",
+    id: "editor-toolbar-proofing-panel",
+    testId: "editor-toolbar-proofing-panel",
+    iconName: "reviewPane",
+    labelKey: "proofing.reviewPane",
+    tooltipKey: "proofing.reviewPane",
+    command: "toggleProofingPanel",
+    ribbonSize: "large",
+  });
+  items.push({
+    type: "button",
+    id: "editor-toolbar-proofing-check-again",
+    testId: "editor-toolbar-proofing-check-again",
+    iconName: "reviewNext",
+    labelKey: "proofing.checkAgain",
+    tooltipKey: "proofing.checkAgain",
+    command: "checkProofingAgain",
+  });
+  items.push({
+    type: "select",
+    id: "editor-toolbar-proofing-language",
+    testId: "editor-toolbar-proofing-language",
+    width: "wide",
+    labelKey: "proofing.setLanguage",
+    tooltipKey: "proofing.setLanguage",
+    command: "setProofingLanguage",
+    value: (api) => api.commands.state("setProofingLanguage").value,
+    options: () => [
+      { value: "", label: t("proofing.languageDefault") },
+      { value: "__mixed", label: t("proofing.languageMixed") },
+      { value: "pt-BR", label: "Português (Brasil)" },
+      { value: "en-US", label: "English (United States)" },
+      { value: "en-GB", label: "English (United Kingdom)" },
+      { value: "es-ES", label: "Español (España)" },
+    ],
+  });
+  items.push({
+    type: "toggle",
+    id: "editor-toolbar-no-proof",
+    testId: "editor-toolbar-no-proof",
+    iconName: "eye",
+    labelKey: "proofing.doNotCheck",
+    tooltipKey: "proofing.doNotCheck",
+    command: "noProof",
+  });
   items.push({
     type: "toggle",
     id: "editor-toolbar-track-changes",

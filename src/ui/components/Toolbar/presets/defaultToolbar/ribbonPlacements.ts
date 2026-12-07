@@ -79,6 +79,26 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "tableOfContents",
     row: 1,
   },
+  "editor-toolbar-proofing-panel": {
+    tab: "review",
+    group: "proofing",
+    row: 1,
+  },
+  "editor-toolbar-proofing-check-again": {
+    tab: "review",
+    group: "proofing",
+    row: 2,
+  },
+  "editor-toolbar-proofing-language": {
+    tab: "review",
+    group: "language",
+    row: 1,
+  },
+  "editor-toolbar-no-proof": {
+    tab: "review",
+    group: "language",
+    row: 2,
+  },
   "editor-toolbar-track-changes": { tab: "review", group: "tracking", row: 1 },
   "editor-toolbar-revision-markup": {
     tab: "review",

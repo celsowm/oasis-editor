@@ -81,6 +81,32 @@ describe("keyboard command dispatch", () => {
   });
 });
 
+it("dispatches F7 and Shift+F7 to finite proofing navigation", () => {
+  const registry = new EditorCommandRegistry();
+  defaultEditorKeyBindings.forEach((binding) => registry.register(binding));
+  const executeCommand = vi.fn();
+  const event = {
+    ...keyEvent(),
+    key: "F7",
+    ctrlKey: false,
+  } as KeyboardEvent;
+
+  expect(
+    registry.execute(event, deps, {
+      executeCommand,
+      canExecuteCommand: () => true,
+    }),
+  ).toBe(true);
+  expect(executeCommand).toHaveBeenLastCalledWith("nextProofingIssue");
+  expect(
+    registry.execute({ ...event, shiftKey: true }, deps, {
+      executeCommand,
+      canExecuteCommand: () => true,
+    }),
+  ).toBe(true);
+  expect(executeCommand).toHaveBeenLastCalledWith("previousProofingIssue");
+});
+
 it("dispatches F9 to selected fields and honors the command gate",()=>{
   const registry=new EditorCommandRegistry();
   defaultEditorKeyBindings.forEach(binding=>registry.register(binding));

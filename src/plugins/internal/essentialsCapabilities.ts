@@ -163,6 +163,12 @@ export interface EssentialsFormattingCapability {
   toggleOutlinePanel: () => boolean;
   toggleRevisionsPanel: () => boolean;
   areRevisionsPanelVisible: () => boolean;
+  toggleProofingPanel: () => boolean;
+  isProofingPanelVisible: () => boolean;
+  hasProofingReview: () => boolean;
+  navigateProofingNext: () => boolean;
+  navigateProofingPrevious: () => boolean;
+  checkProofingAgain: () => boolean;
   reviewDisplayMode: () => string;
   setReviewDisplayMode: (mode: string) => boolean;
   /** Reactive Show Markup menu snapshot (view flags + reviewer list). */
@@ -189,6 +195,7 @@ export interface EssentialsFormattingCapability {
   /** Insert a single special character (WordCraft `text.*` symbols). */
   insertSpecialChar: (kind: SpecialCharacterKind) => boolean;
   setFontFamily: (value: string | null) => boolean;
+  setProofingLanguage: (value: string | null) => boolean;
   setFontSize: (value: number | null) => boolean;
   increaseFontSize: () => boolean;
   decreaseFontSize: () => boolean;

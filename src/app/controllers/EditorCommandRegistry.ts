@@ -231,6 +231,19 @@ export const defaultEditorKeyBindings: EditorKeyBinding[] = [
     },
   },
   {
+    id: "nextProofingIssue",
+    command: "nextProofingIssue",
+    key: "F7",
+    execute: (): true => true,
+  },
+  {
+    id: "previousProofingIssue",
+    command: "previousProofingIssue",
+    key: "F7",
+    shift: true,
+    execute: (): true => true,
+  },
+  {
     id: "updateSelectedFields",
     command: "updateSelectedFields",
     key: "F9",

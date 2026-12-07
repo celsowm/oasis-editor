@@ -78,6 +78,15 @@ const moreGroups: { label: TranslationKey; ids: readonly string[] }[] = [
     ],
   },
   {
+    label: "ribbon.group.proofing",
+    ids: [
+      "editor-toolbar-proofing-panel",
+      "editor-toolbar-proofing-check-again",
+      "editor-toolbar-proofing-language",
+      "editor-toolbar-no-proof",
+    ],
+  },
+  {
     label: "ribbon.group.history",
     ids: [
       OASIS_TOOLBAR_ITEMS.undo,

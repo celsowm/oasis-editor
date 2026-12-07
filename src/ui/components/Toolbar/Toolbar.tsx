@@ -139,6 +139,8 @@ function embeddedRibbonItems(
         (tab === "home" ||
           tab === "insert" ||
           tab === "plugins" ||
+          (tab === "review" &&
+            (item.group === "proofing" || item.group === "language")) ||
           Object.prototype.hasOwnProperty.call(CONTEXTUAL_TABS, tab)) &&
         item.group !== "styles" &&
         !embeddedExcluded.has(item.id) &&

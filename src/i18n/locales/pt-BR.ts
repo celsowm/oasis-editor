@@ -722,6 +722,8 @@ export const ptBR = {
   "field.panel.refused":
     "Não foi possível aplicar a ação de campo neste contexto.",
   "ribbon.replyComment": "Responder",
+  "ribbon.group.proofing": "Revisão de Texto",
+  "ribbon.group.language": "Idioma",
   "ribbon.group.tracking": "Controle de Alterações",
   "ribbon.group.changes": "Alterações",
   "ribbon.group.show": "Mostrar",
@@ -931,6 +933,27 @@ export const ptBR = {
   "proofing.ignoreOnce": "Ignorar uma vez",
   "proofing.ignoreAll": "Ignorar tudo",
   "proofing.addToDictionary": "Adicionar ao dicionário",
+  "proofing.reviewPane": "Ortografia e Gramática",
+  "proofing.featureUnavailable": "Revisão de texto indisponível",
+  "proofing.checking": "Verificando…",
+  "proofing.languageDataUnavailable": "Dados de idioma indisponíveis",
+  "proofing.checkFailed": "Falha em algumas verificações",
+  "proofing.uncheckedAreas": "Áreas não verificadas",
+  "proofing.incompleteCoverage":
+    "Algumas áreas não foram totalmente verificadas",
+  "proofing.noIssues": "Nenhum erro de ortografia ou gramática",
+  "proofing.issueCount": "Ocorrências",
+  "proofing.navigationWrapped":
+    "Continuação a partir da outra extremidade do texto",
+  "proofing.currentIssue": "Ocorrência atual",
+  "proofing.suggestions": "Sugestões",
+  "proofing.previous": "Anterior",
+  "proofing.next": "Próxima",
+  "proofing.checkAgain": "Verificar Novamente",
+  "proofing.setLanguage": "Definir Idioma de Revisão",
+  "proofing.languageMixed": "Vários idiomas",
+  "proofing.languageDefault": "Idioma padrão",
+  "proofing.doNotCheck": "Não Verificar Ortografia ou Gramática",
 
   // Status Bar
   "status.words": "{0} palavras",

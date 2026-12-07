@@ -5,7 +5,11 @@ import type {
   CommandBuilder,
   ValueCommandBuilder,
 } from "../essentialsCommandBuilders.js";
-import { numOrNull, boolOrNull } from "../essentialsCommandBuilders.js";
+import {
+  numOrNull,
+  boolOrNull,
+  strOrNull,
+} from "../essentialsCommandBuilders.js";
 import { formatFontSizePt, parseFontSizePtToPx } from "@/ui/fontSizeUnits.js";
 import {
   isPreciseFontModeEnabled,
@@ -414,6 +418,35 @@ export function buildCoreFormattingCommands({
         isActive: formatting.areRevisionsPanelVisible(),
       }),
     ),
+    toggleProofingPanel: command(
+      "toggleProofingPanel",
+      formatting.toggleProofingPanel,
+      (): { isActive: boolean; isEnabled: boolean } => ({
+        isActive: formatting.isProofingPanelVisible(),
+        isEnabled: formatting.hasProofingReview(),
+      }),
+    ),
+    nextProofingIssue: command(
+      "nextProofingIssue",
+      formatting.navigateProofingNext,
+      (): { isEnabled: boolean } => ({
+        isEnabled: formatting.hasProofingReview(),
+      }),
+    ),
+    previousProofingIssue: command(
+      "previousProofingIssue",
+      formatting.navigateProofingPrevious,
+      (): { isEnabled: boolean } => ({
+        isEnabled: formatting.hasProofingReview(),
+      }),
+    ),
+    checkProofingAgain: command(
+      "checkProofingAgain",
+      formatting.checkProofingAgain,
+      (): { isEnabled: boolean } => ({
+        isEnabled: formatting.hasProofingReview(),
+      }),
+    ),
     acceptRevisions: command(
       "acceptRevisions",
       formatting.acceptRevisions,
@@ -628,6 +661,11 @@ export function buildCoreFormattingCommands({
       "setFontFamily",
       (p): boolean => formatting.setFontFamily((p as string) || null),
       (): string => s().fontFamily,
+    ),
+    setProofingLanguage: valueCommand(
+      "setProofingLanguage",
+      (p): boolean => formatting.setProofingLanguage(strOrNull(p)),
+      (): string => (s().languageMixed ? "__mixed" : s().language),
     ),
     setFontSize: valueCommand(
       "setFontSize",

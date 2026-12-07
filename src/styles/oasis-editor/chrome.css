@@ -280,6 +280,53 @@
   color: var(--oasis-text-muted, #666);
 }
 
+.oasis-proofing-current {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--oasis-border-color);
+  border-radius: 8px;
+}
+.oasis-proofing-word {
+  text-decoration: underline wavy;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.oasis-proofing-context,
+.oasis-proofing-status {
+  margin: 0;
+  color: var(--oasis-text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.oasis-proofing-suggestions,
+.oasis-proofing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.oasis-proofing-issue-list {
+  display: grid;
+  gap: 2px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.oasis-proofing-issue-list .oasis-editor-ui-button {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: start;
+}
+.oasis-proofing-navigation {
+  justify-content: flex-end;
+}
+@media (forced-colors: active) {
+  .oasis-proofing-current { border: 2px solid CanvasText; }
+  .oasis-proofing-word { text-decoration-style: double; }
+}
+
 .oasis-chrome-strip {
   display: flex;
   align-items: center;

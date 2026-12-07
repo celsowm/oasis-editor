@@ -67,8 +67,12 @@ export function useEditorProofing(props: UseEditorProofingProps) {
     ProofingAnnotationSegment[]
   >([]);
   const [issueCount, setIssueCount] = createSignal(0);
+  // Separate from issueCount: pending/unavailable/error transitions must
+  // refresh the review pane even when the number of visible issues is unchanged.
+  const [reviewRevision, setReviewRevision] = createSignal(0);
 
   const recompute = (): void => {
+    setReviewRevision((revision) => revision + 1);
     if (!enabled() || !controller) {
       setAnnotations([]);
       setIssueCount(0);
@@ -173,9 +177,11 @@ export function useEditorProofing(props: UseEditorProofingProps) {
   return {
     annotations,
     issueCount,
+    reviewRevision,
     syncSnapshot,
     setCompositionActive,
-    /** Current controller, for status/navigation/correction commands. */
-    getController: (): ProofingController | null => controller,
+    /** Current enabled controller, for status/navigation/correction commands. */
+    getController: (): ProofingController | null =>
+      enabled() ? controller : null,
   };
 }

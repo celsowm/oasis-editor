@@ -56,6 +56,17 @@ function createEditorKeyboardControllerImpl(deps: EditorKeyboardDeps) {
   ): void => {
     if (event.defaultPrevented) return;
     const currentState = deps.state();
+    const commandExecutor = deps.executeCommand
+      ? {
+          executeCommand: (commandName: string, payload?: unknown): unknown =>
+            deps.executeCommand?.(commandName, payload),
+          canExecuteCommand: (
+            commandName: string,
+            payload?: unknown,
+          ): boolean | undefined =>
+            deps.canExecuteCommand?.(commandName, payload),
+        }
+      : undefined;
 
     if (deps.isReadOnly()) {
       const key = event.key;
@@ -75,6 +86,11 @@ function createEditorKeyboardControllerImpl(deps: EditorKeyboardDeps) {
       const isCopyOrSelectAll =
         (event.ctrlKey || event.metaKey) &&
         (lowerKey === "a" || lowerKey === "c");
+      // F7/Shift+F7 are read-only-safe review commands. All other command
+      // chords keep the existing read-only early return below.
+      if (key === "F7" && registry.execute(event, deps, commandExecutor)) {
+        return;
+      }
       if (!isNavigationKey && !isModifierOnly && !isCopyOrSelectAll) {
         event.preventDefault();
       }
@@ -168,18 +184,6 @@ function createEditorKeyboardControllerImpl(deps: EditorKeyboardDeps) {
         return;
       }
     }
-
-    const commandExecutor = deps.executeCommand
-      ? {
-          executeCommand: (commandName: string, payload?: unknown): unknown =>
-            deps.executeCommand?.(commandName, payload),
-          canExecuteCommand: (
-            commandName: string,
-            payload?: unknown,
-          ): boolean | undefined =>
-            deps.canExecuteCommand?.(commandName, payload),
-        }
-      : undefined;
 
     if (registry.execute(event, deps, commandExecutor)) {
       return;

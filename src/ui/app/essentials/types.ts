@@ -9,6 +9,7 @@ import type { EditorFormatPainter } from "../createEditorFormatPainter.js";
 import type { EditorCommentComposer } from "../createEditorCommentComposer.js";
 import type { createEditorTableOperations } from "@/app/controllers/useEditorTableOperations.js";
 import type { EssentialsDesignCapability } from "@/plugins/internal/essentialsCapabilities.js";
+import type { EditorProofingReview } from "@/app/controllers/useEditorProofingReview.js";
 
 export interface CreateEditorEssentialsPluginOptions {
   clipboardActions?: EditorClipboardActions;
@@ -64,6 +65,8 @@ export interface CreateEditorEssentialsPluginOptions {
   toggleRevisionsPanel: () => void;
   /** Reactive read of the Reviewing Pane's current visibility. */
   revisionsPanelVisible: () => boolean;
+  /** Shared PF-08 review/F7 session for this editor instance. */
+  proofingReview: EditorProofingReview;
   importInputRef: () => HTMLInputElement | undefined;
   imageInputRef: () => HTMLInputElement | undefined;
   selectedImageRun: () => SelectedImageRun | null;

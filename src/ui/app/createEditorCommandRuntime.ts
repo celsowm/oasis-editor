@@ -20,6 +20,7 @@ import type {
   OasisEditorAppRuntimeProps,
 } from "../OasisEditorAppProps.js";
 import type { DocumentPersistence } from "@/app/controllers/useEditorPersistence.js";
+import type { EditorProofingReview } from "@/app/controllers/useEditorProofingReview.js";
 import type { OasisEditorUiState } from "@/app/client/OasisEditorClient.js";
 import type { TablePropertiesDialogInitialValues } from "@/ui/components/Dialogs/TablePropertiesDialog.js";
 import { readTableProperties } from "@/app/services/tablePropertiesService.js";
@@ -89,6 +90,7 @@ export interface EditorCommandRuntimeDeps {
   isOutlineVisible: () => boolean;
   toggleRevisionsPanel: () => void;
   revisionsPanelVisible: () => boolean;
+  proofingReview: EditorProofingReview;
   commandSearch: {
     isOpen: () => boolean;
     setIsOpen: (open: boolean) => void;
@@ -275,6 +277,7 @@ function createEditorCommandRuntimeImpl(deps: EditorCommandRuntimeDeps) {
       isOutlineVisible: deps.isOutlineVisible,
       toggleRevisionsPanel: deps.toggleRevisionsPanel,
       revisionsPanelVisible: deps.revisionsPanelVisible,
+      proofingReview: deps.proofingReview,
     },
     externalPlugins: deps.runtimeOptions().plugins,
     t: deps.translator,

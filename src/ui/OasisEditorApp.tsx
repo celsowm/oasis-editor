@@ -49,6 +49,9 @@ import { focusReviewCommentById } from "@/core/commands/reviewNavigation.js";
 import { createRevisionsPanel } from "./app/createRevisionsPanel.js";
 import { ReviewingPane } from "./components/ReviewingPane.js";
 import { focusRevisionById } from "@/core/commands/reviewNavigation.js";
+import { createEditorProofingReview } from "@/app/controllers/useEditorProofingReview.js";
+import { ProofingPane } from "./components/ProofingPane.js";
+import { createOutlineNavigator } from "./shells/outlineNavigator.js";
 
 import type { OasisEditorAppProps } from "./OasisEditorAppProps.js";
 import type { OasisEditorUiState } from "@/app/client/OasisEditorClient.js";
@@ -315,6 +318,23 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
 
   const [commandSearchOpen, setCommandSearchOpen] = createSignal(false);
   const revisionsPanel = createRevisionsPanel();
+  const proofingReview = createEditorProofingReview({
+    state: (): EditorState => state,
+    proofing: documentRuntime.proofing,
+    isReadOnly,
+    logger,
+    applyState,
+    applyTransactionalState,
+    focusInput,
+    scrollToParagraph: createOutlineNavigator({
+      state: (): EditorState => state,
+      documentLayout,
+      surfaceRef,
+      viewportRef,
+      zoomFactor: zoom.zoomFactor,
+      snapshotProvider: canvasSnapshotProvider,
+    }),
+  });
   const commentComposer = createEditorCommentComposer({
     state: (): EditorState => state,
     isReadOnly,
@@ -374,6 +394,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       revisionsPanel.toggle();
     },
     revisionsPanelVisible: revisionsPanel.open,
+    proofingReview,
   });
   const {
     commandsController,
@@ -686,6 +707,16 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
             onRejectAll={(): void =>
               runtimeEditor().commands.execute("requestRejectAllRevisions")
             }
+          />
+        </Show>
+        <Show when={proofingReview.panelOpen()}>
+          <ProofingPane
+            review={proofingReview}
+            isReadOnly={isReadOnly}
+            onClose={(): void => {
+              proofingReview.close();
+              focusInput();
+            }}
           />
         </Show>
         <CommandSearchDialog

@@ -4641,11 +4641,15 @@
     {
       "id": "review.spelling",
       "wordcraftCommand": "review.spelling",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Spelling & Grammar: No spellchecking provider, dictionary integration or spelling/grammar review workflow is exposed in the default app."
+      "oasisCommand": "toggleProofingPanel",
+      "ribbonId": "editor-toolbar-proofing-panel",
+      "tab": "review",
+      "group": "proofing",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
+      "persistence": "not-applicable",
+      "notes": "Spelling & Grammar: PF-08 adds an opt-in per-editor proofing session, editor-local review pane, F7/Shift+F7 story-scoped navigation with one bounded wrap, suggestions, corrections, Ignore Once/All, dictionary actions and Check Again. Coverage distinguishes unchecked, pending, partial, unavailable, skipped and failed paragraphs from a clean result. Detection remains transient and presentation-only. Conservative grammar is deferred to PF-09; broader stories/locales and real-dictionary distribution remain deferred to PF-10."
     },
     {
       "id": "review.thesaurus",
@@ -4677,11 +4681,15 @@
     {
       "id": "review.language",
       "wordcraftCommand": "review.language",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Language: No proofing-language picker is exposed. Setting the app locale changes UI strings and is not document proofing language."
+      "oasisCommand": "setProofingLanguage",
+      "ribbonId": "editor-toolbar-proofing-language",
+      "tab": "review",
+      "group": "language",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Language: Review > Language sets the primary w:lang value independently of UI locale and exposes Do Not Check Spelling or Grammar through the existing noProof command. Mixed selections display a mixed state; collapsed carets use pending typing style. Per-run updates preserve eastAsia/bidi, explicit false overrides inherited noProof=true, and source-preserving DOCX fixtures retain unrelated run XML. The picker currently authors the primary language field only; dedicated eastAsia/bidi editing and dictionary download management are not exposed."
     },
     {
       "id": "review.displayForReview",
