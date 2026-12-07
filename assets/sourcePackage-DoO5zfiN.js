@@ -1,1 +1,0 @@
-import{n as s,r,t as a}from"./OasisEditorApp-DB7_hQRC.js";export{r as captureDocxSourcePackage};
