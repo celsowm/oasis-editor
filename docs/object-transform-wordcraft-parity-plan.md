@@ -4,6 +4,7 @@
 **Target:** Oasis Editor / main  
 **Date:** 2026-12-08  
 **Reference baselines:** Oasis `c2cf45d55c75f911b4431e9efd70ed1da7afcca6`; Wordcraft `e32a8dcfa5a77100289dddd446e6613751719e32`.  
+**Local reference checkout:** WordCraft fork at `/Users/celso/dev/wordcraft`, head `cbfd38bf57428ec07556ad74ec9e7c0020f1e2d0` (verified 2026-12-08), with the CLI built at `/Users/celso/dev/wordcraft/target/release/wordcraft-cli`. The upstream pin above is not in the fork's history; the file links below resolve to that upstream revision, while the fork has refactored paths — use the fork equivalents in §2.  
 **Scope:** Selection geometry, object manipulation, placement, anchors, text wrapping, snapping, pagination, OOXML fidelity and qualification.
 
 ## 1. Decision and objectives
@@ -48,7 +49,18 @@ Wordcraft reference:
 - [float.rs](https://github.com/storytold/wordcraft/blob/e32a8dcfa5a77100289dddd446e6613751719e32/crates/doc/src/para/float.rs): unrotated frame, separate spin, placement references and contours.
 - [floats.rs](https://github.com/storytold/wordcraft/blob/e32a8dcfa5a77100289dddd446e6613751719e32/crates/layout/src/floats.rs): rotated bounds, contour exclusions, anchor lines and bounded rewrap passes.
 
-The imported Craft TransformBox implementation was not independently audited in this baseline; characterize modifier/cursor behavior with actual builds rather than assuming details from the call site.
+Fork equivalents in `/Users/celso/dev/wordcraft` at `cbfd38bf` (verified 2026-12-08):
+
+| Upstream reference | Local fork path | Contents to inspect |
+| --- | --- | --- |
+| `ui-egui/src/objects.rs` (TransformBox, commit) | `crates/ui-egui/src/objects.rs` | `ObjectDrag`, `paint_end_drag`, drag/turn preview and inline drop |
+| same file (handles) | `crates/ui-egui/src/frame.rs` | `handle_at`, `rotate_handle_at`, `paint`, `paint_turning` |
+| `engine/src/cmd/objects/arrange.rs` | `crates/engine/src/cmd/objects.rs` | `bounds`, `move_object`, `move_with_text`, `unalign`, grouping |
+| `doc/src/para/float.rs` | `crates/doc/src/para.rs` | `Float`, `Anchor`, `FloatAlign`, `spin` |
+| `doc/src/para/float.rs` (wrap polygon) | `crates/doc/src/wrap.rs` | `WrapPolygon`, `shape_outline`, `alpha_outline` |
+| `layout/src/floats.rs` | `crates/layout/src/lib.rs`, `crates/layout/src/para.rs`, `crates/layout/src/contour.rs` | `float_rect`, `wrap_area`, `Exclusion`, `Contour`, `contour_area` |
+
+The fork no longer contains a `TransformBox` type; characterize the `ObjectDrag` gesture behavior from actual builds rather than assuming the upstream call-site details apply unchanged.
 
 ## 3. Target architecture
 
