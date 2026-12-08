@@ -198,8 +198,10 @@ termination as the hard reset path.
   request contains document text.
 - **Performance evidence** records cold/warm initialization, transfer size, check
   and suggestion p50/p95, one-worker and four-editor memory, main-thread frame
-  gaps, plus environment, browser versions and dictionary hashes. Raw JSON is retained
-  under `docs/proofing-evidence/pf-01/`.
+  gaps, plus environment, browser versions and dictionary hashes. Warm
+  initialization means a second editor opening while the first worker stays
+  warm; the four-editor probe is a memory/isolation check, not the warm budget.
+  Raw JSON is retained under `docs/proofing-evidence/pf-01/`.
 - CI (`.github/workflows/proofing-wasm.yml`) runs the minimal no-`CRAFT_I18N_DIR`
   build, native tests, artifact smoke and dictionary-free checks. Dictionary-backed
   and full browser qualification stay explicit, opt-in jobs so a missing or

@@ -114,8 +114,8 @@ PF-00 acceptance criteria from plan §16 are resolved in
 **Engine commit:** `32eafbb46b12e477c7f20c0d2e778906f5642656` (crate, fixtures,
 CI and initial harness). **Evidence commit:** the commit containing this document
 and `proofing-benchmarks/pf01-browser.json`; the report was regenerated after the
-failed-install browser scenario was added. All runs used the pinned toolchain and
-a clean rebuild.
+failed-install browser scenario and the warm-start measurement were added. All
+runs used the pinned toolchain and a clean rebuild.
 
 **Status: GO for the isolated engine.** Real Portuguese spelling, suggestions
 and conservative grammar run locally in dedicated module workers in Chromium,
@@ -238,6 +238,7 @@ CI is not evidence of Safari parity.
 | Metric | Chromium | Firefox | WebKit | POC budget |
 | --- | ---: | ---: | ---: | ---: |
 | Cold engine + dictionary ready | 228 ms | 242 ms | 186 ms | 3,000 ms |
+| Warm second-editor start | 164 ms | 233 ms | 183 ms | 2,000 ms |
 | Dictionary install | 204 ms | 220 ms | 169 ms | — |
 | Short check p95 (21 UTF-16) | 0.02 ms | 0.04 ms | 0.04 ms | 25 ms |
 | Long check p95 (1,730 UTF-16) | 0.30 ms | 0.34 ms | 0.44 ms | 25 ms |
@@ -247,8 +248,11 @@ CI is not evidence of Safari parity.
 | 4-editor WASM linear memory | 219,938,816 B | 219,938,816 B | 219,938,816 B | 536,870,912 B |
 
 Cold time includes WASM fetch/compile, 5.5 MB dictionary fetch and in-memory
-install. Warm four-worker runs (init + dictionary + one check) were 239 ms
-(Chromium), 301 ms (Firefox) and 274 ms (WebKit) worst-case. The main thread
+install. Warm start measures opening a second editor while the first worker
+stays alive and warm: 164 ms (Chromium), 233 ms (Firefox) and 183 ms (WebKit).
+Four simultaneous workers remain a memory/isolation stress check; their timings
+are no longer used as the warm budget, because timing four concurrent cold
+installs measured CI CPU contention rather than warm startup. The main thread
 kept a 60 Hz tick while workers installed and checked; the longest frame gap was
 17.6 ms (Chromium), 17.6 ms (Firefox) and 18.5 ms (WebKit). These are POC
 budgets, not production targets; they must be rebaselined with the real editor

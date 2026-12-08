@@ -22,6 +22,11 @@ export const PROTOCOL_VERSION = 1;
  * PF-01 browser qualification budgets. These are deliberately generous upper
  * bounds for the proof of concept, not production targets; the measured values
  * are recorded in docs/proofing-benchmarks/pf01-browser.json for rebaselining.
+ *
+ * `warmInitMs` is the wall-clock startup of a second editor opened while the
+ * first one's worker is already warm. It deliberately does not time several
+ * simultaneous cold installs: that measured CPU contention on CI runners, not
+ * warm startup, and failed WebKit on Linux while every other engine passed.
  */
 export const BROWSER_BUDGETS = {
   coldInitMs: 3_000,

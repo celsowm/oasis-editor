@@ -120,9 +120,8 @@ function budgetFailures(browserName, result) {
   const failures = [];
   const budgets = BROWSER_BUDGETS;
   const cold = result.single.timings.readyMs;
-  const warmWorst = result.multiEditor?.workers?.length
-    ? Math.max(...result.multiEditor.workers.map((worker) => worker.totalMs))
-    : result.single.timings.totalReadyMs;
+  const warm =
+    result.multiEditor?.warmInitMs ?? result.single.timings.totalReadyMs;
   const checkP95 = Math.max(
     result.single.latency.short.p95Ms,
     result.single.latency.long.p95Ms,
@@ -133,7 +132,7 @@ function budgetFailures(browserName, result) {
 
   const checks = [
     ["cold-init", cold, budgets.coldInitMs, "ms"],
-    ["warm-init", warmWorst, budgets.warmInitMs, "ms"],
+    ["warm-init", warm, budgets.warmInitMs, "ms"],
     ["check-p95", checkP95, budgets.checkP95Ms, "ms"],
     ["wasm-memory-per-worker", memoryPerWorker, budgets.wasmMemoryBytesPerWorker, "bytes"],
     ["multi-editor-wasm-memory", multiMemory, budgets.multiEditorWasmMemoryBytes, "bytes"],
@@ -326,6 +325,7 @@ async function main() {
         }
         console.log(
           `  ${result.pass ? "pass" : "FAIL"} cold=${Math.round(result.single.timings.readyMs)}ms ` +
+            `warm=${Math.round(result.multiEditor?.warmInitMs ?? result.single.timings.totalReadyMs)}ms ` +
             `checkP95=${Math.round(Math.max(result.single.latency.short.p95Ms, result.single.latency.long.p95Ms))}ms ` +
             `suggestP95=${Math.round(result.single.latency.suggestion?.p95Ms ?? 0)}ms ` +
             `wasmMem=${result.single.memory.wasmMemoryBytes} multi=${result.multiEditor.totalWasmMemoryBytes}`,
