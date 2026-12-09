@@ -8,9 +8,10 @@ import {
   type ObjectGestureSession,
 } from "@/core/geometry/objectGesture.js";
 import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
+import { resizeFrame } from "@/core/geometry/objectResize.js";
 import { createPointerGesture } from "./pointerGesture.js";
 import {
-  resolveResizedDimensions,
+  MIN_RESIZE_SIZE_PX,
   type ResizeHandleDirection,
 } from "@/ui/resizeGeometry.js";
 import {
@@ -32,13 +33,20 @@ export interface ResizeSessionSelection {
 export interface ResizeSessionAdapter {
   /** Read the selected object's current size, or `null` to abort the session. */
   getSelected: (state: EditorState) => ResizeSessionSelection | null;
-  /** Commit a new size for the dragged handle, returning the next state. */
+  /**
+   * Commit a new size for the dragged handle. `centerShift` is the page-space
+   * center displacement the rotation-aware solver needs to keep the opposite
+   * handle fixed; callers that store offsets convert it themselves.
+   */
   applyResize: (
     state: EditorState,
     width: number,
     height: number,
     direction: ResizeHandleDirection,
+    centerShift?: { x: number; y: number },
   ) => EditorState;
+  /** Current rotation (degrees) of the selected object; `0` when absent. */
+  getRotation?: (state: EditorState) => number;
   /** Maximum width (px) the object may grow to in its paragraph context. */
   getMaxWidth: (state: EditorState, paragraphId: string) => number;
   /** Short label used in diagnostic logs (e.g. "image", "text box"). */
@@ -66,18 +74,18 @@ interface ActiveResize {
   startClientY: number;
   startWidth: number;
   startHeight: number;
-  aspectRatio: number;
+  /** Rotation captured at pointer-down, in degrees. */
+  rotationDeg: number;
   initialState: EditorState;
 }
 
-/** Frames are only used for no-op detection; unrotated local preview. */
-function sizeFrame(width: number, height: number): ObjectFrame {
-  return {
-    center: { x: 0, y: 0 },
-    width,
-    height,
-    rotationDeg: 0,
-  };
+/** Local frame template: the solver only needs size/angle, not page position. */
+function localFrame(
+  width: number,
+  height: number,
+  rotationDeg: number,
+): ObjectFrame {
+  return { center: { x: 0, y: 0 }, width, height, rotationDeg };
 }
 
 /**
@@ -144,16 +152,26 @@ export function createResizeSession(
     }
 
     const z = deps.zoomFactor?.() ?? 1;
-    const deltaX = (event.clientX - resize.startClientX) / z;
-    const deltaY = (event.clientY - resize.startClientY) / z;
+    const deltaPage = {
+      x: (event.clientX - resize.startClientX) / z,
+      y: (event.clientY - resize.startClientY) / z,
+    };
     const maxWidth = adapter.getMaxWidth(deps.state, resize.paragraphId);
-    const { width, height } = resolveResizedDimensions(
-      resize,
-      deltaX,
-      deltaY,
-      event.shiftKey,
-      maxWidth,
+    // Rotation-aware solve: the page-space delta is projected into the
+    // object's local axes and the center shifts so the opposite handle stays
+    // fixed even when the frame is rotated.
+    const nextFrame = resizeFrame(
+      localFrame(resize.startWidth, resize.startHeight, resize.rotationDeg),
+      {
+        handle: resize.handleDirection,
+        deltaPage,
+        preserveAspectRatio: event.shiftKey,
+        minWidth: MIN_RESIZE_SIZE_PX,
+        minHeight: MIN_RESIZE_SIZE_PX,
+        maxWidth,
+      },
     );
+    const { width, height } = nextFrame;
 
     const selection = selectionForObject(
       deps.state,
@@ -174,9 +192,13 @@ export function createResizeSession(
         width,
         height,
         resize.handleDirection,
+        nextFrame.center,
       ),
     );
-    lifecycle.update(sizeFrame(width, height));
+    lifecycle.update({
+      ...nextFrame,
+      rotationDeg: 0,
+    });
   };
 
   const pushHistory = (initialState: EditorState): void => {
@@ -262,6 +284,8 @@ export function createResizeSession(
       return;
     }
 
+    const rotationDeg =
+      adapter.getRotation?.(withSelection(initialState, selection)) ?? 0;
     active = {
       paragraphId,
       paragraphOffset,
@@ -270,10 +294,13 @@ export function createResizeSession(
       startClientY: event.clientY,
       startWidth: selected.width,
       startHeight: selected.height,
-      aspectRatio: selected.width / selected.height,
+      rotationDeg: Number.isFinite(rotationDeg) ? rotationDeg : 0,
       initialState: deps.cloneState(initialState),
     };
-    lifecycle.begin("resize", sizeFrame(selected.width, selected.height));
+    lifecycle.begin(
+      "resize",
+      localFrame(selected.width, selected.height, active.rotationDeg),
+    );
     pointer.claim(event);
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);

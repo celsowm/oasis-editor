@@ -30,9 +30,9 @@ markers stripped).
 | OT-B02 | Resize geometry has no rotation input; page-space delta is treated as unrotated | `tests/vitest/__tests__/core/objectTransformBaseline.test.ts` → "treats the page-space delta as if the object were unrotated" | characterization (passing); correct behavior pinned in `objectResize.test.ts` |
 | OT-B03 | Image and text-box resize round to integer pixels inside the document model | core baseline → "keeps fractional image/text-box dimensions" | **fixed in OT-03** (markers removed) |
 | OT-B04 | Rotation jumps to the absolute pointer bearing; `pointercancel` commits an undo entry | UI baseline → "cancels without pushing an undo entry", "starts from the current angle…" | **fixed in OT-03** (markers removed) |
-| OT-B05 | Image drag ghost renders without the object's rotation | UI baseline → "applies the dragged image rotation to the ghost" | `it.fails` |
-| OT-B06 | Switching `positionV.relativeFrom` paragraph → page teleports the object by the paragraph offset | core baseline → "preserves the resolved position when switching paragraph → page" | `it.fails` |
-| OT-B07 | Tight/through wrap contour is disabled when `image.rotation` is set | core baseline → "keeps the wrap polygon when the image is rotated" | `it.fails` |
+| OT-B05 | Image drag ghost renders without the object's rotation | UI baseline → "applies the dragged image rotation to the ghost" | **fixed in OT-03 wiring** (marker removed) |
+| OT-B06 | Switching `positionV.relativeFrom` paragraph → page teleports the object by the paragraph offset | core baseline → "preserves the resolved position when switching paragraph → page" | **fixed in OT-04** (marker removed) |
+| OT-B07 | Tight/through wrap contour is disabled when `image.rotation` is set | core baseline → "keeps the wrap polygon when the image is rotated" | **fixed in OT-05** (marker removed) |
 | OT-B08 | Object selection matches by paragraph id + offsets only, returning the first repeated page instance | UI baseline → "selects the instance indicated by the visual hint" | **fixed in OT-02** (marker removed) |
 
 Known limits of this characterization, to close during OT-02/OT-04:
@@ -125,10 +125,75 @@ Unit and UI verification:
 - `tests/vitest/__tests__/ui/objectRotateSession.test.tsx`: relative rotation commit, Escape restore, Shift snap then continuous resume, no-move no-op.
 - Baseline `it.fails` markers for OT-B03 (2 tests) and OT-B04 (2 tests) removed; the baseline rotation harness now supplies the required `getRotation` adapter method.
 
-Still open within OT-03 (not claimed here): previews still mutate canonical document state
-per pointer move (no isolated transient layer yet), the resize session still uses the
-unrotated `resolveResizedDimensions` solver (OT-B02, rotation-aware wiring pending), and no
-Playwright or performance traces exist for gestures.
+### OT-03 wiring — rotation-aware resize and drag ghost
+
+| Module | Contract |
+| --- | --- |
+| `src/core/commands/floatingResize.ts` | Converts the solver's page-space center shift into the unrotated top-left offset change (`ΔtopLeft = Δcenter − Δ/2`) and moves `positionH/V.offset` in EMU, skipping align-anchored axes. Unrotated east/south handles collapse to the historical no-move offset; west/north handles move by the full size delta. |
+| `src/app/controllers/createResizeSession.ts` | Captures the rotation at pointer-down and feeds the page-space pointer delta through `resizeFrame`, so the delta is projected into the object's local axes. The solved center shift travels to the command adapters. |
+| `src/core/commands/image.ts`, `src/core/commands/textBox.ts` | `resizeSelectedImage` / `resizeSelectedTextBox` accept `handleDirection` and `centerShift`; floating offsets are shifted through the shared helper. Absent geometry keeps the legacy center estimate, so existing callers are source-compatible. |
+| `src/app/controllers/useEditorImageOperations.ts`, `useEditorTextBoxOperations.ts` | Supply `getRotation` and forward the handle/center shift; the image drag ghost now carries the object's rotation and `EditorDragLayers` renders it around the same center (OT-B05). |
+
+Unit and UI verification:
+
+- `tests/vitest/__tests__/core/floatingResize.test.ts`: half-delta
+  conversion, legacy west/north collapse, EMU offset movement, zero-delta
+  identity, align-anchor immunity and unrelated-field preservation.
+- `tests/vitest/__tests__/core/objectResizeWiring.test.ts`: the opposite
+  edge/corner stays fixed for unrotated east/west drags and for 45°/90° rotated
+  north/southeast drags, using the real `resizeFrame` solver; rotation survives
+  a resize.
+- `tests/vitest/__tests__/ui/objectResizeSession.test.tsx`: a 90°-rotated
+  image grows its width from a vertical page drag, commits one undo entry and
+  keeps fractional previews.
+- Baseline `it.fails` markers for OT-B05 removed; the component assertion now
+  passes.
+
+Still open within OT-03: previews still mutate canonical document state per
+pointer move (no isolated transient preview layer), the renderer paints through
+legacy per-object paths rather than a preview surface, and no Playwright or
+performance traces exist for gestures.
+
+## OT-04 — floating reference switch (partial)
+
+| Module | Contract |
+| --- | --- |
+| `src/core/commands/floatingReference.ts` | Forward/inverse resolver for the vertical reference area. `CapturedPlacement` carries the resolved top plus the origins of the page/margin/paragraph/line areas in one coordinate space; `retargetFloatingVerticalReference` clears an `align` when materializing an offset and computes `newOffset = targetTop − targetOrigin`; `resolveCapturedTop` is the inverse used by round-trip tests. Missing geometry falls back to changing `relativeFrom` while keeping the offset (legacy behaviour), and a caller without a snapshot reaches that path explicitly. |
+| `src/core/commands/floatingLayout.ts` | `applyMoveWithText` accepts the captured placement and delegates to the resolver, so Move with Text ↔ Fix Position on Page keeps the resolved position. |
+| `src/ui/app/createEditorInteractionRuntime.ts` | `captureSelectedPlacement` reads the selected floating occurrence from the canvas snapshot and pairs its top with the anchor paragraph, line and page tops. Snapshot values share one origin, so the differences are page-space distances and do not need un-zooming. |
+| `src/ui/app/createEditorLayoutOptionsController.ts` | Captures the placement before the toggle and passes it into the image/text-box commands. |
+
+Unit verification:
+
+- `tests/vitest/__tests__/core/floatingReference.test.ts`: paragraph → page
+  and page → paragraph preserve the resolved top; margin/line references;
+  alignment materialization; geometry-free fallback; same-target idempotence;
+  full round trip; shared toggle; horizontal placement untouched.
+- Baseline OT-B06 marker removed; the assertion now passes with the captured
+  placement.
+
+Still open within OT-04: free floating drag does not yet reanchor/cross pages,
+there is no anchor marker or drag-to-reanchor affordance, and lock/story/cell
+restrictions are not enforced. No cross-page fixture or trace exists.
+
+## OT-05 — rotated wrap contour (partial)
+
+`src/layoutProjection/floatingObjects.ts` no longer discards a tight/through
+`wrapPolygon` when `image.rotation` is set. The fractional points map through
+`core/geometry/objectContour` using the resolved unrotated rect as the frame, so
+flips, scale, rotation and translation stay consistent with the painted object.
+The scanline/interval carving remains the existing composer path.
+
+Unit verification:
+
+- Baseline OT-B07 marker removed; "keeps the wrap polygon when the image is
+  rotated" passes.
+- Existing contour mapping tests (`objectContour.test.ts`) cover rotation and
+  flips.
+
+Still open within OT-05: no scanline polygon intersection beyond the existing
+interval carving, no effect-extent audit, no bounded reflow proof and no PDF
+parity fixture.
 
 ## Gates run
 
@@ -165,6 +230,17 @@ node scripts/check-import-graph.mjs   OK — 1006 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
+OT-03 wiring + OT-04 anchor + OT-05 contour slice (2026-12-09):
+
+```text
+npm run typecheck     OK
+eslint (changed src files)   OK (0 errors, 0 warnings)
+npx vitest run --project core   417 files passed, 2808 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     105 files passed, 596 passed (0 expected fail)
+node scripts/check-import-graph.mjs   OK — 1008 modules, 0 cycles, no core→ui edges
+npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
+```
+
 No browser or performance evidence was produced; the plan's performance targets
 remain unmeasured.
 
@@ -174,8 +250,11 @@ remain unmeasured.
    add the Playwright trace and the real header/footer repetition fixture that
    the OT-02 slice still owes.
 2. OT-03 (partial): add an isolated transient preview layer (no canonical state
-   write per pointer move) and wire the rotation-aware `resizeFrame` solver into
-   live resizes (OT-B02); add Playwright gesture traces.
-3. OT-04/OT-05: forward/inverse anchor resolver (B06), rotated exclusions and
-   contour wrapping (B07), bounded reflow.
-4. OT-06: drag ghost rotation (B05), snapping, nudge and qualification polish.
+   write per pointer move) and Playwright gesture traces.
+3. OT-04 (partial): free floating drag with grabbed-point preservation,
+   cross-page reanchor, anchor marker, lock/story/cell restrictions.
+4. OT-05 (partial): scanline contour intersection, effect-extent audit, bounded
+   reflow with convergence diagnostics, PDF parity.
+5. OT-06: guides, snapping, nudge, autoscroll, touch/pen, accessibility.
+6. OT-07: DOCX fixtures, Wordcraft differential oracle, visual/perf gates,
+   public API checks, legacy cleanup, docs/changelog.

@@ -35,6 +35,8 @@ export interface ActiveImageDrag {
   height: number;
   offsetX: number;
   offsetY: number;
+  /** Rotation (degrees) of the dragged image, so the ghost matches it. */
+  rotation?: number;
 }
 
 export interface ImagePointerBounds {
@@ -54,6 +56,7 @@ interface PendingImagePointer {
   height: number;
   offsetX: number;
   offsetY: number;
+  rotation?: number;
 }
 
 export interface EditorImageOperationsDeps {
@@ -125,6 +128,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     width: number;
     height: number;
     src: string;
+    rotation: number;
   } | null => {
     const normalized = normalizeSelection(current);
     if (
@@ -158,6 +162,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
           // Resolve any "asset:<id>" reference to the actual URL so the
           // drag-ghost <img> rendered into the DOM works directly.
           src: resolveImageSrc(current.document, run.image.src),
+          rotation: run.image.rotation ?? 0,
         };
       }
     }
@@ -212,8 +217,18 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     {
       label: "image",
       getSelected: (current) => getSelectedImageInfo(current),
-      applyResize: (current, width, height): EditorState =>
-        resizeSelectedImage(current, width, height),
+      getRotation: (current): number => getSelectedImageRotation(current),
+      applyResize: (
+        current,
+        width,
+        height,
+        direction,
+        centerShift,
+      ): EditorState =>
+        resizeSelectedImage(current, width, height, {
+          handleDirection: direction,
+          centerShift,
+        }),
       getMaxWidth: (current, paragraphId): number =>
         getMaxInlineImageWidth(
           deps.surfaceRef(),
@@ -283,6 +298,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
         height: pendingState.height,
         offsetX: pendingState.offsetX,
         offsetY: pendingState.offsetY,
+        rotation: pendingState.rotation,
       };
       activeImageDrag = dragState;
       pendingImagePointer = null;
@@ -365,6 +381,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       height: selectedImage?.height ?? rect.height,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
+      rotation: selectedImage?.rotation,
     };
     activeImageDrag = null;
     setMousePos({ x: event.clientX, y: event.clientY });

@@ -84,6 +84,13 @@ export function EditorDragLayers(props: EditorDragLayersProps): JSX.Element {
               height: `${info().height}px`,
               left: `${props.imageOps.mousePos().x - info().offsetX}px`,
               top: `${props.imageOps.mousePos().y - info().offsetY}px`,
+              // OT-B05: the ghost must match the painted object, including
+              // its rotation, around the same center.
+              transform:
+                info().rotation === undefined || info().rotation === 0
+                  ? undefined
+                  : `rotate(${info().rotation}deg)`,
+              "transform-origin": "center",
             }}
           />
         )}

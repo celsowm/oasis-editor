@@ -15,7 +15,10 @@ import {
   createEditorParagraphFromRuns,
   createEditorStateFromDocument,
 } from "@/core/editorState.js";
-import { resizeSelectedImage } from "@/core/commands/image.js";
+import {
+  getSelectedImageRotation,
+  resizeSelectedImage,
+} from "@/core/commands/image.js";
 import { createResizeSession } from "@/app/controllers/createResizeSession.js";
 import type { EditorHistoryState } from "@/ui/editorHistory.js";
 import { createEditorLogger } from "@/utils/logger.js";
@@ -57,14 +60,19 @@ function currentImageSize(state: EditorState): { width: number; height: number }
   return { width: image.width, height: image.height };
 }
 
-function harness(): {
+function harness(rotation = 0): {
   paragraphId: string;
   session: ReturnType<typeof createResizeSession>;
   state: () => EditorState;
   history: () => EditorHistoryState;
   applied: EditorState[];
 } {
-  const initial = buildImageState({ src: "asset:1", width: 200, height: 100 });
+  const initial = buildImageState({
+    src: "asset:1",
+    width: 200,
+    height: 100,
+    rotation: rotation === 0 ? undefined : rotation,
+  });
   const paragraphId = getParagraphs(initial)[0]!.id;
   let current = initial;
   let history: EditorHistoryState = {
@@ -81,8 +89,12 @@ function harness(): {
         const image = getRunImage(getParagraphs(state)[0]!.runs[0]!);
         return image ? { width: image.width, height: image.height } : null;
       },
-      applyResize: (state, width, height): EditorState =>
-        resizeSelectedImage(state, width, height),
+      getRotation: (state): number => getSelectedImageRotation(state),
+      applyResize: (state, width, height, direction, centerShift): EditorState =>
+        resizeSelectedImage(state, width, height, {
+          handleDirection: direction,
+          centerShift,
+        }),
       getMaxWidth: (): number => 4000,
     },
     {
@@ -160,6 +172,19 @@ describe("resize session gesture lifecycle", () => {
 
     expect(h.history().undoStack).toHaveLength(0);
     expect(currentImageSize(h.state())).toEqual({ width: 200, height: 100 });
+    h.session.stop();
+  });
+
+  it("projects the page-space delta into the rotated local axes", () => {
+    const h = harness(90);
+    h.session.start(h.paragraphId, 0, "e", startEvent({ x: 100, y: 100 }), h.state());
+    // At 90° the local +x axis points down the page: a vertical drag grows
+    // the width instead of the height.
+    window.dispatchEvent(pointerEvent("pointermove", { x: 100, y: 150 }));
+
+    expect(currentImageSize(h.state())).toEqual({ width: 250, height: 100 });
+    window.dispatchEvent(pointerEvent("pointerup", { x: 100, y: 150 }));
+    expect(h.history().undoStack).toHaveLength(1);
     h.session.stop();
   });
 

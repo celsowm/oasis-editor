@@ -197,8 +197,8 @@ describe("OT-B01 resize cursors follow the rotated frame (fixed in OT-02)", () =
   });
 });
 
-describe("OT-B05 drag ghost drops the object rotation", () => {
-  it.fails("applies the dragged image rotation to the ghost", () => {
+describe("OT-B05 drag ghost keeps the object rotation (fixed in OT-03)", () => {
+  it("applies the dragged image rotation to the ghost", () => {
     const state = buildImageState(baseImage);
     const host = document.createElement("div");
     const props = {

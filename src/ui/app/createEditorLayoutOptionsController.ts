@@ -17,6 +17,7 @@ import {
   setSelectedTextBoxWrapPreset,
 } from "@/core/commands/textBox.js";
 import type { WrapPreset } from "@/core/commands/floatingLayout.js";
+import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
 import { getCachedCanvasImage } from "@/ui/canvas/canvasImageCache.js";
 import { traceImageAlphaContour } from "@/ui/canvas/imageContour.js";
 import type { LayoutOptionsOverlay } from "@/ui/editorUiTypes.js";
@@ -29,6 +30,12 @@ export interface EditorLayoutOptionsControllerDeps {
     options?: { mergeKey?: MergeKey },
   ) => void;
   focusInput: () => void;
+  /**
+   * Resolved placement of the selected floating object plus its reference
+   * origins, used to keep the object in place when switching
+   * Move with Text ↔ Fix Position on Page (OT-B06).
+   */
+  captureSelectedPlacement?: () => CapturedPlacement | null;
 }
 
 /**
@@ -46,6 +53,9 @@ export function createEditorLayoutOptionsController(
     applyTransactionalState,
     focusInput,
   } = deps;
+
+  const captureSelectedPlacement = (): CapturedPlacement | null =>
+    deps.captureSelectedPlacement?.() ?? null;
 
   const layoutOptionsTarget = (): "image" | "textBox" | null => {
     if (getSelectedImageRun(state())) return "image";
@@ -115,13 +125,17 @@ export function createEditorLayoutOptionsController(
         }
       }
     },
-    setFixedPosition: (fixed: boolean): void =>
+    setFixedPosition: (fixed: boolean): void => {
+      // Capture the current placement *before* the toggle, from the same
+      // layout revision, so the new reference offset preserves the position.
+      const placement = captureSelectedPlacement() ?? undefined;
       applyLayoutOptionPatch(
         MERGE_KEYS.layoutFixedPosition,
         (current, target): EditorState =>
           target === "image"
-            ? setSelectedImageFixedPosition(current, fixed)
-            : setSelectedTextBoxFixedPosition(current, fixed),
-      ),
+            ? setSelectedImageFixedPosition(current, fixed, placement)
+            : setSelectedTextBoxFixedPosition(current, fixed, placement),
+      );
+    },
   };
 }

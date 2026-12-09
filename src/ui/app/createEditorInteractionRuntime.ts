@@ -16,6 +16,7 @@ import { useEditorInteractionWiring } from "./useEditorInteractionWiring.js";
 import { createEditorFormatPainter } from "./createEditorFormatPainter.js";
 import type { createEditorDocumentRuntime } from "./createEditorDocumentRuntime.js";
 import type { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
+import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
 import type { CaretBox } from "@/ui/editorUiTypes.js";
 
 type DocRuntime = ReturnType<typeof createEditorDocumentRuntime>;
@@ -115,11 +116,80 @@ function createEditorInteractionRuntimeImpl(
   const selectedTextBoxRun = (): SelectedObjectRun | null =>
     getSelectedTextBoxRun(state);
 
+  /**
+   * Captures the selected floating object's resolved top together with the
+   * origins of its reference areas (page/paragraph/line). Snapshot coordinates
+   * share one origin, so differences are page-space distances and stay
+   * invariant under zoom.
+   */
+  const captureSelectedPlacement = (): CapturedPlacement | null => {
+    const surface = surfaceRef();
+    if (!surface) return null;
+    const snapshot = canvasSnapshotProvider.getCanvasLayoutSnapshot({
+      surface,
+      state,
+      documentLayout: documentLayout(),
+      zoomFactor: zoomFactor(),
+    });
+    if (!snapshot) return null;
+
+    const imageRun = selectedImageRun();
+    const textBoxRun = imageRun ? null : selectedTextBoxRun();
+    const selected = imageRun ?? textBoxRun;
+    if (!selected) return null;
+
+    const entries = imageRun
+      ? snapshot.floatingImages
+      : snapshot.floatingTextBoxes;
+    const paragraphId = selected.paragraph.id;
+    const candidates = entries.filter(
+      (entry): boolean =>
+        entry.paragraphId === paragraphId &&
+        entry.startOffset === selected.offset,
+    );
+    if (candidates.length === 0) return null;
+
+    const pageHint = deps.caretHint()?.pageIndex;
+    const entry =
+      candidates.find(
+        (candidate): boolean =>
+          pageHint !== undefined && candidate.pageIndex === pageHint,
+      ) ?? candidates[0]!;
+
+    const paragraphs = snapshot.paragraphsById.get(paragraphId) ?? [];
+    const anchor =
+      paragraphs.find(
+        (candidate): boolean =>
+          candidate.pageIndex === entry.pageIndex &&
+          candidate.startOffset <= selected.offset &&
+          selected.offset <= candidate.endOffset,
+      ) ??
+      paragraphs.find(
+        (candidate): boolean => candidate.pageIndex === entry.pageIndex,
+      ) ??
+      paragraphs[0];
+    const line = anchor?.lines.find(
+      (candidate): boolean =>
+        candidate.startOffset <= selected.offset &&
+        selected.offset <= candidate.endOffset,
+    );
+    const page = snapshot.pages.find(
+      (candidate): boolean => candidate.index === entry.pageIndex,
+    );
+    return {
+      top: entry.top,
+      paragraphTop: anchor?.top,
+      pageTop: page?.top,
+      lineTop: line?.top,
+    };
+  };
+
   const layoutOptionsOverlay = createEditorLayoutOptionsController({
     state: (): EditorState => state,
     resetTransactionGrouping,
     applyTransactionalState,
     focusInput,
+    captureSelectedPlacement,
   });
 
   const canvasHitResolver = createCanvasSurfaceHitResolver({

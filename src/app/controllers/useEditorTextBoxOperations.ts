@@ -56,9 +56,17 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     {
       label: "text box",
       getSelected: getSelectedTextBoxSize,
-      applyResize: (current, width, height, direction): EditorState =>
+      getRotation: (current): number => getSelectedTextBoxRotation(current),
+      applyResize: (
+        current,
+        width,
+        height,
+        direction,
+        centerShift,
+      ): EditorState =>
         resizeSelectedTextBox(current, width, height, {
           handleDirection: direction,
+          centerShift,
         }),
       // Cap growth at the page/cell content width, but never below the box's
       // current width so an already-wide floating box isn't clamped smaller on
