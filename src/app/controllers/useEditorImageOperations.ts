@@ -14,6 +14,7 @@ import type { RunOfKind } from "@/core/model/runKind.js";
 import { normalizeSelection } from "@/core/selection.js";
 import {
   getSelectedImageRotation,
+  moveSelectedFloatingImageBy,
   moveSelectedImageToPosition,
   resizeSelectedImage,
   rotateSelectedImage,
@@ -22,7 +23,10 @@ import { setSelection } from "@/core/commands/selection.js";
 import { getMaxInlineImageWidth } from "@/ui/imageGeometry.js";
 import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import type { EditorLogger } from "@/utils/logger.js";
-import type { EditorHistoryState } from "@/ui/editorHistory.js";
+import {
+  appendEditorHistoryEntry,
+  type EditorHistoryState,
+} from "@/ui/editorHistory.js";
 import { createResizeSession } from "./createResizeSession.js";
 import { createRotateSession } from "./createRotateSession.js";
 import { createCropSession } from "./createCropSession.js";
@@ -37,6 +41,8 @@ export interface ActiveImageDrag {
   offsetY: number;
   /** Rotation (degrees) of the dragged image, so the ghost matches it. */
   rotation?: number;
+  /** Floating images translate their offsets instead of reordering text. */
+  floating?: boolean;
 }
 
 export interface ImagePointerBounds {
@@ -44,6 +50,14 @@ export interface ImagePointerBounds {
   top: number;
   width: number;
   height: number;
+}
+
+/** Free-placement drag bookkeeping for a floating image (OT-04). */
+interface FloatingImageDrag {
+  initialState: EditorState;
+  lastClientX: number;
+  lastClientY: number;
+  moved: boolean;
 }
 
 interface PendingImagePointer {
@@ -57,6 +71,7 @@ interface PendingImagePointer {
   offsetX: number;
   offsetY: number;
   rotation?: number;
+  floating?: boolean;
 }
 
 export interface EditorImageOperationsDeps {
@@ -117,6 +132,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
 
   let activeImageDrag: ActiveImageDrag | null = null;
   let pendingImagePointer: PendingImagePointer | null = null;
+  let floatingImageDrag: FloatingImageDrag | null = null;
   let imageDragCursorStyle: HTMLStyleElement | null = null;
 
   const getSelectedImageInfo = (
@@ -200,13 +216,16 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     hideImageDragCursor();
     pendingImagePointer = null;
     activeImageDrag = null;
+    floatingImageDrag = null;
     setDragging(false);
     setDraggedImageInfo(null);
     setDropTargetPos(null);
     gesture.release();
     window.removeEventListener("pointermove", handleImageDragMouseMove);
     window.removeEventListener("pointerup", handleImageDragMouseUp);
-    window.removeEventListener("pointercancel", handleImageDragMouseUp);
+    window.removeEventListener("pointercancel", handleImageDragCancel);
+    window.removeEventListener("keydown", handleImageDragKeyDown);
+    window.removeEventListener("blur", handleImageDragBlur);
   };
 
   const stopImageDrag = (): void => {
@@ -299,6 +318,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
         offsetX: pendingState.offsetX,
         offsetY: pendingState.offsetY,
         rotation: pendingState.rotation,
+        floating: floatingImageDrag !== null,
       };
       activeImageDrag = dragState;
       pendingImagePointer = null;
@@ -311,6 +331,26 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
 
     setMousePos({ x: event.clientX, y: event.clientY });
     setDraggedImageInfo({ ...dragState });
+
+    const floating = floatingImageDrag;
+    if (floating) {
+      // Translate in page space; the grabbed local point rides along with the
+      // frame, so rotation needs no extra correction. Deltas are incremental
+      // from the previous event, never re-derived from the drag origin.
+      const zoom = deps.zoomFactor?.() ?? 1;
+      const deltaX = (event.clientX - floating.lastClientX) / zoom;
+      const deltaY = (event.clientY - floating.lastClientY) / zoom;
+      if (deltaX !== 0 || deltaY !== 0) {
+        floating.lastClientX = event.clientX;
+        floating.lastClientY = event.clientY;
+        floating.moved = true;
+        deps.applyState(
+          moveSelectedFloatingImageBy(deps.state, deltaX, deltaY),
+        );
+      }
+      return;
+    }
+
     setDropTargetPos(
       resolvePositionAtSurfacePoint(event.clientX, event.clientY),
     );
@@ -325,7 +365,22 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       return;
     }
 
-    if (dragState) {
+    const floating = floatingImageDrag;
+    if (floating) {
+      if (floating.moved) {
+        deps.updateHistoryState((current) => ({
+          ...current,
+          undoStack: appendEditorHistoryEntry(
+            current.undoStack,
+            deps.cloneState(floating.initialState),
+          ),
+          redoStack: [],
+        }));
+        deps.logger.info(
+          `image drag:done floating ${dragState?.paragraphId ?? ""}`,
+        );
+      }
+    } else if (dragState) {
       const position = resolvePositionAtSurfacePoint(
         event.clientX,
         event.clientY,
@@ -350,6 +405,42 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     deps.focusInput();
   };
 
+  const cancelFloatingImageDrag = (): boolean => {
+    const floating = floatingImageDrag;
+    if (!floating) return false;
+    if (floating.moved) {
+      deps.applyState(deps.cloneState(floating.initialState));
+    }
+    clearImagePointerTracking();
+    deps.focusInput();
+    return true;
+  };
+
+  const cancelImageDrag = (): void => {
+    if (!cancelFloatingImageDrag()) {
+      clearImagePointerTracking();
+      deps.focusInput();
+    }
+  };
+
+  const handleImageDragCancel = (event: PointerEvent): void => {
+    if (!gesture.owns(event)) return;
+    cancelImageDrag();
+  };
+
+  const handleImageDragKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape") return;
+    if (!floatingImageDrag && !pendingImagePointer && !activeImageDrag) {
+      return;
+    }
+    event.preventDefault();
+    cancelImageDrag();
+  };
+
+  const handleImageDragBlur = (): void => {
+    cancelFloatingImageDrag();
+  };
+
   const startImageDrag = (
     paragraphId: string,
     paragraphOffset: number,
@@ -370,6 +461,14 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     }
 
     const selectedImage = getSelectedImageInfo(deps.state);
+    floatingImageDrag = selectedImage?.run.image.floating
+      ? {
+          initialState: deps.cloneState(deps.state),
+          lastClientX: event.clientX,
+          lastClientY: event.clientY,
+          moved: false,
+        }
+      : null;
 
     pendingImagePointer = {
       paragraphId,
@@ -382,6 +481,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
       rotation: selectedImage?.rotation,
+      floating: floatingImageDrag !== null,
     };
     activeImageDrag = null;
     setMousePos({ x: event.clientX, y: event.clientY });
@@ -391,7 +491,9 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     gesture.claim(event);
     window.addEventListener("pointermove", handleImageDragMouseMove);
     window.addEventListener("pointerup", handleImageDragMouseUp);
-    window.addEventListener("pointercancel", handleImageDragMouseUp);
+    window.addEventListener("pointercancel", handleImageDragCancel);
+    window.addEventListener("keydown", handleImageDragKeyDown);
+    window.addEventListener("blur", handleImageDragBlur);
   };
 
   const handleImagePointerDown = (
