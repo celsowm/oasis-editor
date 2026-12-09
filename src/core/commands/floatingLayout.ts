@@ -1,4 +1,8 @@
 import type { EditorImageFloatingLayout } from "@/core/model.js";
+import {
+  retargetFloatingVerticalReference,
+  type CapturedPlacement,
+} from "./floatingReference.js";
 
 /**
  * The text-wrapping presets exposed by the Word-style "Layout Options" popup.
@@ -84,17 +88,25 @@ export function floatingToWrapPreset(
  * Toggles "Move with text" (anchored to the paragraph) vs "Fix position on
  * page" (anchored to the page) by patching the vertical anchor's `relativeFrom`.
  */
+/**
+ * Toggles Move with Text ↔ Fix Position on Page.
+ *
+ * The stored offsets are relative to a reference area, so changing the
+ * reference without geometry would teleport the object (OT-B06). Callers that
+ * can capture the currently resolved placement pass it in, and the new offset
+ * is materialized from that placement; geometry-free callers keep the legacy
+ * behaviour as an explicit fallback.
+ */
 export function applyMoveWithText(
   floating: EditorImageFloatingLayout,
   fixed: boolean,
+  placement?: CapturedPlacement,
 ): EditorImageFloatingLayout {
-  return {
-    ...floating,
-    positionV: {
-      ...(floating.positionV ?? {}),
-      relativeFrom: fixed ? "page" : "paragraph",
-    },
-  };
+  return retargetFloatingVerticalReference(
+    floating,
+    fixed ? "page" : "paragraph",
+    placement,
+  );
 }
 
 /** True when the object is pinned to the page rather than moving with text. */

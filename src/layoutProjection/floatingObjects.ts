@@ -8,6 +8,8 @@ import type {
   EditorTableFloatingLayout,
 } from "@/core/model.js";
 import { EMU_PER_PX, PX_PER_POINT } from "@/core/units.js";
+import { contourToPage } from "@/core/geometry/objectContour.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 
 export interface FloatingObjectRect {
   x: number;
@@ -312,16 +314,26 @@ export function collectParagraphFloatingExclusions(options: {
     const expanded = expandForWrap(rawRect, floating);
 
     const wrap = floating.wrap ?? "square";
+    // OT-B07: keep the contour when the object is rotated. The stored polygon
+    // is fractional in the unrotated box, so it maps through the frame's
+    // flips, scale, rotation and translation instead of being discarded.
+    const frame: ObjectFrame = {
+      center: {
+        x: rawRect.x + rawRect.width / 2,
+        y: rawRect.y + rawRect.height / 2,
+      },
+      width: rawRect.width,
+      height: rawRect.height,
+      rotationDeg: image?.rotation ?? 0,
+      flipX: image?.flipH ?? false,
+      flipY: image?.flipV ?? false,
+    };
     const polygon =
       image &&
       image.wrapPolygon &&
       image.wrapPolygon.length >= 3 &&
-      (wrap === "tight" || wrap === "through") &&
-      !image.rotation
-        ? image.wrapPolygon.map((point): { x: number; y: number } => ({
-            x: rawRect.x + point.x * rawRect.width,
-            y: rawRect.y + point.y * rawRect.height,
-          }))
+      (wrap === "tight" || wrap === "through")
+        ? contourToPage(frame, image.wrapPolygon)
         : undefined;
 
     exclusions.push({

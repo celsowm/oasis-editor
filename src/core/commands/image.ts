@@ -1,3 +1,4 @@
+import type { CapturedPlacement } from "./floatingReference.js";
 import type {
   EditorParagraphNode,
   EditorPosition,
@@ -11,6 +12,14 @@ import type {
   EditorTextRun,
 } from "@/core/model.js";
 import { PX_PER_CM } from "@/core/units.js";
+import {
+  handleSignVector,
+  type ResizeHandleDirection,
+} from "@/core/geometry/objectTransform.js";
+import {
+  shiftFloatingOffsets,
+  topLeftShiftForResize,
+} from "./floatingResize.js";
 import {
   getSelectedObjectRun,
   type SelectedObjectRun,
@@ -98,19 +107,60 @@ export function insertImageAtSelection(
   );
 }
 
+export interface ResizeImageOptions {
+  /** The dragged handle; controls which edge stays fixed. Defaults to `se`. */
+  handleDirection?: ResizeHandleDirection;
+  /** Page-space center displacement reported by the rotation-aware solver. */
+  centerShift?: { x: number; y: number };
+}
+
 export function resizeSelectedImage(
   state: EditorState,
   width: number,
   height: number,
+  options: ResizeImageOptions = {},
 ): EditorState {
   // Keep fractional dimensions: the resize solver computes in logical CSS
   // pixels and rounding here would accumulate drift across a drag (OT-B03).
   // Quantization belongs to persistence/display, never to the gesture path.
-  return patchSelectedImage(state, (image) => ({
-    ...image,
-    width: Number.isFinite(width) ? Math.max(24, width) : image.width,
-    height: Number.isFinite(height) ? Math.max(24, height) : image.height,
-  }));
+  return patchSelectedImage(state, (image) => {
+    const nextWidth = Number.isFinite(width)
+      ? Math.max(24, width)
+      : image.width;
+    const nextHeight = Number.isFinite(height)
+      ? Math.max(24, height)
+      : image.height;
+    const nextImage: EditorImageRunData = {
+      ...image,
+      width: nextWidth,
+      height: nextHeight,
+    };
+    if (!image.floating) {
+      return nextImage;
+    }
+
+    const direction = options.handleDirection ?? "se";
+    const widthDelta = nextWidth - image.width;
+    const heightDelta = nextHeight - image.height;
+    const sign = handleSignVector(direction);
+    const centerShift = options.centerShift ?? {
+      x: (sign.x * widthDelta) / 2,
+      y: (sign.y * heightDelta) / 2,
+    };
+    const topLeftShift = topLeftShiftForResize(
+      centerShift,
+      widthDelta,
+      heightDelta,
+    );
+    return {
+      ...nextImage,
+      floating: shiftFloatingOffsets(
+        image.floating,
+        topLeftShift.x,
+        topLeftShift.y,
+      ),
+    };
+  });
 }
 
 /** Minimum on-screen image dimension in CSS px (mirrors resizeSelectedImage). */
@@ -687,11 +737,12 @@ export function setSelectedImageWrapPreset(
 export function setSelectedImageFixedPosition(
   state: EditorState,
   fixed: boolean,
+  placement?: CapturedPlacement,
 ): EditorState {
   return patchSelectedImageFloating(
     state,
     (floating): EditorImageFloatingLayout | undefined =>
-      floating ? applyMoveWithText(floating, fixed) : floating,
+      floating ? applyMoveWithText(floating, fixed, placement) : floating,
   );
 }
 

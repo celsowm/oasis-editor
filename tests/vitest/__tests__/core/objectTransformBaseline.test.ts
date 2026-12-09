@@ -128,8 +128,8 @@ describe("OT-B03 resize keeps fractional dimensions (fixed in OT-03)", () => {
   });
 });
 
-describe("OT-B06 toggling the anchor reference teleports the object", () => {
-  it.fails("preserves the resolved position when switching paragraph → page", () => {
+describe("OT-B06 toggling the anchor reference preserves position (fixed in OT-04)", () => {
+  it("preserves the resolved position when switching paragraph → page", () => {
     const floating = wrapPresetToFloating(undefined, "square")!;
     const object = { width: 100, height: 50, floating };
     const resolve = (layout: typeof floating): number =>
@@ -145,14 +145,22 @@ describe("OT-B06 toggling the anchor reference teleports the object", () => {
       }).y;
 
     const before = resolve(floating);
-    const after = resolve(applyMoveWithText(floating, true));
+    // The toggle needs the currently resolved placement plus its reference
+    // origins; without them the offset cannot be re-expressed (legacy path).
+    const after = resolve(
+      applyMoveWithText(floating, true, {
+        top: before,
+        paragraphTop: 300,
+        pageTop: 0,
+      }),
+    );
     expect(before).toBeCloseTo(300, 9);
     expect(after).toBeCloseTo(before, 9);
   });
 });
 
-describe("OT-B07 rotated images lose their tight/through contour", () => {
-  it.fails("keeps the wrap polygon when the image is rotated", () => {
+describe("OT-B07 rotated images keep their contour (fixed in OT-04)", () => {
+  it("keeps the wrap polygon when the image is rotated", () => {
     const image: EditorImageRunData = {
       src: "asset:1",
       width: 100,

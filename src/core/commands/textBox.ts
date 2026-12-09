@@ -1,3 +1,4 @@
+import type { CapturedPlacement } from "./floatingReference.js";
 import type {
   EditorImageFloatingLayout,
   EditorState,
@@ -6,7 +7,6 @@ import type {
   EditorTextRun,
 } from "@/core/model.js";
 import { getParagraphs, getRunTextBox } from "@/core/model.js";
-import { EMU_PER_PX } from "@/core/units.js";
 import { normalizeSelection } from "@/core/selection.js";
 import { cloneParagraph, cloneRun } from "@/core/document/clone.js";
 import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
@@ -15,6 +15,13 @@ import {
   getSelectedObjectRun,
   type SelectedObjectRun,
 } from "./selectedObjectRun.js";
+import {
+  topLeftShiftForResize,
+  shiftFloatingOffsets,
+  type CenterShift,
+} from "./floatingResize.js";
+import { handleSignVector } from "@/core/geometry/objectTransform.js";
+import type { ResizeHandleDirection } from "@/core/geometry/objectTransform.js";
 import {
   applyMoveWithText,
   floatingToWrapPreset,
@@ -41,53 +48,30 @@ export interface ResizeTextBoxOptions {
    * the opposite (east/south) edge stays fixed, and a height-changing drag
    * disables auto-fit so the manual height sticks.
    */
-  handleDirection?: string;
+  handleDirection?: ResizeHandleDirection;
+  /**
+   * Page-space center displacement reported by the rotation-aware resize
+   * solver. Converts to an offset change for the unrotated top-left so the
+   * opposite handle stays fixed for rotated frames too.
+   */
+  centerShift?: CenterShift;
 }
 
 /**
- * For a floating text box, keep the edge opposite the dragged handle fixed by
- * shifting the anchor offset. The rendered top-left is `base + emuToPx(offset)`,
- * so growing the box from the west/north means decreasing the offset by the
- * size delta (in EMU). Only applies to offset-based positions: when an axis is
- * `align`-anchored, the alignment already fixes an edge, so the offset is left
- * untouched.
+ * Center shift implied by a plain (unrotated) handle drag, used when a caller
+ * does not supply the rotation-aware solver's shift. `shiftFloatingOffsets`
+ * converts it to the top-left offset change so the opposite edge stays fixed.
  */
-function shiftFloatingForResize(
-  floating: EditorImageFloatingLayout,
+function legacyCenterShift(
+  direction: ResizeHandleDirection,
   widthDelta: number,
   heightDelta: number,
-  growsFromWest: boolean,
-  growsFromNorth: boolean,
-): EditorImageFloatingLayout {
-  let next = floating;
-
-  if (growsFromWest && widthDelta !== 0) {
-    const h = floating.positionH;
-    if (!h?.align) {
-      next = {
-        ...next,
-        positionH: {
-          ...(h ?? {}),
-          offset: (h?.offset ?? 0) - widthDelta * EMU_PER_PX,
-        },
-      };
-    }
-  }
-
-  if (growsFromNorth && heightDelta !== 0) {
-    const v = next.positionV;
-    if (!v?.align) {
-      next = {
-        ...next,
-        positionV: {
-          ...(v ?? {}),
-          offset: (v?.offset ?? 0) - heightDelta * EMU_PER_PX,
-        },
-      };
-    }
-  }
-
-  return next;
+): CenterShift {
+  const sign = handleSignVector(direction);
+  return {
+    x: (sign.x * widthDelta) / 2,
+    y: (sign.y * heightDelta) / 2,
+  };
 }
 
 /** Normalize an angle to the [0, 360) range; `0` collapses to `undefined`. */
@@ -229,11 +213,12 @@ export function setSelectedTextBoxWrapPreset(
 export function setSelectedTextBoxFixedPosition(
   state: EditorState,
   fixed: boolean,
+  placement?: CapturedPlacement,
 ): EditorState {
   return patchSelectedTextBoxFloating(
     state,
     (floating): EditorImageFloatingLayout | undefined =>
-      floating ? applyMoveWithText(floating, fixed) : floating,
+      floating ? applyMoveWithText(floating, fixed, placement) : floating,
   );
 }
 
@@ -251,8 +236,6 @@ export function resizeSelectedTextBox(
 
   const direction = options.handleDirection ?? "se";
   const changesHeight = direction.includes("n") || direction.includes("s");
-  const growsFromWest = direction.includes("w");
-  const growsFromNorth = direction.includes("n");
 
   const nextWidth = Number.isFinite(width)
     ? Math.max(MIN_TEXT_BOX_SIZE_PX, width)
@@ -264,6 +247,14 @@ export function resizeSelectedTextBox(
   const { paragraphIndex, run: targetRun } = selected;
   const widthDelta = nextWidth - selectedTextBox.width;
   const heightDelta = nextHeight - selectedTextBox.height;
+  // The solver reports how the center moved; the stored offsets address the
+  // unrotated top-left, hence the half-delta conversion.
+  const topLeftShift = topLeftShiftForResize(
+    options.centerShift ??
+      legacyCenterShift(direction, widthDelta, heightDelta),
+    widthDelta,
+    heightDelta,
+  );
 
   const paragraphs = getParagraphs(state);
   const nextParagraphs = paragraphs.map(
@@ -291,12 +282,10 @@ export function resizeSelectedTextBox(
           }
 
           if (textBox.floating) {
-            nextTextBox.floating = shiftFloatingForResize(
+            nextTextBox.floating = shiftFloatingOffsets(
               textBox.floating,
-              widthDelta,
-              heightDelta,
-              growsFromWest,
-              growsFromNorth,
+              topLeftShift.x,
+              topLeftShift.y,
             );
           }
 
