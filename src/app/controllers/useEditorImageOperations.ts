@@ -61,11 +61,11 @@ interface FloatingImageDrag {
   initialState: EditorState;
   startClientX: number;
   startClientY: number;
-  lastClientX: number;
-  lastClientY: number;
   /** Total translation already applied to the document, in page px. */
   appliedX: number;
   appliedY: number;
+  /** Shift axis chosen after the drag threshold; cleared when Shift releases. */
+  constraint: "x" | "y" | null;
   context: SnapContext | null;
   moved: boolean;
 }
@@ -354,73 +354,76 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     const floating = floatingImageDrag;
     if (floating) {
       // Translate in page space; the grabbed local point rides along with the
-      // frame, so rotation needs no extra correction. With a snap context the
-      // target is recomputed from the drag origin (no accumulation); without
-      // one, deltas are incremental from the previous event.
+      // frame, so rotation needs no extra correction. Every target is derived
+      // from the drag origin, so snapping and axis constraints never compound.
       const zoom = deps.zoomFactor?.() ?? 1;
-      let deltaX: number;
-      let deltaY: number;
-      let snapOffsetX = 0;
-      let snapOffsetY = 0;
-      if (floating.context) {
-        const rawX = (event.clientX - floating.startClientX) / zoom;
-        const rawY = (event.clientY - floating.startClientY) / zoom;
-        const context = floating.context;
-        const snap = snapRect(
-          {
-            left: context.rect.left + rawX,
-            top: context.rect.top + rawY,
-            width: context.rect.width,
-            height: context.rect.height,
-          },
-          context.targets,
-          6 / zoom,
-        );
-        const appliedX = rawX + snap.deltaX;
-        const appliedY = rawY + snap.deltaY;
-        deltaX = appliedX - floating.appliedX;
-        deltaY = appliedY - floating.appliedY;
-        floating.appliedX = appliedX;
-        floating.appliedY = appliedY;
-        snapOffsetX = snap.deltaX * zoom;
-        snapOffsetY = snap.deltaY * zoom;
-        setSnapGuides(
-          snap.guideX === undefined && snap.guideY === undefined
-            ? null
-            : {
-                ...(snap.guideX === undefined
-                  ? {}
-                  : {
-                      vertical: {
-                        left: snap.guideX,
-                        top: context.page.top,
-                        height: context.page.height,
-                      },
-                    }),
-                ...(snap.guideY === undefined
-                  ? {}
-                  : {
-                      horizontal: {
-                        top: snap.guideY,
-                        left: context.page.left,
-                        width: context.page.width,
-                      },
-                    }),
-              },
-        );
+      const originX = (event.clientX - floating.startClientX) / zoom;
+      const originY = (event.clientY - floating.startClientY) / zoom;
+      if (event.shiftKey) {
+        floating.constraint ??=
+          Math.abs(originX) >= Math.abs(originY) ? "x" : "y";
       } else {
-        deltaX = (event.clientX - floating.lastClientX) / zoom;
-        deltaY = (event.clientY - floating.lastClientY) / zoom;
+        floating.constraint = null;
       }
-      floating.lastClientX = event.clientX;
-      floating.lastClientY = event.clientY;
+      const rawX = floating.constraint === "y" ? 0 : originX;
+      const rawY = floating.constraint === "x" ? 0 : originY;
+
+      // Alt temporarily bypasses snapping without losing the raw drag origin.
+      const context = event.altKey ? null : floating.context;
+      const snap = context
+        ? snapRect(
+            {
+              left: context.rect.left + rawX,
+              top: context.rect.top + rawY,
+              width: context.rect.width,
+              height: context.rect.height,
+            },
+            context.targets,
+            6 / zoom,
+          )
+        : { deltaX: 0, deltaY: 0 };
+      const appliedX = rawX + snap.deltaX;
+      const appliedY = rawY + snap.deltaY;
+      const deltaX = appliedX - floating.appliedX;
+      const deltaY = appliedY - floating.appliedY;
+      floating.appliedX = appliedX;
+      floating.appliedY = appliedY;
+
       if (deltaX !== 0 || deltaY !== 0) {
         floating.moved = true;
         deps.applyState(
           moveSelectedFloatingImageBy(deps.state, deltaX, deltaY),
         );
       }
-      setDraggedImageInfo({ ...dragState, snapOffsetX, snapOffsetY });
+      setSnapGuides(
+        !context || (snap.guideX === undefined && snap.guideY === undefined)
+          ? null
+          : {
+              ...(snap.guideX === undefined
+                ? {}
+                : {
+                    vertical: {
+                      left: snap.guideX,
+                      top: context.page.top,
+                      height: context.page.height,
+                    },
+                  }),
+              ...(snap.guideY === undefined
+                ? {}
+                : {
+                    horizontal: {
+                      top: snap.guideY,
+                      left: context.page.left,
+                      width: context.page.width,
+                    },
+                  }),
+            },
+      );
+      setDraggedImageInfo({
+        ...dragState,
+        snapOffsetX: snap.deltaX * zoom,
+        snapOffsetY: snap.deltaY * zoom,
+      });
       return;
     }
 
@@ -440,7 +443,10 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
 
     const floating = floatingImageDrag;
     if (floating) {
-      if (floating.moved) {
+      if (
+        floating.moved &&
+        (floating.appliedX !== 0 || floating.appliedY !== 0)
+      ) {
         deps.updateHistoryState((current) => ({
           ...current,
           undoStack: appendEditorHistoryEntry(
@@ -539,10 +545,9 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
           initialState: deps.cloneState(deps.state),
           startClientX: event.clientX,
           startClientY: event.clientY,
-          lastClientX: event.clientX,
-          lastClientY: event.clientY,
           appliedX: 0,
           appliedY: 0,
+          constraint: null,
           context: deps.getFloatingSnapContext?.() ?? null,
           moved: false,
         }

@@ -55,12 +55,14 @@ function floatingImage(): EditorImageRunData {
 function pointerEvent(
   type: string,
   point: { x: number; y: number },
+  modifiers: { shiftKey?: boolean; altKey?: boolean } = {},
 ): PointerEvent {
   return Object.assign(new Event(type), {
     pointerId: 1,
     clientX: point.x,
     clientY: point.y,
-    shiftKey: false,
+    shiftKey: modifiers.shiftKey ?? false,
+    altKey: modifiers.altKey ?? false,
   }) as unknown as PointerEvent;
 }
 
@@ -227,10 +229,60 @@ describe("free floating image drag", () => {
     h.ops.stopImageDrag();
   });
 
+  it("lets Alt bypass snapping and resumes when Alt is released", () => {
+    const context: SnapContext = {
+      rect: { left: 100, top: 100, width: 200, height: 100 },
+      targets: { vertical: [400], horizontal: [] },
+      page: { left: 0, top: 0, width: 800, height: 1000 },
+    };
+    const h = harness(1, context);
+    start(h, { x: 100, y: 100 });
+    window.dispatchEvent(
+      pointerEvent("pointermove", { x: 396, y: 100 }, { altKey: true }),
+    );
+    expect(offsets(h.state())).toEqual({ x: 306, y: 20 });
+    expect(h.ops.snapGuides()).toBeNull();
+
+    window.dispatchEvent(pointerEvent("pointermove", { x: 396, y: 100 }));
+    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    expect(h.ops.snapGuides()?.vertical?.left).toBe(400);
+    h.ops.stopImageDrag();
+  });
+
+  it("locks Shift movement to the first dominant axis until release", () => {
+    const h = harness();
+    start(h, { x: 100, y: 100 });
+    window.dispatchEvent(
+      pointerEvent("pointermove", { x: 140, y: 180 }, { shiftKey: true }),
+    );
+    expect(offsets(h.state())).toEqual({ x: 10, y: 100 });
+
+    // Horizontal motion grows, but the chosen vertical constraint persists.
+    window.dispatchEvent(
+      pointerEvent("pointermove", { x: 200, y: 190 }, { shiftKey: true }),
+    );
+    expect(offsets(h.state())).toEqual({ x: 10, y: 110 });
+
+    window.dispatchEvent(pointerEvent("pointermove", { x: 200, y: 190 }));
+    expect(offsets(h.state())).toEqual({ x: 110, y: 110 });
+    h.ops.stopImageDrag();
+  });
+
   it("pushes no history for a click without movement", () => {
     const h = harness();
     start(h, { x: 100, y: 100 });
     window.dispatchEvent(pointerEvent("pointerup", { x: 101, y: 101 }));
+    expect(h.history().undoStack).toHaveLength(0);
+    h.ops.stopImageDrag();
+  });
+
+  it("does not push history when the drag returns to its origin", () => {
+    const h = harness();
+    start(h, { x: 100, y: 100 });
+    window.dispatchEvent(pointerEvent("pointermove", { x: 150, y: 140 }));
+    window.dispatchEvent(pointerEvent("pointermove", { x: 100, y: 100 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 100, y: 100 }));
+    expect(offsets(h.state())).toEqual({ x: 10, y: 20 });
     expect(h.history().undoStack).toHaveLength(0);
     h.ops.stopImageDrag();
   });
