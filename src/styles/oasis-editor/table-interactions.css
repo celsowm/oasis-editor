@@ -136,6 +136,23 @@
   cursor: nwse-resize;
 }
 
+.oasis-editor-object-snap-guide {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  border: 0;
+}
+
+.oasis-editor-object-snap-guide-vertical {
+  width: 0;
+  border-left: 1px dashed #7c3aed;
+}
+
+.oasis-editor-object-snap-guide-horizontal {
+  height: 0;
+  border-top: 1px dashed #7c3aed;
+}
+
 .oasis-editor-image-ghost {
   position: fixed;
   pointer-events: none;

@@ -208,7 +208,7 @@ Still open within OT-05: the scanline sampler and interval carving still live in
 auditing, bounded reflow convergence diagnostics and PDF parity fixtures remain
 open.
 
-## OT-06 — keyboard nudge (partial)
+## OT-06 — keyboard nudge and drag snapping (partial)
 
 `src/app/controllers/useEditorKeyboard.ts` now gives a selected image/text box
 the arrow keys: 1 logical px per press, 10 with Shift, executed through the
@@ -217,14 +217,28 @@ nudges share the `floatingNudge` merge key. Alt+Arrow keeps the existing
 paragraph-move behaviour, and a command that reports itself unavailable leaves
 the arrows to caret navigation.
 
-Unit verification:
+| Module | Contract |
+| --- | --- |
+| `src/core/geometry/objectSnap.ts` | Pure nearest-line snapping for left/center/right and top/middle/bottom, with deterministic ties, finite-value guards and a threshold. Corrections are derived from the drag origin rather than accumulated. |
+| `src/ui/app/createEditorInteractionRuntime.ts` | Captures page edges and the other floating occurrences on the same page as snap candidates, excluding the dragged occurrence. The selected page instance follows the same hint resolution as the anchor capture. |
+| `src/app/controllers/useEditorImageOperations.ts` | Floating drags apply a 6-client-px snap correction without losing the raw pointer delta; the ghost receives the same correction and noninteractive vertical/horizontal guides are exposed for the drag layer. |
+| `src/ui/app/EditorDragLayers.tsx` | Renders the snapped ghost and dashed guide lines; guides clear on every terminal drag path. |
+
+Unit and UI verification:
 
 - `tests/vitest/__tests__/app/keyboardObjectNudge.test.ts`: 1/10 px steps in
   all four directions, preventDefault, Alt+Arrow paragraph-move priority, and
   disabled-command fallthrough.
+- `tests/vitest/__tests__/core/objectSnap.test.ts`: edge and center guides,
+  both axes, nearest/deterministic choices, threshold guards, non-finite input
+  and non-accumulating results.
+- `tests/vitest/__tests__/ui/objectFloatingDrag.test.tsx`: snap correction,
+  ghost offset, guide visibility/cleanup, out-of-threshold movement and
+  successive pointer samples that do not accumulate the correction.
 
-Still open within OT-06: drag-time snapping guides, autoscroll, touch/pen
-qualification, accessibility affordances and browser coverage.
+Still open within OT-06: Alt bypass, Shift-constrained movement, resize
+snapping, margin/column guides, autoscroll, touch/pen qualification,
+accessibility affordances and browser coverage.
 
 ## Gates run
 
@@ -266,9 +280,9 @@ OT-03 wiring + OT-04 anchor + OT-05 contour slice (2026-12-09):
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   420 files passed, 2821 passed, 4 skipped (0 expected fail)
-npx vitest run --project ui     106 files passed, 600 passed (0 expected fail)
-node scripts/check-import-graph.mjs   OK — 1008 modules, 0 cycles, no core→ui edges
+npx vitest run --project core   421 files passed, 2830 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     106 files passed, 603 passed (0 expected fail)
+node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 

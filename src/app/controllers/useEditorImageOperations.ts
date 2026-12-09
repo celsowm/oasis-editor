@@ -21,6 +21,7 @@ import {
 } from "@/core/commands/image.js";
 import { setSelection } from "@/core/commands/selection.js";
 import { getMaxInlineImageWidth } from "@/ui/imageGeometry.js";
+import { snapRect, type SnapContext } from "@/core/geometry/objectSnap.js";
 import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import {
@@ -43,6 +44,9 @@ export interface ActiveImageDrag {
   rotation?: number;
   /** Floating images translate their offsets instead of reordering text. */
   floating?: boolean;
+  /** Screen-px shift applied by snapping, so the ghost matches the commit. */
+  snapOffsetX?: number;
+  snapOffsetY?: number;
 }
 
 export interface ImagePointerBounds {
@@ -55,9 +59,20 @@ export interface ImagePointerBounds {
 /** Free-placement drag bookkeeping for a floating image (OT-04). */
 interface FloatingImageDrag {
   initialState: EditorState;
+  startClientX: number;
+  startClientY: number;
   lastClientX: number;
   lastClientY: number;
+  /** Total translation already applied to the document, in page px. */
+  appliedX: number;
+  appliedY: number;
+  context: SnapContext | null;
   moved: boolean;
+}
+
+interface SnapGuides {
+  vertical?: { left: number; top: number; height: number };
+  horizontal?: { top: number; left: number; width: number };
 }
 
 interface PendingImagePointer {
@@ -95,6 +110,8 @@ export interface EditorImageOperationsDeps {
   logger: EditorLogger;
   /** Visual zoom factor `z`; resize pointer deltas are divided by it. */
   zoomFactor?: () => number;
+  /** Snapshot geometry for drag-time snapping; absent disables snapping. */
+  getFloatingSnapContext?: () => SnapContext | null;
 }
 
 export function createEditorImageOperations(
@@ -125,6 +142,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     }
     setCropMode((value): boolean => !value);
   };
+  const [snapGuides, setSnapGuides] = createSignal<SnapGuides | null>(null);
   const [mousePos, setMousePos] = createSignal({ x: 0, y: 0 });
   const [dropTargetPos, setDropTargetPos] = createSignal<EditorPosition | null>(
     null,
@@ -217,6 +235,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     pendingImagePointer = null;
     activeImageDrag = null;
     floatingImageDrag = null;
+    setSnapGuides(null);
     setDragging(false);
     setDraggedImageInfo(null);
     setDropTargetPos(null);
@@ -335,19 +354,73 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     const floating = floatingImageDrag;
     if (floating) {
       // Translate in page space; the grabbed local point rides along with the
-      // frame, so rotation needs no extra correction. Deltas are incremental
-      // from the previous event, never re-derived from the drag origin.
+      // frame, so rotation needs no extra correction. With a snap context the
+      // target is recomputed from the drag origin (no accumulation); without
+      // one, deltas are incremental from the previous event.
       const zoom = deps.zoomFactor?.() ?? 1;
-      const deltaX = (event.clientX - floating.lastClientX) / zoom;
-      const deltaY = (event.clientY - floating.lastClientY) / zoom;
+      let deltaX: number;
+      let deltaY: number;
+      let snapOffsetX = 0;
+      let snapOffsetY = 0;
+      if (floating.context) {
+        const rawX = (event.clientX - floating.startClientX) / zoom;
+        const rawY = (event.clientY - floating.startClientY) / zoom;
+        const context = floating.context;
+        const snap = snapRect(
+          {
+            left: context.rect.left + rawX,
+            top: context.rect.top + rawY,
+            width: context.rect.width,
+            height: context.rect.height,
+          },
+          context.targets,
+          6 / zoom,
+        );
+        const appliedX = rawX + snap.deltaX;
+        const appliedY = rawY + snap.deltaY;
+        deltaX = appliedX - floating.appliedX;
+        deltaY = appliedY - floating.appliedY;
+        floating.appliedX = appliedX;
+        floating.appliedY = appliedY;
+        snapOffsetX = snap.deltaX * zoom;
+        snapOffsetY = snap.deltaY * zoom;
+        setSnapGuides(
+          snap.guideX === undefined && snap.guideY === undefined
+            ? null
+            : {
+                ...(snap.guideX === undefined
+                  ? {}
+                  : {
+                      vertical: {
+                        left: snap.guideX,
+                        top: context.page.top,
+                        height: context.page.height,
+                      },
+                    }),
+                ...(snap.guideY === undefined
+                  ? {}
+                  : {
+                      horizontal: {
+                        top: snap.guideY,
+                        left: context.page.left,
+                        width: context.page.width,
+                      },
+                    }),
+              },
+        );
+      } else {
+        deltaX = (event.clientX - floating.lastClientX) / zoom;
+        deltaY = (event.clientY - floating.lastClientY) / zoom;
+      }
+      floating.lastClientX = event.clientX;
+      floating.lastClientY = event.clientY;
       if (deltaX !== 0 || deltaY !== 0) {
-        floating.lastClientX = event.clientX;
-        floating.lastClientY = event.clientY;
         floating.moved = true;
         deps.applyState(
           moveSelectedFloatingImageBy(deps.state, deltaX, deltaY),
         );
       }
+      setDraggedImageInfo({ ...dragState, snapOffsetX, snapOffsetY });
       return;
     }
 
@@ -464,8 +537,13 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     floatingImageDrag = selectedImage?.run.image.floating
       ? {
           initialState: deps.cloneState(deps.state),
+          startClientX: event.clientX,
+          startClientY: event.clientY,
           lastClientX: event.clientX,
           lastClientY: event.clientY,
+          appliedX: 0,
+          appliedY: 0,
+          context: deps.getFloatingSnapContext?.() ?? null,
           moved: false,
         }
       : null;
@@ -580,6 +658,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     setCropMode,
     toggleCropMode,
     draggedImageInfo,
+    snapGuides,
     mousePos,
     dropTargetPos,
     getSelectedImageInfo,

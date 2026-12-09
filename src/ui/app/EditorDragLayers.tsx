@@ -82,8 +82,16 @@ export function EditorDragLayers(props: EditorDragLayersProps): JSX.Element {
             style={{
               width: `${info().width}px`,
               height: `${info().height}px`,
-              left: `${props.imageOps.mousePos().x - info().offsetX}px`,
-              top: `${props.imageOps.mousePos().y - info().offsetY}px`,
+              left: `${
+                props.imageOps.mousePos().x -
+                info().offsetX +
+                (info().snapOffsetX ?? 0)
+              }px`,
+              top: `${
+                props.imageOps.mousePos().y -
+                info().offsetY +
+                (info().snapOffsetY ?? 0)
+              }px`,
               // OT-B05: the ghost must match the painted object, including
               // its rotation, around the same center.
               transform:
@@ -93,6 +101,37 @@ export function EditorDragLayers(props: EditorDragLayersProps): JSX.Element {
               "transform-origin": "center",
             }}
           />
+        )}
+      </Show>
+
+      <Show when={props.imageOps.snapGuides()}>
+        {(guides): JSX.Element => (
+          <>
+            <Show when={guides().vertical}>
+              {(line): JSX.Element => (
+                <div
+                  class="oasis-editor-object-snap-guide oasis-editor-object-snap-guide-vertical"
+                  style={{
+                    left: `${line().left}px`,
+                    top: `${line().top}px`,
+                    height: `${line().height}px`,
+                  }}
+                />
+              )}
+            </Show>
+            <Show when={guides().horizontal}>
+              {(line): JSX.Element => (
+                <div
+                  class="oasis-editor-object-snap-guide oasis-editor-object-snap-guide-horizontal"
+                  style={{
+                    top: `${line().top}px`,
+                    left: `${line().left}px`,
+                    width: `${line().width}px`,
+                  }}
+                />
+              )}
+            </Show>
+          </>
         )}
       </Show>
 

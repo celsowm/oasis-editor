@@ -210,6 +210,7 @@ describe("OT-B05 drag ghost keeps the object rotation (fixed in OT-03)", () => {
       tableCornerResize: { previewRect: () => undefined },
       imageOps: {
         dragging: () => true,
+        snapGuides: () => null,
         dropTargetPos: () => undefined,
         mousePos: () => ({ x: 50, y: 50 }),
         draggedImageInfo: () => ({

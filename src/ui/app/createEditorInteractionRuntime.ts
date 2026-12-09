@@ -17,6 +17,7 @@ import { createEditorFormatPainter } from "./createEditorFormatPainter.js";
 import type { createEditorDocumentRuntime } from "./createEditorDocumentRuntime.js";
 import type { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
+import type { SnapContext } from "@/core/geometry/objectSnap.js";
 import type { CaretBox } from "@/ui/editorUiTypes.js";
 
 type DocRuntime = ReturnType<typeof createEditorDocumentRuntime>;
@@ -117,12 +118,36 @@ function createEditorInteractionRuntimeImpl(
     getSelectedTextBoxRun(state);
 
   /**
-   * Captures the selected floating object's resolved top together with the
-   * origins of its reference areas (page/paragraph/line). Snapshot coordinates
-   * share one origin, so differences are page-space distances and stay
-   * invariant under zoom.
+   * Resolves the painted occurrence of the selected floating object in the
+   * canvas snapshot. Shared by the anchor capture and the snap context, which
+   * need the same page-instance disambiguation.
    */
-  const captureSelectedPlacement = (): CapturedPlacement | null => {
+  const resolveSelectedFloatingSnapshot = (): {
+    snapshot: NonNullable<
+      ReturnType<typeof canvasSnapshotProvider.getCanvasLayoutSnapshot>
+    >;
+    selected: SelectedObjectRun;
+    entry: {
+      paragraphId: string;
+      pageIndex: number;
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    };
+    page:
+      | {
+          index: number;
+          left: number;
+          top: number;
+          width: number;
+          height: number;
+          bodyTop: number;
+          bodyBottom: number;
+        }
+      | undefined;
+    paragraphId: string;
+  } | null => {
     const surface = surfaceRef();
     if (!surface) return null;
     const snapshot = canvasSnapshotProvider.getCanvasLayoutSnapshot({
@@ -155,6 +180,28 @@ function createEditorInteractionRuntimeImpl(
         (candidate): boolean =>
           pageHint !== undefined && candidate.pageIndex === pageHint,
       ) ?? candidates[0]!;
+    const page = snapshot.pages.find(
+      (candidate): boolean => candidate.index === entry.pageIndex,
+    );
+    return {
+      snapshot,
+      selected,
+      entry: { ...entry, paragraphId },
+      page,
+      paragraphId,
+    };
+  };
+
+  /**
+   * Captures the selected floating object's resolved top together with the
+   * origins of its reference areas (page/paragraph/line). Snapshot coordinates
+   * share one origin, so differences are page-space distances and stay
+   * invariant under zoom.
+   */
+  const captureSelectedPlacement = (): CapturedPlacement | null => {
+    const resolved = resolveSelectedFloatingSnapshot();
+    if (!resolved) return null;
+    const { snapshot, selected, entry, page, paragraphId } = resolved;
 
     const paragraphs = snapshot.paragraphsById.get(paragraphId) ?? [];
     const anchor =
@@ -173,14 +220,74 @@ function createEditorInteractionRuntimeImpl(
         candidate.startOffset <= selected.offset &&
         selected.offset <= candidate.endOffset,
     );
-    const page = snapshot.pages.find(
-      (candidate): boolean => candidate.index === entry.pageIndex,
-    );
     return {
       top: entry.top,
       paragraphTop: anchor?.top,
       pageTop: page?.top,
       lineTop: line?.top,
+    };
+  };
+
+  /**
+   * Snapshot geometry for drag-time snapping: the moving rect, page edges and
+   * the other floating objects painted on the same page. Candidate lines use
+   * each object's unrotated snapshot box, matching the painted occurrence.
+   */
+  const captureSelectedFloatingSnapContext = (): SnapContext | null => {
+    const resolved = resolveSelectedFloatingSnapshot();
+    if (!resolved) return null;
+    const { snapshot, selected, entry, page } = resolved;
+    if (!page) return null;
+
+    const others = [
+      ...snapshot.floatingImages,
+      ...snapshot.floatingTextBoxes,
+    ].filter(
+      (candidate): boolean =>
+        candidate.pageIndex === entry.pageIndex &&
+        !(
+          candidate.paragraphId === entry.paragraphId &&
+          candidate.startOffset === selected.offset
+        ),
+    );
+
+    const vertical = [
+      page.left,
+      page.left + page.width / 2,
+      page.left + page.width,
+      ...others.flatMap((other): number[] => [
+        other.left,
+        other.left + other.width / 2,
+        other.left + other.width,
+      ]),
+    ];
+    const horizontal = [
+      page.top,
+      page.bodyTop,
+      page.top + page.height / 2,
+      page.bodyBottom,
+      page.top + page.height,
+      ...others.flatMap((other): number[] => [
+        other.top,
+        other.top + other.height / 2,
+        other.top + other.height,
+      ]),
+    ];
+
+    return {
+      rect: {
+        left: entry.left,
+        top: entry.top,
+        width: entry.width,
+        height: entry.height,
+      },
+      targets: { vertical, horizontal },
+      page: {
+        left: page.left,
+        top: page.top,
+        width: page.width,
+        height: page.height,
+      },
     };
   };
 
@@ -249,6 +356,7 @@ function createEditorInteractionRuntimeImpl(
     cloneState,
     logger,
     zoomFactor,
+    getFloatingSnapContext: captureSelectedFloatingSnapContext,
   });
 
   const textBoxOps = createEditorTextBoxOperations({

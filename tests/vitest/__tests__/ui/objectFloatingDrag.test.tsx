@@ -20,6 +20,7 @@ import { EMU_PER_PX } from "@/core/units.js";
 import type { EditorHistoryState } from "@/ui/editorHistory.js";
 import { createEditorLogger } from "@/utils/logger.js";
 import { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
+import type { SnapContext } from "@/core/geometry/objectSnap.js";
 
 function buildState(image: EditorImageRunData): EditorState {
   const paragraph = createEditorParagraphFromRuns([
@@ -71,7 +72,10 @@ function offsets(state: EditorState): { x: number; y: number } {
   };
 }
 
-function harness(zoom = 1): {
+function harness(
+  zoom = 1,
+  snapContext: SnapContext | null = null,
+): {
   ops: ReturnType<typeof createEditorImageOperations>;
   state: () => EditorState;
   history: () => EditorHistoryState;
@@ -106,6 +110,7 @@ function harness(zoom = 1): {
     cloneState: (source): EditorState => source,
     logger: createEditorLogger("test"),
     zoomFactor: () => zoom,
+    getFloatingSnapContext: () => snapContext,
   } as Parameters<typeof createEditorImageOperations>[0]);
 
   return {
@@ -155,6 +160,70 @@ describe("free floating image drag", () => {
     start(h, { x: 100, y: 100 });
     window.dispatchEvent(pointerEvent("pointermove", { x: 200, y: 100 }));
     expect(offsets(h.state())).toEqual({ x: 60, y: 20 });
+    h.ops.stopImageDrag();
+  });
+
+  it("snaps to a nearby guide and shows the guide line", () => {
+    const context: SnapContext = {
+      rect: { left: 100, top: 100, width: 200, height: 100 },
+      targets: { vertical: [400, 80], horizontal: [80, 500] },
+      page: { left: 0, top: 0, width: 800, height: 1000 },
+    };
+    const h = harness(1, context);
+    start(h, { x: 100, y: 100 });
+    window.dispatchEvent(pointerEvent("pointermove", { x: 396, y: 100 }));
+
+    // Desired left edge 396 snaps +4 to the 400 guide: the applied document
+    // delta is the 296 px drag plus that 4 px correction.
+    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    expect(h.ops.draggedImageInfo()?.snapOffsetX).toBe(4);
+    expect(h.ops.snapGuides()?.vertical).toEqual({
+      left: 400,
+      top: 0,
+      height: 1000,
+    });
+    expect(h.ops.snapGuides()?.horizontal).toBeUndefined();
+
+    window.dispatchEvent(pointerEvent("pointerup", { x: 396, y: 100 }));
+    expect(h.ops.snapGuides()).toBeNull();
+    h.ops.stopImageDrag();
+  });
+
+  it("does not snap outside the threshold", () => {
+    const context: SnapContext = {
+      rect: { left: 100, top: 100, width: 200, height: 100 },
+      targets: { vertical: [400], horizontal: [] },
+      page: { left: 0, top: 0, width: 800, height: 1000 },
+    };
+    const h = harness(1, context);
+    start(h, { x: 100, y: 100 });
+    window.dispatchEvent(pointerEvent("pointermove", { x: 390, y: 100 }));
+    expect(offsets(h.state())).toEqual({ x: 300, y: 20 });
+    expect(h.ops.snapGuides()).toBeNull();
+    h.ops.stopImageDrag();
+  });
+
+  it("recomputes snapping from the drag origin without accumulating", () => {
+    const context: SnapContext = {
+      rect: { left: 100, top: 100, width: 200, height: 100 },
+      targets: { vertical: [400], horizontal: [] },
+      page: { left: 0, top: 0, width: 800, height: 1000 },
+    };
+    const h = harness(1, context);
+    start(h, { x: 100, y: 100 });
+    window.dispatchEvent(pointerEvent("pointermove", { x: 396, y: 100 }));
+    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    // Both samples are still within the 400-guide band, so their correction
+    // changes but the total applied translation stays exactly 300 px.
+    window.dispatchEvent(pointerEvent("pointermove", { x: 398, y: 100 }));
+    window.dispatchEvent(pointerEvent("pointermove", { x: 402, y: 100 }));
+    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    expect(h.ops.draggedImageInfo()?.snapOffsetX).toBe(-2);
+
+    window.dispatchEvent(pointerEvent("pointermove", { x: 410, y: 100 }));
+    expect(offsets(h.state())).toEqual({ x: 320, y: 20 });
+    expect(h.ops.draggedImageInfo()?.snapOffsetX).toBe(0);
+    expect(h.ops.snapGuides()).toBeNull();
     h.ops.stopImageDrag();
   });
 
