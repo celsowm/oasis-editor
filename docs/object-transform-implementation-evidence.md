@@ -187,22 +187,26 @@ boxes still lack a body drag. No cross-page fixture or trace exists.
 
 ## OT-05 — rotated wrap contour (partial)
 
-`src/layoutProjection/floatingObjects.ts` no longer discards a tight/through
-`wrapPolygon` when `image.rotation` is set. The fractional points map through
-`core/geometry/objectContour` using the resolved unrotated rect as the frame, so
-flips, scale, rotation and translation stay consistent with the painted object.
-The scanline/interval carving remains the existing composer path.
+| Module | Contract |
+| --- | --- |
+| `src/layoutProjection/floatingObjects.ts` | No longer discards a tight/through `wrapPolygon` when the object is rotated. Fractional points map through `core/geometry/objectContour` using the resolved unrotated rect as the frame. Square/top-and-bottom (and polygon-less tight/through) exclusions now use the object's rotated axis-aligned `frameBounds`, so a turned drawing excludes the area it paints. |
+| `src/core/geometry/objectContour.ts` | `isValidContour` rejects fewer than three points, non-finite coordinates and (near-)zero signed area; malformed outlines deterministically fall back to the rotated bounds instead of carving text through an invalid shape. |
 
 Unit verification:
 
 - Baseline OT-B07 marker removed; "keeps the wrap polygon when the image is
   rotated" passes.
+- `tests/vitest/__tests__/core/floatingExclusions.test.ts`: 90° square wrap
+  uses swapped AABB extents, 0° is unchanged, a two-point contour and a
+  non-finite contour fall back to bounds, and a valid rotated through-contour
+  survives.
 - Existing contour mapping tests (`objectContour.test.ts`) cover rotation and
   flips.
 
-Still open within OT-05: no scanline polygon intersection beyond the existing
-interval carving, no effect-extent audit, no bounded reflow proof and no PDF
-parity fixture.
+Still open within OT-05: the scanline sampler and interval carving still live in
+`src/ui/textMeasurement/lineFlow.ts` (not the core pipeline), effect-extent
+auditing, bounded reflow convergence diagnostics and PDF parity fixtures remain
+open.
 
 ## OT-06 — keyboard nudge (partial)
 
@@ -262,7 +266,7 @@ OT-03 wiring + OT-04 anchor + OT-05 contour slice (2026-12-09):
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   419 files passed, 2816 passed, 4 skipped (0 expected fail)
+npx vitest run --project core   420 files passed, 2821 passed, 4 skipped (0 expected fail)
 npx vitest run --project ui     106 files passed, 600 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1008 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
