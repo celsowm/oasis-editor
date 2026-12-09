@@ -107,6 +107,35 @@ export function insertImageAtSelection(
   );
 }
 
+/**
+ * Translates the selected floating image by a page-space delta (logical CSS
+ * px). Inline images have no floating offsets and are left untouched; this is
+ * the free-placement drag path, separate from inline reordering.
+ */
+export function moveSelectedFloatingImageBy(
+  state: EditorState,
+  deltaX: number,
+  deltaY: number,
+): EditorState {
+  if (
+    !Number.isFinite(deltaX) ||
+    !Number.isFinite(deltaY) ||
+    (deltaX === 0 && deltaY === 0)
+  ) {
+    return state;
+  }
+  const selected = getSelectedImageRun(state);
+  const image = selected && getRunImage(selected.run);
+  if (!image?.floating) {
+    return state;
+  }
+  return patchSelectedImageFloating(
+    state,
+    (floating): EditorImageFloatingLayout | undefined =>
+      floating ? shiftFloatingOffsets(floating, deltaX, deltaY) : floating,
+  );
+}
+
 export interface ResizeImageOptions {
   /** The dragged handle; controls which edge stays fixed. Defaults to `se`. */
   handleDirection?: ResizeHandleDirection;
