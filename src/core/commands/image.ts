@@ -103,10 +103,13 @@ export function resizeSelectedImage(
   width: number,
   height: number,
 ): EditorState {
+  // Keep fractional dimensions: the resize solver computes in logical CSS
+  // pixels and rounding here would accumulate drift across a drag (OT-B03).
+  // Quantization belongs to persistence/display, never to the gesture path.
   return patchSelectedImage(state, (image) => ({
     ...image,
-    width: Math.max(24, Math.round(width)),
-    height: Math.max(24, Math.round(height)),
+    width: Number.isFinite(width) ? Math.max(24, width) : image.width,
+    height: Number.isFinite(height) ? Math.max(24, height) : image.height,
   }));
 }
 
@@ -437,7 +440,9 @@ function normalizeRotation(rotation: number): number | undefined {
   if (!Number.isFinite(rotation)) {
     return undefined;
   }
-  const normalized = ((Math.round(rotation) % 360) + 360) % 360;
+  // Fractional degrees survive the gesture path (DrawingML stores 1/60000°);
+  // only the ribbon's numeric adapters quantize deliberately.
+  const normalized = ((rotation % 360) + 360) % 360;
   return normalized === 0 ? undefined : normalized;
 }
 

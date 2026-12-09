@@ -95,7 +95,7 @@ function normalizeRotation(rotation: number): number | undefined {
   if (!Number.isFinite(rotation)) {
     return undefined;
   }
-  const normalized = ((Math.round(rotation) % 360) + 360) % 360;
+  const normalized = ((rotation % 360) + 360) % 360;
   return normalized === 0 ? undefined : normalized;
 }
 
@@ -140,6 +140,13 @@ export function rotateSelectedTextBox(
       normalizeSelection(state),
     ),
   );
+}
+
+/** Current rotation (degrees) of the selected text box, or `0`. */
+export function getSelectedTextBoxRotation(state: EditorState): number {
+  const selected = getSelectedTextBoxRun(state);
+  const textBox = selected && getRunTextBox(selected.run);
+  return textBox?.rotation ?? 0;
 }
 
 export function getSelectedTextBoxWrapPreset(
@@ -247,8 +254,12 @@ export function resizeSelectedTextBox(
   const growsFromWest = direction.includes("w");
   const growsFromNorth = direction.includes("n");
 
-  const nextWidth = Math.max(MIN_TEXT_BOX_SIZE_PX, Math.round(width));
-  const nextHeight = Math.max(MIN_TEXT_BOX_SIZE_PX, Math.round(height));
+  const nextWidth = Number.isFinite(width)
+    ? Math.max(MIN_TEXT_BOX_SIZE_PX, width)
+    : selectedTextBox.width;
+  const nextHeight = Number.isFinite(height)
+    ? Math.max(MIN_TEXT_BOX_SIZE_PX, height)
+    : selectedTextBox.height;
 
   const { paragraphIndex, run: targetRun } = selected;
   const widthDelta = nextWidth - selectedTextBox.width;

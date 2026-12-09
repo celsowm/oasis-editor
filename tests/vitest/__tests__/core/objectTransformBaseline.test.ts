@@ -108,15 +108,15 @@ describe("OT-B02 resize geometry ignores rotation (characterization)", () => {
   });
 });
 
-describe("OT-B03 resize commits rounded dimensions", () => {
-  it.fails("keeps fractional image dimensions inside the document model", () => {
+describe("OT-B03 resize keeps fractional dimensions (fixed in OT-03)", () => {
+  it("keeps fractional image dimensions inside the document model", () => {
     const next = resizeSelectedImage(buildImageState(baseImage), 100.4, 50.6);
     const image = getRunImage(getParagraphs(next)[0]!.runs[0]!)!;
     expect(image.width).toBeCloseTo(100.4, 9);
     expect(image.height).toBeCloseTo(50.6, 9);
   });
 
-  it.fails("keeps fractional text-box dimensions inside the document model", () => {
+  it("keeps fractional text-box dimensions inside the document model", () => {
     const next = resizeSelectedTextBox(
       buildTextBoxState(baseTextBox),
       120.25,
