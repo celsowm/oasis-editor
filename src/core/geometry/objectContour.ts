@@ -50,6 +50,27 @@ export function contourToPage(
   return points.map((point): PagePoint => contourPointToPage(frame, point));
 }
 
+/**
+ * Deterministic validity guard for a mapped contour (OT-05).
+ *
+ * A usable contour needs at least three finite points and a non-zero signed
+ * area. Malformed or degenerate polygons must fall back to the object's
+ * rotated bounds so text never flows through an invalid outline.
+ */
+export function isValidContour(points: readonly PagePoint[]): boolean {
+  if (points.length < 3) return false;
+  let area = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    const current = points[index]!;
+    const next = points[(index + 1) % points.length]!;
+    if (!Number.isFinite(current.x) || !Number.isFinite(current.y)) {
+      return false;
+    }
+    area += current.x * next.y - next.x * current.y;
+  }
+  return Number.isFinite(area) && Math.abs(area) > 1e-6;
+}
+
 /** Axis-aligned envelope of mapped contour points; empty input yields zero. */
 export function contourBounds(points: readonly PagePoint[]): Rect {
   if (points.length === 0) {

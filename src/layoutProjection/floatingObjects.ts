@@ -8,8 +8,14 @@ import type {
   EditorTableFloatingLayout,
 } from "@/core/model.js";
 import { EMU_PER_PX, PX_PER_POINT } from "@/core/units.js";
-import { contourToPage } from "@/core/geometry/objectContour.js";
-import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
+import {
+  contourToPage,
+  isValidContour,
+} from "@/core/geometry/objectContour.js";
+import {
+  frameBounds,
+  type ObjectFrame,
+} from "@/core/geometry/objectTransform.js";
 
 export interface FloatingObjectRect {
   x: number;
@@ -311,8 +317,6 @@ export function collectParagraphFloatingExclusions(options: {
       anchorLeft,
     });
 
-    const expanded = expandForWrap(rawRect, floating);
-
     const wrap = floating.wrap ?? "square";
     // OT-B07: keep the contour when the object is rotated. The stored polygon
     // is fractional in the unrotated box, so it maps through the frame's
@@ -324,17 +328,28 @@ export function collectParagraphFloatingExclusions(options: {
       },
       width: rawRect.width,
       height: rawRect.height,
-      rotationDeg: image?.rotation ?? 0,
+      rotationDeg: textBox?.rotation ?? image?.rotation ?? 0,
       flipX: image?.flipH ?? false,
       flipY: image?.flipV ?? false,
     };
-    const polygon =
-      image &&
-      image.wrapPolygon &&
-      image.wrapPolygon.length >= 3 &&
-      (wrap === "tight" || wrap === "through")
+    // Square/top-and-bottom wraps use the object's rotated axis-aligned
+    // bounds, so a turned drawing excludes the area it actually paints.
+    const bounds = frameBounds(frame);
+    const rotatedRect: FloatingObjectRect = {
+      x: bounds.left,
+      y: bounds.top,
+      width: bounds.width,
+      height: bounds.height,
+    };
+    const expanded = expandForWrap(rotatedRect, floating);
+
+    const mapped =
+      image && image.wrapPolygon && (wrap === "tight" || wrap === "through")
         ? contourToPage(frame, image.wrapPolygon)
         : undefined;
+    // Invalid/degenerate outlines fall back to the rotated bounds; never carve
+    // text through a malformed contour.
+    const polygon = mapped && isValidContour(mapped) ? mapped : undefined;
 
     exclusions.push({
       ...expanded,
