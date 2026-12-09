@@ -204,6 +204,24 @@ Still open within OT-05: no scanline polygon intersection beyond the existing
 interval carving, no effect-extent audit, no bounded reflow proof and no PDF
 parity fixture.
 
+## OT-06 — keyboard nudge (partial)
+
+`src/app/controllers/useEditorKeyboard.ts` now gives a selected image/text box
+the arrow keys: 1 logical px per press, 10 with Shift, executed through the
+existing `nudgeFloatingObject` command so inline objects float and consecutive
+nudges share the `floatingNudge` merge key. Alt+Arrow keeps the existing
+paragraph-move behaviour, and a command that reports itself unavailable leaves
+the arrows to caret navigation.
+
+Unit verification:
+
+- `tests/vitest/__tests__/app/keyboardObjectNudge.test.ts`: 1/10 px steps in
+  all four directions, preventDefault, Alt+Arrow paragraph-move priority, and
+  disabled-command fallthrough.
+
+Still open within OT-06: drag-time snapping guides, autoscroll, touch/pen
+qualification, accessibility affordances and browser coverage.
+
 ## Gates run
 
 OT-00/OT-01 slice:
@@ -244,7 +262,7 @@ OT-03 wiring + OT-04 anchor + OT-05 contour slice (2026-12-09):
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   418 files passed, 2812 passed, 4 skipped (0 expected fail)
+npx vitest run --project core   419 files passed, 2816 passed, 4 skipped (0 expected fail)
 npx vitest run --project ui     106 files passed, 600 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1008 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries

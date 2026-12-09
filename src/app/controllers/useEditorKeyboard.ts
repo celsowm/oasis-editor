@@ -24,6 +24,7 @@ import {
   positionToParagraphOffset,
   EditorState,
 } from "@/core/model.js";
+import { canNudgeSelectedFloatingObject } from "@/core/commands/floatingAlignCommands.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
 import { logicalHorizontalDirection } from "@/ui/caret/bidiCaret.js";
 import {
@@ -328,6 +329,40 @@ function createEditorKeyboardControllerImpl(deps: EditorKeyboardDeps) {
         ) {
           return;
         }
+      }
+    }
+
+    const nudgeKey =
+      event.key === "ArrowLeft" ||
+      event.key === "ArrowRight" ||
+      event.key === "ArrowUp" ||
+      event.key === "ArrowDown";
+    if (
+      nudgeKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      canNudgeSelectedFloatingObject(currentState)
+    ) {
+      // A selected object owns the arrow keys: 1 logical px, 10 with Shift.
+      // Consecutive nudges merge into one history entry via the command's
+      // merge key, so holding an arrow does not flood undo.
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      const dx =
+        event.key === "ArrowLeft"
+          ? -step
+          : event.key === "ArrowRight"
+            ? step
+            : 0;
+      const dy =
+        event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+      if (
+        deps.canExecuteCommand?.("nudgeFloatingObject", { dx, dy }) !== false
+      ) {
+        deps.executeCommand?.("nudgeFloatingObject", { dx, dy });
+        deps.focusInput();
+        return;
       }
     }
 
