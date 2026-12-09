@@ -12,7 +12,7 @@ verification**, **browser verification** (none yet) and **measured performance**
 | Oasis plan pin | `c2cf45d55c75f911b4431e9efd70ed1da7afcca6` |
 | Wordcraft reference | `e32a8dcfa5a77100289dddd446e6613751719e32` |
 | Characterization method | read-only source inspection + unit tests; no live browser benchmark |
-| Scope landed | OT-00 (characterization), OT-01 (pure geometry) and the OT-02 scene/identity + cursor slice |
+| Scope landed | OT-00 (characterization), OT-01 (pure geometry), the OT-02 scene/identity + cursor slice and the OT-03 gesture-lifecycle + precision slice |
 
 ## OT-00 — baseline findings and reproduction tests
 
@@ -28,8 +28,8 @@ markers stripped).
 | --- | --- | --- | --- |
 | OT-B01 | Handle cursors are static compass directions; overlay rotation does not change them | `tests/vitest/__tests__/ui/objectTransformBaseline.test.tsx` → "rotates the handle cursor with the frame" | **fixed in OT-02** (marker removed) |
 | OT-B02 | Resize geometry has no rotation input; page-space delta is treated as unrotated | `tests/vitest/__tests__/core/objectTransformBaseline.test.ts` → "treats the page-space delta as if the object were unrotated" | characterization (passing); correct behavior pinned in `objectResize.test.ts` |
-| OT-B03 | Image and text-box resize round to integer pixels inside the document model | core baseline → "keeps fractional image/text-box dimensions" | `it.fails` (2 tests) |
-| OT-B04 | Rotation jumps to the absolute pointer bearing; `pointercancel` commits an undo entry | UI baseline → "cancels without pushing an undo entry", "starts from the current angle…" | `it.fails` (2 tests) |
+| OT-B03 | Image and text-box resize round to integer pixels inside the document model | core baseline → "keeps fractional image/text-box dimensions" | **fixed in OT-03** (markers removed) |
+| OT-B04 | Rotation jumps to the absolute pointer bearing; `pointercancel` commits an undo entry | UI baseline → "cancels without pushing an undo entry", "starts from the current angle…" | **fixed in OT-03** (markers removed) |
 | OT-B05 | Image drag ghost renders without the object's rotation | UI baseline → "applies the dragged image rotation to the ghost" | `it.fails` |
 | OT-B06 | Switching `positionV.relativeFrom` paragraph → page teleports the object by the paragraph offset | core baseline → "preserves the resolved position when switching paragraph → page" | `it.fails` |
 | OT-B07 | Tight/through wrap contour is disabled when `image.rotation` is set | core baseline → "keeps the wrap polygon when the image is rotated" | `it.fails` |
@@ -103,8 +103,32 @@ Unit verification:
   pass against the runtime.
 
 Still open within OT-02 (not claimed here): canvas painting itself does not yet
-consume the scene, the gesture sessions still use the legacy solvers, and no
+consume the scene, hit testing still uses the legacy per-entry paths, and no
 Playwright trace or real header/footer repetition fixture exists.
+
+## OT-03 — gesture lifecycle, precision and cancellation
+
+| Module | Contract |
+| --- | --- |
+| `src/core/geometry/objectRotate.ts` | Bearing solver: captures the pivot and base angle at pointer-down, accumulates the shortest signed bearing change (`normalizeAngleDelta`) so a full revolution stays monotonic across 0°/360°, ignores samples inside the pivot dead zone, and applies Shift snapping to the reported angle only — the accumulated angle survives a modifier release. |
+| `src/core/geometry/objectGesture.ts` | Shared lifecycle `idle → armed → active → committed/canceled`: captures the immutable initial frame, records the latest preview, reports `committed: false` for sub-tolerance movement (no-op click), and cancels without committing. Browser-free; sessions own pointer events and history. |
+| `src/app/controllers/createRotateSession.ts` | Wired to the shared lifecycle and the bearing solver. Rotation now starts from the object's current angle (`getRotation` adapter method) instead of the absolute pointer bearing; `pointerup` commits exactly one undo entry when the angle changed; `pointercancel`, Escape and window blur restore the captured state without touching history. |
+| `src/app/controllers/createResizeSession.ts` | Wired to the same lifecycle: live previews still apply through the adapter, `pointerup` pushes history only when a dimension actually changed, and `pointercancel`/Escape/blur restore the pre-resize state. |
+| `src/core/commands/image.ts`, `src/core/commands/textBox.ts` | Resize keeps fractional dimensions (minimum clamp only), rotation keeps fractional degrees normalized into `[0, 360)`, and non-finite input leaves the object unchanged. Ribbon numeric adapters still quantize deliberately. |
+
+Unit and UI verification:
+
+- `tests/vitest/__tests__/core/objectRotate.test.ts`: bearing compass mapping, start-from-current-angle, bearing-relative rotation, full-revolution accumulation, seam crossing, Shift snap and release, dead-zone anchoring and pivot crossing, non-finite samples, normalization.
+- `tests/vitest/__tests__/core/objectGesture.test.ts`: phase transitions, no-op tolerance, rotation-only change, 359.9° vs 0.1°, cancel semantics, re-entrant `begin` rejection, reset and reuse.
+- `tests/vitest/__tests__/core/objectTransformCommands.test.ts`: fractional image/text-box sizes and rotation, minimum clamp, non-finite guard, selection preservation.
+- `tests/vitest/__tests__/ui/objectResizeSession.test.tsx`: live preview + single history entry, `pointercancel` and Escape restore without history, no-move no-op, fractional preview.
+- `tests/vitest/__tests__/ui/objectRotateSession.test.tsx`: relative rotation commit, Escape restore, Shift snap then continuous resume, no-move no-op.
+- Baseline `it.fails` markers for OT-B03 (2 tests) and OT-B04 (2 tests) removed; the baseline rotation harness now supplies the required `getRotation` adapter method.
+
+Still open within OT-03 (not claimed here): previews still mutate canonical document state
+per pointer move (no isolated transient layer yet), the resize session still uses the
+unrotated `resolveResizedDimensions` solver (OT-B02, rotation-aware wiring pending), and no
+Playwright or performance traces exist for gestures.
 
 ## Gates run
 
@@ -130,15 +154,28 @@ node scripts/check-import-graph.mjs   OK — 1004 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
+OT-03 gesture-lifecycle + precision slice (2026-12-09):
+
+```text
+npm run typecheck     OK
+eslint (changed src files)   OK (0 errors, 0 warnings)
+npx vitest run --project core   414 files passed, 2784 passed, 2 expected fail, 4 skipped
+npx vitest run --project ui     105 files passed, 594 passed, 1 expected fail
+node scripts/check-import-graph.mjs   OK — 1006 modules, 0 cycles, no core→ui edges
+npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
+```
+
 No browser or performance evidence was produced; the plan's performance targets
 remain unmeasured.
 
 ## Next
 
-1. OT-02 (partial): migrate canvas painting and the gesture sessions onto the
-   scene, then add the Playwright trace and the real header/footer repetition
-   fixture that this slice still owes.
-2. OT-03: unified gesture state machine with transient preview and single
-   commit; remove the B03/B04 markers.
+1. OT-02 (partial): migrate canvas painting and hit testing onto the scene, then
+   add the Playwright trace and the real header/footer repetition fixture that
+   the OT-02 slice still owes.
+2. OT-03 (partial): add an isolated transient preview layer (no canonical state
+   write per pointer move) and wire the rotation-aware `resizeFrame` solver into
+   live resizes (OT-B02); add Playwright gesture traces.
 3. OT-04/OT-05: forward/inverse anchor resolver (B06), rotated exclusions and
    contour wrapping (B07), bounded reflow.
+4. OT-06: drag ghost rotation (B05), snapping, nudge and qualification polish.

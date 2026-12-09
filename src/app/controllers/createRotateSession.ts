@@ -3,6 +3,16 @@ import {
   paragraphOffsetToPosition,
   type EditorState,
 } from "@/core/model.js";
+import {
+  createObjectGestureSession,
+  type ObjectGestureSession,
+} from "@/core/geometry/objectGesture.js";
+import {
+  beginRotationGesture,
+  updateRotationGesture,
+  type RotationGestureState,
+} from "@/core/geometry/objectRotate.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 import { createPointerGesture } from "./pointerGesture.js";
 import {
   appendEditorHistoryEntry,
@@ -15,12 +25,18 @@ const ROTATION_SNAP_DEGREES = 15;
 
 /**
  * Object-type-specific behaviour for a rotate session. Images and text boxes
- * differ only in how a new rotation is committed; the pointer/center machinery
- * is shared.
+ * differ only in how the current rotation is read and how a new rotation is
+ * committed; the pointer/center machinery is shared.
  */
 export interface RotateSessionAdapter {
   /** Commit a new rotation (degrees) for the selected object. */
   applyRotate: (state: EditorState, rotation: number) => EditorState;
+  /**
+   * Current rotation (degrees) of the selected object, or `null` to abort.
+   * The gesture rotates *relative* to this angle instead of jumping to the
+   * absolute pointer bearing.
+   */
+  getRotation: (state: EditorState) => number | null;
   /** Short label used in diagnostic logs (e.g. "image", "text box"). */
   label: string;
 }
@@ -39,17 +55,25 @@ export interface RotateSessionDeps {
 interface ActiveRotate {
   paragraphId: string;
   paragraphOffset: number;
-  centerX: number;
-  centerY: number;
   initialState: EditorState;
+  gesture: RotationGestureState;
+  /** Latest preview frame, fed to the shared gesture lifecycle. */
+  frame: ObjectFrame;
 }
 
 /**
- * Drives a knob-based rotation: it measures the pointer angle relative to the
- * object's center (captured from the selection overlay's bounding box on start),
- * normalizes it so the knob — which sits due north — maps to 0°, optionally
- * snaps to {@link ROTATION_SNAP_DEGREES} while Shift is held, and snapshots the
- * pre-rotation state onto the undo stack on release.
+ * Drives a knob-based rotation through the shared gesture lifecycle:
+ *
+ * - the pivot and base angle are captured on pointer-down, and subsequent
+ *   moves accumulate the shortest signed bearing change
+ *   ({@link beginRotationGesture}) — pressing the knob never jumps the object
+ *   to the absolute pointer bearing;
+ * - Shift snaps to {@link ROTATION_SNAP_DEGREES} without discarding the
+ *   accumulated angle, so releasing it resumes the continuous gesture;
+ * - the pre-rotation state is pushed onto the undo stack only when the gesture
+ *   actually changed the angle;
+ * - `pointercancel`, Escape and window blur cancel the gesture and restore the
+ *   captured state instead of committing a half-finished rotation.
  */
 export function createRotateSession(
   adapter: RotateSessionAdapter,
@@ -93,69 +117,103 @@ export function createRotateSession(
     },
   });
 
-  const gesture = createPointerGesture();
+  const pointer = createPointerGesture();
+  const lifecycle: ObjectGestureSession = createObjectGestureSession();
 
-  const handleMouseMove = (event: PointerEvent): void => {
-    if (!gesture.owns(event)) return;
-    const rotate = active;
-    if (!rotate) {
-      return;
-    }
-
-    // The knob points north (−90° in atan2 terms), so add 90° to map it to 0°.
-    const angle =
-      (Math.atan2(
-        event.clientY - rotate.centerY,
-        event.clientX - rotate.centerX,
-      ) *
-        180) /
-        Math.PI +
-      90;
-    let rotation = ((angle % 360) + 360) % 360;
-    if (event.shiftKey) {
-      rotation =
-        (Math.round(rotation / ROTATION_SNAP_DEGREES) * ROTATION_SNAP_DEGREES) %
-        360;
-    }
-
+  const applyRotation = (rotate: ActiveRotate, rotationDeg: number): void => {
     const selection = selectionForObject(
       deps.state,
       rotate.paragraphId,
       rotate.paragraphOffset,
     );
     if (!selection) {
-      deps.logger.warn(`${adapter.label} rotate:missing paragraph`, rotate);
+      deps.logger.warn(`${adapter.label} rotate:missing paragraph`, {
+        paragraphId: rotate.paragraphId,
+        paragraphOffset: rotate.paragraphOffset,
+      });
       return;
     }
-
     deps.applyState(
-      adapter.applyRotate(withSelection(deps.state, selection), rotation),
+      adapter.applyRotate(withSelection(deps.state, selection), rotationDeg),
     );
+    rotate.frame = { ...rotate.frame, rotationDeg };
+    lifecycle.update(rotate.frame);
   };
 
-  const handleMouseUp = (): void => {
+  const handlePointerMove = (event: PointerEvent): void => {
+    if (!pointer.owns(event)) return;
+    const rotate = active;
+    if (!rotate) {
+      return;
+    }
+    const result = updateRotationGesture(
+      rotate.gesture,
+      { x: event.clientX, y: event.clientY },
+      { snapDegrees: event.shiftKey ? ROTATION_SNAP_DEGREES : undefined },
+    );
+    rotate.gesture = result.state;
+    applyRotation(rotate, result.rotationDeg);
+  };
+
+  const pushHistory = (initialState: EditorState): void => {
+    deps.updateHistoryState((current) => ({
+      ...current,
+      undoStack: appendEditorHistoryEntry(
+        current.undoStack,
+        deps.cloneState(initialState),
+      ),
+      redoStack: [],
+    }));
+  };
+
+  const handlePointerUp = (event: PointerEvent): void => {
+    if (!pointer.owns(event)) return;
     const rotate = active;
     if (rotate) {
-      deps.updateHistoryState((current) => ({
-        ...current,
-        undoStack: appendEditorHistoryEntry(
-          current.undoStack,
-          deps.cloneState(rotate.initialState),
-        ),
-        redoStack: [],
-      }));
+      const { committed } = lifecycle.commit();
+      if (committed) {
+        pushHistory(rotate.initialState);
+      }
     }
 
     stop();
     deps.focusInput();
   };
 
+  const cancel = (): void => {
+    const rotate = active;
+    if (rotate) {
+      lifecycle.cancel();
+      deps.applyState(deps.cloneState(rotate.initialState));
+    }
+    stop();
+    deps.focusInput();
+  };
+
+  const handlePointerCancel = (): void => {
+    cancel();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    cancel();
+  };
+
+  const handleBlur = (): void => {
+    if (!active) return;
+    cancel();
+  };
+
   const stop = (): void => {
     active = null;
-    gesture.release();
-    window.removeEventListener("pointermove", handleMouseMove);
-    window.removeEventListener("pointerup", handleMouseUp);
-    window.removeEventListener("pointercancel", handleMouseUp);
+    pointer.release();
+    lifecycle.reset();
+    window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("pointerup", handlePointerUp);
+    window.removeEventListener("pointercancel", handlePointerCancel);
+    window.removeEventListener("keydown", handleKeyDown);
+    window.removeEventListener("blur", handleBlur);
   };
 
   const start = (
@@ -170,21 +228,48 @@ export function createRotateSession(
     if (!overlay) {
       return;
     }
+    const selection = selectionForObject(
+      initialState,
+      paragraphId,
+      paragraphOffset,
+    );
+    if (!selection) {
+      return;
+    }
+    const initialRotation = adapter.getRotation(
+      withSelection(initialState, selection),
+    );
+    if (initialRotation === null || !Number.isFinite(initialRotation)) {
+      return;
+    }
+
     // The bounding box of a CSS-rotated element is its axis-aligned envelope,
     // whose center still coincides with the object's true center of rotation.
     const rect = overlay.getBoundingClientRect();
+    const frame: ObjectFrame = {
+      center: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+      width: rect.width,
+      height: rect.height,
+      rotationDeg: initialRotation,
+    };
 
     active = {
       paragraphId,
       paragraphOffset,
-      centerX: rect.left + rect.width / 2,
-      centerY: rect.top + rect.height / 2,
       initialState: deps.cloneState(initialState),
+      gesture: beginRotationGesture(frame, {
+        x: event.clientX,
+        y: event.clientY,
+      }),
+      frame,
     };
-    gesture.claim(event);
-    window.addEventListener("pointermove", handleMouseMove);
-    window.addEventListener("pointerup", handleMouseUp);
-    window.addEventListener("pointercancel", handleMouseUp);
+    lifecycle.begin("rotate", frame);
+    pointer.claim(event);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("blur", handleBlur);
   };
 
   return { start, stop };

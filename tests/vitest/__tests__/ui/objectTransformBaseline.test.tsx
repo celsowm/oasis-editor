@@ -20,6 +20,7 @@ import {
   createEditorStateFromDocument,
 } from "@/core/editorState.js";
 import { createRotateSession } from "@/app/controllers/createRotateSession.js";
+import { getSelectedImageRotation } from "@/core/commands/image.js";
 import { ResizeHandlesOverlay } from "@/ui/overlays/ResizeHandlesOverlay.js";
 import { EditorDragLayers } from "@/ui/app/EditorDragLayers.js";
 import { computeCanvasSelectionGeometry } from "@/ui/canvas/CanvasSelectionGeometry.js";
@@ -116,6 +117,7 @@ function rotationHarness(state: EditorState): {
   const session = createRotateSession(
     {
       label: "image",
+      getRotation: (current): number => getSelectedImageRotation(current),
       applyRotate: (current, rotation): EditorState => {
         rotations.push(rotation);
         return current;
@@ -135,8 +137,8 @@ function rotationHarness(state: EditorState): {
   return { session, rotations, history };
 }
 
-describe("OT-B04 rotation gesture", () => {
-  it.fails("cancels without pushing an undo entry", () => {
+describe("OT-B04 rotation gesture (fixed in OT-03)", () => {
+  it("cancels without pushing an undo entry", () => {
     const state = buildImageState({ ...baseImage, rotation: 30 });
     const paragraphId = getParagraphs(state)[0]!.id;
     const { session, history } = rotationHarness(state);
@@ -150,7 +152,7 @@ describe("OT-B04 rotation gesture", () => {
     session.stop();
   });
 
-  it.fails("starts from the current angle instead of the pointer bearing", () => {
+  it("starts from the current angle instead of the pointer bearing", () => {
     const state = buildImageState({ ...baseImage, rotation: 30 });
     const paragraphId = getParagraphs(state)[0]!.id;
     const { session, rotations } = rotationHarness(state);

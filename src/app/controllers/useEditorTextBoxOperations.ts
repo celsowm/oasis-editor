@@ -1,5 +1,6 @@
 import { type EditorState, getRunTextBox } from "@/core/model.js";
 import {
+  getSelectedTextBoxRotation,
   getSelectedTextBoxRun,
   resizeSelectedTextBox,
   rotateSelectedTextBox,
@@ -87,6 +88,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   const rotateSession = createRotateSession(
     {
       label: "text box",
+      getRotation: (current): number => getSelectedTextBoxRotation(current),
       applyRotate: (current, rotation): EditorState =>
         rotateSelectedTextBox(current, rotation),
     },

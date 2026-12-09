@@ -13,6 +13,7 @@ import {
 import type { RunOfKind } from "@/core/model/runKind.js";
 import { normalizeSelection } from "@/core/selection.js";
 import {
+  getSelectedImageRotation,
   moveSelectedImageToPosition,
   resizeSelectedImage,
   rotateSelectedImage,
@@ -235,6 +236,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   const imageRotateSession = createRotateSession(
     {
       label: "image",
+      getRotation: (current): number => getSelectedImageRotation(current),
       applyRotate: (current, rotation): EditorState =>
         rotateSelectedImage(current, rotation),
     },

@@ -1,0 +1,176 @@
+/**
+ * OT-03 gesture lifecycle wiring: resize sessions commit once, cancel without
+ * touching history, and treat a click without movement as a no-op.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  getParagraphs,
+  getRunImage,
+  paragraphOffsetToPosition,
+  type EditorImageRunData,
+  type EditorState,
+} from "@/core/model.js";
+import {
+  createEditorDocument,
+  createEditorParagraphFromRuns,
+  createEditorStateFromDocument,
+} from "@/core/editorState.js";
+import { resizeSelectedImage } from "@/core/commands/image.js";
+import { createResizeSession } from "@/app/controllers/createResizeSession.js";
+import type { EditorHistoryState } from "@/ui/editorHistory.js";
+import { createEditorLogger } from "@/utils/logger.js";
+
+function buildImageState(image: EditorImageRunData): EditorState {
+  const paragraph = createEditorParagraphFromRuns([
+    { text: "\uFFFC", image },
+    { text: "after" },
+  ]);
+  const base = createEditorStateFromDocument(createEditorDocument([paragraph]));
+  return {
+    ...base,
+    selection: {
+      anchor: paragraphOffsetToPosition(paragraph, 0),
+      focus: paragraphOffsetToPosition(paragraph, 1),
+    },
+  };
+}
+
+function pointerEvent(
+  type: string,
+  point: { x: number; y: number },
+): PointerEvent {
+  return Object.assign(new Event(type), {
+    pointerId: 1,
+    clientX: point.x,
+    clientY: point.y,
+    shiftKey: false,
+  }) as unknown as PointerEvent;
+}
+
+function startEvent(point: { x: number; y: number }): PointerEvent {
+  return pointerEvent("pointerdown", point);
+}
+
+function currentImageSize(state: EditorState): { width: number; height: number } {
+  const image = getRunImage(getParagraphs(state)[0]!.runs[0]!);
+  if (!image) throw new Error("image run missing");
+  return { width: image.width, height: image.height };
+}
+
+function harness(): {
+  paragraphId: string;
+  session: ReturnType<typeof createResizeSession>;
+  state: () => EditorState;
+  history: () => EditorHistoryState;
+  applied: EditorState[];
+} {
+  const initial = buildImageState({ src: "asset:1", width: 200, height: 100 });
+  const paragraphId = getParagraphs(initial)[0]!.id;
+  let current = initial;
+  let history: EditorHistoryState = {
+    undoStack: [],
+    redoStack: [],
+    lastTransactionMeta: null,
+  };
+  const applied: EditorState[] = [];
+
+  const session = createResizeSession(
+    {
+      label: "image",
+      getSelected: (state) => {
+        const image = getRunImage(getParagraphs(state)[0]!.runs[0]!);
+        return image ? { width: image.width, height: image.height } : null;
+      },
+      applyResize: (state, width, height): EditorState =>
+        resizeSelectedImage(state, width, height),
+      getMaxWidth: (): number => 4000,
+    },
+    {
+      get state(): EditorState {
+        return current;
+      },
+      applyState: (next): void => {
+        current = next;
+        applied.push(next);
+      },
+      updateHistoryState: (updater): void => {
+        history = updater(history);
+      },
+      cloneState: (source): EditorState => source,
+      focusInput: (): void => undefined,
+      logger: createEditorLogger("test"),
+    },
+  );
+
+  return {
+    paragraphId,
+    session,
+    state: (): EditorState => current,
+    history: (): EditorHistoryState => history,
+    applied,
+  };
+}
+
+describe("resize session gesture lifecycle", () => {
+  it("applies live previews and commits one history entry on pointerup", () => {
+    const h = harness();
+    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    window.dispatchEvent(pointerEvent("pointermove", { x: 150, y: 100 }));
+
+    expect(currentImageSize(h.state())).toEqual({ width: 250, height: 100 });
+    expect(h.history().undoStack).toHaveLength(0);
+
+    window.dispatchEvent(pointerEvent("pointerup", { x: 150, y: 100 }));
+
+    expect(h.history().undoStack).toHaveLength(1);
+    expect(currentImageSize(h.state())).toEqual({ width: 250, height: 100 });
+    h.session.stop();
+  });
+
+  it("restores the initial size on pointercancel without pushing undo", () => {
+    const h = harness();
+    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    window.dispatchEvent(pointerEvent("pointermove", { x: 180, y: 140 }));
+    expect(currentImageSize(h.state()).width).toBeGreaterThan(200);
+
+    window.dispatchEvent(pointerEvent("pointercancel", { x: 180, y: 140 }));
+
+    expect(currentImageSize(h.state())).toEqual({ width: 200, height: 100 });
+    expect(h.history().undoStack).toHaveLength(0);
+    h.session.stop();
+  });
+
+  it("restores the initial size on Escape without pushing undo", () => {
+    const h = harness();
+    h.session.start(h.paragraphId, 0, "e", startEvent({ x: 100, y: 100 }), h.state());
+    window.dispatchEvent(pointerEvent("pointermove", { x: 160, y: 100 }));
+    expect(currentImageSize(h.state()).width).toBe(260);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+    expect(currentImageSize(h.state())).toEqual({ width: 200, height: 100 });
+    expect(h.history().undoStack).toHaveLength(0);
+    h.session.stop();
+  });
+
+  it("does not push history when the pointer never moves", () => {
+    const h = harness();
+    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    window.dispatchEvent(pointerEvent("pointerup", { x: 100, y: 100 }));
+
+    expect(h.history().undoStack).toHaveLength(0);
+    expect(currentImageSize(h.state())).toEqual({ width: 200, height: 100 });
+    h.session.stop();
+  });
+
+  it("keeps fractional dimensions across preview updates", () => {
+    const h = harness();
+    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    window.dispatchEvent(pointerEvent("pointermove", { x: 130.4, y: 100 }));
+
+    expect(currentImageSize(h.state()).width).toBeCloseTo(230.4, 9);
+    window.dispatchEvent(pointerEvent("pointerup", { x: 130.4, y: 100 }));
+    expect(h.history().undoStack).toHaveLength(1);
+    h.session.stop();
+  });
+});

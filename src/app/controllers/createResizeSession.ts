@@ -3,6 +3,11 @@ import {
   paragraphOffsetToPosition,
   type EditorState,
 } from "@/core/model.js";
+import {
+  createObjectGestureSession,
+  type ObjectGestureSession,
+} from "@/core/geometry/objectGesture.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 import { createPointerGesture } from "./pointerGesture.js";
 import {
   resolveResizedDimensions,
@@ -65,12 +70,25 @@ interface ActiveResize {
   initialState: EditorState;
 }
 
+/** Frames are only used for no-op detection; unrotated local preview. */
+function sizeFrame(width: number, height: number): ObjectFrame {
+  return {
+    center: { x: 0, y: 0 },
+    width,
+    height,
+    rotationDeg: 0,
+  };
+}
+
 /**
  * Drives a handle-based resize: it tracks the pointer, resolves the next size
  * via {@link resolveResizedDimensions}, re-applies the resize from the captured
  * dimensions each move (so EMU rounding never accumulates), and snapshots the
- * pre-resize state onto the undo stack on release. The object-specific bits are
- * supplied by {@link ResizeSessionAdapter}.
+ * pre-resize state onto the undo stack on release.
+ *
+ * Termination goes through the shared gesture lifecycle: pointerup commits (no
+ * history entry when nothing moved), while `pointercancel`, Escape and window
+ * blur restore the pre-resize state without touching the undo stack.
  */
 export function createResizeSession(
   adapter: ResizeSessionAdapter,
@@ -115,10 +133,11 @@ export function createResizeSession(
     },
   });
 
-  const gesture = createPointerGesture();
+  const pointer = createPointerGesture();
+  const lifecycle: ObjectGestureSession = createObjectGestureSession();
 
-  const handleMouseMove = (event: PointerEvent): void => {
-    if (!gesture.owns(event)) return;
+  const handlePointerMove = (event: PointerEvent): void => {
+    if (!pointer.owns(event)) return;
     const resize = active;
     if (!resize) {
       return;
@@ -142,7 +161,10 @@ export function createResizeSession(
       resize.paragraphOffset,
     );
     if (!selection) {
-      deps.logger.warn(`${adapter.label} resize:missing paragraph`, resize);
+      deps.logger.warn(`${adapter.label} resize:missing paragraph`, {
+        paragraphId: resize.paragraphId,
+        paragraphOffset: resize.paragraphOffset,
+      });
       return;
     }
 
@@ -154,31 +176,68 @@ export function createResizeSession(
         resize.handleDirection,
       ),
     );
+    lifecycle.update(sizeFrame(width, height));
   };
 
-  const handleMouseUp = (): void => {
+  const pushHistory = (initialState: EditorState): void => {
+    deps.updateHistoryState((current) => ({
+      ...current,
+      undoStack: appendEditorHistoryEntry(
+        current.undoStack,
+        deps.cloneState(initialState),
+      ),
+      redoStack: [],
+    }));
+  };
+
+  const handlePointerUp = (event: PointerEvent): void => {
+    if (!pointer.owns(event)) return;
     const resize = active;
     if (resize) {
-      deps.updateHistoryState((current) => ({
-        ...current,
-        undoStack: appendEditorHistoryEntry(
-          current.undoStack,
-          deps.cloneState(resize.initialState),
-        ),
-        redoStack: [],
-      }));
+      const { committed } = lifecycle.commit();
+      if (committed) {
+        pushHistory(resize.initialState);
+      }
     }
 
     stop();
     deps.focusInput();
   };
 
+  const cancel = (): void => {
+    const resize = active;
+    if (resize) {
+      lifecycle.cancel();
+      deps.applyState(deps.cloneState(resize.initialState));
+    }
+    stop();
+    deps.focusInput();
+  };
+
+  const handlePointerCancel = (): void => {
+    cancel();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    cancel();
+  };
+
+  const handleBlur = (): void => {
+    if (!active) return;
+    cancel();
+  };
+
   const stop = (): void => {
     active = null;
-    gesture.release();
-    window.removeEventListener("pointermove", handleMouseMove);
-    window.removeEventListener("pointerup", handleMouseUp);
-    window.removeEventListener("pointercancel", handleMouseUp);
+    pointer.release();
+    lifecycle.reset();
+    window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("pointerup", handlePointerUp);
+    window.removeEventListener("pointercancel", handlePointerCancel);
+    window.removeEventListener("keydown", handleKeyDown);
+    window.removeEventListener("blur", handleBlur);
   };
 
   const start = (
@@ -214,10 +273,13 @@ export function createResizeSession(
       aspectRatio: selected.width / selected.height,
       initialState: deps.cloneState(initialState),
     };
-    gesture.claim(event);
-    window.addEventListener("pointermove", handleMouseMove);
-    window.addEventListener("pointerup", handleMouseUp);
-    window.addEventListener("pointercancel", handleMouseUp);
+    lifecycle.begin("resize", sizeFrame(selected.width, selected.height));
+    pointer.claim(event);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("blur", handleBlur);
   };
 
   return { start, stop };
