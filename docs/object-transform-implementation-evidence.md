@@ -12,7 +12,7 @@ verification**, **browser verification** (none yet) and **measured performance**
 | Oasis plan pin | `c2cf45d55c75f911b4431e9efd70ed1da7afcca6` |
 | Wordcraft reference | `e32a8dcfa5a77100289dddd446e6613751719e32` |
 | Characterization method | read-only source inspection + unit tests; no live browser benchmark |
-| Scope landed | OT-00 (characterization) and OT-01 (pure geometry) only |
+| Scope landed | OT-00 (characterization), OT-01 (pure geometry) and the OT-02 scene/identity + cursor slice |
 
 ## OT-00 — baseline findings and reproduction tests
 
@@ -26,14 +26,14 @@ markers stripped).
 
 | ID | Defect reproduced | Test location | Marker |
 | --- | --- | --- | --- |
-| OT-B01 | Handle cursors are static compass directions; overlay rotation does not change them | `tests/vitest/__tests__/ui/objectTransformBaseline.test.tsx` → "rotates the handle cursor with the frame" | `it.fails` |
+| OT-B01 | Handle cursors are static compass directions; overlay rotation does not change them | `tests/vitest/__tests__/ui/objectTransformBaseline.test.tsx` → "rotates the handle cursor with the frame" | **fixed in OT-02** (marker removed) |
 | OT-B02 | Resize geometry has no rotation input; page-space delta is treated as unrotated | `tests/vitest/__tests__/core/objectTransformBaseline.test.ts` → "treats the page-space delta as if the object were unrotated" | characterization (passing); correct behavior pinned in `objectResize.test.ts` |
 | OT-B03 | Image and text-box resize round to integer pixels inside the document model | core baseline → "keeps fractional image/text-box dimensions" | `it.fails` (2 tests) |
 | OT-B04 | Rotation jumps to the absolute pointer bearing; `pointercancel` commits an undo entry | UI baseline → "cancels without pushing an undo entry", "starts from the current angle…" | `it.fails` (2 tests) |
 | OT-B05 | Image drag ghost renders without the object's rotation | UI baseline → "applies the dragged image rotation to the ghost" | `it.fails` |
 | OT-B06 | Switching `positionV.relativeFrom` paragraph → page teleports the object by the paragraph offset | core baseline → "preserves the resolved position when switching paragraph → page" | `it.fails` |
 | OT-B07 | Tight/through wrap contour is disabled when `image.rotation` is set | core baseline → "keeps the wrap polygon when the image is rotated" | `it.fails` |
-| OT-B08 | Object selection matches by paragraph id + offsets only, returning the first repeated page instance | UI baseline → "selects the instance indicated by the visual hint" | `it.fails` |
+| OT-B08 | Object selection matches by paragraph id + offsets only, returning the first repeated page instance | UI baseline → "selects the instance indicated by the visual hint" | **fixed in OT-02** (marker removed) |
 
 Known limits of this characterization, to close during OT-02/OT-04:
 
@@ -78,7 +78,37 @@ Unit verification (`tests/vitest/__tests__/core/object{Transform,Resize,Contour}
 - Contour mapping for rotated and flipped frames, and envelope equivalence with
   the frame's rotated bounds.
 
-## Gates run for this slice
+## OT-02 — scene, instance identity and rotated cursors
+
+| Module | Contract |
+| --- | --- |
+| `src/layoutProjection/objectScene.ts` | Canonical `PlacedObject` per painted occurrence: stable `objectId`, occurrence `instanceId` (zone/page/column/cell/ordinal), plus `frame`/`quad`/`bounds` derived from `core/geometry/objectTransform`. `resolvePlacedInstance` maps a visual hint to an occurrence with deterministic tie-breaks and stale-hint fallback; `hitTestPlacedObjects` inverse-transforms the pointer into local space, honours paint order and keeps behind-text objects from stealing clicks. |
+| `src/ui/overlays/selectionOverlayFrame.ts` | Adapter from the overlay's unrotated surface box + CSS center rotation to the canonical `ObjectFrame`. |
+| `src/ui/overlays/ResizeHandlesOverlay.tsx` | Per-handle inline `cursor` from `cursorForHandle(frame, direction)`; applies to image, text-box and crop variants. CSS compass cursors remain as the no-JS fallback only. |
+| `src/ui/canvas/CanvasSelectionGeometry.ts` | Selected image/text-box occurrences resolve through `buildObjectScene` + `resolvePlacedInstance` using the existing caret visual hint (page/column/cell/top). No hint keeps the previous first-match behaviour; inline-over-floating image priority and floating-over-inline text-box priority are unchanged. Result box shapes are unchanged, so no consumer or public API break. |
+
+Unit verification:
+
+- `tests/vitest/__tests__/core/objectScene.test.ts`: logical id stability across
+  repagination, unique instance ids for page/column/cell/ordinal repeats,
+  frame/quad/bounds and handle agreement with `objectTransform`, hint
+  resolution (page, position-only, stale hint, deterministic ties, column/cell),
+  rotated inverse hit testing, paint-order and behind-text rules, hit slop.
+- `tests/vitest/__tests__/ui/objectSelectionOverlay.test.tsx`: adapter
+  center/bounds at 0/15/45/90/180/359.9°, every handle cursor at
+  0/15/45/90/135/270°, unrotated compass cursors, crop variant, read-only and
+  empty-selection rendering, repeated floating text-box occurrence selection
+  with and without a hint.
+- Baseline `it.fails` markers for OT-B01 and OT-B08 removed; the assertions now
+  pass against the runtime.
+
+Still open within OT-02 (not claimed here): canvas painting itself does not yet
+consume the scene, the gesture sessions still use the legacy solvers, and no
+Playwright trace or real header/footer repetition fixture exists.
+
+## Gates run
+
+OT-00/OT-01 slice:
 
 ```text
 npm run typecheck     OK
@@ -89,13 +119,25 @@ node scripts/check-import-graph.mjs   OK — 1002 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
+OT-02 scene/identity + cursor slice (2026-12-09):
+
+```text
+npm run typecheck     OK
+eslint (changed src files)   OK (0 errors, 0 warnings)
+npx vitest run --project core   411 files passed, 2752 passed, 4 expected fail, 4 skipped
+npx vitest run --project ui     103 files passed, 583 passed, 3 expected fail
+node scripts/check-import-graph.mjs   OK — 1004 modules, 0 cycles, no core→ui edges
+npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
+```
+
 No browser or performance evidence was produced; the plan's performance targets
 remain unmeasured.
 
 ## Next
 
-1. OT-02: canonical placed-object scene + instance identity; overlay and canvas
-   consume `objectTransform`/`objectResize`; remove the B01/B08 markers.
+1. OT-02 (partial): migrate canvas painting and the gesture sessions onto the
+   scene, then add the Playwright trace and the real header/footer repetition
+   fixture that this slice still owes.
 2. OT-03: unified gesture state machine with transient preview and single
    commit; remove the B03/B04 markers.
 3. OT-04/OT-05: forward/inverse anchor resolver (B06), rotated exclusions and

@@ -166,8 +166,8 @@ describe("OT-B04 rotation gesture", () => {
   });
 });
 
-describe("OT-B01 resize cursors are static compass directions", () => {
-  it.fails("rotates the handle cursor with the frame", () => {
+describe("OT-B01 resize cursors follow the rotated frame (fixed in OT-02)", () => {
+  it("rotates the handle cursor with the frame", () => {
     const host = document.createElement("div");
     const dispose = render(
       () =>
@@ -235,8 +235,8 @@ describe("OT-B05 drag ghost drops the object rotation", () => {
   });
 });
 
-describe("OT-B08 repeated page instances resolve to the first match", () => {
-  it.fails("selects the instance indicated by the visual hint", () => {
+describe("OT-B08 repeated page instances resolve by identity (fixed in OT-02)", () => {
+  it("selects the instance indicated by the visual hint", () => {
     const state = buildImageState(baseImage);
     const paragraph = getParagraphs(state)[0]!;
     const snapshotParagraph: CanvasSnapshotParagraph = {

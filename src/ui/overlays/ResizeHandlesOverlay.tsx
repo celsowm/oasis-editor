@@ -4,6 +4,9 @@ import {
   type ResizeHandleDirection,
 } from "@/ui/resizeGeometry.js";
 import { JSX } from "solid-js";
+import { cursorForHandle } from "@/core/geometry/objectResize.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
+import { selectionOverlayFrame } from "./selectionOverlayFrame.js";
 
 export interface ResizeHandlesOverlayBox {
   left: number;
@@ -34,6 +37,14 @@ export interface ResizeHandlesOverlayProps {
   ) => void;
 }
 
+/** Neutral frame used only while no object is selected (handles are hidden). */
+const EMPTY_FRAME: ObjectFrame = {
+  center: { x: 0, y: 0 },
+  width: 0,
+  height: 0,
+  rotationDeg: 0,
+};
+
 /**
  * Renders the 8-handle selection overlay used to resize a floating/inline
  * object. Shared by image and text-box selection so the handle geometry,
@@ -42,6 +53,13 @@ export interface ResizeHandlesOverlayProps {
 export function ResizeHandlesOverlay(
   props: ResizeHandlesOverlayProps,
 ): JSX.Element {
+  // OT-B01: cursors follow the rotated local axes, not static compass
+  // directions. The frame is the same unrotated-box + center-rotation model
+  // the CSS overlay paints, so cursor and geometry cannot drift apart.
+  const frame = (): ObjectFrame | null => {
+    const box = props.box();
+    return box ? selectionOverlayFrame(box, props.rotation?.() ?? 0) : null;
+  };
   return (
     <div
       aria-hidden="true"
@@ -75,6 +93,9 @@ export function ResizeHandlesOverlay(
               aria-hidden="true"
               class="oasis-editor-resize-handle"
               data-direction={direction}
+              style={{
+                cursor: cursorForHandle(frame() ?? EMPTY_FRAME, direction),
+              }}
               tabIndex={-1}
               type="button"
               onPointerDown={(event): void => {

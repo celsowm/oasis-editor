@@ -5,6 +5,7 @@ import {
   getDocumentSections,
   type EditorBlockNode,
   type EditorDocument,
+  type EditorEditingZone,
   type EditorState,
   type EditorTableNode,
 } from "@/core/model.js";
@@ -17,6 +18,12 @@ import type {
 import type { CanvasSnapshotSlot } from "@/ui/canvas/canvasSnapshotTypes.js";
 import { resolveCaretMetrics } from "@/ui/caret/caretMetrics.js";
 import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
+import {
+  buildObjectScene,
+  resolvePlacedInstance,
+  type PlacedObjectKind,
+  type PlacedObjectPlacement,
+} from "@/layoutProjection/objectScene.js";
 
 export interface SelectedImageSelectionBox {
   paragraphId: string;
@@ -293,6 +300,82 @@ function findTableById(
   return null;
 }
 
+/** Structural view of the snapshot's inline/floating image and text-box entries. */
+interface SnapshotObjectEntry {
+  paragraphId: string;
+  zone: EditorEditingZone;
+  footnoteId?: string;
+  pageIndex: number;
+  startOffset: number;
+  endOffset: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  rotation?: number;
+  behindDoc?: boolean;
+}
+
+/**
+ * OT-B08: repeated page/column/cell occurrences of one logical object share
+ * paragraph id and offsets. Resolve the painted instance through the canonical
+ * object scene using the navigation hint instead of taking the first match.
+ */
+function resolveObjectInstance<T extends SnapshotObjectEntry>(
+  snapshot: CanvasLayoutSnapshot,
+  entries: readonly T[],
+  kind: PlacedObjectKind,
+  floating: boolean,
+  hint: CaretVisualHint | undefined,
+): T | null {
+  if (entries.length === 0) return null;
+  if (entries.length === 1 || !hint) return entries[0]!;
+  const scene = buildObjectScene(
+    entries.map((entry): PlacedObjectPlacement => {
+      const segments = snapshot.paragraphsById.get(entry.paragraphId) ?? [];
+      const segment =
+        segments.find(
+          (candidate): boolean =>
+            candidate.pageIndex === entry.pageIndex &&
+            entry.startOffset >= candidate.startOffset &&
+            entry.startOffset <= candidate.endOffset,
+        ) ??
+        segments.find(
+          (candidate): boolean => candidate.pageIndex === entry.pageIndex,
+        );
+      const cell = segment?.tableCell;
+      return {
+        kind,
+        floating,
+        paragraphId: entry.paragraphId,
+        startOffset: entry.startOffset,
+        endOffset: entry.endOffset,
+        zone: entry.zone,
+        footnoteId: entry.footnoteId,
+        pageIndex: entry.pageIndex,
+        columnIndex: segment?.columnIndex,
+        tableCellKey: cell
+          ? `${cell.tableId}:${cell.rowIndex}:${cell.cellIndex}`
+          : undefined,
+        left: entry.left,
+        top: entry.top,
+        width: entry.width,
+        height: entry.height,
+        rotationDeg: entry.rotation ?? 0,
+        behindDoc: entry.behindDoc ?? false,
+      };
+    }),
+  );
+  const resolved = resolvePlacedInstance(scene, {
+    pageIndex: hint.pageIndex,
+    columnIndex: hint.columnIndex,
+    tableCellKey: hint.tableCellKey,
+    top: hint.top,
+  });
+  const index = resolved ? scene.indexOf(resolved) : 0;
+  return entries[index >= 0 ? index : 0]!;
+}
+
 export function computeCanvasSelectionGeometry(
   snapshot: CanvasLayoutSnapshot,
   state: EditorState,
@@ -323,9 +406,25 @@ export function computeCanvasSelectionGeometry(
       image.paragraphId === normalized.start.paragraphId &&
       image.startOffset === normalized.startParagraphOffset &&
       image.endOffset === normalized.endParagraphOffset;
+    const objectHint =
+      caretHint && caretHint.paragraphId === normalized.start.paragraphId
+        ? caretHint
+        : undefined;
     const selectedImage =
-      snapshot.inlineImages.find(matchesImage) ??
-      snapshot.floatingImages.find(matchesImage);
+      resolveObjectInstance(
+        snapshot,
+        snapshot.inlineImages.filter(matchesImage),
+        "image",
+        false,
+        objectHint,
+      ) ??
+      resolveObjectInstance(
+        snapshot,
+        snapshot.floatingImages.filter(matchesImage),
+        "image",
+        true,
+        objectHint,
+      );
     if (selectedImage) {
       selectedImageBox = {
         paragraphId: selectedImage.paragraphId,
@@ -349,11 +448,22 @@ export function computeCanvasSelectionGeometry(
         box.startOffset === normalized.startParagraphOffset &&
         box.endOffset === normalized.endParagraphOffset;
 
-      const selectedFloating =
-        snapshot.floatingTextBoxes.find(matchesSelection);
+      const selectedFloating = resolveObjectInstance(
+        snapshot,
+        snapshot.floatingTextBoxes.filter(matchesSelection),
+        "textBox",
+        true,
+        objectHint,
+      );
       const selectedInline = selectedFloating
         ? undefined
-        : snapshot.inlineTextBoxes.find(matchesSelection);
+        : resolveObjectInstance(
+            snapshot,
+            snapshot.inlineTextBoxes.filter(matchesSelection),
+            "textBox",
+            false,
+            objectHint,
+          );
       const selectedTextBox = selectedFloating ?? selectedInline;
 
       if (selectedTextBox) {
