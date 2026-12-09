@@ -1,0 +1,113 @@
+/**
+ * Page-edge / object-edge snapping for free floating drags (OT-06).
+ *
+ * Pure geometry: given the moving rectangle, candidate vertical/horizontal
+ * guide coordinates and a threshold in the same units, choose the nearest
+ * candidate for each axis. The result is an additional delta to apply to the
+ * drag, plus the guide line that would be shown. Snapping never accumulates:
+ * callers recompute from the drag origin on every pointer sample.
+ */
+
+import type { Rect } from "@/core/geometry/objectTransform.js";
+
+/** Snapshot geometry captured once at drag start. */
+export interface SnapContext {
+  /** Moving object's resolved rect at pointer-down. */
+  readonly rect: Rect;
+  /** Candidate guide lines in the same coordinate space. */
+  readonly targets: SnapTargets;
+  /** Page rect, used to size the guide lines. */
+  readonly page: Rect;
+}
+
+export interface SnapTargets {
+  /** Absolute x coordinates (page space). */
+  readonly vertical: readonly number[];
+  /** Absolute y coordinates (page space). */
+  readonly horizontal: readonly number[];
+}
+
+export interface SnapResult {
+  /** Additional translation that aligns the nearest edge/center. */
+  readonly deltaX: number;
+  readonly deltaY: number;
+  /** Absolute guide x coordinate, when a vertical snap happened. */
+  readonly guideX?: number;
+  /** Absolute guide y coordinate, when a horizontal snap happened. */
+  readonly guideY?: number;
+}
+
+const NO_SNAP: SnapResult = Object.freeze({ deltaX: 0, deltaY: 0 });
+
+interface AxisMatch {
+  delta: number;
+  guide: number;
+}
+
+function nearest(
+  movingLines: readonly number[],
+  targets: readonly number[],
+  threshold: number,
+): AxisMatch | null {
+  let best: AxisMatch | null = null;
+  for (const line of movingLines) {
+    for (const target of targets) {
+      if (!Number.isFinite(line) || !Number.isFinite(target)) continue;
+      const delta = target - line;
+      if (Math.abs(delta) > threshold) continue;
+      // Strictly smaller wins; equal distances keep the earlier line/target,
+      // which keeps the behaviour deterministic for overlapping candidates.
+      if (!best || Math.abs(delta) < Math.abs(best.delta)) {
+        best = { delta, guide: target };
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Snaps a moving rectangle to the nearest candidate lines.
+ *
+ * The moving lines are the left/center/right edges and top/middle/bottom
+ * edges, so a centered object can snap to a center guide. A non-positive or
+ * non-finite threshold disables snapping.
+ */
+export function snapRect(
+  rect: Rect,
+  targets: SnapTargets,
+  threshold: number,
+): SnapResult {
+  if (!Number.isFinite(threshold) || threshold <= 0) {
+    return NO_SNAP;
+  }
+  if (
+    !Number.isFinite(rect.left) ||
+    !Number.isFinite(rect.top) ||
+    !Number.isFinite(rect.width) ||
+    !Number.isFinite(rect.height)
+  ) {
+    return NO_SNAP;
+  }
+
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const x = nearest(
+    [rect.left, centerX, rect.left + rect.width],
+    targets.vertical,
+    threshold,
+  );
+  const y = nearest(
+    [rect.top, centerY, rect.top + rect.height],
+    targets.horizontal,
+    threshold,
+  );
+  if (!x && !y) {
+    return NO_SNAP;
+  }
+  return {
+    deltaX: x?.delta ?? 0,
+    deltaY: y?.delta ?? 0,
+    ...(x ? { guideX: x.guide } : {}),
+    ...(y ? { guideY: y.guide } : {}),
+  };
+}
