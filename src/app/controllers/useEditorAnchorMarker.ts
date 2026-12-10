@@ -26,6 +26,7 @@ export interface FloatingReanchorTarget {
   paragraphId: string;
   offsetX: number;
   offsetY: number;
+  frame?: { left: number; top: number; width: number; height: number };
 }
 
 export interface AnchorMarkerDragDeps {

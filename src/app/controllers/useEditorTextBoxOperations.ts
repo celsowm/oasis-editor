@@ -34,6 +34,8 @@ export interface EditorTextBoxOperationsDeps {
   zoomFactor?: () => number;
   /** Guide candidates for resize snapping; absent disables snapping. */
   getFloatingSnapContext?: () => SnapContext | null;
+  /** Bounded settle for a reanchored floating object (OT-04); absent disables it. */
+  settleFloatingPlacement?: (desired: { left: number; top: number }) => void;
   /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
   getFloatingReanchorTarget?: (
     clientX: number,
@@ -43,6 +45,8 @@ export interface EditorTextBoxOperationsDeps {
     paragraphId: string;
     offsetX: number;
     offsetY: number;
+    /** Painted frame at the moment the target was resolved (pre-move). */
+    frame?: { left: number; top: number; width: number; height: number };
   } | null;
 }
 
@@ -232,6 +236,12 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
         deps.logger.info(
           `text box drag:reanchor ${sourceParagraphId} -> ${target.paragraphId}`,
         );
+        if (target.frame) {
+          deps.settleFloatingPlacement?.({
+            left: target.frame.left,
+            top: target.frame.top,
+          });
+        }
       }
     }
 

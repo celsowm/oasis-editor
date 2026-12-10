@@ -123,6 +123,8 @@ export interface EditorImageOperationsDeps {
   zoomFactor?: () => number;
   /** Snapshot geometry for drag-time snapping; absent disables snapping. */
   getFloatingSnapContext?: () => SnapContext | null;
+  /** Bounded settle for a reanchored floating object (OT-04); absent disables it. */
+  settleFloatingPlacement?: (desired: { left: number; top: number }) => void;
   /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
   getFloatingReanchorTarget?: (
     clientX: number,
@@ -132,6 +134,8 @@ export interface EditorImageOperationsDeps {
     paragraphId: string;
     offsetX: number;
     offsetY: number;
+    /** Painted frame at the moment the target was resolved (pre-move). */
+    frame?: { left: number; top: number; width: number; height: number };
   } | null;
   /** Scroll viewport for edge autoscroll during floating drags. */
   viewportRef?: () => HTMLElement | null;
@@ -587,6 +591,12 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
             deps.logger.info(
               `image drag:reanchor ${dragState.paragraphId} -> ${target.paragraphId}`,
             );
+            if (target.frame) {
+              deps.settleFloatingPlacement?.({
+                left: target.frame.left,
+                top: target.frame.top,
+              });
+            }
           }
         }
       }

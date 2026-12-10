@@ -355,6 +355,8 @@ function createEditorInteractionRuntimeImpl(
     paragraphId: string;
     offsetX: number;
     offsetY: number;
+    /** Painted frame at the moment the target was resolved (pre-move). */
+    frame: { left: number; top: number; width: number; height: number };
   } | null => {
     const surface = surfaceRef();
     if (!surface) return null;
@@ -461,6 +463,12 @@ function createEditorInteractionRuntimeImpl(
       paragraphId: target.paragraphId,
       offsetX: entry.left - hOrigin,
       offsetY: entry.top - vOrigin,
+      frame: {
+        left: entry.left,
+        top: entry.top,
+        width: entry.width,
+        height: entry.height,
+      },
     };
   };
 
@@ -589,6 +597,7 @@ function createEditorInteractionRuntimeImpl(
     zoomFactor,
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
     getFloatingReanchorTarget: captureFloatingReanchorTarget,
+    settleFloatingPlacement,
     viewportRef: (): HTMLElement | null => viewportRef() ?? null,
   });
 
@@ -603,6 +612,7 @@ function createEditorInteractionRuntimeImpl(
     zoomFactor,
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
     getFloatingReanchorTarget: captureFloatingReanchorTarget,
+    settleFloatingPlacement,
   });
 
   const styleController = createEditorStyleController({
