@@ -63,7 +63,19 @@ function pointerEvent(
   }) as unknown as PointerEvent;
 }
 
-function harness(initial: EditorState, zoom = 1): {
+function harness(
+  initial: EditorState,
+  zoom = 1,
+  reanchor?: (
+    clientX: number,
+    clientY: number,
+  ) => {
+    position: ReturnType<typeof paragraphOffsetToPosition>;
+    paragraphId: string;
+    offsetX: number;
+    offsetY: number;
+  } | null,
+): {
   ops: ReturnType<typeof createEditorTextBoxOperations>;
   state: () => EditorState;
   history: () => EditorHistoryState;
@@ -89,12 +101,18 @@ function harness(initial: EditorState, zoom = 1): {
     cloneState: (state): EditorState => state,
     logger: createEditorLogger("test"),
     zoomFactor: () => zoom,
+    getFloatingReanchorTarget: reanchor,
   });
   return { ops, state: () => current, history: () => history };
 }
 
 function boxOf(state: EditorState): EditorTextBoxData {
   return getRunTextBox(getParagraphs(state)[0]!.runs[0]!)!;
+}
+
+function boxIn(paragraph: ReturnType<typeof getParagraphs>[number]): EditorTextBoxData | null {
+  const run = paragraph.runs.find((candidate) => candidate.kind === "textBox");
+  return run ? (getRunTextBox(run) ?? null) : null;
 }
 
 describe("floating text box body drag", () => {
@@ -224,5 +242,75 @@ describe("floating text box body drag", () => {
     expect(boxOf(h.state()).floating).toBeUndefined();
     expect(h.state()).toBe(initial);
     expect(h.history().undoStack).toHaveLength(0);
+  });
+
+  it("reanchors to the target paragraph and rebases offsets", () => {
+    const source = createEditorParagraphFromRuns([
+      { text: "\uFFFC", textBox: floatingBox() },
+      { text: "source" },
+    ]);
+    const target = createEditorParagraphFromRuns([{ text: "target" }]);
+    const base = createEditorStateFromDocument(
+      createEditorDocument([source, target]),
+    );
+    const initial: EditorState = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(source, 0),
+        focus: paragraphOffsetToPosition(source, 1),
+      },
+    };
+    const h = harness(initial, 1, () => ({
+      position: paragraphOffsetToPosition(target, 0),
+      paragraphId: target.id,
+      offsetX: 42,
+      offsetY: 64,
+    }));
+
+    h.ops.startTextBoxBodyDrag(
+      source.id,
+      0,
+      pointerEvent("pointerdown", { x: 100, y: 100 }),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 230, y: 220 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 230, y: 220 }));
+
+    const paragraphs = getParagraphs(h.state());
+    expect(boxIn(paragraphs[0]!)).toBeNull();
+    const moved = boxIn(paragraphs[1]!)!;
+    expect(moved.floating?.positionH?.offset).toBeCloseTo(42 * EMU_PER_PX, 6);
+    expect(moved.floating?.positionV?.offset).toBeCloseTo(64 * EMU_PER_PX, 6);
+    expect(h.state().selection.focus.paragraphId).toBe(paragraphs[1]!.id);
+    expect(h.history().undoStack).toHaveLength(1);
+    const previous = h.history().undoStack[0] as EditorState;
+    expect(boxIn(getParagraphs(previous)[0]!)).not.toBeNull();
+  });
+
+  it("keeps the plain translation when the target is the source paragraph", () => {
+    const initial = buildState(floatingBox());
+    const h = harness(initial, 1, () => ({
+      position: paragraphOffsetToPosition(
+        getParagraphs(initial)[0]!,
+        0,
+      ),
+      paragraphId: getParagraphs(initial)[0]!.id,
+      offsetX: 42,
+      offsetY: 64,
+    }));
+    const paragraph = getParagraphs(initial)[0]!;
+
+    h.ops.startTextBoxBodyDrag(
+      paragraph.id,
+      0,
+      pointerEvent("pointerdown", { x: 100, y: 100 }),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 130, y: 120 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 130, y: 120 }));
+
+    expect(boxOf(h.state()).floating?.positionH?.offset).toBeCloseTo(
+      40 * EMU_PER_PX,
+      6,
+    );
+    expect(h.history().undoStack).toHaveLength(1);
   });
 });

@@ -3,6 +3,7 @@ import {
   getSelectedTextBoxRotation,
   getSelectedTextBoxRun,
   moveSelectedFloatingTextBoxBy,
+  reanchorSelectedFloatingTextBox,
   resizeSelectedTextBox,
   rotateSelectedTextBox,
 } from "@/core/commands/textBox.js";
@@ -33,6 +34,16 @@ export interface EditorTextBoxOperationsDeps {
   zoomFactor?: () => number;
   /** Guide candidates for resize snapping; absent disables snapping. */
   getFloatingSnapContext?: () => SnapContext | null;
+  /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
+  getFloatingReanchorTarget?: (
+    clientX: number,
+    clientY: number,
+  ) => {
+    position: import("@/core/model.js").EditorPosition;
+    paragraphId: string;
+    offsetX: number;
+    offsetY: number;
+  } | null;
 }
 
 export function createEditorTextBoxOperations(
@@ -195,17 +206,43 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     if (!drag || event.pointerId !== drag.pointerId) return;
     finishBodyDrag();
     if (!drag.moved) return;
-    deps.updateHistoryState((current) => ({
-      ...current,
-      undoStack: appendEditorHistoryEntry(
-        current.undoStack,
-        deps.cloneState(drag.initialState),
-      ),
-      redoStack: [],
-    }));
-    deps.logger.info(
-      `text box drag:done ${drag.initialState.selection.anchor.paragraphId}`,
+
+    // Cross-page drops move the run to the target owner paragraph and rebase
+    // the offsets in one state write before the history entry captures the
+    // pre-drag state.
+    let reanchored = false;
+    const target = deps.getFloatingReanchorTarget?.(
+      event.clientX,
+      event.clientY,
     );
+    const sourceParagraphId = drag.initialState.selection.anchor.paragraphId;
+    if (target && target.paragraphId !== sourceParagraphId) {
+      const next = reanchorSelectedFloatingTextBox(
+        deps.state,
+        target.position,
+        target.offsetX,
+        target.offsetY,
+      );
+      if (next !== deps.state) {
+        deps.applyState(next);
+        reanchored = true;
+        deps.logger.info(
+          `text box drag:reanchor ${sourceParagraphId} -> ${target.paragraphId}`,
+        );
+      }
+    }
+
+    if (reanchored || drag.moved) {
+      deps.updateHistoryState((current) => ({
+        ...current,
+        undoStack: appendEditorHistoryEntry(
+          current.undoStack,
+          deps.cloneState(drag.initialState),
+        ),
+        redoStack: [],
+      }));
+      deps.logger.info(`text box drag:done ${sourceParagraphId}`);
+    }
   }
 
   function handleBodyDragCancel(): void {

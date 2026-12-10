@@ -519,6 +519,7 @@ function createEditorInteractionRuntimeImpl(
     logger,
     zoomFactor,
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
+    getFloatingReanchorTarget: captureFloatingReanchorTarget,
   });
 
   const styleController = createEditorStyleController({
