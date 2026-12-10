@@ -270,9 +270,19 @@ describe("floating anchor marker overlay", () => {
     expect(marker!.dataset.locked).toBe("true");
     expect(marker!.dataset.pageIndex).toBe("2");
     expect(marker!.dataset.zone).toBe("header");
-    expect(marker!.style.left).toBe("286px");
-    expect(marker!.style.top).toBe("408px");
+    // Engine 3.0: 22px badge, 6px gap before the first line (left − 28),
+    // vertically centered on the line (top + height/2 − 11).
+    expect(marker!.style.left).toBe("272px");
+    expect(marker!.style.top).toBe("401px");
     expect(marker!.title).toBe("Anchor locked");
+    // Recognizable glyphs, not a bare dot: anchor + lock badge for locked.
+    expect(
+      marker!.querySelector(".oasis-editor-floating-anchor-glyph"),
+    ).not.toBeNull();
+    expect(
+      marker!.querySelector(".oasis-editor-floating-anchor-lock"),
+    ).not.toBeNull();
+    expect(marker!.dataset.dropTarget).toBe("none");
     dispose();
   });
 

@@ -205,11 +205,19 @@
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
 }
 
+/*
+ * Selection outline (Engine 3.0). The div's border box IS the object's
+ * unrotated frame: left/top/width/height come straight from the snapshot
+ * box, and rotation is a CSS transform about the center. Handles are
+ * positioned relative to the padding box, which sits 2px (the border
+ * width) inside the frame corners — the handle rules below compensate by
+ * exactly that inset so every handle center lands on the frame corner /
+ * edge midpoint. Do not change the border width without updating them.
+ */
 .oasis-editor-selection-overlay {
   position: absolute;
   box-sizing: border-box;
   border: 2px solid rgba(37, 99, 235, 0.9);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
   border-radius: 2px;
   z-index: 3;
   pointer-events: auto;
@@ -232,24 +240,46 @@
 }
 
 /*
- * Anchor marker for a selected floating object (OT-04). Small dot in the left
- * margin of the anchor paragraph's first line; a locked anchor (wp:anchor
- * @locked) uses a hollow amber ring so the frozen owner paragraph is visible.
+ * Anchor affordance for a selected floating object (Engine 3.0). The anchor
+ * denotes semantic paragraph ownership, so it renders as an anchor glyph in
+ * a 22px badge in the left margin of the owning paragraph's first line —
+ * deliberately unlike a resize handle. A locked anchor (wp:anchor@locked)
+ * turns amber and gains a lock badge: the owner paragraph is frozen while
+ * geometry stays draggable. `data-drop-target="valid"` marks a legal
+ * destination paragraph under the pointer during a reanchor drag.
  */
 .oasis-editor-floating-anchor {
   appearance: none;
   padding: 0;
-  border: none;
   font: inherit;
   position: absolute;
-  width: 8px;
-  height: 8px;
+  width: 22px;
+  height: 22px;
   box-sizing: border-box;
-  border-radius: 50%;
-  background: rgba(37, 99, 235, 0.9);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid rgba(59, 130, 246, 0.55);
+  background: rgba(37, 99, 235, 0.12);
+  color: rgba(37, 99, 235, 0.95);
   z-index: 4;
   pointer-events: none;
+}
+
+.oasis-editor-floating-anchor-glyph {
+  display: block;
+}
+
+.oasis-editor-floating-anchor-lock {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  box-sizing: content-box;
+  padding: 1px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 119, 6, 0.65);
+  background: #ffffff;
+  color: rgba(180, 83, 9, 0.95);
 }
 
 .oasis-editor-floating-anchor[data-draggable="true"] {
@@ -258,18 +288,36 @@
   touch-action: none;
 }
 
+.oasis-editor-floating-anchor[data-draggable="true"]:hover {
+  border-color: rgba(37, 99, 235, 0.9);
+  background: rgba(37, 99, 235, 0.22);
+}
+
 .oasis-editor-floating-anchor[data-draggable="true"]:active {
   cursor: grabbing;
 }
 
-.oasis-editor-floating-anchor[data-locked="true"] {
-  background: transparent;
-  border: 2px solid rgba(217, 119, 6, 0.95);
-  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+.oasis-editor-floating-anchor[data-drop-target="valid"] {
+  border-color: rgba(37, 99, 235, 0.95);
+  background: rgba(37, 99, 235, 0.28);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
 }
 
-.oasis-editor-floating-anchor-textbox {
+.oasis-editor-floating-anchor[data-locked="true"] {
+  border-color: rgba(217, 119, 6, 0.65);
+  background: rgba(217, 119, 6, 0.14);
+  color: rgba(180, 83, 9, 0.95);
+}
+
+/* Destination paragraph painted during an anchor reassign drag. */
+.oasis-editor-anchor-target-highlight {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 3;
+  pointer-events: none;
+  border: 1.5px dashed rgba(37, 99, 235, 0.9);
   border-radius: 2px;
+  background: rgba(37, 99, 235, 0.08);
 }
 
 .oasis-editor-image-selection-overlay {
@@ -305,109 +353,93 @@
   user-select: none;
 }
 
+/*
+ * Crop handles (Engine 3.0): same 28px translate-centered hit targets as
+ * the selection handles, with Word-style black bracket marks drawn from
+ * the frame point (the button center) outward. The crop outline border is
+ * 1px, so frame points sit -1px from the padding box.
+ */
 .oasis-editor-image-crop-overlay .oasis-editor-resize-handle {
-  width: 18px;
-  height: 18px;
-  border-radius: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 
 .oasis-editor-image-crop-overlay .oasis-editor-resize-handle::before,
 .oasis-editor-image-crop-overlay .oasis-editor-resize-handle::after {
+  inset: auto;
   position: absolute;
   display: block;
   content: "";
+  border: none;
+  border-radius: 0;
   background: #111827;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
 }
 
-.oasis-editor-image-crop-overlay .oasis-editor-resize-handle::before {
-  width: 18px;
-  height: 4px;
-}
-
-.oasis-editor-image-crop-overlay .oasis-editor-resize-handle::after {
-  width: 4px;
-  height: 18px;
-}
-
+/* Corner brackets: 18px bars extending outward from the frame corner. */
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="nw"]::before,
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="sw"]::before {
-  left: 0;
+  width: 18px;
+  height: 4px;
+  right: 50%;
+  top: calc(50% - 2px);
 }
 
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="ne"]::before,
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="se"]::before {
-  right: 0;
+  width: 18px;
+  height: 4px;
+  left: 50%;
+  top: calc(50% - 2px);
 }
 
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="nw"]::after,
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="ne"]::after {
-  top: 0;
+  width: 4px;
+  height: 18px;
+  bottom: 50%;
+  left: calc(50% - 2px);
 }
 
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="sw"]::after,
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="se"]::after {
-  bottom: 0;
+  width: 4px;
+  height: 18px;
+  top: 50%;
+  left: calc(50% - 2px);
 }
 
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="n"],
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="s"] {
-  width: 28px;
-  height: 8px;
-}
-
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="n"] {
-  top: -4px;
-  left: calc(50% - 14px);
-}
-
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="s"] {
-  bottom: -4px;
-  left: calc(50% - 14px);
-}
-
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="e"],
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="w"] {
-  width: 8px;
-  height: 28px;
-}
-
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="e"] {
-  top: calc(50% - 14px);
-  right: -4px;
-}
-
-.oasis-editor-image-crop-overlay
-  .oasis-editor-resize-handle[data-direction="w"] {
-  top: calc(50% - 14px);
-  left: -4px;
-}
-
+/* Edge midpoints: single centered 28px bar. */
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="n"]::before,
 .oasis-editor-image-crop-overlay
   .oasis-editor-resize-handle[data-direction="s"]::before {
   width: 28px;
   height: 4px;
-  left: 0;
+  left: calc(50% - 14px);
+  top: calc(50% - 2px);
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="n"]::after,
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="s"]::after,
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="e"]::before,
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="w"]::before {
+  width: 0;
+  height: 0;
 }
 
 .oasis-editor-image-crop-overlay
@@ -416,7 +448,57 @@
   .oasis-editor-resize-handle[data-direction="w"]::after {
   width: 4px;
   height: 28px;
-  top: 0;
+  left: calc(50% - 2px);
+  top: calc(50% - 14px);
+}
+
+/* Crop handle centers on the frame points (1px border inset). */
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="nw"] {
+  top: -1px;
+  left: -1px;
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="n"] {
+  top: -1px;
+  left: 50%;
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="ne"] {
+  top: -1px;
+  left: calc(100% + 1px);
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="e"] {
+  top: 50%;
+  left: calc(100% + 1px);
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="se"] {
+  top: calc(100% + 1px);
+  left: calc(100% + 1px);
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="s"] {
+  top: calc(100% + 1px);
+  left: 50%;
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="sw"] {
+  top: calc(100% + 1px);
+  left: -1px;
+}
+
+.oasis-editor-image-crop-overlay
+  .oasis-editor-resize-handle[data-direction="w"] {
+  top: 50%;
+  left: -1px;
 }
 
 .oasis-editor-caret {
@@ -675,97 +757,156 @@
   margin-top: 6px;
 }
 
+/*
+ * Resize handles (Engine 3.0 precision layout). The button is a 28px
+ * invisible hit target (touch-friendly); the visible 12px circle is drawn
+ * by ::before, centered in the button. `transform: translate(-50%, -50%)`
+ * puts the button center exactly on its positioned point, and the -2px
+ * offsets compensate the overlay's 2px border (positions are relative to
+ * the padding box), so every handle center coincides with the frame
+ * corner / edge midpoint — the same point the outline stroke passes
+ * through and the same point hit-testing and the resize solver use.
+ * Visual diameter and hit target are deliberately different sizes.
+ */
 .oasis-editor-resize-handle {
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
   padding: 0;
   /* Dragging a handle is unambiguous: never let the browser pan instead. */
   touch-action: none;
-  border: 2px solid var(--oasis-paper);
-  border-radius: 999px;
-  background: var(--oasis-caret-color);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
   pointer-events: auto;
 }
 
+.oasis-editor-resize-handle::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  display: block;
+  border-radius: 999px;
+  border: 1.5px solid rgba(37, 99, 235, 0.95);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+}
+
+.oasis-editor-resize-handle:hover::before {
+  background: #eff6ff;
+}
+
+.oasis-editor-resize-handle:active::before {
+  background: rgba(37, 99, 235, 0.9);
+}
+
 .oasis-editor-resize-handle[data-direction="nw"] {
-  top: -7px;
-  left: -7px;
+  top: -2px;
+  left: -2px;
   cursor: nwse-resize;
 }
 
 .oasis-editor-resize-handle[data-direction="n"] {
-  top: -7px;
-  left: calc(50% - 7px);
+  top: -2px;
+  left: 50%;
   cursor: ns-resize;
 }
 
 .oasis-editor-resize-handle[data-direction="ne"] {
-  top: -7px;
-  right: -7px;
+  top: -2px;
+  left: calc(100% + 2px);
   cursor: nesw-resize;
 }
 
 .oasis-editor-resize-handle[data-direction="e"] {
-  top: calc(50% - 7px);
-  right: -7px;
+  top: 50%;
+  left: calc(100% + 2px);
   cursor: ew-resize;
 }
 
 .oasis-editor-resize-handle[data-direction="se"] {
-  right: -7px;
-  bottom: -7px;
+  top: calc(100% + 2px);
+  left: calc(100% + 2px);
   cursor: nwse-resize;
 }
 
 .oasis-editor-resize-handle[data-direction="s"] {
-  bottom: -7px;
-  left: calc(50% - 7px);
+  top: calc(100% + 2px);
+  left: 50%;
   cursor: ns-resize;
 }
 
 .oasis-editor-resize-handle[data-direction="sw"] {
-  bottom: -7px;
-  left: -7px;
+  top: calc(100% + 2px);
+  left: -2px;
   cursor: nesw-resize;
 }
 
 .oasis-editor-resize-handle[data-direction="w"] {
-  top: calc(50% - 7px);
-  left: -7px;
+  top: 50%;
+  left: -2px;
   cursor: ew-resize;
 }
 
-/* Rotation knob: sits above the top-center edge, connected by a short stem. */
+/*
+ * Rotation knob: a 28px hit target whose center sits 24px beyond the top
+ * edge on the local north axis (top:-26px from the padding box = -24px
+ * from the border-box edge). The ::after stem runs from the knob center
+ * down to the outline's outer edge (24px), so knob, stem and outline are
+ * connected at every rotation with no gap or overlap. The knob rotates
+ * with the overlay because it lives inside the rotated frame.
+ */
 .oasis-editor-rotate-handle {
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
   padding: 0;
   touch-action: none;
-  top: -28px;
-  left: calc(50% - 7px);
-  border: 2px solid var(--oasis-paper);
-  border-radius: 999px;
-  background: var(--oasis-caret-color);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+  top: -26px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: none;
+  border-radius: 0;
+  background: transparent;
   cursor: grab;
   pointer-events: auto;
+}
+
+.oasis-editor-rotate-handle::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  display: block;
+  border-radius: 999px;
+  border: 1.5px solid rgba(37, 99, 235, 0.95);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+}
+
+.oasis-editor-rotate-handle:hover::before {
+  background: #eff6ff;
 }
 
 .oasis-editor-rotate-handle:active {
   cursor: grabbing;
 }
 
-.oasis-editor-rotate-handle::before {
+.oasis-editor-rotate-handle:active::before {
+  background: rgba(37, 99, 235, 0.9);
+}
+
+.oasis-editor-rotate-handle::after {
   content: "";
   position: absolute;
-  top: 12px;
+  top: 50%;
   left: calc(50% - 1px);
   width: 2px;
-  height: 14px;
+  height: 24px;
   background: rgba(37, 99, 235, 0.9);
+  z-index: -1;
 }
 
 .oasis-editor-input {
