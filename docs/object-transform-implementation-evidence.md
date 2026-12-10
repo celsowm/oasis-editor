@@ -118,8 +118,8 @@ fixture exists.
 | `src/core/geometry/objectRotate.ts` | Bearing solver: captures the pivot and base angle at pointer-down, accumulates the shortest signed bearing change (`normalizeAngleDelta`) so a full revolution stays monotonic across 0°/360°, ignores samples inside the pivot dead zone, and applies Shift snapping to the reported angle only — the accumulated angle survives a modifier release. |
 | `src/core/geometry/objectGesture.ts` | Shared lifecycle `idle → armed → active → committed/canceled`: captures the immutable initial frame, records the latest preview, reports `committed: false` for sub-tolerance movement (no-op click), and cancels without committing. Browser-free; sessions own pointer events and history. |
 | `src/app/controllers/createRotateSession.ts` | Wired to the shared lifecycle and the bearing solver. Rotation now starts from the object's current angle (`getRotation` adapter method) instead of the absolute pointer bearing; `pointerup` commits exactly one undo entry when the angle changed; `pointercancel`, Escape and window blur restore the captured state without touching history. |
-| `src/app/controllers/createResizeSession.ts` | Wired to the same lifecycle: live previews still apply through the adapter, `pointerup` pushes history only when a dimension actually changed, and `pointercancel`/Escape/blur restore the pre-resize state. Resize/rotate sessions still write canonical state per move (see preview row below). |
-| `src/ui/canvas/dragPreview.ts` | Transient move-drag preview store (OT-03): floating image/text-box drags record only the total page-space delta here; canonical state, layout and history stay untouched until pointerup commits once. Painters offset the previewed fragment, the layout sync patches the cached snapshot entry (selection overlay + snap reads follow), and a dedicated epoch signal repaints the canvas without relayout. Cancel clears the preview with no state write. Resize/rotate sessions are not previewed yet. |
+| `src/app/controllers/createResizeSession.ts` | Wired to the same lifecycle: live previews still apply through the adapter, `pointerup` pushes history only when a dimension actually changed, and `pointercancel`/Escape/blur restore the pre-resize state. All three session kinds preview transiently (see preview row below). |
+| `src/ui/canvas/dragPreview.ts` | Transient gesture preview store (OT-03): floating move/resize/rotate gestures record only their total delta, absolute frame, or rotation here; canonical state, layout and history stay untouched until pointerup commits once through the existing adapters. Painters apply the preview (move offset, resize frame, rotation), the layout sync patches cached snapshot entries from recorded originals (selection overlay + snap reads follow), and a dedicated epoch signal repaints the canvas without relayout. Cancel clears the preview with no state write. |
 | `src/core/commands/image.ts`, `src/core/commands/textBox.ts` | Resize keeps fractional dimensions (minimum clamp only), rotation keeps fractional degrees normalized into `[0, 360)`, and non-finite input leaves the object unchanged. Ribbon numeric adapters still quantize deliberately. |
 
 Unit and UI verification:
@@ -129,7 +129,7 @@ Unit and UI verification:
 - `tests/vitest/__tests__/core/objectTransformCommands.test.ts`: fractional image/text-box sizes and rotation, minimum clamp, non-finite guard, selection preservation.
 - `tests/vitest/__tests__/ui/objectResizeSession.test.tsx`: live preview + single history entry, `pointercancel` and Escape restore without history, no-move no-op, fractional preview.
 - `tests/vitest/__tests__/ui/objectRotateSession.test.tsx`: relative rotation commit, Escape restore, Shift snap then continuous resume, no-move no-op.
-- `tests/vitest/__tests__/ui/objectDragPreview.test.ts`: preview moves write no canonical state (store carries the total delta), pointerup commits exactly once with one history entry (images and text boxes), Escape clears the preview with zero writes.
+- `tests/vitest/__tests__/ui/objectDragPreview.test.ts`: preview moves write no canonical state (store carries the total delta), pointerup commits exactly once with one history entry (images, text boxes, resize and rotate sessions), cancel/Escape clears the preview with zero writes.
 - Baseline `it.fails` markers for OT-B03 (2 tests) and OT-B04 (2 tests) removed; the baseline rotation harness now supplies the required `getRotation` adapter method.
 
 ### OT-03 wiring — rotation-aware resize and drag ghost
@@ -156,11 +156,10 @@ Unit and UI verification:
 - Baseline `it.fails` markers for OT-B05 removed; the component assertion now
   passes.
 
-Still open within OT-03: resize/rotate sessions still mutate canonical state
-per pointer move (move drags preview transiently via `dragPreview.ts`), and
-the renderer still paints through per-object paths rather than one preview
-surface. Playwright gesture traces and a measured drag characterization
-exist (see Gates).
+Still open within OT-03: the renderer still paints through per-object paths
+rather than one preview surface; all three gesture kinds preview through
+`dragPreview.ts` with single commits. Playwright gesture traces and measured
+drag characterization exist (see Gates).
 
 ## OT-04 — floating reference switch (partial)
 
@@ -493,9 +492,10 @@ overlay tracking the preview exactly, median 17 ms / p95 19 ms per move. No
 1. OT-02 (partial): migrate canvas painting and hit testing onto the scene.
    Browser coverage now spans default/first/even headers, the default footer
    and table-cell anchors.
-2. OT-03 (partial): move drags preview transiently (see `dragPreview.ts`);
-   resize/rotate sessions still write canonical state per move and could adopt
-   the same store. Gesture wiring itself is covered by the Playwright spec.
+2. OT-03 (partial): move/resize/rotate gestures preview transiently via
+   `dragPreview.ts`; remaining work is consolidating the per-object paint
+   paths behind one preview surface. Gesture wiring is covered by the
+   Playwright spec.
 3. OT-04 (partial): touch. Body-drag settling after a
    cross-page reanchor is implemented, as are first/even header and footer
    browser coverage. The anchor
