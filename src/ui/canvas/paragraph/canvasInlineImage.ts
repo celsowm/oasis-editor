@@ -240,19 +240,39 @@ export function drawFloatingImagesForParagraph(options: {
       const src = resolveImageSrc(state.document, image.src);
       const img = getCachedCanvasImage(src, onUpdate);
       if (img.complete && img.naturalWidth > 0) {
-        // OT-03: during a transient drag preview the painted image follows
-        // the pointer while canonical state stays at the drag origin.
+        // OT-03: during a transient preview the painted image follows the
+        // gesture (move delta, resize frame, or rotation) while canonical
+        // state stays at the gesture origin.
         const preview = dragPreviewFor(
           fragment.paragraphId,
           fragment.startOffset,
         );
-        drawImageFragment(
-          ctx,
-          img,
-          image,
-          rect.x + (preview?.dx ?? 0),
-          rect.y + (preview?.dy ?? 0),
-        );
+        if (preview?.frame) {
+          drawImageFragment(
+            ctx,
+            img,
+            {
+              ...image,
+              width: preview.frame.width,
+              height: preview.frame.height,
+              rotation: preview.rotation ?? image.rotation,
+            },
+            preview.frame.left,
+            preview.frame.top,
+          );
+        } else if (preview) {
+          drawImageFragment(
+            ctx,
+            img,
+            preview.rotation === undefined
+              ? image
+              : { ...image, rotation: preview.rotation },
+            rect.x + preview.dx,
+            rect.y + preview.dy,
+          );
+        } else {
+          drawImageFragment(ctx, img, image, rect.x, rect.y);
+        }
       }
     }
   }

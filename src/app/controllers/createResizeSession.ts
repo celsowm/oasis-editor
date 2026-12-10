@@ -23,6 +23,7 @@ import {
   type EditorHistoryState,
 } from "@/ui/editorHistory.js";
 import type { EditorLogger } from "@/utils/logger.js";
+import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
 
 export interface ResizeSessionSelection {
   width: number;
@@ -79,6 +80,13 @@ export interface ResizeSessionDeps {
   zoomFactor?: () => number;
   /** Guide candidates for resize snapping; absent disables snapping. */
   getSnapContext?: () => SnapContext | null;
+  /**
+   * OT-03 transient preview: moves update only the preview store (absolute
+   * frame from the solver) and pointerup commits once through the adapter.
+   * Requires the caller to supply `startFrame` with page position; without
+   * it the session falls back to per-move canonical writes.
+   */
+  useDragPreview?: boolean;
 }
 
 interface ActiveResize {
@@ -96,6 +104,10 @@ interface ActiveResize {
   /** Guide candidates captured at pointer-down. */
   snapContext: SnapContext | null;
   initialState: EditorState;
+  /** Latest solved size/center, committed once on pointerup under preview. */
+  lastWidth: number;
+  lastHeight: number;
+  lastCenter: { x: number; y: number };
 }
 
 /** Local frame template: the solver only needs size/angle, not page position. */
@@ -224,19 +236,39 @@ export function createResizeSession(
       return;
     }
 
-    deps.applyState(
-      adapter.applyResize(
-        withSelection(deps.state, selection),
-        width,
-        height,
-        resize.handleDirection,
-        nextFrame.center,
-        {
-          width: width - resize.startWidth,
-          height: height - resize.startHeight,
+    resize.lastWidth = width;
+    resize.lastHeight = height;
+    resize.lastCenter = nextFrame.center;
+    if (deps.useDragPreview && resize.startFrame) {
+      const centerX = resize.startFrame.center.x + nextFrame.center.x;
+      const centerY = resize.startFrame.center.y + nextFrame.center.y;
+      setFloatingDragPreview({
+        paragraphId: resize.paragraphId,
+        startOffset: resize.paragraphOffset,
+        dx: 0,
+        dy: 0,
+        frame: {
+          left: centerX - width / 2,
+          top: centerY - height / 2,
+          width,
+          height,
         },
-      ),
-    );
+      });
+    } else {
+      deps.applyState(
+        adapter.applyResize(
+          withSelection(deps.state, selection),
+          width,
+          height,
+          resize.handleDirection,
+          nextFrame.center,
+          {
+            width: width - resize.startWidth,
+            height: height - resize.startHeight,
+          },
+        ),
+      );
+    }
     lifecycle.update({
       ...nextFrame,
       rotationDeg: 0,
@@ -259,6 +291,31 @@ export function createResizeSession(
     const resize = active;
     if (resize) {
       const { committed } = lifecycle.commit();
+      if (deps.useDragPreview && resize.startFrame) {
+        setFloatingDragPreview(null);
+        if (committed) {
+          const selection = selectionForObject(
+            deps.state,
+            resize.paragraphId,
+            resize.paragraphOffset,
+          );
+          if (selection) {
+            deps.applyState(
+              adapter.applyResize(
+                withSelection(deps.state, selection),
+                resize.lastWidth,
+                resize.lastHeight,
+                resize.handleDirection,
+                resize.lastCenter,
+                {
+                  width: resize.lastWidth - resize.startWidth,
+                  height: resize.lastHeight - resize.startHeight,
+                },
+              ),
+            );
+          }
+        }
+      }
       if (committed) {
         pushHistory(resize.initialState);
       }
@@ -272,7 +329,11 @@ export function createResizeSession(
     const resize = active;
     if (resize) {
       lifecycle.cancel();
-      deps.applyState(deps.cloneState(resize.initialState));
+      if (deps.useDragPreview && resize.startFrame) {
+        setFloatingDragPreview(null);
+      } else {
+        deps.applyState(deps.cloneState(resize.initialState));
+      }
     }
     stop();
     deps.focusInput();
@@ -294,6 +355,9 @@ export function createResizeSession(
   };
 
   const stop = (): void => {
+    if (deps.useDragPreview) {
+      setFloatingDragPreview(null);
+    }
     active = null;
     pointer.release();
     lifecycle.reset();
@@ -338,6 +402,9 @@ export function createResizeSession(
       startWidth: selected.width,
       startHeight: selected.height,
       rotationDeg: Number.isFinite(rotationDeg) ? rotationDeg : 0,
+      lastWidth: 0,
+      lastHeight: 0,
+      lastCenter: { x: 0, y: 0 },
       startFrame: startFrame ?? null,
       snapContext: deps.getSnapContext?.() ?? null,
       initialState: deps.cloneState(initialState),

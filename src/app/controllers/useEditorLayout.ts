@@ -293,13 +293,21 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
   });
   const canvasSnapshotProvider = createCanvasLayoutSnapshotProvider();
 
-  // OT-03 transient drag preview: patch the cached snapshot's entry for the
-  // dragged run by the preview delta (restoring the previous delta first), so
-  // selection geometry, the overlay and snap reads follow the pointer while
-  // canonical state is untouched. The canvas painter offsets the fragment
-  // itself via the same store.
-  let appliedPreviewDelta = { dx: 0, dy: 0 };
-  let appliedPreviewKey = "";
+  // OT-03 transient drag preview: patch the cached snapshot's entries for
+  // the dragged run from their recorded originals (delta for moves, absolute
+  // frame for resizes, rotation for rotates), so selection geometry, the
+  // overlay and snap reads follow the gesture while canonical state is
+  // untouched. Painters apply the same preview via the store. Originals are
+  // recorded per entry object in a WeakMap, so a rebuilt snapshot (new entry
+  // objects) simply re-records on its first patch.
+  interface PreviewEntryOriginal {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    rotation?: number;
+  }
+  const previewOriginals = new WeakMap<object, PreviewEntryOriginal>();
   const patchSnapshotForPreview = (
     preview: FloatingDragPreview | null,
   ): void => {
@@ -312,34 +320,53 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       zoomFactor: props.zoomFactor?.(),
     });
     if (!snapshot) return;
-    const shiftMatching = (key: string, dx: number, dy: number): void => {
-      if (!key || (dx === 0 && dy === 0)) return;
-      const apply = (entry: {
-        paragraphId: string;
-        startOffset: number;
-        left: number;
-        top: number;
-      }): void => {
-        if (`${entry.paragraphId}:${entry.startOffset}` === key) {
-          entry.left += dx;
-          entry.top += dy;
-        }
-      };
-      for (const entry of snapshot.floatingImages) apply(entry);
-      for (const entry of snapshot.floatingTextBoxes) apply(entry);
-    };
-    // Undo the previous object's shift under its own key, then apply the new.
-    shiftMatching(
-      appliedPreviewKey,
-      -appliedPreviewDelta.dx,
-      -appliedPreviewDelta.dy,
-    );
     const key = preview ? `${preview.paragraphId}:${preview.startOffset}` : "";
-    if (preview) shiftMatching(key, preview.dx, preview.dy);
-    appliedPreviewDelta = preview
-      ? { dx: preview.dx, dy: preview.dy }
-      : { dx: 0, dy: 0 };
-    appliedPreviewKey = key;
+    const visit = (entry: {
+      paragraphId: string;
+      startOffset: number;
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+      rotation?: number;
+    }): void => {
+      // First visit of an entry object is always pre-patch (patching only
+      // happens here), so recording here captures true originals.
+      let original = previewOriginals.get(entry);
+      if (!original) {
+        original = {
+          left: entry.left,
+          top: entry.top,
+          width: entry.width,
+          height: entry.height,
+          rotation: entry.rotation,
+        };
+        previewOriginals.set(entry, original);
+      }
+      const entryKey = `${entry.paragraphId}:${entry.startOffset}`;
+      if (!preview || entryKey !== key) {
+        entry.left = original.left;
+        entry.top = original.top;
+        entry.width = original.width;
+        entry.height = original.height;
+        entry.rotation = original.rotation;
+        return;
+      }
+      if (preview.frame) {
+        entry.left = preview.frame.left;
+        entry.top = preview.frame.top;
+        entry.width = preview.frame.width;
+        entry.height = preview.frame.height;
+      } else {
+        entry.left = original.left + preview.dx;
+        entry.top = original.top + preview.dy;
+        entry.width = original.width;
+        entry.height = original.height;
+      }
+      entry.rotation = preview.rotation ?? original.rotation;
+    };
+    for (const entry of snapshot.floatingImages) visit(entry);
+    for (const entry of snapshot.floatingTextBoxes) visit(entry);
   };
   onCleanup(
     subscribeFloatingDragPreview((preview) => {

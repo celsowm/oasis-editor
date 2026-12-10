@@ -123,6 +123,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
+      useDragPreview: deps.useDragPreview,
     },
   );
 
@@ -140,6 +141,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       cloneState: deps.cloneState,
       focusInput: deps.focusInput,
       logger: deps.logger,
+      useDragPreview: deps.useDragPreview,
     },
   );
 

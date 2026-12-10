@@ -335,6 +335,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
+      useDragPreview: deps.useDragPreview,
     },
   );
 
@@ -352,6 +353,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       cloneState: deps.cloneState,
       focusInput: deps.focusInput,
       logger: deps.logger,
+      useDragPreview: deps.useDragPreview,
     },
   );
 

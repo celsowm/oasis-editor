@@ -312,12 +312,14 @@ export function drawFloatingTextBoxesForParagraph(options: {
       );
       paintTextBox(
         ctx,
-        textBox,
+        preview?.rotation === undefined
+          ? textBox
+          : { ...textBox, rotation: preview.rotation },
         state,
-        rect.x + (preview?.dx ?? 0),
-        rect.y + (preview?.dy ?? 0),
-        rect.width,
-        rect.height,
+        preview?.frame ? preview.frame.left : rect.x + (preview?.dx ?? 0),
+        preview?.frame ? preview.frame.top : rect.y + (preview?.dy ?? 0),
+        preview?.frame ? preview.frame.width : rect.width,
+        preview?.frame ? preview.frame.height : rect.height,
         pageIndex,
         onUpdate,
         painters,

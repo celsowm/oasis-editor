@@ -19,6 +19,13 @@ export interface FloatingDragPreview {
   /** Total page-space translation from drag start, logical px. */
   dx: number;
   dy: number;
+  /**
+   * Absolute unrotated frame (snapshot space) for resize previews; when set,
+   * painters and the snapshot patch use it instead of the stored geometry.
+   */
+  frame?: { left: number; top: number; width: number; height: number };
+  /** Absolute rotation (degrees) for rotate previews. */
+  rotation?: number;
 }
 
 const [previewValue, setPreviewValue] =
@@ -56,11 +63,11 @@ export function subscribeFloatingDragPreview(
   };
 }
 
-/** The preview delta for one fragment/run, or null when it is not previewed. */
+/** The preview for one fragment/run, or null when it is not previewed. */
 export function dragPreviewFor(
   paragraphId: string,
   startOffset: number,
-): { dx: number; dy: number } | null {
+): FloatingDragPreview | null {
   const preview = previewValue();
   if (
     !preview ||
@@ -69,5 +76,5 @@ export function dragPreviewFor(
   ) {
     return null;
   }
-  return { dx: preview.dx, dy: preview.dy };
+  return preview;
 }

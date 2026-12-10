@@ -19,6 +19,7 @@ import {
   type EditorHistoryState,
 } from "@/ui/editorHistory.js";
 import type { EditorLogger } from "@/utils/logger.js";
+import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
 
 /** Snap increment (degrees) applied while the Shift key is held. */
 const ROTATION_SNAP_DEGREES = 15;
@@ -50,6 +51,8 @@ export interface RotateSessionDeps {
   cloneState: (source: EditorState) => EditorState;
   focusInput: () => void;
   logger: EditorLogger;
+  /** OT-03 transient preview: moves set rotation only in the preview store. */
+  useDragPreview?: boolean;
 }
 
 interface ActiveRotate {
@@ -59,6 +62,8 @@ interface ActiveRotate {
   gesture: RotationGestureState;
   /** Latest preview frame, fed to the shared gesture lifecycle. */
   frame: ObjectFrame;
+  /** Latest solved rotation, committed once on pointerup under preview. */
+  lastRotation: number;
 }
 
 /**
@@ -133,9 +138,20 @@ export function createRotateSession(
       });
       return;
     }
-    deps.applyState(
-      adapter.applyRotate(withSelection(deps.state, selection), rotationDeg),
-    );
+    rotate.lastRotation = rotationDeg;
+    if (deps.useDragPreview) {
+      setFloatingDragPreview({
+        paragraphId: rotate.paragraphId,
+        startOffset: rotate.paragraphOffset,
+        dx: 0,
+        dy: 0,
+        rotation: rotationDeg,
+      });
+    } else {
+      deps.applyState(
+        adapter.applyRotate(withSelection(deps.state, selection), rotationDeg),
+      );
+    }
     rotate.frame = { ...rotate.frame, rotationDeg };
     lifecycle.update(rotate.frame);
   };
@@ -171,6 +187,24 @@ export function createRotateSession(
     const rotate = active;
     if (rotate) {
       const { committed } = lifecycle.commit();
+      if (deps.useDragPreview) {
+        setFloatingDragPreview(null);
+        if (committed) {
+          const selection = selectionForObject(
+            deps.state,
+            rotate.paragraphId,
+            rotate.paragraphOffset,
+          );
+          if (selection) {
+            deps.applyState(
+              adapter.applyRotate(
+                withSelection(deps.state, selection),
+                rotate.lastRotation,
+              ),
+            );
+          }
+        }
+      }
       if (committed) {
         pushHistory(rotate.initialState);
       }
@@ -184,7 +218,11 @@ export function createRotateSession(
     const rotate = active;
     if (rotate) {
       lifecycle.cancel();
-      deps.applyState(deps.cloneState(rotate.initialState));
+      if (deps.useDragPreview) {
+        setFloatingDragPreview(null);
+      } else {
+        deps.applyState(deps.cloneState(rotate.initialState));
+      }
     }
     stop();
     deps.focusInput();
@@ -206,6 +244,9 @@ export function createRotateSession(
   };
 
   const stop = (): void => {
+    if (deps.useDragPreview) {
+      setFloatingDragPreview(null);
+    }
     active = null;
     pointer.release();
     lifecycle.reset();
@@ -257,6 +298,7 @@ export function createRotateSession(
       paragraphId,
       paragraphOffset,
       initialState: deps.cloneState(initialState),
+      lastRotation: initialRotation,
       gesture: beginRotationGesture(frame, {
         x: event.clientX,
         y: event.clientY,
