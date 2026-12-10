@@ -973,6 +973,9 @@ export const ptBR = {
   "status.page": "Página {0} de {1}",
   "status.zoom": "Zoom",
   "status.fitWidth": "Ajustar à largura",
+  "objects.anchor": "Âncora do objeto",
+  "objects.anchorLocked":
+    "Âncora bloqueada: o objeto mantém este parágrafo como âncora",
   "status.saved": "Salvo",
   "status.saving": "Salvando...",
   "status.error": "Erro ao salvar",

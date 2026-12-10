@@ -221,6 +221,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     revisionMarkupBoxes,
     changeBarBoxes,
     selectedImageBox,
+    selectedFloatingAnchor,
     selectedTextBoxBox,
     selectedTableBox,
     caretBox,
@@ -296,6 +297,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     },
   });
   const {
+    anchorMarkerDrag,
     layoutOptionsOverlay,
     fr,
     tableOps,
@@ -500,6 +502,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       canEditComment: commentComposer.canEditId,
       canReplyComment: commentComposer.canReplyId,
       selectedImageBox,
+      selectedFloatingAnchor,
       selectedTextBoxBox,
       selectedTableBox,
       layoutOptions: layoutOptionsOverlay,
@@ -533,6 +536,10 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
         textBoxOps.handleTextBoxResizeHandlePointerDown,
       handleImageRotateHandlePointerDown:
         imageOps.handleImageRotateHandlePointerDown,
+      handleAnchorMarkerPointerDown: anchorMarkerDrag.startAnchorMarkerDrag,
+      handleAnchorMarkerPointerMove:
+        anchorMarkerDrag.handleAnchorMarkerPointerMove,
+      handleAnchorMarkerPointerUp: anchorMarkerDrag.handleAnchorMarkerPointerUp,
       handleImageCropHandlePointerDown:
         imageOps.handleImageCropHandlePointerDown,
       handleImageCropBodyPointerDown: imageOps.handleImageCropBodyPointerDown,

@@ -1,6 +1,8 @@
 import { normalizeSelection } from "@/core/selection.js";
 import {
   getParagraphs,
+  getRunImage,
+  getRunTextBox,
   positionToParagraphOffset,
   getDocumentSections,
   type EditorBlockNode,
@@ -10,7 +12,12 @@ import {
   type EditorTableNode,
 } from "@/core/model.js";
 import { buildTableCellLayout } from "@/core/tableLayout.js";
-import type { CaretBox, InputBox, SelectionBox } from "@/ui/editorUiTypes.js";
+import type {
+  CaretBox,
+  FloatingAnchorBox,
+  InputBox,
+  SelectionBox,
+} from "@/ui/editorUiTypes.js";
 import type {
   CanvasLayoutSnapshot,
   CanvasSnapshotParagraph,
@@ -67,6 +74,7 @@ export interface CanvasSelectionGeometryResult {
   selectedImageBox: SelectedImageSelectionBox | null;
   selectedTextBoxBox: SelectedTextBoxSelectionBox | null;
   selectedTableBox: SelectedTableBox | null;
+  floatingAnchor: FloatingAnchorBox | null;
 }
 
 const TEXT_SELECTION_ANTIALIAS_OVERSCAN_PX = 1;
@@ -376,6 +384,66 @@ function resolveObjectInstance<T extends SnapshotObjectEntry>(
   return entries[index >= 0 ? index : 0]!;
 }
 
+/**
+ * Marker geometry for a selected floating object: the first line of its owner
+ * paragraph on the painted occurrence's page. Null when the snapshot has no
+ * segment for that paragraph (e.g. a resolved view).
+ */
+function floatingAnchorMarker(
+  snapshot: CanvasLayoutSnapshot,
+  surfaceRect: { left: number; top: number },
+  entry: SnapshotObjectEntry,
+  textBox: boolean,
+  locked: boolean,
+): FloatingAnchorBox | null {
+  const segments = snapshot.paragraphsById.get(entry.paragraphId) ?? [];
+  const segment =
+    segments.find(
+      (candidate): boolean => candidate.pageIndex === entry.pageIndex,
+    ) ?? segments[0];
+  if (!segment) return null;
+  const line = segment.lines[0];
+  const cell = segment.tableCell;
+  return {
+    paragraphId: entry.paragraphId,
+    pageIndex: entry.pageIndex,
+    zone: entry.zone,
+    tableCellKey: cell
+      ? `${cell.tableId}:${cell.rowIndex}:${cell.cellIndex}`
+      : undefined,
+    left: (line?.slots[0]?.left ?? segment.left) - surfaceRect.left,
+    top: (line?.top ?? segment.top) - surfaceRect.top,
+    height: Math.max(2, line?.height ?? segment.height),
+    textBox,
+    locked,
+  };
+}
+
+/**
+ * Reads `wp:anchor@locked` for the object run at `startOffset`. The snapshot
+ * carries geometry only, so the lock state comes from the model.
+ */
+function isObjectAnchorLocked(
+  state: EditorState,
+  kind: "image" | "textBox",
+  paragraphId: string,
+  startOffset: number,
+): boolean {
+  const paragraph = getParagraphs(state).find(
+    (candidate): boolean => candidate.id === paragraphId,
+  );
+  if (!paragraph) return false;
+  let offset = 0;
+  for (const run of paragraph.runs) {
+    if (offset === startOffset) {
+      const payload = kind === "image" ? getRunImage(run) : getRunTextBox(run);
+      return Boolean(payload?.floating?.locked);
+    }
+    offset += run.text.length;
+  }
+  return false;
+}
+
 export function computeCanvasSelectionGeometry(
   snapshot: CanvasLayoutSnapshot,
   state: EditorState,
@@ -392,6 +460,7 @@ export function computeCanvasSelectionGeometry(
   );
   let selectedImageBox: SelectedImageSelectionBox | null = null;
   let selectedTextBoxBox: SelectedTextBoxSelectionBox | null = null;
+  let floatingAnchor: FloatingAnchorBox | null = null;
 
   if (
     !normalized.isCollapsed &&
@@ -410,21 +479,37 @@ export function computeCanvasSelectionGeometry(
       caretHint && caretHint.paragraphId === normalized.start.paragraphId
         ? caretHint
         : undefined;
-    const selectedImage =
-      resolveObjectInstance(
+    const inlineImage = resolveObjectInstance(
+      snapshot,
+      snapshot.inlineImages.filter(matchesImage),
+      "image",
+      false,
+      objectHint,
+    );
+    const floatingImage = inlineImage
+      ? null
+      : resolveObjectInstance(
+          snapshot,
+          snapshot.floatingImages.filter(matchesImage),
+          "image",
+          true,
+          objectHint,
+        );
+    const selectedImage = inlineImage ?? floatingImage;
+    if (floatingImage) {
+      floatingAnchor = floatingAnchorMarker(
         snapshot,
-        snapshot.inlineImages.filter(matchesImage),
-        "image",
+        surfaceRect,
+        floatingImage,
         false,
-        objectHint,
-      ) ??
-      resolveObjectInstance(
-        snapshot,
-        snapshot.floatingImages.filter(matchesImage),
-        "image",
-        true,
-        objectHint,
+        isObjectAnchorLocked(
+          state,
+          "image",
+          floatingImage.paragraphId,
+          floatingImage.startOffset,
+        ),
       );
+    }
     if (selectedImage) {
       selectedImageBox = {
         paragraphId: selectedImage.paragraphId,
@@ -466,6 +551,20 @@ export function computeCanvasSelectionGeometry(
           );
       const selectedTextBox = selectedFloating ?? selectedInline;
 
+      if (selectedFloating) {
+        floatingAnchor = floatingAnchorMarker(
+          snapshot,
+          surfaceRect,
+          selectedFloating,
+          true,
+          isObjectAnchorLocked(
+            state,
+            "textBox",
+            selectedFloating.paragraphId,
+            selectedFloating.startOffset,
+          ),
+        );
+      }
       if (selectedTextBox) {
         selectedTextBoxBox = {
           paragraphId: selectedTextBox.paragraphId,
@@ -734,5 +833,6 @@ export function computeCanvasSelectionGeometry(
     selectedImageBox,
     selectedTextBoxBox,
     selectedTableBox,
+    floatingAnchor,
   };
 }

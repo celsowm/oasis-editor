@@ -231,6 +231,43 @@
   pointer-events: none;
 }
 
+/*
+ * Anchor marker for a selected floating object (OT-04). Small dot in the left
+ * margin of the anchor paragraph's first line; a locked anchor (wp:anchor
+ * @locked) uses a hollow amber ring so the frozen owner paragraph is visible.
+ */
+.oasis-editor-floating-anchor {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: rgba(37, 99, 235, 0.9);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.oasis-editor-floating-anchor[data-draggable="true"] {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.oasis-editor-floating-anchor[data-draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.oasis-editor-floating-anchor[data-locked="true"] {
+  background: transparent;
+  border: 2px solid rgba(217, 119, 6, 0.95);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+}
+
+.oasis-editor-floating-anchor-textbox {
+  border-radius: 2px;
+}
+
 .oasis-editor-image-selection-overlay {
   cursor: grab;
 }

@@ -9,6 +9,7 @@ import {
 import { CanvasEditorSurface } from "./components/CanvasEditorSurface.js";
 import { HorizontalRuler } from "./components/Ruler/HorizontalRuler.js";
 import { resolvePageGutter } from "./editorLayoutConstants.js";
+import { useI18n } from "@/i18n/I18nContext.js";
 import { CaretOverlay } from "./components/CaretOverlay.js";
 import { SelectionOverlay } from "./components/SelectionOverlay.js";
 import { ProofingOverlay } from "./components/ProofingOverlay.js";
@@ -38,6 +39,7 @@ import type {
   SelectedTableBox,
 } from "./editorUiTypes.js";
 import type { EditorComment } from "@/core/model.js";
+import { FloatingAnchorMarkerOverlay } from "./overlays/FloatingAnchorMarkerOverlay.js";
 import { ResizeHandlesOverlay } from "./overlays/ResizeHandlesOverlay.js";
 import { ImageCropPreviewOverlay } from "./overlays/ImageCropPreviewOverlay.js";
 import { TableHandlesOverlay } from "./overlays/TableHandlesOverlay.js";
@@ -65,6 +67,7 @@ export type {
 } from "./OasisEditorEditorProps.js";
 
 export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
+  const t = useI18n();
   const layout = (): OasisEditorEditorLayoutProps => props.layout;
   const overlays = (): OasisEditorEditorOverlayProps => props.overlays;
   const refs = (): OasisEditorEditorRefProps => props.refs ?? {};
@@ -410,6 +413,42 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
 
             <Show when={overlays().hoveredRevision()}>
               {(revision): JSX.Element => <RevisionOverlay box={revision()} />}
+            </Show>
+
+            <Show when={overlays().selectedFloatingAnchor?.()}>
+              {(marker): JSX.Element => {
+                // Drag-to-reanchor is legal only for main-story anchors that
+                // are not locked; otherwise the marker is a read-only cue.
+                const canReanchor = (): boolean =>
+                  marker().zone === "main" &&
+                  !marker().locked &&
+                  !layout().readOnly;
+                return (
+                  <FloatingAnchorMarkerOverlay
+                    box={marker()}
+                    label={
+                      marker().locked
+                        ? t("objects.anchorLocked")
+                        : t("objects.anchor")
+                    }
+                    onPointerDown={
+                      canReanchor()
+                        ? surfaceHandlers().onAnchorMarkerPointerDown
+                        : undefined
+                    }
+                    onPointerMove={
+                      canReanchor()
+                        ? surfaceHandlers().onAnchorMarkerPointerMove
+                        : undefined
+                    }
+                    onPointerUp={
+                      canReanchor()
+                        ? surfaceHandlers().onAnchorMarkerPointerUp
+                        : undefined
+                    }
+                  />
+                );
+              }}
             </Show>
 
             <Show when={overlays().selectionBoxes().length > 0}>

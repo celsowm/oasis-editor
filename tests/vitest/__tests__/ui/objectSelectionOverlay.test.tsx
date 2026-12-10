@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "solid-js/web";
 import { ResizeHandlesOverlay } from "@/ui/overlays/ResizeHandlesOverlay.js";
+import { FloatingAnchorMarkerOverlay } from "@/ui/overlays/FloatingAnchorMarkerOverlay.js";
 import { selectionOverlayFrame } from "@/ui/overlays/selectionOverlayFrame.js";
 import { cursorForHandle } from "@/core/geometry/objectResize.js";
 import {
@@ -27,7 +28,10 @@ import {
 
 const BOX = { left: 40, top: 80, width: 200, height: 100 };
 
-function mountOverlay(rotation: number, variantClass = "image"): {
+function mountOverlay(
+  rotation: number,
+  variantClass = "image",
+): {
   host: HTMLElement;
   dispose: () => void;
 } {
@@ -107,7 +111,10 @@ describe("resize handle cursors", () => {
   });
 
   it("applies the same rotated cursors in crop mode", () => {
-    const { host, dispose } = mountOverlay(90, "oasis-editor-image-crop-overlay");
+    const { host, dispose } = mountOverlay(
+      90,
+      "oasis-editor-image-crop-overlay",
+    );
     const frame = selectionOverlayFrame(BOX, 90);
     const east = host.querySelector('[data-direction="e"]') as HTMLElement;
     expect(east.style.cursor).toBe(cursorForHandle(frame, "e"));
@@ -171,7 +178,9 @@ describe("repeated text-box instances", () => {
         },
       },
     ]);
-    const base = createEditorStateFromDocument(createEditorDocument([paragraph]));
+    const base = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
     return {
       ...base,
       selection: {
@@ -231,5 +240,39 @@ describe("repeated text-box instances", () => {
     expect(
       computeCanvasSelectionGeometry(snapshot, state).selectedTextBoxBox?.top,
     ).toBe(240);
+  });
+});
+
+describe("floating anchor marker overlay", () => {
+  it("paints the marker at the anchor line and exposes the lock state", () => {
+    const host = document.createElement("div");
+    const dispose = render(
+      () =>
+        FloatingAnchorMarkerOverlay({
+          box: {
+            paragraphId: "paragraph:1",
+            pageIndex: 2,
+            zone: "header",
+            left: 300,
+            top: 400,
+            height: 24,
+            textBox: false,
+            locked: true,
+          },
+          label: "Anchor locked",
+        }),
+      host,
+    );
+    const marker = host.querySelector<HTMLElement>(
+      ".oasis-editor-floating-anchor",
+    );
+    expect(marker).not.toBeNull();
+    expect(marker!.dataset.locked).toBe("true");
+    expect(marker!.dataset.pageIndex).toBe("2");
+    expect(marker!.dataset.zone).toBe("header");
+    expect(marker!.style.left).toBe("286px");
+    expect(marker!.style.top).toBe("408px");
+    expect(marker!.title).toBe("Anchor locked");
+    dispose();
   });
 });

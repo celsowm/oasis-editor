@@ -963,6 +963,9 @@ export const en = {
   "status.page": "Page {0} of {1}",
   "status.zoom": "Zoom",
   "status.fitWidth": "Fit to width",
+  "objects.anchor": "Object anchor",
+  "objects.anchorLocked":
+    "Anchor locked: the object keeps this paragraph as its anchor",
   "status.saved": "Saved",
   "status.saving": "Saving...",
   "status.error": "Error saving",

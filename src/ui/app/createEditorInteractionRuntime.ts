@@ -1,6 +1,12 @@
 import type { EditorClipboardActions } from "./createEditorClipboardActions.js";
-import { getSelectedImageRun } from "@/core/commands/image.js";
-import { getSelectedTextBoxRun } from "@/core/commands/textBox.js";
+import {
+  getSelectedImageRun,
+  setSelectedFloatingImageOffset,
+} from "@/core/commands/image.js";
+import {
+  getSelectedTextBoxRun,
+  setSelectedFloatingTextBoxOffset,
+} from "@/core/commands/textBox.js";
 import { cloneEditorState } from "@/core/cloneState.js";
 import type {
   EditorEditingZone,
@@ -8,6 +14,7 @@ import type {
   EditorState,
 } from "@/core/model.js";
 import { paragraphOffsetToPosition } from "@/core/model.js";
+import { EMU_PER_PX } from "@/core/units.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import { createEditorTableOperations } from "@/app/controllers/useEditorTableOperations.js";
 import { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
@@ -17,6 +24,7 @@ import { useEditorFindReplace } from "@/app/controllers/useEditorFindReplace.js"
 import type { createEditorCommandsController } from "@/app/controllers/EditorCommandsController.js";
 import { createCanvasSurfaceHitResolver } from "./useCanvasSurfaceHitResolver.js";
 import { createEditorLayoutOptionsController } from "./createEditorLayoutOptionsController.js";
+import { createEditorAnchorMarkerDrag } from "@/app/controllers/useEditorAnchorMarker.js";
 import { useEditorInteractionWiring } from "./useEditorInteractionWiring.js";
 import { createEditorFormatPainter } from "./createEditorFormatPainter.js";
 import type { createEditorDocumentRuntime } from "./createEditorDocumentRuntime.js";
@@ -341,6 +349,7 @@ function createEditorInteractionRuntimeImpl(
   const captureFloatingReanchorTarget = (
     clientX: number,
     clientY: number,
+    options: { allowSamePage?: boolean } = {},
   ): {
     position: EditorPosition;
     paragraphId: string;
@@ -393,7 +402,12 @@ function createEditorInteractionRuntimeImpl(
     const targetPage =
       snapshot.pages.find(contains) ??
       [...snapshot.pages].sort((a, b) => distance(a) - distance(b))[0];
-    if (!targetPage || targetPage.index === sourcePage.index) return null;
+    if (
+      !targetPage ||
+      (!options.allowSamePage && targetPage.index === sourcePage.index)
+    ) {
+      return null;
+    }
 
     const candidates = snapshot.paragraphs.filter(
       (paragraph): boolean =>
@@ -449,6 +463,64 @@ function createEditorInteractionRuntimeImpl(
       offsetY: entry.top - vOrigin,
     };
   };
+
+  /**
+   * Bounded (two-pass) settle for a reanchored floating object. Moving the run
+   * between paragraphs changes the anchor's text flow, which can shift the
+   * target paragraph and therefore the resolved frame. Correcting the offsets
+   * against the frame captured at gesture start keeps the drawing visually
+   * still; if the layout is still unstable after two passes the last placement
+   * stands (deterministic, bounded, never an infinite retry).
+   */
+  const settleFloatingPlacement = (desired: {
+    left: number;
+    top: number;
+  }): void => {
+    for (let pass = 0; pass < 2; pass += 1) {
+      const resolved = resolveSelectedFloatingSnapshot();
+      if (!resolved) return;
+      const dx = desired.left - resolved.entry.left;
+      const dy = desired.top - resolved.entry.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+      const run = resolved.selected.run;
+      const floating =
+        run.kind === "image"
+          ? run.image.floating
+          : run.kind === "textBox"
+            ? run.textBox.floating
+            : undefined;
+      const offsetX = floating?.positionH?.offset;
+      const offsetY = floating?.positionV?.offset;
+      if (offsetX === undefined || offsetY === undefined) return;
+      const nextX = offsetX / EMU_PER_PX + dx;
+      const nextY = offsetY / EMU_PER_PX + dy;
+      const settled =
+        run.kind === "image"
+          ? setSelectedFloatingImageOffset(state, nextX, nextY)
+          : setSelectedFloatingTextBoxOffset(state, nextX, nextY);
+      if (settled === state) return;
+      applyState(settled);
+    }
+  };
+
+  const anchorMarkerDrag = createEditorAnchorMarkerDrag({
+    state: (): EditorState => state,
+    cloneState,
+    applyState,
+    updateHistoryState,
+    getFloatingReanchorTarget: (clientX, clientY) =>
+      captureFloatingReanchorTarget(clientX, clientY, { allowSamePage: true }),
+    captureFloatingFrame: (): { left: number; top: number } | null => {
+      const resolved = resolveSelectedFloatingSnapshot();
+      return resolved
+        ? { left: resolved.entry.left, top: resolved.entry.top }
+        : null;
+    },
+    settleFloatingPlacement,
+    isReadOnly,
+    focusInput,
+    logger,
+  });
 
   const layoutOptionsOverlay = createEditorLayoutOptionsController({
     state: (): EditorState => state,
@@ -595,6 +667,7 @@ function createEditorInteractionRuntimeImpl(
   return {
     selectedImageRun,
     selectedTextBoxRun,
+    anchorMarkerDrag,
     layoutOptionsOverlay,
     fr,
     resolveSurfaceHitAtPoint,

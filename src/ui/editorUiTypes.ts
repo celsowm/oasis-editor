@@ -1,3 +1,5 @@
+import type { EditorEditingZone } from "@/core/model.js";
+
 export interface InputBox {
   left: number;
   top: number;
@@ -25,6 +27,26 @@ export interface SelectedImageBox {
   height: number;
   /** Shape rotation in degrees (0 when not rotated). */
   rotation: number;
+}
+
+/**
+ * Marker for a selected floating object's anchor: the first line of the
+ * paragraph that owns the drawing on the painted occurrence's page (OT-04).
+ * `locked` mirrors `wp:anchor@locked` ("lock anchor"), which freezes the owner
+ * paragraph but not the object's geometry.
+ */
+export interface FloatingAnchorBox {
+  paragraphId: string;
+  pageIndex: number;
+  zone: EditorEditingZone;
+  tableCellKey?: string;
+  /** Surface-relative geometry of the anchor's first line. */
+  left: number;
+  top: number;
+  height: number;
+  /** Marker for a floating text box rather than an image. */
+  textBox: boolean;
+  locked: boolean;
 }
 
 export interface SelectedTextBoxBox {

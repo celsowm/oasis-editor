@@ -2,6 +2,7 @@ import type { Accessor, JSX } from "solid-js";
 import type {
   CaretBox,
   ChangeBarBox,
+  FloatingAnchorBox,
   CommentHighlightBox,
   InputBox,
   LayoutOptionsOverlay,
@@ -60,6 +61,7 @@ export interface EditorViewOverlayInput {
   canEditComment?: (commentId: string) => boolean;
   canReplyComment?: (commentId: string) => boolean;
   selectedImageBox: Accessor<SelectedImageBox | null>;
+  selectedFloatingAnchor?: Accessor<FloatingAnchorBox | null>;
   selectedTextBoxBox: Accessor<SelectedTextBoxBox | null>;
   selectedTableBox: Accessor<SelectedTableBox | null>;
   layoutOptions: LayoutOptionsOverlay;
@@ -106,6 +108,9 @@ export interface EditorViewSurfaceInput {
   >;
   handleTextBoxRotateHandlePointerDown: OasisEditorEditorSurfaceHandlers["onTextBoxRotateHandlePointerDown"];
   handleEditorContextMenu: (event: MouseEvent) => void;
+  handleAnchorMarkerPointerDown?: OasisEditorEditorSurfaceHandlers["onAnchorMarkerPointerDown"];
+  handleAnchorMarkerPointerMove?: OasisEditorEditorSurfaceHandlers["onAnchorMarkerPointerMove"];
+  handleAnchorMarkerPointerUp?: OasisEditorEditorSurfaceHandlers["onAnchorMarkerPointerUp"];
   handleEditorContextMenuKeyboard?: (
     event: KeyboardEvent & { currentTarget: HTMLTextAreaElement },
   ) => void;
@@ -187,6 +192,7 @@ export function buildEditorViewProps(
     canEditComment: overlayInput.canEditComment,
     canReplyComment: overlayInput.canReplyComment,
     selectedImageBox: overlayInput.selectedImageBox,
+    selectedFloatingAnchor: overlayInput.selectedFloatingAnchor,
     selectedTextBoxBox: overlayInput.selectedTextBoxBox,
     selectedTableBox: overlayInput.selectedTableBox,
     layoutOptions: overlayInput.layoutOptions,
@@ -244,6 +250,9 @@ export function buildEditorViewProps(
     onImageCropBodyPointerDown: surface.handleImageCropBodyPointerDown,
     onTextBoxRotateHandlePointerDown:
       surface.handleTextBoxRotateHandlePointerDown,
+    onAnchorMarkerPointerDown: surface.handleAnchorMarkerPointerDown,
+    onAnchorMarkerPointerMove: surface.handleAnchorMarkerPointerMove,
+    onAnchorMarkerPointerUp: surface.handleAnchorMarkerPointerUp,
     onTableDragHandlePointerDown: surface.tableDrag.handlePointerDown,
     onTableCornerResizeHandlePointerDown:
       surface.tableCornerResize.handlePointerDown,

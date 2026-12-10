@@ -37,6 +37,7 @@ import type {
   CaretBox,
   ChangeBarBox,
   CommentHighlightBox,
+  FloatingAnchorBox,
   InputBox,
   RevisionMarkupBox,
   SelectionBox,
@@ -135,6 +136,8 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     RevisionMarkupBox[]
   >([]);
   const [changeBarBoxes, setChangeBarBoxes] = createSignal<ChangeBarBox[]>([]);
+  const [selectedFloatingAnchor, setSelectedFloatingAnchor] =
+    createSignal<FloatingAnchorBox | null>(null);
   const [selectedImageBox, setSelectedImageBox] =
     createSignal<SelectedImageSelectionBox | null>(null);
   const [selectedTextBoxBox, setSelectedTextBoxBox] =
@@ -297,6 +300,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       setRevisionMarkupBoxes([]);
       setChangeBarBoxes([]);
       setSelectedImageBox(null);
+      setSelectedFloatingAnchor(null);
       setSelectedTextBoxBox(null);
       setSelectedTableBox(null);
       setCaretBox(
@@ -324,6 +328,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       setRevisionMarkupBoxes([]);
       setChangeBarBoxes([]);
       setSelectedImageBox(null);
+      setSelectedFloatingAnchor(null);
       setSelectedTextBoxBox(null);
       setSelectedTableBox(null);
       setCaretBox(
@@ -361,6 +366,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       props.proofing?.syncSnapshot(null);
       setSelectionBoxes([]);
       setSelectedImageBox(null);
+      setSelectedFloatingAnchor(null);
       setSelectedTextBoxBox(null);
       setSelectedTableBox(null);
       setCaretBox({ left: 0, top: 0, height: 28, visible: false });
@@ -396,6 +402,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     );
     setCommentHighlights(computeCommentHighlights(snapshot, props.state));
     setSelectedImageBox(geometry.selectedImageBox);
+    setSelectedFloatingAnchor(geometry.floatingAnchor);
     setSelectedTextBoxBox(geometry.selectedTextBoxBox);
     setSelectedTableBox(geometry.selectedTableBox);
     setInputBox(geometry.inputBox);
@@ -643,6 +650,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     revisionMarkupBoxes,
     changeBarBoxes,
     selectedImageBox,
+    selectedFloatingAnchor,
     selectedTextBoxBox,
     selectedTableBox,
     caretBox,

@@ -10,6 +10,7 @@ import type { ToolbarHost } from "./components/Toolbar/state/createToolbarApi.js
 import type {
   CaretBox,
   ChangeBarBox,
+  FloatingAnchorBox,
   CommentHighlightBox,
   InputBox,
   LayoutOptionsOverlay,
@@ -56,6 +57,8 @@ export interface OasisEditorEditorOverlayProps {
   canEditComment?: (commentId: string) => boolean;
   canReplyComment?: (commentId: string) => boolean;
   selectedImageBox: Accessor<SelectedImageBox | null>;
+  /** Anchor marker for a selected floating object (OT-04). */
+  selectedFloatingAnchor?: Accessor<FloatingAnchorBox | null>;
   selectedTextBoxBox: Accessor<SelectedTextBoxBox | null>;
   selectedTableBox: Accessor<SelectedTableBox | null>;
   caretBox: Accessor<CaretBox>;
@@ -133,6 +136,14 @@ export interface OasisEditorEditorSurfaceHandlers {
     paragraphOffset: number,
     event: PointerEvent & { currentTarget: HTMLElement },
   ) => void;
+  /** Drags a floating object's anchor marker to another owner paragraph. */
+  onAnchorMarkerPointerDown?: (
+    event: PointerEvent & {
+      currentTarget: HTMLElement;
+    },
+  ) => void;
+  onAnchorMarkerPointerMove?: (event: PointerEvent) => void;
+  onAnchorMarkerPointerUp?: (event: PointerEvent) => void;
   onTableDragHandlePointerDown: (tableId: string, event: PointerEvent) => void;
   onTableCornerResizeHandlePointerDown: (
     tableId: string,
