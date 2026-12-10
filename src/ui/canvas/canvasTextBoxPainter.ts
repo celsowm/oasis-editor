@@ -12,7 +12,10 @@ import {
   resolveFloatingObjectRect,
 } from "@/layoutProjection/floatingObjects.js";
 import { buildPresetPath } from "./presetGeometry.js";
-import { dragPreviewFor } from "./dragPreview.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "./dragPreview.js";
 import { DEG_TO_RAD } from "./canvasBorders.js";
 import {
   getTextBoxPadding as getPadding,
@@ -249,6 +252,8 @@ export function drawFloatingTextBoxesForParagraph(options: {
   onUpdate: () => void;
   layer: "behind" | "front";
   painters: CanvasBlockPainters;
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore;
 }): void {
   const {
     ctx,
@@ -306,18 +311,23 @@ export function drawFloatingTextBoxesForParagraph(options: {
         anchorLeft,
       });
 
-      const preview = dragPreviewFor(
-        fragment.paragraphId,
-        fragment.startOffset,
-      );
+      const preview = (
+        options.dragPreviewStore ?? defaultDragPreviewStore()
+      ).for(fragment.paragraphId, fragment.startOffset);
       paintTextBox(
         ctx,
         preview?.rotation === undefined
           ? textBox
           : { ...textBox, rotation: preview.rotation },
         state,
-        preview?.frame ? preview.frame.left : rect.x + (preview?.dx ?? 0),
-        preview?.frame ? preview.frame.top : rect.y + (preview?.dy ?? 0),
+        // Engine 3.0: center + delta placement (space-invariant), as in
+        // canvasInlineImage — absolute frame coords would misplace page ≥2.
+        preview?.frame
+          ? rect.x + rect.width / 2 + preview.dx - preview.frame.width / 2
+          : rect.x + (preview?.dx ?? 0),
+        preview?.frame
+          ? rect.y + rect.height / 2 + preview.dy - preview.frame.height / 2
+          : rect.y + (preview?.dy ?? 0),
         preview?.frame ? preview.frame.width : rect.width,
         preview?.frame ? preview.frame.height : rect.height,
         pageIndex,

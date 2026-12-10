@@ -382,6 +382,7 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
           >
             <CanvasEditorSurface
               state={props.state}
+              dragPreviewStore={overlays().dragPreviewStore}
               documentLayout={layout().documentLayout}
               remoteWebFonts={layout().remoteWebFonts}
               measuredBlockHeights={layout().measuredBlockHeights}
@@ -431,6 +432,9 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                         ? t("objects.anchorLocked")
                         : t("objects.anchor")
                     }
+                    dropTargetValid={() =>
+                      overlays().anchorDragTarget?.() != null
+                    }
                     onPointerDown={
                       canReanchor()
                         ? surfaceHandlers().onAnchorMarkerPointerDown
@@ -446,6 +450,28 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                         ? surfaceHandlers().onAnchorMarkerPointerUp
                         : undefined
                     }
+                  />
+                );
+              }}
+            </Show>
+
+            {/* Engine 3.0: destination paragraph painted while an anchor
+                drag is in flight (null outside the gesture). */}
+            <Show when={overlays().anchorDragTarget?.()}>
+              {(target): JSX.Element | null => {
+                const frame = target().frame;
+                if (!frame) return null;
+                return (
+                  <div
+                    aria-hidden="true"
+                    class="oasis-editor-anchor-target-highlight"
+                    data-anchor-target-paragraph={target().paragraphId}
+                    style={{
+                      left: `${frame.left}px`,
+                      top: `${frame.top}px`,
+                      width: `${frame.width}px`,
+                      height: `${frame.height}px`,
+                    }}
                   />
                 );
               }}

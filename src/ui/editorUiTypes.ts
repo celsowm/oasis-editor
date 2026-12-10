@@ -1,4 +1,5 @@
 import type { EditorEditingZone } from "@/core/model.js";
+import type { DragPreviewStore } from "./canvas/dragPreview.js";
 
 export interface InputBox {
   left: number;
@@ -47,6 +48,17 @@ export interface FloatingAnchorBox {
   /** Marker for a floating text box rather than an image. */
   textBox: boolean;
   locked: boolean;
+}
+
+/**
+ * Destination feedback while an anchor-marker drag is in flight
+ * (Engine 3.0): the paragraph under the pointer and its surface-relative
+ * box, painted as the drop-target highlight. Null frame = legal target
+ * resolved without paragraph geometry (marker still signals validity).
+ */
+export interface AnchorDragTarget {
+  paragraphId: string;
+  frame: { left: number; top: number; width: number; height: number } | null;
 }
 
 export interface SelectedTextBoxBox {
@@ -160,6 +172,12 @@ export interface EditorSurfaceProps {
    * pages render in full (legacy behaviour).
    */
   viewportRef?: () => HTMLElement | undefined;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0): drives repaint
+   * epochs and painter preview reads for this editor instance. Absent uses
+   * the shared module store.
+   */
+  dragPreviewStore?: DragPreviewStore;
   onSurfacePointerDown: (event: PointerEvent) => void;
   onSurfaceClick?: (event: MouseEvent) => void;
   onSurfacePointerMove?: (event: PointerEvent) => void;

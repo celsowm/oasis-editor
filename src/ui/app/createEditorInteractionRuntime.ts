@@ -34,7 +34,10 @@ import {
   buildSnapContext,
   type SnapContext,
 } from "@/core/geometry/objectSnap.js";
-import type { CaretBox } from "@/ui/editorUiTypes.js";
+import type { AnchorDragTarget, CaretBox } from "@/ui/editorUiTypes.js";
+import { createSignal } from "solid-js";
+import type { DragPreviewStore } from "@/ui/canvas/dragPreview.js";
+import type { FloatingReanchorTarget } from "@/app/controllers/useEditorAnchorMarker.js";
 
 type DocRuntime = ReturnType<typeof createEditorDocumentRuntime>;
 type CommandsController = ReturnType<typeof createEditorCommandsController>;
@@ -81,7 +84,15 @@ export interface EditorInteractionRuntimeDeps {
     initial?: import("@/core/model.js").EditorMathExpression,
     targetRunId?: string,
   ) => void;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0), shared by the
+   * layout sync, the object operations and the canvas painters of this
+   * editor instance. Absent keeps the shared module store.
+   */
+  dragPreviewStore?: DragPreviewStore;
 }
+
+export type { AnchorDragTarget };
 
 /**
  * Phase B of the editor runtime: selection queries, the hit resolver, find &
@@ -357,6 +368,8 @@ function createEditorInteractionRuntimeImpl(
     offsetY: number;
     /** Painted frame at the moment the target was resolved (pre-move). */
     frame: { left: number; top: number; width: number; height: number };
+    /** Destination paragraph box, surface-relative (Engine 3.0). */
+    targetFrame: { left: number; top: number; width: number; height: number };
   } | null => {
     const surface = surfaceRef();
     if (!surface) return null;
@@ -469,6 +482,14 @@ function createEditorInteractionRuntimeImpl(
         width: entry.width,
         height: entry.height,
       },
+      // Engine 3.0 destination highlight box, surface-relative like every
+      // other overlay box (snapshot coords minus the surface origin).
+      targetFrame: {
+        left: target.left - snapshot.surfaceRect.left,
+        top: lineTop - snapshot.surfaceRect.top,
+        width: target.width,
+        height: firstLine?.height ?? target.height,
+      },
     };
   };
 
@@ -511,11 +532,26 @@ function createEditorInteractionRuntimeImpl(
     }
   };
 
+  // Engine 3.0: destination paragraph published during an anchor drag so
+  // the editor can paint it while the pointer is still down.
+  const [anchorDragTarget, setAnchorDragTarget] =
+    createSignal<AnchorDragTarget | null>(null);
+
   const anchorMarkerDrag = createEditorAnchorMarkerDrag({
     state: (): EditorState => state,
     cloneState,
     applyState,
     updateHistoryState,
+    onDragTargetChange: (target: FloatingReanchorTarget | null): void => {
+      setAnchorDragTarget(
+        target
+          ? {
+              paragraphId: target.paragraphId,
+              frame: target.targetFrame ?? null,
+            }
+          : null,
+      );
+    },
     getFloatingReanchorTarget: (clientX, clientY) =>
       captureFloatingReanchorTarget(clientX, clientY, { allowSamePage: true }),
     captureFloatingFrame: (): { left: number; top: number } | null => {
@@ -599,6 +635,7 @@ function createEditorInteractionRuntimeImpl(
     getFloatingReanchorTarget: captureFloatingReanchorTarget,
     settleFloatingPlacement,
     viewportRef: (): HTMLElement | null => viewportRef() ?? null,
+    dragPreviewStore: deps.dragPreviewStore,
   });
 
   const textBoxOps = createEditorTextBoxOperations({
@@ -613,6 +650,7 @@ function createEditorInteractionRuntimeImpl(
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
     getFloatingReanchorTarget: captureFloatingReanchorTarget,
     settleFloatingPlacement,
+    dragPreviewStore: deps.dragPreviewStore,
   });
 
   const styleController = createEditorStyleController({
@@ -678,6 +716,7 @@ function createEditorInteractionRuntimeImpl(
     selectedImageRun,
     selectedTextBoxRun,
     anchorMarkerDrag,
+    anchorDragTarget,
     layoutOptionsOverlay,
     fr,
     resolveSurfaceHitAtPoint,

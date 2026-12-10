@@ -1,5 +1,6 @@
 import type { Accessor, JSX } from "solid-js";
 import type {
+  AnchorDragTarget,
   CaretBox,
   ChangeBarBox,
   FloatingAnchorBox,
@@ -30,6 +31,7 @@ import type { createEditorTableCornerResize } from "@/app/controllers/useEditorT
 import type { createEditorTableDrag } from "@/app/controllers/useEditorTableDrag.js";
 import type { createEditorTextInput } from "@/app/controllers/useEditorTextInput.js";
 import type { createEditorRevisionController } from "@/app/controllers/useEditorRevision.js";
+import type { DragPreviewStore } from "@/ui/canvas/dragPreview.js";
 
 type ImportProgress = NonNullable<
   ReturnType<NonNullable<OasisEditorEditorOverlayProps["importProgress"]>>
@@ -74,6 +76,10 @@ export interface EditorViewOverlayInput {
   showCaret: Accessor<boolean>;
   importProgress: Accessor<ImportProgress | null>;
   imageCropMode: Accessor<boolean>;
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore;
+  /** Anchor-drag destination feedback (Engine 3.0). */
+  anchorDragTarget?: Accessor<AnchorDragTarget | null>;
 }
 
 /** Owner of the editor element refs. */
@@ -205,6 +211,8 @@ export function buildEditorViewProps(
     showCaret: overlayInput.showCaret,
     importProgress: overlayInput.importProgress,
     imageCropMode: overlayInput.imageCropMode,
+    dragPreviewStore: overlayInput.dragPreviewStore,
+    anchorDragTarget: overlayInput.anchorDragTarget,
   };
 
   const refs: OasisEditorEditorRefProps = {

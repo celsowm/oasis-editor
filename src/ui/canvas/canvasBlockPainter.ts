@@ -25,6 +25,7 @@ import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js"
 import { drawFloatingTextBoxesForParagraph } from "./canvasTextBoxPainter.js";
 import { drawDropCapForParagraph } from "./canvasDropCapPainter.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
+import type { DragPreviewStore } from "./dragPreview.js";
 
 /**
  * The concrete block painters threaded through the canvas paint pipeline so
@@ -121,6 +122,8 @@ export function renderBlockList(
   pageIndex: number,
   onUpdate: () => void,
   pageSettings?: EditorPageSettings,
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore,
 ): void {
   let cursorY = originY;
   for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
@@ -159,6 +162,7 @@ export function renderBlockList(
           onUpdate,
           layer: "behind",
           painters: canvasBlockPainters,
+          dragPreviewStore,
         });
         drawFloatingImagesForParagraph({
           ctx,
@@ -171,6 +175,7 @@ export function renderBlockList(
           paragraphTop: textTop,
           onUpdate,
           layer: "behind",
+          dragPreviewStore,
         });
       }
 
@@ -184,6 +189,7 @@ export function renderBlockList(
         onUpdate,
         canvasBlockPainters,
         pageIndex,
+        dragPreviewStore,
       );
 
       if (block.sourceBlock.dropCap) {
@@ -210,6 +216,7 @@ export function renderBlockList(
           onUpdate,
           layer: "front",
           painters: canvasBlockPainters,
+          dragPreviewStore,
         });
         drawFloatingImagesForParagraph({
           ctx,
@@ -222,6 +229,7 @@ export function renderBlockList(
           paragraphTop: textTop,
           onUpdate,
           layer: "front",
+          dragPreviewStore,
         });
       }
 
@@ -319,6 +327,8 @@ export function renderFootnoteBlockList(
   contentWidth: number,
   pageIndex: number,
   onUpdate: () => void,
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore,
 ): void {
   let cursorY = originY;
   const markerDrawn = new Set<string>();
@@ -384,6 +394,7 @@ export function renderFootnoteBlockList(
         onUpdate,
         canvasBlockPainters,
         pageIndex,
+        dragPreviewStore,
       );
     } else if (block.sourceBlock.type === "table") {
       drawTable(

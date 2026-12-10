@@ -18,7 +18,8 @@ import {
 } from "@/layoutProjection/index.js";
 import { createCanvasLayoutSnapshotProvider } from "@/ui/canvas/canvasLayoutSnapshotProvider.js";
 import {
-  subscribeFloatingDragPreview,
+  defaultDragPreviewStore,
+  type DragPreviewStore,
   type FloatingDragPreview,
 } from "@/ui/canvas/dragPreview.js";
 import { canvasTextMeasurer } from "@/ui/canvas/canvasTextMeasurer.js";
@@ -72,6 +73,11 @@ interface UseEditorLayoutProps {
   caretPreferences?: () => CaretMotionPreferences | undefined;
   /** Optional proofing session; receives null on every cleared snapshot. */
   proofing?: EditorLayoutProofingPort;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0). Defaults to the
+   * shared module store for non-editor callers.
+   */
+  dragPreviewStore?: DragPreviewStore;
 }
 
 type LayoutSyncReason =
@@ -353,8 +359,15 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
         return;
       }
       if (preview.frame) {
-        entry.left = preview.frame.left;
-        entry.top = preview.frame.top;
+        // Engine 3.0 coordinate-space fix: preview frames are recorded in
+        // surface-content coordinates (the overlay-box space the resize
+        // session solves in), while snapshot entries live in
+        // surfaceRect-anchored client coordinates. Storing the frame
+        // unconverted made the selection box negative during every resize
+        // preview — the overlay was clipped outside the viewport for the
+        // whole gesture ("controls disappear while resizing").
+        entry.left = preview.frame.left + snapshot.surfaceRect.left;
+        entry.top = preview.frame.top + snapshot.surfaceRect.top;
         entry.width = preview.frame.width;
         entry.height = preview.frame.height;
       } else {
@@ -365,11 +378,20 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       }
       entry.rotation = preview.rotation ?? original.rotation;
     };
+    // Engine 3.0: inline entries preview too. Their painters already apply
+    // the preview frame, but the snapshot patch (and therefore the
+    // selection overlay) only visited floating entries, so an inline
+    // resize left the outline parked at the pre-gesture size while the
+    // painted object moved. One patch path for every object entry.
     for (const entry of snapshot.floatingImages) visit(entry);
     for (const entry of snapshot.floatingTextBoxes) visit(entry);
+    for (const entry of snapshot.inlineImages) visit(entry);
+    for (const entry of snapshot.inlineTextBoxes) visit(entry);
   };
+  const dragPreviewStore: DragPreviewStore =
+    props.dragPreviewStore ?? defaultDragPreviewStore();
   onCleanup(
-    subscribeFloatingDragPreview((preview) => {
+    dragPreviewStore.subscribe((preview) => {
       patchSnapshotForPreview(preview);
       requestInputBoxSync("selection");
     }),
@@ -408,6 +430,13 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       zoomFactor: props.zoomFactor?.(),
     });
     if (!snapshot) {
+      // Engine 3.0 selection stability: while a preview gesture owns the
+      // object, a momentarily unavailable snapshot (relayout in flight)
+      // must not blank the selection overlay. Keep the last boxes; the
+      // next successful sync (preview change or commit) recomputes them.
+      if (dragPreviewStore.get()) {
+        return;
+      }
       props.proofing?.syncSnapshot(null);
       setSelectionBoxes([]);
       setCommentHighlights([]);

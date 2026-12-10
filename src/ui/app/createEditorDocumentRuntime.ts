@@ -46,6 +46,11 @@ export interface EditorDocumentRuntimeDeps {
    * command time). [[i1-controller-ports]]
    */
   getImageOps: () => EditorImageOperations;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0). Absent keeps the
+   * shared module store.
+   */
+  dragPreviewStore?: import("@/ui/canvas/dragPreview.js").DragPreviewStore;
 }
 
 /**
@@ -146,6 +151,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     zoomFactor,
     caretPreferences: deps.caretPreferences,
     proofing,
+    dragPreviewStore: deps.dragPreviewStore,
   });
 
   // Default persistence is created once per editor instance, keyed so two

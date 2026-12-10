@@ -8,6 +8,7 @@ import type { ImportProgressState } from "@/app/controllers/useEditorDocumentIO.
 import type { ProofingAnnotationSegment } from "./proofing/proofingGeometry.js";
 import type { ToolbarHost } from "./components/Toolbar/state/createToolbarApi.js";
 import type {
+  AnchorDragTarget,
   CaretBox,
   ChangeBarBox,
   FloatingAnchorBox,
@@ -23,6 +24,7 @@ import type {
 } from "./editorUiTypes.js";
 import type { ResizeHandleDirection } from "./resizeGeometry.js";
 import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
+import type { DragPreviewStore } from "./canvas/dragPreview.js";
 
 type ImportProgress = ImportProgressState;
 
@@ -74,6 +76,14 @@ export interface OasisEditorEditorOverlayProps {
   toolbarHost?: () => ToolbarHost;
   persistenceStatus?: () => string;
   layoutOptions?: LayoutOptionsOverlay;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0); the canvas surface
+   * reads its epoch and painters read its previews. Absent uses the shared
+   * module store (standalone/embedder compositions).
+   */
+  dragPreviewStore?: DragPreviewStore;
+  /** Anchor-drag destination feedback (Engine 3.0); null outside the drag. */
+  anchorDragTarget?: Accessor<AnchorDragTarget | null>;
 }
 
 export interface OasisEditorEditorRefProps {

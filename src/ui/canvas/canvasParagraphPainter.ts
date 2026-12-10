@@ -36,6 +36,10 @@ import {
   fieldCodeHiddenOffsets,
   getFieldCodeOverlays,
 } from "@/core/document/fieldCodeDisplay.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "./dragPreview.js";
 
 // Sub-module imports — each owns one rendering concern.
 import {
@@ -252,7 +256,11 @@ export function drawParagraph(
   onUpdate: () => void,
   painters: CanvasBlockPainters,
   pageIndex = 0,
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore,
 ): void {
+  const previewStore: DragPreviewStore =
+    dragPreviewStore ?? defaultDragPreviewStore();
   const overlays = state.showFieldCodes ? getFieldCodeOverlays(paragraph) : [];
   const hiddenOffsets = fieldCodeHiddenOffsets(overlays);
   for (const line of lines) {
@@ -480,7 +488,46 @@ export function drawParagraph(
               objectWidth: fragment.image.width,
               objectHeight: fragment.image.height,
             });
-            drawImageFragment(ctx, img, fragment.image, rect.left, rect.top);
+            // Engine 3.0: inline objects preview like floating ones — the
+            // frame size replaces the slot size around the shifted center
+            // (dx/dy are the space-invariant center delta), so the painted
+            // object, snapshot patch and overlay all follow one geometry.
+            const preview = previewStore.for(
+              fragment.paragraphId,
+              fragment.startOffset,
+            );
+            if (preview?.frame) {
+              drawImageFragment(
+                ctx,
+                img,
+                {
+                  ...fragment.image,
+                  width: preview.frame.width,
+                  height: preview.frame.height,
+                  rotation: preview.rotation ?? fragment.image.rotation,
+                },
+                rect.left +
+                  rect.width / 2 +
+                  preview.dx -
+                  preview.frame.width / 2,
+                rect.top +
+                  rect.height / 2 +
+                  preview.dy -
+                  preview.frame.height / 2,
+              );
+            } else if (preview) {
+              drawImageFragment(
+                ctx,
+                img,
+                preview.rotation === undefined
+                  ? fragment.image
+                  : { ...fragment.image, rotation: preview.rotation },
+                rect.left + preview.dx,
+                rect.top + preview.dy,
+              );
+            } else {
+              drawImageFragment(ctx, img, fragment.image, rect.left, rect.top);
+            }
           }
         }
       } else if (fragment.textBox && !fragment.textBox.floating) {
@@ -497,14 +544,30 @@ export function drawParagraph(
             objectWidth: textBox.width,
             objectHeight: height,
           });
+          const preview = previewStore.for(
+            fragment.paragraphId,
+            fragment.startOffset,
+          );
           paintTextBox(
             ctx,
-            textBox,
+            preview?.rotation === undefined
+              ? textBox
+              : { ...textBox, rotation: preview.rotation },
             state,
-            rect.left,
-            rect.top,
-            rect.width,
-            rect.height,
+            preview?.frame
+              ? rect.left +
+                  rect.width / 2 +
+                  preview.dx -
+                  preview.frame.width / 2
+              : rect.left + (preview?.dx ?? 0),
+            preview?.frame
+              ? rect.top +
+                  rect.height / 2 +
+                  preview.dy -
+                  preview.frame.height / 2
+              : rect.top + (preview?.dy ?? 0),
+            preview?.frame ? preview.frame.width : rect.width,
+            preview?.frame ? preview.frame.height : rect.height,
             pageIndex,
             onUpdate,
             painters,

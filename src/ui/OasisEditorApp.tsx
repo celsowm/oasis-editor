@@ -20,6 +20,7 @@ import { createTranslator, type Locale } from "@/i18n/index.js";
 import { I18nProvider } from "@/i18n/I18nContext.js";
 import { startIconObserver, stopIconObserver } from "./utils/IconManager.js";
 import { syncCanvasDebugApiVisibility } from "./canvas/CanvasDebug.js";
+import { createDragPreviewStore } from "./canvas/dragPreview.js";
 import {
   applyStoredPreciseFontPreference,
   isLocalFontAccessSupported,
@@ -155,6 +156,11 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
   // controllers so hit-testing/navigation stay correct off 100%.
   const zoom = createEditorZoom();
 
+  // Engine 3.0: one transient-preview store per editor instance, shared by
+  // this editor's layout sync, object sessions and canvas painters so
+  // multiple editors on one page never preview into each other.
+  const dragPreviewStore = createDragPreviewStore();
+
   const {
     linkDialog,
     setLinkDialog,
@@ -207,6 +213,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     zoomFactor: zoom.zoomFactor,
     caretPreferences: () => ui().caret,
     getImageOps: () => interaction.imageOps,
+    dragPreviewStore,
   });
   const {
     docIO,
@@ -295,9 +302,11 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     openEquationDialog: (initial, targetRunId): void => {
       setEquationDialog({ isOpen: true, initial, targetRunId });
     },
+    dragPreviewStore,
   });
   const {
     anchorMarkerDrag,
+    anchorDragTarget,
     layoutOptionsOverlay,
     fr,
     tableOps,
@@ -515,6 +524,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       showCaret: shouldShowCaret,
       importProgress: docIO.importProgress,
       imageCropMode: imageOps.cropMode,
+      dragPreviewStore,
+      anchorDragTarget,
     },
     refs: { focusController },
     files: {

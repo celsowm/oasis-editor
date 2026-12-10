@@ -17,7 +17,10 @@ import { DEG_TO_RAD } from "../canvasBorders.js";
 import { getCachedCanvasImage } from "../canvasImageCache.js";
 import { resolveInlineObjectRect } from "../canvasInlineReaders.js";
 import { buildPresetPath } from "../presetGeometry.js";
-import { dragPreviewFor } from "../dragPreview.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "../dragPreview.js";
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value) || value < 0) return 0;
@@ -198,6 +201,8 @@ export function drawFloatingImagesForParagraph(options: {
   paragraphTop: number;
   onUpdate: () => void;
   layer: "behind" | "front";
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore;
 }): void {
   const {
     ctx,
@@ -243,11 +248,13 @@ export function drawFloatingImagesForParagraph(options: {
         // OT-03: during a transient preview the painted image follows the
         // gesture (move delta, resize frame, or rotation) while canonical
         // state stays at the gesture origin.
-        const preview = dragPreviewFor(
-          fragment.paragraphId,
-          fragment.startOffset,
-        );
+        const preview = (
+          options.dragPreviewStore ?? defaultDragPreviewStore()
+        ).for(fragment.paragraphId, fragment.startOffset);
         if (preview?.frame) {
+          // Engine 3.0: place by center + space-invariant delta, not by the
+          // absolute frame (surface-content coords would paint page ≥2
+          // previews a full page pitch away from the object).
           drawImageFragment(
             ctx,
             img,
@@ -257,8 +264,8 @@ export function drawFloatingImagesForParagraph(options: {
               height: preview.frame.height,
               rotation: preview.rotation ?? image.rotation,
             },
-            preview.frame.left,
-            preview.frame.top,
+            rect.x + rect.width / 2 + preview.dx - preview.frame.width / 2,
+            rect.y + rect.height / 2 + preview.dy - preview.frame.height / 2,
           );
         } else if (preview) {
           drawImageFragment(

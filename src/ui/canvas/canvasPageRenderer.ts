@@ -19,6 +19,7 @@ import {
   renderBlockList,
   renderFootnoteBlockList,
 } from "./canvasBlockPainter.js";
+import type { DragPreviewStore } from "./dragPreview.js";
 
 export function resolveCanvasFooterZoneTop(
   page: Pick<EditorLayoutPage, "pageSettings" | "bodyTop" | "footerTop">,
@@ -45,6 +46,11 @@ export function createCanvasPageRenderer(options: {
   getCanvas: CanvasGetter;
   getPage: PageGetter;
   getState: StateGetter;
+  /**
+   * Editor-scoped preview store (Engine 3.0) threaded to the painters.
+   * Absent keeps the shared module store.
+   */
+  dragPreviewStore?: DragPreviewStore;
 }): CanvasPageRenderer {
   let lastPaintedPage: EditorLayoutPage | undefined;
   let lastStyles: unknown;
@@ -292,6 +298,7 @@ export function createCanvasPageRenderer(options: {
       page.index,
       onUpdate,
       page.pageSettings,
+      options.dragPreviewStore,
     );
     ctx.restore();
 
@@ -323,6 +330,7 @@ export function createCanvasPageRenderer(options: {
           page.index,
           onUpdate,
           page.pageSettings,
+          options.dragPreviewStore,
         );
       }
     } else {
@@ -336,6 +344,7 @@ export function createCanvasPageRenderer(options: {
         page.index,
         onUpdate,
         page.pageSettings,
+        options.dragPreviewStore,
       );
     }
     ctx.restore();
@@ -373,6 +382,7 @@ export function createCanvasPageRenderer(options: {
         bodyWidth,
         page.index,
         onUpdate,
+        options.dragPreviewStore,
       );
       ctx.restore();
     }
@@ -390,6 +400,7 @@ export function createCanvasPageRenderer(options: {
         page.index,
         onUpdate,
         page.pageSettings,
+        options.dragPreviewStore,
       );
       ctx.restore();
     }

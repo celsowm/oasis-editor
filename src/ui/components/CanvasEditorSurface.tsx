@@ -18,7 +18,10 @@ import { buildSegmentTable } from "@/core/tableLayout.js";
 import { preciseFontModeVersion } from "@/text/fonts/preciseFontMode.js";
 import { collectPdfFontFamilies } from "@/export/pdf/fonts/collectPdfFontFamilies.js";
 import { layoutMetricsEpoch } from "@/layoutProjection/index.js";
-import { dragPreviewEpoch } from "@/ui/canvas/dragPreview.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "@/ui/canvas/dragPreview.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import {
   buildCanvasTableLayout,
@@ -97,6 +100,7 @@ export function CanvasEditorSurface(props: EditorSurfaceProps): JSX.Element {
               index={index}
               state={props.state()}
               paintGeneration={layoutMetricsEpoch()}
+              dragPreviewStore={props.dragPreviewStore}
               onSurfacePointerDown={props.onSurfacePointerDown}
               onSurfaceClick={props.onSurfaceClick}
               onSurfacePointerMove={props.onSurfacePointerMove}
@@ -116,6 +120,8 @@ function CanvasPage(props: {
   index: number;
   state: EditorState;
   paintGeneration: number;
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore;
   onSurfacePointerDown: (event: PointerEvent) => void;
   onSurfaceClick?: (event: MouseEvent) => void;
   onSurfacePointerMove?: (event: PointerEvent) => void;
@@ -128,6 +134,7 @@ function CanvasPage(props: {
     getCanvas: (): HTMLCanvasElement | undefined => canvasRef,
     getPage: (): EditorLayoutPage => props.page,
     getState: (): EditorState => props.state,
+    dragPreviewStore: props.dragPreviewStore,
   });
   const revisionCells = createMemo(
     (): {
@@ -211,9 +218,13 @@ function CanvasPage(props: {
   });
 
   // OT-03: a transient drag preview repaints the painted object at its
-  // preview offset without touching canonical layout.
+  // preview offset without touching canonical layout. Engine 3.0 reads
+  // this editor's scoped store so a gesture in another editor instance
+  // never repaints this surface.
+  const previewStore: DragPreviewStore =
+    props.dragPreviewStore ?? defaultDragPreviewStore();
   createEffect((): void => {
-    dragPreviewEpoch();
+    previewStore.epoch();
     renderer.invalidatePage();
     renderer.schedulePaint();
   });
