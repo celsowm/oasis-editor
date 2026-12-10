@@ -558,6 +558,7 @@ function createEditorInteractionRuntimeImpl(
     resolvePositionAtSurfacePoint,
     tableOps,
     imageOps,
+    textBoxOps,
     styleController,
     formatPainter,
     getForcePlainTextPaste,

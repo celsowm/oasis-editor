@@ -82,10 +82,13 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
         height,
         direction,
         centerShift,
+        delta,
       ): EditorState =>
         resizeSelectedTextBox(current, width, height, {
           handleDirection: direction,
           centerShift,
+          widthDelta: delta.width,
+          heightDelta: delta.height,
         }),
       // Cap growth at the page/cell content width, but never below the box's
       // current width so an already-wide floating box isn't clamped smaller on
@@ -274,7 +277,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       pointerId: event.pointerId,
       startClientX: event.clientX,
       startClientY: event.clientY,
-      initialState: deps.state,
+      initialState: deps.cloneState(deps.state),
       moved: false,
     };
     window.addEventListener("pointermove", handleBodyDragMove);

@@ -54,7 +54,10 @@ function startEvent(point: { x: number; y: number }): PointerEvent {
   return pointerEvent("pointerdown", point);
 }
 
-function currentImageSize(state: EditorState): { width: number; height: number } {
+function currentImageSize(state: EditorState): {
+  width: number;
+  height: number;
+} {
   const image = getRunImage(getParagraphs(state)[0]!.runs[0]!);
   if (!image) throw new Error("image run missing");
   return { width: image.width, height: image.height };
@@ -90,10 +93,19 @@ function harness(rotation = 0): {
         return image ? { width: image.width, height: image.height } : null;
       },
       getRotation: (state): number => getSelectedImageRotation(state),
-      applyResize: (state, width, height, direction, centerShift): EditorState =>
+      applyResize: (
+        state,
+        width,
+        height,
+        direction,
+        centerShift,
+        delta,
+      ): EditorState =>
         resizeSelectedImage(state, width, height, {
           handleDirection: direction,
           centerShift,
+          widthDelta: delta.width,
+          heightDelta: delta.height,
         }),
       getMaxWidth: (): number => 4000,
     },
@@ -126,7 +138,13 @@ function harness(rotation = 0): {
 describe("resize session gesture lifecycle", () => {
   it("applies live previews and commits one history entry on pointerup", () => {
     const h = harness();
-    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
     window.dispatchEvent(pointerEvent("pointermove", { x: 150, y: 100 }));
 
     expect(currentImageSize(h.state())).toEqual({ width: 250, height: 100 });
@@ -141,7 +159,13 @@ describe("resize session gesture lifecycle", () => {
 
   it("restores the initial size on pointercancel without pushing undo", () => {
     const h = harness();
-    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
     window.dispatchEvent(pointerEvent("pointermove", { x: 180, y: 140 }));
     expect(currentImageSize(h.state()).width).toBeGreaterThan(200);
 
@@ -154,7 +178,13 @@ describe("resize session gesture lifecycle", () => {
 
   it("restores the initial size on Escape without pushing undo", () => {
     const h = harness();
-    h.session.start(h.paragraphId, 0, "e", startEvent({ x: 100, y: 100 }), h.state());
+    h.session.start(
+      h.paragraphId,
+      0,
+      "e",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
     window.dispatchEvent(pointerEvent("pointermove", { x: 160, y: 100 }));
     expect(currentImageSize(h.state()).width).toBe(260);
 
@@ -167,7 +197,13 @@ describe("resize session gesture lifecycle", () => {
 
   it("does not push history when the pointer never moves", () => {
     const h = harness();
-    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
     window.dispatchEvent(pointerEvent("pointerup", { x: 100, y: 100 }));
 
     expect(h.history().undoStack).toHaveLength(0);
@@ -177,7 +213,13 @@ describe("resize session gesture lifecycle", () => {
 
   it("projects the page-space delta into the rotated local axes", () => {
     const h = harness(90);
-    h.session.start(h.paragraphId, 0, "e", startEvent({ x: 100, y: 100 }), h.state());
+    h.session.start(
+      h.paragraphId,
+      0,
+      "e",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
     // At 90° the local +x axis points down the page: a vertical drag grows
     // the width instead of the height.
     window.dispatchEvent(pointerEvent("pointermove", { x: 100, y: 150 }));
@@ -190,7 +232,13 @@ describe("resize session gesture lifecycle", () => {
 
   it("keeps fractional dimensions across preview updates", () => {
     const h = harness();
-    h.session.start(h.paragraphId, 0, "se", startEvent({ x: 100, y: 100 }), h.state());
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
     window.dispatchEvent(pointerEvent("pointermove", { x: 130.4, y: 100 }));
 
     expect(currentImageSize(h.state()).width).toBeCloseTo(230.4, 9);

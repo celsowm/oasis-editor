@@ -296,10 +296,13 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
         height,
         direction,
         centerShift,
+        delta,
       ): EditorState =>
         resizeSelectedImage(current, width, height, {
           handleDirection: direction,
           centerShift,
+          widthDelta: delta.width,
+          heightDelta: delta.height,
         }),
       getMaxWidth: (current, paragraphId): number =>
         getMaxInlineImageWidth(

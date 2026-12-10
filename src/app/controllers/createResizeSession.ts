@@ -29,6 +29,12 @@ export interface ResizeSessionSelection {
   height: number;
 }
 
+/** Total size change since the gesture captured its starting frame. */
+export interface ResizeSessionDelta {
+  width: number;
+  height: number;
+}
+
 /**
  * Object-type-specific behaviour for a resize session. Images and text boxes
  * differ only in how the selected object's size is read and how a new size is
@@ -40,14 +46,17 @@ export interface ResizeSessionAdapter {
   /**
    * Commit a new size for the dragged handle. `centerShift` is the page-space
    * center displacement the rotation-aware solver needs to keep the opposite
-   * handle fixed; callers that store offsets convert it themselves.
+   * handle fixed; callers that store offsets convert it themselves. `delta` is
+   * the total change since pointer-down, which is what the offset conversion
+   * must use because the command re-applies an absolute size on every move.
    */
   applyResize: (
     state: EditorState,
     width: number,
     height: number,
     direction: ResizeHandleDirection,
-    centerShift?: { x: number; y: number },
+    centerShift: { x: number; y: number } | undefined,
+    delta: ResizeSessionDelta,
   ) => EditorState;
   /** Current rotation (degrees) of the selected object; `0` when absent. */
   getRotation?: (state: EditorState) => number;
@@ -222,6 +231,10 @@ export function createResizeSession(
         height,
         resize.handleDirection,
         nextFrame.center,
+        {
+          width: width - resize.startWidth,
+          height: height - resize.startHeight,
+        },
       ),
     );
     lifecycle.update({

@@ -110,7 +110,9 @@ function boxOf(state: EditorState): EditorTextBoxData {
   return getRunTextBox(getParagraphs(state)[0]!.runs[0]!)!;
 }
 
-function boxIn(paragraph: ReturnType<typeof getParagraphs>[number]): EditorTextBoxData | null {
+function boxIn(
+  paragraph: ReturnType<typeof getParagraphs>[number],
+): EditorTextBoxData | null {
   const run = paragraph.runs.find((candidate) => candidate.kind === "textBox");
   return run ? (getRunTextBox(run) ?? null) : null;
 }
@@ -133,8 +135,10 @@ describe("floating text box body drag", () => {
     expect(floating.positionH?.offset).toBeCloseTo(40 * EMU_PER_PX, 6);
     expect(floating.positionV?.offset).toBeCloseTo(40 * EMU_PER_PX, 6);
     expect(h.history().undoStack).toHaveLength(1);
-    expect(boxOf(h.history().undoStack[0] as EditorState).floating?.positionV?.offset)
-      .toBeCloseTo(20 * EMU_PER_PX, 6);
+    expect(
+      boxOf(h.history().undoStack[0] as EditorState).floating?.positionV
+        ?.offset,
+    ).toBeCloseTo(20 * EMU_PER_PX, 6);
   });
 
   it("divides pointer deltas by the zoom factor", () => {
@@ -173,6 +177,61 @@ describe("floating text box body drag", () => {
       30 * EMU_PER_PX,
       6,
     );
+  });
+
+  it("does not accumulate when the host state is a live proxy", () => {
+    // Production passes the app's state proxy, whose identity never changes and
+    // always reads the latest value. Capturing it directly made every pointer
+    // move add the full delta again (a 40 px drag moved the box ~140 px in the
+    // browser); the gesture must capture a cloned pre-drag state.
+    const initial = buildState(floatingBox());
+    const paragraph = getParagraphs(initial)[0]!;
+    let current = initial;
+    let history: EditorHistoryState = {
+      undoStack: [],
+      redoStack: [],
+      lastTransactionMeta: null,
+    };
+    const live = new Proxy({} as EditorState, {
+      get: (_target, key): unknown => Reflect.get(current, key),
+      has: (_target, key): boolean => key in current,
+      ownKeys: (): (string | symbol)[] => Reflect.ownKeys(current),
+      getOwnPropertyDescriptor: (_target, key): PropertyDescriptor =>
+        Reflect.getOwnPropertyDescriptor(current, key) ?? {
+          configurable: true,
+          enumerable: true,
+        },
+    });
+    const ops = createEditorTextBoxOperations({
+      get state(): EditorState {
+        return live;
+      },
+      surfaceRef: () => undefined,
+      applyState: (next): void => {
+        current = next;
+      },
+      updateHistoryState: (updater): void => {
+        history = updater(history);
+      },
+      focusInput: (): void => undefined,
+      cloneState: (state): EditorState => ({ ...state }),
+      logger: createEditorLogger("test"),
+      zoomFactor: () => 1,
+    });
+
+    ops.startTextBoxBodyDrag(
+      paragraph.id,
+      0,
+      pointerEvent("pointerdown", { x: 100, y: 100 }),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 110, y: 100 }));
+    window.dispatchEvent(pointerEvent("pointermove", { x: 120, y: 100 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 120, y: 100 }));
+
+    const box = getRunTextBox(getParagraphs(current)[0]!.runs[0]!)!;
+    expect(box.floating?.positionH?.offset).toBeCloseTo(30 * EMU_PER_PX, 6);
+    expect(box.floating?.positionV?.offset).toBeCloseTo(20 * EMU_PER_PX, 6);
+    expect(history.undoStack).toHaveLength(1);
   });
 
   it("records no history for a click without movement", () => {
@@ -289,10 +348,7 @@ describe("floating text box body drag", () => {
   it("keeps the plain translation when the target is the source paragraph", () => {
     const initial = buildState(floatingBox());
     const h = harness(initial, 1, () => ({
-      position: paragraphOffsetToPosition(
-        getParagraphs(initial)[0]!,
-        0,
-      ),
+      position: paragraphOffsetToPosition(getParagraphs(initial)[0]!, 0),
       paragraphId: getParagraphs(initial)[0]!.id,
       offsetX: 42,
       offsetY: 64,
