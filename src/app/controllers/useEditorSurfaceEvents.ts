@@ -6,6 +6,8 @@ import {
   type EditorBlockNode,
   findParagraphTableLocation,
   findParagraphLocation,
+  getDocumentSections,
+  type HeaderFooterStoryKind,
   getDocumentParagraphs,
   getActiveSectionIndex,
   getParagraphText,
@@ -228,6 +230,49 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     globalThis.clearTimeout(handle as unknown as ReturnType<typeof setTimeout>);
   };
 
+  /**
+   * Resolves which header/footer story owns a paragraph. First/even variants
+   * are distinct objects from the default story, so selecting one must switch
+   * the active story kind; otherwise the editable stream remaps the selection
+   * onto the default story's first paragraph.
+   */
+  const storyKindForParagraph = (
+    state: EditorState,
+    zone: EditorEditingZone,
+    paragraphId: string,
+  ): HeaderFooterStoryKind | undefined => {
+    if (zone !== "header" && zone !== "footer") return undefined;
+    const sections = getDocumentSections(state.document);
+    const section =
+      sections[
+        Math.max(0, Math.min(getActiveSectionIndex(state), sections.length - 1))
+      ];
+    if (!section) return undefined;
+    const keys: Array<{ kind: HeaderFooterStoryKind; key: string }> = [
+      {
+        kind: "firstPage",
+        key: zone === "header" ? "firstPageHeader" : "firstPageFooter",
+      },
+      {
+        kind: "evenPage",
+        key: zone === "header" ? "evenPageHeader" : "evenPageFooter",
+      },
+      { kind: "default", key: zone },
+    ];
+    for (const { kind, key } of keys) {
+      const blocks = (section as unknown as Record<string, unknown>)[key] as
+        EditorBlockNode[] | undefined;
+      if (!blocks) continue;
+      const found = blocks.some((block) =>
+        getBlockParagraphs(block).some(
+          (paragraph) => paragraph.id === paragraphId,
+        ),
+      );
+      if (found) return kind;
+    }
+    return undefined;
+  };
+
   const applyWithZone = (
     state: EditorState,
     targetZone: EditorEditingZone,
@@ -243,6 +288,16 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     const isFootnoteTransition =
       targetZone === "footnote" && targetFootnoteId !== state.activeFootnoteId;
     if (!isZoneTransition && !isFootnoteTransition) {
+      const storyKind = targetPosition
+        ? storyKindForParagraph(state, targetZone, targetPosition.paragraphId)
+        : undefined;
+      if (
+        storyKind &&
+        storyKind !== (state.activeHeaderFooterStory ?? "default")
+      ) {
+        deps.applyState({ ...newState, activeHeaderFooterStory: storyKind });
+        return;
+      }
       deps.applyState(newState);
       return;
     }
@@ -302,12 +357,22 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
         ? paragraphOffsetToPosition(zoneParagraph, 0)
         : newState.selection.anchor;
 
+    const transitionStoryKind = targetPosition
+      ? storyKindForParagraph(
+          { ...state, document: updatedDocument },
+          targetZone,
+          targetPosition.paragraphId,
+        )
+      : undefined;
     deps.applyState({
       ...newState,
       document: updatedDocument,
       selection: { anchor: zonePosition, focus: zonePosition },
       activeSectionIndex,
       activeZone: targetZone,
+      ...(transitionStoryKind
+        ? { activeHeaderFooterStory: transitionStoryKind }
+        : {}),
       activeFootnoteId:
         targetZone === "footnote" ? targetFootnoteId : undefined,
     });
