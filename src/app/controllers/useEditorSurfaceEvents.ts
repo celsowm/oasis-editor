@@ -18,6 +18,7 @@ import { resolveWordSelection } from "@/core/wordBoundaries.js";
 import { setSelection } from "@/core/commands/selection.js";
 import { createSectionBoundaryParagraph } from "@/core/editorState.js";
 import type { SurfaceHit } from "@/ui/canvas/CanvasHitTestService.js";
+import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import { resolveTocLinkNavigation } from "@/core/document/tocLinkNavigation.js";
 
 /**
@@ -112,6 +113,11 @@ export interface UseEditorSurfaceEventsProps {
   focusInputSync: () => void;
   /** Opens a proofing-only context menu for a logical touch hit (PF-07). */
   onEditorContextMenuAtPoint?: (clientX: number, clientY: number) => void;
+  /**
+   * Records the clicked painted occurrence of an object so the selection
+   * overlay targets the same repeated instance (OT-02).
+   */
+  reportCaretVisualHint?: (hint: CaretVisualHint) => void;
   resolveSurfaceHitAtPoint: (
     clientX: number,
     clientY: number,
@@ -519,6 +525,20 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     deps.focusInputAfterPointerSelection();
   };
 
+  const reportObjectInstanceHint = (
+    hit: SurfaceHit,
+    startOffset: number,
+    top: number,
+    pageIndex: number,
+  ): void => {
+    deps.reportCaretVisualHint?.({
+      paragraphId: hit.paragraphId,
+      offset: startOffset,
+      top,
+      pageIndex,
+    });
+  };
+
   const handleTextBoxDown = (
     state: EditorState,
     hit: SurfaceHit,
@@ -546,6 +566,12 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       hit.zone,
       setSelection(state, { anchor: start, focus: end }),
       start,
+    );
+    reportObjectInstanceHint(
+      hit,
+      hit.textBox!.startOffset,
+      hit.textBox!.top,
+      hit.textBox!.pageIndex,
     );
     stopDragging();
     // Mouse/pen body drag translates a floating box; touch keeps the tap
@@ -584,6 +610,12 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       hit.zone,
       setSelection(state, { anchor: start, focus: end }),
       start,
+    );
+    reportObjectInstanceHint(
+      hit,
+      hit.image!.startOffset,
+      hit.image!.top,
+      hit.image!.pageIndex,
     );
     stopDragging();
     // Touch selects the image but does not begin moving it: a finger dragging

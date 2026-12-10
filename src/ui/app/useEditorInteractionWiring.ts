@@ -155,6 +155,7 @@ export function useEditorInteractionWiring(
     onSelectionFinalized: (): void => {
       ctx.formatPainter.applyToSelection("pointer");
     },
+    reportCaretVisualHint: ctx.reportCaretVisualHint,
     clearPreferredColumn: ctx.clearPreferredColumn,
     resetTransactionGrouping: ctx.resetTransactionGrouping,
     focusInputAfterPointerSelection: ctx.focusInputAfterPointerSelection,

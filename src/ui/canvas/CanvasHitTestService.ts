@@ -23,6 +23,8 @@ export interface SurfaceHitImage {
   top: number;
   width: number;
   height: number;
+  /** Painted page occurrence, used to target repeated instances. */
+  pageIndex: number;
 }
 
 export interface SurfaceHitTextBox {
@@ -34,6 +36,8 @@ export interface SurfaceHitTextBox {
   top: number;
   width: number;
   height: number;
+  /** Painted page occurrence, used to target repeated instances. */
+  pageIndex: number;
 }
 
 export interface SurfaceHit {
@@ -482,6 +486,7 @@ export function resolveCanvasSurfaceHitAtPoint(
           top: textBoxHit.top,
           width: textBoxHit.width,
           height: textBoxHit.height,
+          pageIndex: page.index,
         },
       };
     }
@@ -538,6 +543,7 @@ export function resolveCanvasSurfaceHitAtPoint(
           top: imageHit.top,
           width: imageHit.width,
           height: imageHit.height,
+          pageIndex: page.index,
         },
       };
     }
