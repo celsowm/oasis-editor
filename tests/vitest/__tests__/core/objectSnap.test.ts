@@ -106,6 +106,29 @@ describe("floating rectangle snapping", () => {
     expect(context.page).toEqual({ left: 0, top: 0, width: 800, height: 1000 });
   });
 
+  it("adds margin, column and other-object candidates", () => {
+    const context = buildSnapContext(
+      {
+        left: 0,
+        top: 0,
+        width: 800,
+        height: 1000,
+        bodyTop: 80,
+        bodyBottom: 900,
+        contentLeft: 100,
+        contentRight: 700,
+        columnEdges: [100, 390, 410, 700],
+      },
+      { rect: rect(200, 200, 100, 50) },
+      [{ rect: rect(500, 300, 100, 50) }],
+    );
+    expect(context.targets.vertical).toEqual(
+      expect.arrayContaining([0, 400, 800, 100, 390, 410, 700, 500, 550, 600]),
+    );
+    // The text area center is a candidate as well.
+    expect(context.targets.vertical).toContain(400);
+  });
+
   it("never accumulates: the same input always returns the same correction", () => {
     const first = snapRect(rect(84, 300), targets, 6);
     const second = snapRect(rect(84, 300), targets, 6);

@@ -67,6 +67,11 @@ export function rotatedSnapRect(rect: Rect, rotationDeg: number): Rect {
 export interface SnapPageGeometry extends Rect {
   readonly bodyTop: number;
   readonly bodyBottom: number;
+  /** Margin/column text area, when the caller resolved it. */
+  readonly contentLeft?: number;
+  readonly contentRight?: number;
+  /** Distinct column starts/ends on this page, for interior column edges. */
+  readonly columnEdges?: readonly number[];
 }
 
 /** One painted floating occurrence, with its unrotated snapshot box. */
@@ -88,6 +93,17 @@ export function buildSnapContext(
   const bounds = others.map((other): Rect =>
     rotatedSnapRect(other.rect, other.rotationDeg ?? 0),
   );
+  const contentEdges =
+    page.contentLeft !== undefined &&
+    page.contentRight !== undefined &&
+    Number.isFinite(page.contentLeft) &&
+    Number.isFinite(page.contentRight)
+      ? [
+          page.contentLeft,
+          page.contentLeft + (page.contentRight - page.contentLeft) / 2,
+          page.contentRight,
+        ]
+      : [];
   return {
     rect: rotatedSnapRect(moving.rect, moving.rotationDeg ?? 0),
     targets: {
@@ -95,6 +111,8 @@ export function buildSnapContext(
         page.left,
         page.left + page.width / 2,
         page.left + page.width,
+        ...contentEdges,
+        ...(page.columnEdges ?? []),
         ...bounds.flatMap((other): number[] => [
           other.left,
           other.left + other.width / 2,
