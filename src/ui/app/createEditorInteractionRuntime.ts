@@ -3,6 +3,7 @@ import { getSelectedImageRun } from "@/core/commands/image.js";
 import { getSelectedTextBoxRun } from "@/core/commands/textBox.js";
 import { cloneEditorState } from "@/core/cloneState.js";
 import type { EditorPosition, EditorState } from "@/core/model.js";
+import { paragraphOffsetToPosition } from "@/core/model.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import { createEditorTableOperations } from "@/app/controllers/useEditorTableOperations.js";
 import { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
@@ -125,7 +126,11 @@ function createEditorInteractionRuntimeImpl(
    * canvas snapshot. Shared by the anchor capture and the snap context, which
    * need the same page-instance disambiguation.
    */
-  const resolveSelectedFloatingSnapshot = (): {
+  const resolveSelectedFloatingSnapshot = (
+    providedSnapshot?: NonNullable<
+      ReturnType<typeof canvasSnapshotProvider.getCanvasLayoutSnapshot>
+    >,
+  ): {
     snapshot: NonNullable<
       ReturnType<typeof canvasSnapshotProvider.getCanvasLayoutSnapshot>
     >;
@@ -153,13 +158,16 @@ function createEditorInteractionRuntimeImpl(
     paragraphId: string;
   } | null => {
     const surface = surfaceRef();
-    if (!surface) return null;
-    const snapshot = canvasSnapshotProvider.getCanvasLayoutSnapshot({
-      surface,
-      state,
-      documentLayout: documentLayout(),
-      zoomFactor: zoomFactor(),
-    });
+    const snapshot =
+      providedSnapshot ??
+      (surface
+        ? canvasSnapshotProvider.getCanvasLayoutSnapshot({
+            surface,
+            state,
+            documentLayout: documentLayout(),
+            zoomFactor: zoomFactor(),
+          })
+        : null);
     if (!snapshot) return null;
 
     const imageRun = selectedImageRun();
@@ -285,6 +293,120 @@ function createEditorInteractionRuntimeImpl(
     );
   };
 
+  /**
+   * Resolves a cross-page drop target for a floating image drag (OT-04).
+   * Builds a fresh snapshot after the drag, so the object's current painted
+   * position and the target anchor share one coordinate space. The returned
+   * offsets are page-space distances from the target anchor's reference
+   * origins for the object's existing `positionH/V.relativeFrom`.
+   */
+  const captureFloatingReanchorTarget = (
+    clientX: number,
+    clientY: number,
+  ): {
+    position: EditorPosition;
+    paragraphId: string;
+    offsetX: number;
+    offsetY: number;
+  } | null => {
+    const surface = surfaceRef();
+    if (!surface) return null;
+    const snapshot = canvasSnapshotProvider.getCanvasLayoutSnapshot({
+      surface,
+      state,
+      documentLayout: documentLayout(),
+      zoomFactor: zoomFactor(),
+    });
+    if (!snapshot) return null;
+    const resolved = resolveSelectedFloatingSnapshot(snapshot);
+    if (!resolved || !resolved.page) return null;
+    const { entry, selected, page: sourcePage } = resolved;
+
+    // Snapshot coordinates are anchored at the surface origin; convert the
+    // live client point into the same unzoomed local space.
+    const zoom = zoomFactor() > 0 ? zoomFactor() : 1;
+    const snapX =
+      snapshot.surfaceRect.left + (clientX - snapshot.surfaceRect.left) / zoom;
+    const snapY =
+      snapshot.surfaceRect.top + (clientY - snapshot.surfaceRect.top) / zoom;
+    const distance = (page: (typeof snapshot.pages)[number]): number => {
+      const dx = Math.max(
+        page.left - snapX,
+        0,
+        snapX - (page.left + page.width),
+      );
+      const dy = Math.max(
+        page.top - snapY,
+        0,
+        snapY - (page.top + page.height),
+      );
+      return dx * dx + dy * dy;
+    };
+    const contains = (page: (typeof snapshot.pages)[number]): boolean =>
+      snapX >= page.left &&
+      snapX <= page.left + page.width &&
+      snapY >= page.top &&
+      snapY <= page.top + page.height;
+    const targetPage =
+      snapshot.pages.find(contains) ??
+      [...snapshot.pages].sort((a, b) => distance(a) - distance(b))[0];
+    if (!targetPage || targetPage.index === sourcePage.index) return null;
+
+    const candidates = snapshot.paragraphs.filter(
+      (paragraph): boolean =>
+        paragraph.pageIndex === targetPage.index &&
+        paragraph.zone === "main" &&
+        !paragraph.tableCell,
+    );
+    if (candidates.length === 0) return null;
+    const centerY = (paragraph: (typeof candidates)[number]): number =>
+      paragraph.top + paragraph.height / 2;
+    const target =
+      candidates.find(
+        (paragraph): boolean =>
+          snapY >= paragraph.top && snapY <= paragraph.top + paragraph.height,
+      ) ??
+      candidates.reduce((best, paragraph): typeof best =>
+        Math.abs(centerY(paragraph) - snapY) < Math.abs(centerY(best) - snapY)
+          ? paragraph
+          : best,
+      );
+    if (!target || target.paragraphId === entry.paragraphId) return null;
+
+    const floating =
+      selected.run.kind === "image"
+        ? selected.run.image.floating
+        : selected.run.kind === "textBox"
+          ? selected.run.textBox.floating
+          : undefined;
+    const hRelativeFrom = floating?.positionH?.relativeFrom ?? "column";
+    const vRelativeFrom = floating?.positionV?.relativeFrom ?? "paragraph";
+    const firstLine = target.lines[0];
+    const lineTop = firstLine?.top ?? target.top;
+    const anchorLeft = firstLine?.slots[0]?.left ?? target.left;
+    const hOrigin =
+      hRelativeFrom === "page"
+        ? targetPage.left
+        : hRelativeFrom === "character"
+          ? anchorLeft
+          : target.left;
+    const vOrigin =
+      vRelativeFrom === "page"
+        ? targetPage.top
+        : vRelativeFrom === "margin"
+          ? targetPage.bodyTop
+          : vRelativeFrom === "line"
+            ? lineTop
+            : target.top;
+
+    return {
+      position: paragraphOffsetToPosition(target.paragraph, 0),
+      paragraphId: target.paragraphId,
+      offsetX: entry.left - hOrigin,
+      offsetY: entry.top - vOrigin,
+    };
+  };
+
   const layoutOptionsOverlay = createEditorLayoutOptionsController({
     state: (): EditorState => state,
     resetTransactionGrouping,
@@ -351,6 +473,7 @@ function createEditorInteractionRuntimeImpl(
     logger,
     zoomFactor,
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
+    getFloatingReanchorTarget: captureFloatingReanchorTarget,
     viewportRef: (): HTMLElement | null => viewportRef() ?? null,
   });
 

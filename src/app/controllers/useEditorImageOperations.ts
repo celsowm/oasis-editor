@@ -16,6 +16,7 @@ import {
   getSelectedImageRotation,
   moveSelectedFloatingImageBy,
   moveSelectedImageToPosition,
+  reanchorSelectedFloatingImage,
   resizeSelectedImage,
   rotateSelectedImage,
 } from "@/core/commands/image.js";
@@ -121,6 +122,16 @@ export interface EditorImageOperationsDeps {
   zoomFactor?: () => number;
   /** Snapshot geometry for drag-time snapping; absent disables snapping. */
   getFloatingSnapContext?: () => SnapContext | null;
+  /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
+  getFloatingReanchorTarget?: (
+    clientX: number,
+    clientY: number,
+  ) => {
+    position: EditorPosition;
+    paragraphId: string;
+    offsetX: number;
+    offsetY: number;
+  } | null;
   /** Scroll viewport for edge autoscroll during floating drags. */
   viewportRef?: () => HTMLElement | null;
 }
@@ -549,9 +560,34 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
 
     const floating = floatingImageDrag;
     if (floating) {
+      // Cross-page drops move the run to the target owner paragraph and rebase
+      // the offsets in one state write, before the history entry captures the
+      // pre-drag state.
+      let reanchored = false;
+      if (floating.moved && dragState) {
+        const target = deps.getFloatingReanchorTarget?.(
+          event.clientX,
+          event.clientY,
+        );
+        if (target && target.paragraphId !== dragState.paragraphId) {
+          const next = reanchorSelectedFloatingImage(
+            deps.state,
+            target.position,
+            target.offsetX,
+            target.offsetY,
+          );
+          if (next !== deps.state) {
+            deps.applyState(next);
+            reanchored = true;
+            deps.logger.info(
+              `image drag:reanchor ${dragState.paragraphId} -> ${target.paragraphId}`,
+            );
+          }
+        }
+      }
       if (
-        floating.moved &&
-        (floating.appliedX !== 0 || floating.appliedY !== 0)
+        reanchored ||
+        (floating.moved && (floating.appliedX !== 0 || floating.appliedY !== 0))
       ) {
         deps.updateHistoryState((current) => ({
           ...current,

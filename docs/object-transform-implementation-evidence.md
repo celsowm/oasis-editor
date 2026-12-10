@@ -162,8 +162,9 @@ performance traces exist for gestures.
 | `src/core/commands/floatingLayout.ts` | `applyMoveWithText` accepts the captured placement and delegates to the resolver, so Move with Text ↔ Fix Position on Page keeps the resolved position. |
 | `src/ui/app/createEditorInteractionRuntime.ts` | `captureSelectedPlacement` reads the selected floating occurrence from the canvas snapshot and pairs its top with the anchor paragraph, line and page tops. Snapshot values share one origin, so the differences are page-space distances and do not need un-zooming. |
 | `src/ui/app/createEditorLayoutOptionsController.ts` | Captures the placement before the toggle and passes it into the image/text-box commands. |
-| `src/core/commands/image.ts` | `moveSelectedFloatingImageBy` translates a floating image's page-space offsets; inline images, zero deltas and non-finite deltas are no-ops. |
-| `src/app/controllers/useEditorImageOperations.ts` | A drag on a floating image now translates instead of reordering text. Deltas are incremental, divided by zoom, so the grabbed point stays under the pointer for rotated frames too; `pointerup` pushes one undo entry, `pointercancel`/Escape/blur restore the pre-drag state. |
+| `src/core/commands/image.ts` | `moveSelectedFloatingImageBy` translates a floating image's page-space offsets; inline images, zero deltas and non-finite deltas are no-ops. `setSelectedFloatingImageOffset` materializes both axes as explicit offsets (dropping `align`), and `reanchorSelectedFloatingImage` moves the run to the target paragraph and applies the rebased offsets in one state write, restoring the object selection. |
+| `src/app/controllers/useEditorImageOperations.ts` | A drag on a floating image now translates instead of reordering text. Deltas are incremental, divided by zoom, so the grabbed point stays under the pointer for rotated frames too; `pointerup` pushes one undo entry, `pointercancel`/Escape/blur restore the pre-drag state. When the drop target resolves to another paragraph, the commit reanchors the run and rebases its offsets before recording history. |
+| `src/ui/app/createEditorInteractionRuntime.ts` | `captureFloatingReanchorTarget` rebuilds the canvas snapshot after the drag, finds the page under the pointer and the nearest main-story, non-cell paragraph on it, and returns offsets measured from that anchor's actual `positionH/V` reference origins (page, margin, column, line, character). Same-page drops fall through to plain translation. |
 
 Unit and UI verification:
 
@@ -173,17 +174,23 @@ Unit and UI verification:
   full round trip; shared toggle; horizontal placement untouched.
 - `tests/vitest/__tests__/core/floatingMove.test.ts`: both offsets move by the
   page-space delta, selection survives, inline images are untouched, zero and
-  non-finite deltas are identity.
+  non-finite deltas are identity; explicit-offset materialization drops `align`,
+  inline/non-finite inputs are identity, and reanchoring moves the run, rebases
+  both offsets and restores the object selection.
 - `tests/vitest/__tests__/ui/objectFloatingDrag.test.tsx`: translation plus one
   undo entry (rotation unchanged), zoom-scaled deltas, no history for a click,
   and `pointercancel`/Escape restore without history.
+- `tests/vitest/__tests__/ui/objectFloatingReanchor.test.tsx`: a cross-page drop
+  moves the run, rebases offsets and selection, and records exactly one undo
+  entry; no target keeps plain translation; a same-owner target is ignored;
+  cancelled drags never reanchor.
 - Baseline OT-B06 marker removed; the assertion now passes with the captured
   placement.
 
-Still open within OT-04: floating drag does not reanchor across pages (the
-anchor paragraph is unchanged), there is no anchor marker or drag-to-reanchor
-affordance, and lock/story/cell restrictions are not enforced. Floating text
-boxes still lack a body drag. No cross-page fixture or trace exists.
+Still open within OT-04: the anchor marker and drag-to-reanchor affordance,
+lock/story/cell restrictions, multi-pass pagination settling after a cross-page
+reanchor, and a real cross-page fixture/trace. Floating text boxes still lack a
+body drag.
 
 ## OT-05 — rotated wrap contour (partial)
 
@@ -296,13 +303,13 @@ node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
-OT-06 rotated snapping + autoscroll slice (2026-12-10):
+OT-06 rotated snapping + autoscroll and OT-04 cross-page reanchor (2026-12-10):
 
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   422 files passed, 2841 passed, 4 skipped (0 expected fail)
-npx vitest run --project ui     107 files passed, 612 passed (0 expected fail)
+npx vitest run --project core   422 files passed, 2844 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     108 files passed, 616 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1010 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
@@ -317,8 +324,10 @@ remain unmeasured.
    the OT-02 slice still owes.
 2. OT-03 (partial): add an isolated transient preview layer (no canonical state
    write per pointer move) and Playwright gesture traces.
-3. OT-04 (partial): free floating drag with grabbed-point preservation,
-   cross-page reanchor, anchor marker, lock/story/cell restrictions.
+3. OT-04 (partial): anchor marker, drag-to-reanchor affordance, lock/story/cell
+   restrictions, floating text-box body drag and pagination settling after a
+   cross-page reanchor. Free drag, grabbed-point preservation, reference
+   switches and single-pass cross-page reanchor are implemented.
 4. OT-05 (partial): scanline contour intersection, effect-extent audit, bounded
    reflow with convergence diagnostics, PDF parity.
 5. OT-06 (partial): resize snapping, margin/column guides, touch/pen,
