@@ -613,6 +613,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     imageOps.stopImageResize();
     imageOps.stopImageCrop();
     textBoxOps.stopTextBoxResize();
+    textBoxOps.stopTextBoxBodyDrag();
     stopIconObserver();
   });
 

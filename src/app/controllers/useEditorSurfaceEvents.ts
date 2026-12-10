@@ -93,6 +93,14 @@ export interface UseEditorSurfaceEventsProps {
       },
     ) => void;
   };
+  /** Floating text box body drag; absent keeps click-to-select only. */
+  textBoxOps?: {
+    startTextBoxBodyDrag: (
+      paragraphId: string,
+      paragraphOffset: number,
+      event: PointerEvent,
+    ) => void;
+  };
   clearPendingCaretTextStyle: () => void;
   /** Called after the final pointer selection has been committed to EditorState. */
   onSelectionFinalized?: () => void;
@@ -511,7 +519,11 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     deps.focusInputAfterPointerSelection();
   };
 
-  const handleTextBoxDown = (state: EditorState, hit: SurfaceHit): void => {
+  const handleTextBoxDown = (
+    state: EditorState,
+    hit: SurfaceHit,
+    event: PointerEvent,
+  ): void => {
     const textBoxParagraph = deps.getParagraphById(
       state.document,
       hit.textBox!.paragraphId,
@@ -536,6 +548,15 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       start,
     );
     stopDragging();
+    // Mouse/pen body drag translates a floating box; touch keeps the tap
+    // select-only behaviour because a finger drag is page scrolling.
+    if (!isTouch(event)) {
+      deps.textBoxOps?.startTextBoxBodyDrag(
+        hit.textBox!.paragraphId,
+        hit.textBox!.startOffset,
+        event,
+      );
+    }
     deps.focusInputAfterPointerSelection();
   };
 
@@ -730,7 +751,7 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       return;
     }
     if (hit.textBox) {
-      handleTextBoxDown(state, hit);
+      handleTextBoxDown(state, hit, event);
       return;
     }
     if (hit.image) {

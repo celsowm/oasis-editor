@@ -2,6 +2,7 @@ import { type EditorState, getRunTextBox } from "@/core/model.js";
 import {
   getSelectedTextBoxRotation,
   getSelectedTextBoxRun,
+  moveSelectedFloatingTextBoxBy,
   resizeSelectedTextBox,
   rotateSelectedTextBox,
 } from "@/core/commands/textBox.js";
@@ -9,7 +10,10 @@ import { getMaxInlineImageWidth } from "@/ui/imageGeometry.js";
 import { resolveTextBoxRenderHeight } from "@/ui/canvas/textBoxRenderHeight.js";
 import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import type { EditorLogger } from "@/utils/logger.js";
-import type { EditorHistoryState } from "@/ui/editorHistory.js";
+import {
+  appendEditorHistoryEntry,
+  type EditorHistoryState,
+} from "@/ui/editorHistory.js";
 import { createResizeSession } from "./createResizeSession.js";
 import { createRotateSession } from "./createRotateSession.js";
 
@@ -137,10 +141,126 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     rotateSession.start(paragraphId, paragraphOffset, event, deps.state);
   };
 
+  // --- Floating text box body drag (OT-04) -------------------------------
+  // Dragging the body of a floating text box translates its anchor offsets,
+  // mirroring the image body drag. Only floating boxes start a drag; inline
+  // boxes keep the click-to-select behaviour. Each move re-applies the total
+  // delta from the captured pre-drag state, so EMU rounding never accumulates.
+  let bodyDrag: TextBoxBodyDrag | null = null;
+
+  const removeBodyDragListeners = (): void => {
+    window.removeEventListener("pointermove", handleBodyDragMove);
+    window.removeEventListener("pointerup", handleBodyDragUp);
+    window.removeEventListener("pointercancel", handleBodyDragCancel);
+    window.removeEventListener("keydown", handleBodyDragKeyDown);
+    window.removeEventListener("blur", handleBodyDragCancel);
+  };
+
+  const finishBodyDrag = (): void => {
+    bodyDrag = null;
+    removeBodyDragListeners();
+  };
+
+  const cancelBodyDrag = (): void => {
+    const drag = bodyDrag;
+    finishBodyDrag();
+    if (drag?.moved) {
+      deps.applyState(drag.initialState);
+    }
+  };
+
+  function handleBodyDragMove(event: PointerEvent): void {
+    const drag = bodyDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const z = deps.zoomFactor?.() ?? 1;
+    const next = moveSelectedFloatingTextBoxBy(
+      drag.initialState,
+      (event.clientX - drag.startClientX) / z,
+      (event.clientY - drag.startClientY) / z,
+    );
+    if (next === drag.initialState) return;
+    drag.moved = true;
+    deps.applyState(next);
+  }
+
+  function handleBodyDragUp(event: PointerEvent): void {
+    const drag = bodyDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    finishBodyDrag();
+    if (!drag.moved) return;
+    deps.updateHistoryState((current) => ({
+      ...current,
+      undoStack: appendEditorHistoryEntry(
+        current.undoStack,
+        deps.cloneState(drag.initialState),
+      ),
+      redoStack: [],
+    }));
+    deps.logger.info(
+      `text box drag:done ${drag.initialState.selection.anchor.paragraphId}`,
+    );
+  }
+
+  function handleBodyDragCancel(): void {
+    cancelBodyDrag();
+  }
+
+  function handleBodyDragKeyDown(event: KeyboardEvent): void {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    cancelBodyDrag();
+    deps.focusInput();
+  }
+
+  const startTextBoxBodyDrag = (
+    paragraphId: string,
+    paragraphOffset: number,
+    event: PointerEvent,
+  ): void => {
+    const selected = getSelectedTextBoxRun(deps.state);
+    const textBox = selected && getRunTextBox(selected.run);
+    if (!selected || !textBox?.floating) return;
+    if (
+      selected.paragraph.id !== paragraphId ||
+      selected.offset !== paragraphOffset
+    ) {
+      return;
+    }
+    bodyDrag = {
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      initialState: deps.state,
+      moved: false,
+    };
+    window.addEventListener("pointermove", handleBodyDragMove);
+    window.addEventListener("pointerup", handleBodyDragUp);
+    window.addEventListener("pointercancel", handleBodyDragCancel);
+    window.addEventListener("keydown", handleBodyDragKeyDown);
+    window.addEventListener("blur", handleBodyDragCancel);
+    deps.logger.info(`text box drag:start ${paragraphId}@${paragraphOffset}`);
+  };
+
+  const stopTextBoxBodyDrag = (): void => {
+    if (!bodyDrag) return;
+    // External stop (unmount) discards the gesture without touching history.
+    finishBodyDrag();
+  };
+
   return {
     handleTextBoxResizeHandlePointerDown,
     handleTextBoxRotateHandlePointerDown,
+    startTextBoxBodyDrag,
     stopTextBoxResize: resizeSession.stop,
     stopTextBoxRotate: rotateSession.stop,
+    stopTextBoxBodyDrag,
   };
+}
+
+interface TextBoxBodyDrag {
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  initialState: EditorState;
+  moved: boolean;
 }

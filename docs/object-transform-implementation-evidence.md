@@ -168,8 +168,10 @@ performance traces exist for gestures.
 | `src/ui/app/createEditorInteractionRuntime.ts` | `captureSelectedPlacement` reads the selected floating occurrence from the canvas snapshot and pairs its top with the anchor paragraph, line and page tops. Snapshot values share one origin, so the differences are page-space distances and do not need un-zooming. |
 | `src/ui/app/createEditorLayoutOptionsController.ts` | Captures the placement before the toggle and passes it into the image/text-box commands. |
 | `src/core/commands/image.ts` | `moveSelectedFloatingImageBy` translates a floating image's page-space offsets; inline images, zero deltas and non-finite deltas are no-ops. `setSelectedFloatingImageOffset` materializes both axes as explicit offsets (dropping `align`), and `reanchorSelectedFloatingImage` moves the run to the target paragraph and applies the rebased offsets in one state write, restoring the object selection. |
+| `src/core/commands/textBox.ts` | `moveSelectedFloatingTextBoxBy` mirrors the image translation for floating text boxes; inline boxes and zero/non-finite deltas are identity and an aligned axis is left untouched. |
 | `src/app/controllers/useEditorImageOperations.ts` | A drag on a floating image now translates instead of reordering text. Deltas are incremental, divided by zoom, so the grabbed point stays under the pointer for rotated frames too; `pointerup` pushes one undo entry, `pointercancel`/Escape/blur restore the pre-drag state. When the drop target resolves to another paragraph, the commit reanchors the run and rebases its offsets before recording history. |
 | `src/ui/app/createEditorInteractionRuntime.ts` | `captureFloatingReanchorTarget` rebuilds the canvas snapshot after the drag, finds the page under the pointer and the nearest main-story, non-cell paragraph on it, and returns offsets measured from that anchor's actual `positionH/V` reference origins (page, margin, column, line, character). Same-page drops fall through to plain translation. |
+| `src/app/controllers/useEditorTextBoxOperations.ts` | Mouse/pen drag on a floating text box body translates its offsets, recomputing from the captured pre-drag state so rounding never accumulates; `pointerup` commits one undo entry, `pointercancel`/Escape/blur restore the captured state without history, and touch keeps select-only taps. |
 
 Unit and UI verification:
 
@@ -189,13 +191,20 @@ Unit and UI verification:
   moves the run, rebases offsets and selection, and records exactly one undo
   entry; no target keeps plain translation; a same-owner target is ignored;
   cancelled drags never reanchor.
+- `tests/vitest/__tests__/core/textBoxMove.test.ts`: both offsets move by the
+  page-space delta, sibling runs and selection survive, inline boxes and
+  zero/non-finite deltas are identity, and an aligned axis stays aligned.
+- `tests/vitest/__tests__/ui/objectTextBoxDrag.test.tsx`: body drag translates
+  and records one undo entry, zoom-scaled deltas, no accumulation across moves,
+  no history for a click, `pointercancel`/Escape restore the pre-drag state, and
+  an inline box never starts a drag.
 - Baseline OT-B06 marker removed; the assertion now passes with the captured
   placement.
 
 Still open within OT-04: the anchor marker and drag-to-reanchor affordance,
 lock/story/cell restrictions, multi-pass pagination settling after a cross-page
-reanchor, and a real cross-page fixture/trace. Floating text boxes still lack a
-body drag.
+reanchor, cross-page reanchor for text boxes, and a real cross-page
+fixture/trace.
 
 ## OT-05 — rotated wrap contour (partial)
 
@@ -312,13 +321,13 @@ node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
-OT-06 rotated snapping + autoscroll + margin/column guides, OT-04 cross-page reanchor, OT-05 shared scanline carving, OT-02 rotated hit testing (2026-12-10):
+OT-06 rotated snapping + autoscroll + margin/column guides, OT-04 cross-page reanchor + text-box body drag, OT-05 shared scanline carving, OT-02 rotated hit testing (2026-12-10):
 
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   423 files passed, 2853 passed, 4 skipped (0 expected fail)
-npx vitest run --project ui     108 files passed, 617 passed (0 expected fail)
+npx vitest run --project core   424 files passed, 2858 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     109 files passed, 624 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1011 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
@@ -335,9 +344,9 @@ remain unmeasured.
 2. OT-03 (partial): add an isolated transient preview layer (no canonical state
    write per pointer move) and Playwright gesture traces.
 3. OT-04 (partial): anchor marker, drag-to-reanchor affordance, lock/story/cell
-   restrictions, floating text-box body drag and pagination settling after a
-   cross-page reanchor. Free drag, grabbed-point preservation, reference
-   switches and single-pass cross-page reanchor are implemented.
+   restrictions, cross-page reanchor for text boxes and pagination settling after
+   a cross-page reanchor. Free image/text-box drag, grabbed-point preservation,
+   reference switches and single-pass cross-page reanchor are implemented.
 4. OT-05 (partial): move the remaining line-flow composition into the shared
    pipeline, effect-extent audit, bounded reflow with convergence diagnostics,
    PDF parity. Contour validity, rotated bounds and scanline interval carving

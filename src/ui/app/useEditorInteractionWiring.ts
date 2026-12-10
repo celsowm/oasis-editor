@@ -12,6 +12,7 @@ import { createEditorNavigation } from "@/app/controllers/useEditorNavigation.js
 import { createEditorRevisionController } from "@/app/controllers/useEditorRevision.js";
 import type { createEditorTableOperations } from "@/app/controllers/useEditorTableOperations.js";
 import type { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
+import type { createEditorTextBoxOperations } from "@/app/controllers/useEditorTextBoxOperations.js";
 import type { createEditorStyleController } from "@/app/controllers/useEditorStyle.js";
 import type { EditorFormatPainter } from "./createEditorFormatPainter.js";
 import { createOutlineNavigator } from "@/ui/shells/outlineNavigator.js";
@@ -57,6 +58,7 @@ export interface EditorInteractionWiringContext {
   resolvePositionAtSurfacePoint: TableDragParams["resolvePositionAtSurfacePoint"];
   tableOps: ReturnType<typeof createEditorTableOperations>;
   imageOps: ReturnType<typeof createEditorImageOperations>;
+  textBoxOps?: ReturnType<typeof createEditorTextBoxOperations>;
   styleController: ReturnType<typeof createEditorStyleController>;
   formatPainter: EditorFormatPainter;
   getForcePlainTextPaste: () => boolean;
@@ -148,6 +150,7 @@ export function useEditorInteractionWiring(
     applyState: ctx.applyState,
     tableResize,
     imageOps: ctx.imageOps,
+    textBoxOps: ctx.textBoxOps,
     clearPendingCaretTextStyle: ctx.styleController.clearPendingCaretTextStyle,
     onSelectionFinalized: (): void => {
       ctx.formatPainter.applyToSelection("pointer");
