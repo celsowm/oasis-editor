@@ -8,10 +8,11 @@ import type {
   EditorImageCrop,
   EditorImageCropShape,
   EditorImageFloatingLayout,
+  EditorImageFloatingPosition,
   EditorLineDash,
   EditorTextRun,
 } from "@/core/model.js";
-import { PX_PER_CM } from "@/core/units.js";
+import { PX_PER_CM, EMU_PER_PX } from "@/core/units.js";
 import {
   handleSignVector,
   type ResizeHandleDirection,
@@ -134,6 +135,157 @@ export function moveSelectedFloatingImageBy(
     (floating): EditorImageFloatingLayout | undefined =>
       floating ? shiftFloatingOffsets(floating, deltaX, deltaY) : floating,
   );
+}
+
+/**
+ * Materializes a floating axis as an explicit offset, dropping any `align` so
+ * the resolved position is exactly the requested one. Used when a placement
+ * must be preserved across a reference or anchor change.
+ */
+function floatingExplicitOffset(
+  position: EditorImageFloatingPosition | undefined,
+  offsetPx: number,
+): EditorImageFloatingPosition {
+  const { align: _align, ...rest } = position ?? {};
+  return {
+    ...(rest as EditorImageFloatingPosition),
+    offset: offsetPx * EMU_PER_PX,
+  };
+}
+
+/**
+ * Sets both floating offsets in page-space logical px, replacing alignment
+ * with the equivalent explicit offset. Cross-page reanchoring needs an exact
+ * target, not an edge rule (OT-04).
+ */
+export function setSelectedFloatingImageOffset(
+  state: EditorState,
+  offsetX: number,
+  offsetY: number,
+): EditorState {
+  if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+    return state;
+  }
+  const selected = getSelectedImageRun(state);
+  if (!selected || !getRunImage(selected.run)?.floating) {
+    return state;
+  }
+  return patchSelectedImageFloating(
+    state,
+    (floating): EditorImageFloatingLayout | undefined =>
+      floating
+        ? {
+            ...floating,
+            positionH: floatingExplicitOffset(floating.positionH, offsetX),
+            positionV: floatingExplicitOffset(floating.positionV, offsetY),
+          }
+        : floating,
+  );
+}
+
+/**
+ * Moves the selected floating image to a new anchor paragraph and rebases its
+ * offsets so the page-space placement is preserved (OT-04 cross-page drag).
+ * The caller captures the offsets from the post-drag snapshot, i.e. against
+ * the target anchor's reference origins. One deterministic pass; pagination
+ * settling around the new anchor is the layout's responsibility.
+ */
+export function reanchorSelectedFloatingImage(
+  state: EditorState,
+  targetPosition: EditorPosition,
+  offsetX: number,
+  offsetY: number,
+): EditorState {
+  if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+    return state;
+  }
+  const selected = getSelectedImageRun(state);
+  const image = selected && getRunImage(selected.run);
+  if (!selected || !image?.floating) {
+    return state;
+  }
+
+  const moved = moveSelectedImageToPosition(state, targetPosition);
+  if (moved === state) {
+    // Same paragraph/offset: the selection still wraps the object.
+    return setSelectedFloatingImageOffset(state, offsetX, offsetY);
+  }
+
+  const baseParagraphs = getParagraphs(moved);
+  const targetIndex = findParagraphIndex(
+    baseParagraphs,
+    targetPosition.paragraphId,
+  );
+  if (targetIndex < 0) return moved;
+  const targetParagraph = baseParagraphs[targetIndex]!;
+
+  // The inline move leaves the caret just after the replacement character, so
+  // the inserted object occupies the offset immediately before it. Locate that
+  // run by offset: the move re-inserts a new run (new identity).
+  const focusOffset =
+    moved.selection.focus.paragraphId === targetParagraph.id
+      ? positionToParagraphOffset(targetParagraph, moved.selection.focus)
+      : 0;
+  const wantedOffset = Math.max(0, focusOffset - 1);
+
+  const patchRun = (run: EditorTextRun): EditorTextRun => {
+    if (run.kind !== "image" || !run.image.floating) return cloneRun(run);
+    return {
+      ...run,
+      image: {
+        ...run.image,
+        floating: {
+          ...run.image.floating,
+          positionH: floatingExplicitOffset(
+            run.image.floating.positionH,
+            offsetX,
+          ),
+          positionV: floatingExplicitOffset(
+            run.image.floating.positionV,
+            offsetY,
+          ),
+        },
+      },
+    };
+  };
+
+  let movedOffset = -1;
+  let walk = 0;
+  const nextParagraphs = baseParagraphs.map(
+    (paragraph, index): EditorParagraphNode => {
+      if (index !== targetIndex) return cloneParagraph(paragraph);
+      return {
+        ...cloneParagraph(paragraph),
+        runs: paragraph.runs.map((run): EditorTextRun => {
+          const runStart = walk;
+          walk += run.text.length;
+          if (
+            movedOffset < 0 &&
+            run.kind === "image" &&
+            wantedOffset >= runStart &&
+            wantedOffset < runStart + run.text.length
+          ) {
+            movedOffset = runStart;
+            return patchRun(run);
+          }
+          // Fall back to the only image in the target paragraph when the caret
+          // offset did not point at one (e.g. insertion split at a boundary).
+          if (movedOffset < 0 && run.kind === "image") {
+            movedOffset = runStart;
+            return patchRun(run);
+          }
+          return cloneRun(run);
+        }),
+      };
+    },
+  );
+
+  const movedParagraph = nextParagraphs[targetIndex]!;
+  if (movedOffset < 0) return moved;
+  return cloneStateWithParagraphs(moved, nextParagraphs, {
+    anchor: paragraphOffsetToPosition(movedParagraph, movedOffset),
+    focus: paragraphOffsetToPosition(movedParagraph, movedOffset + 1),
+  });
 }
 
 export interface ResizeImageOptions {

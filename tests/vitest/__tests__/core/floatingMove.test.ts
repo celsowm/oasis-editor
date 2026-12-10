@@ -12,6 +12,10 @@ import {
   type EditorState,
 } from "@/core/model.js";
 import { moveSelectedFloatingImageBy } from "@/core/commands/image.js";
+import {
+  reanchorSelectedFloatingImage,
+  setSelectedFloatingImageOffset,
+} from "@/core/commands/image.js";
 import { EMU_PER_PX } from "@/core/units.js";
 
 function imageState(image: EditorImageRunData): EditorState {
@@ -74,5 +78,67 @@ describe("free floating image translation", () => {
     expect(moveSelectedFloatingImageBy(state, 4, Number.POSITIVE_INFINITY)).toBe(
       state,
     );
+  });
+});
+
+describe("floating image reanchoring", () => {
+  it("sets explicit offsets and drops alignment", () => {
+    const image = floatingImage();
+    image.floating!.positionH = {
+      relativeFrom: "column",
+      align: "right",
+    };
+    const next = setSelectedFloatingImageOffset(imageState(image), 33.5, -12);
+    const floating = selectedImage(next).floating!;
+    expect(floating.positionH).toEqual({
+      relativeFrom: "column",
+      offset: 33.5 * EMU_PER_PX,
+    });
+    expect(floating.positionV).toEqual({
+      relativeFrom: "paragraph",
+      offset: -12 * EMU_PER_PX,
+    });
+  });
+
+  it("leaves inline images and non-finite offsets untouched", () => {
+    const inline = { src: "asset:1", width: 200, height: 100 };
+    const state = imageState(inline);
+    expect(setSelectedFloatingImageOffset(state, 10, 10)).toBe(state);
+    const floating = imageState(floatingImage());
+    expect(setSelectedFloatingImageOffset(floating, Number.NaN, 1)).toBe(
+      floating,
+    );
+  });
+
+  it("moves the run to the target paragraph and keeps the selection", () => {
+    const anchor = createEditorParagraphFromRuns([
+      { text: "\uFFFC", image: floatingImage() },
+      { text: "source" },
+    ]);
+    const target = createEditorParagraphFromRuns([{ text: "target" }]);
+    const base = createEditorStateFromDocument(
+      createEditorDocument([anchor, target]),
+    );
+    const state: EditorState = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(anchor, 0),
+        focus: paragraphOffsetToPosition(anchor, 1),
+      },
+    };
+
+    const next = reanchorSelectedFloatingImage(
+      state,
+      paragraphOffsetToPosition(target, 0),
+      42,
+      64,
+    );
+    const paragraphs = getParagraphs(next);
+    expect(paragraphs[0]!.runs.some((run) => run.kind === "image")).toBe(false);
+    const movedRun = paragraphs[1]!.runs.find((run) => run.kind === "image")!;
+    const floating = getRunImage(movedRun)!.floating!;
+    expect(floating.positionH?.offset).toBeCloseTo(42 * EMU_PER_PX, 6);
+    expect(floating.positionV?.offset).toBeCloseTo(64 * EMU_PER_PX, 6);
+    expect(next.selection.focus.paragraphId).toBe(paragraphs[1]!.id);
   });
 });
