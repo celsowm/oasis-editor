@@ -473,6 +473,10 @@ npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
 npx playwright test (object-transform*, desktop)   21 passed
 npx playwright test object-transform.touch.spec.ts --project=touch   3 passed
+npx playwright test --config playwright.object-xbrowser.config.ts \
+  (object-transform single+multipage+instances) --project=firefox   18 passed
+npx playwright test --config playwright.object-xbrowser.config.ts \
+  (object-transform single+multipage+instances) --project=webkit    18 passed
 ```
 
 The Playwright run is behavioural evidence only: it shows the wiring works in a
