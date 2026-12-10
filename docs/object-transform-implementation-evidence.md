@@ -506,5 +506,8 @@ real browser. Performance targets are still unmeasured.
    `object-transform.spec.ts`. Nudge,
    page/margin/column/object snapping, resize snapping and autoscroll are
    implemented.
-6. OT-07: DOCX fixtures, Wordcraft differential oracle, visual/perf gates,
-   public API checks, legacy cleanup, docs/changelog.
+6. OT-07 (partial): synthetic DOCX anchor round-trip is covered by
+   `docxFloatingAnchorRoundTrip.test.ts` (locked/behindDoc/layoutInCell/
+   allowOverlap/relativeHeight/distances and page/margin offsets survive
+   import -> export -> import). Still open: Wordcraft differential oracle for
+   object geometry, visual/perf gates, public API checks, legacy cleanup.
