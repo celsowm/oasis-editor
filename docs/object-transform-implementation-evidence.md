@@ -156,10 +156,11 @@ Unit and UI verification:
 - Baseline `it.fails` markers for OT-B05 removed; the component assertion now
   passes.
 
-Still open within OT-03: previews still mutate canonical document state per
-pointer move (no isolated transient preview layer), the renderer paints through
-legacy per-object paths rather than a preview surface, and no Playwright or
-performance traces exist for gestures.
+Still open within OT-03: resize/rotate sessions still mutate canonical state
+per pointer move (move drags preview transiently via `dragPreview.ts`), and
+the renderer still paints through per-object paths rather than one preview
+surface. Playwright gesture traces and a measured drag characterization
+exist (see Gates).
 
 ## OT-04 — floating reference switch (partial)
 
@@ -531,5 +532,4 @@ overlay tracking the preview exactly, median 17 ms / p95 19 ms per move. No
    counts outside plain-text fixtures). Public API surface is unchanged by
    OT work (no new exports; floating operations remain reachable through the
    existing builtin-command registry types, and `npm run build` emits the
-   lib d.ts cleanly). Still open: visual gates, legacy cleanup (notably the
-   OT-03 transient preview).
+   lib d.ts cleanly). Still open: visual gates, legacy cleanup.
