@@ -1,4 +1,13 @@
-import { getRunImage, getRunTextBox, getRunField, getRunFieldChar, getRunFieldInstruction, getRunFootnoteReference, getRunEndnoteReference, getRunSym } from "@/core/model.js";
+import {
+  getRunImage,
+  getRunTextBox,
+  getRunField,
+  getRunFieldChar,
+  getRunFieldInstruction,
+  getRunFootnoteReference,
+  getRunEndnoteReference,
+  getRunSym,
+} from "@/core/model.js";
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -71,43 +80,51 @@ function makeTextBoxRun(textBox: EditorTextBoxData): EditorTextRun {
 
 describe("DOCX export: text boxes (wps:wsp)", () => {
   it("serializes an anchored text box as a wps:wsp drawing", async () => {
-    const textBoxRun = makeTextBoxRun(makeTextBox({
-      width: 200,
-      height: 100,
-      blocks: [
-        {
-          id: "p1",
-          type: "paragraph",
-          runs: [{ id: "r1", text: "hello from a text box", kind: "text" as const }],
+    const textBoxRun = makeTextBoxRun(
+      makeTextBox({
+        width: 200,
+        height: 100,
+        blocks: [
+          {
+            id: "p1",
+            type: "paragraph",
+            runs: [
+              {
+                id: "r1",
+                text: "hello from a text box",
+                kind: "text" as const,
+              },
+            ],
+          },
+        ],
+        floating: {
+          type: "floating",
+          distT: 45720,
+          distB: 45720,
+          distL: 114300,
+          distR: 114300,
+          positionH: { relativeFrom: "column", offset: -275590 },
+          positionV: { relativeFrom: "paragraph", offset: 87630 },
+          wrap: "square",
         },
-      ],
-      floating: {
-        type: "floating",
-        distT: 45720,
-        distB: 45720,
-        distL: 114300,
-        distR: 114300,
-        positionH: { relativeFrom: "column", offset: -275590 },
-        positionV: { relativeFrom: "paragraph", offset: 87630 },
-        wrap: "square",
-      },
-      shape: {
-        preset: "rect",
-        fill: "#FFFFFF",
-        borderColor: "#000000",
-        borderWidthPt: 0.75,
-      },
-      body: {
-        paddingLeft: 10,
-        paddingTop: 5,
-        paddingRight: 10,
-        paddingBottom: 5,
-        anchor: "t",
-        wrap: "square",
-        autoFit: true,
-      },
-      name: "Text Box 1",
-    }));
+        shape: {
+          preset: "rect",
+          fill: "#FFFFFF",
+          borderColor: "#000000",
+          borderWidthPt: 0.75,
+        },
+        body: {
+          paddingLeft: 10,
+          paddingTop: 5,
+          paddingRight: 10,
+          paddingBottom: 5,
+          anchor: "t",
+          wrap: "square",
+          autoFit: true,
+        },
+        name: "Text Box 1",
+      }),
+    );
 
     const paragraph = createEditorParagraph("");
     paragraph.runs = [textBoxRun];
@@ -128,7 +145,7 @@ describe("DOCX export: text boxes (wps:wsp)", () => {
     expect(xml).toContain(
       '<wp:positionV relativeFrom="paragraph"><wp:posOffset>87630</wp:posOffset></wp:positionV>',
     );
-    expect(xml).toContain("<wp:wrapSquare/>");
+    expect(xml).toContain('<wp:wrapSquare wrapText="bothSides"/>');
 
     // wps:wsp graphic payload.
     expect(xml).toContain(
@@ -144,26 +161,28 @@ describe("DOCX export: text boxes (wps:wsp)", () => {
   });
 
   it("round-trips a hand-built text box without duplicating its content", async () => {
-    const textBoxRun = makeTextBoxRun(makeTextBox({
-      width: 248,
-      height: 148,
-      blocks: [
-        {
-          id: "inner",
-          type: "paragraph",
-          runs: [{ id: "inner-r", text: "insidebox", kind: "text" as const }],
+    const textBoxRun = makeTextBoxRun(
+      makeTextBox({
+        width: 248,
+        height: 148,
+        blocks: [
+          {
+            id: "inner",
+            type: "paragraph",
+            runs: [{ id: "inner-r", text: "insidebox", kind: "text" as const }],
+          },
+        ],
+        floating: {
+          type: "floating",
+          wrap: "square",
+          positionH: { relativeFrom: "column", offset: -275590 },
+          positionV: { relativeFrom: "paragraph", offset: 87630 },
         },
-      ],
-      floating: {
-        type: "floating",
-        wrap: "square",
-        positionH: { relativeFrom: "column", offset: -275590 },
-        positionV: { relativeFrom: "paragraph", offset: 87630 },
-      },
-      shape: { preset: "rect", fill: "#FFFFFF" },
-      body: { anchor: "t", autoFit: true },
-      name: "Caixa de Texto 2",
-    }));
+        shape: { preset: "rect", fill: "#FFFFFF" },
+        body: { anchor: "t", autoFit: true },
+        name: "Caixa de Texto 2",
+      }),
+    );
     const sibling = createEditorRun("normaltext");
 
     const paragraph = createEditorParagraph("");
@@ -199,19 +218,21 @@ describe("DOCX export: text boxes (wps:wsp)", () => {
   });
 
   it("serializes and round-trips text box rotation (wps:spPr/a:xfrm/@rot)", async () => {
-    const textBoxRun = makeTextBoxRun(makeTextBox({
-      width: 200,
-      height: 100,
-      rotation: 45,
-      blocks: [
-        {
-          id: "p1",
-          type: "paragraph",
-          runs: [{ id: "r1", text: "rotated box", kind: "text" as const }],
-        },
-      ],
-      shape: { preset: "rect", fill: "#FFFFFF" },
-    }));
+    const textBoxRun = makeTextBoxRun(
+      makeTextBox({
+        width: 200,
+        height: 100,
+        rotation: 45,
+        blocks: [
+          {
+            id: "p1",
+            type: "paragraph",
+            runs: [{ id: "r1", text: "rotated box", kind: "text" as const }],
+          },
+        ],
+        shape: { preset: "rect", fill: "#FFFFFF" },
+      }),
+    );
 
     const paragraph = createEditorParagraph("");
     paragraph.runs = [textBoxRun];

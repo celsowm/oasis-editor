@@ -751,7 +751,7 @@ describe("DOCX export", () => {
     expect(getRunImage(imageRun)?.floating?.wrapText).toBe("left");
   });
 
-  it("emits no wrapText attribute for the bothSides default", async () => {
+  it("emits wrapText=bothSides for the bothSides default (schema-required)", async () => {
     const pngDataUrl =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     const paragraph = createEditorParagraphFromRuns([
@@ -773,8 +773,8 @@ describe("DOCX export", () => {
     const xml = await readDocumentXml(
       await exportEditorDocumentToDocx(createEditorDocument([paragraph])),
     );
-    expect(xml).toContain("<wp:wrapSquare/>");
-    expect(xml).not.toContain("wrapText");
+    expect(xml).toContain('<wp:wrapSquare wrapText="bothSides"/>');
+    expect(xml).not.toContain('wrapText="left"');
   });
 
   it("serializes and round-trips tile fill mode (a:tile)", async () => {
@@ -850,7 +850,7 @@ describe("DOCX export", () => {
     expect(xml).toContain(
       '<wp:positionV relativeFrom="paragraph"><wp:posOffset>190500</wp:posOffset></wp:positionV>',
     );
-    expect(xml).toContain("<wp:wrapSquare/>");
+    expect(xml).toContain('<wp:wrapSquare wrapText="bothSides"/>');
 
     const document = await importDocxToEditorDocument(buffer);
     const imageRun = getDocumentParagraphs(document)[0]!.runs.find((r) =>

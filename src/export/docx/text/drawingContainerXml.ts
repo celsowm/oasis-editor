@@ -114,8 +114,9 @@ function buildAnchorWrapXml(
   wrapText: EditorImageFloatingLayout["wrapText"],
   wrapPolygon?: EditorWrapPolygonPoint[],
 ): string {
-  const wrapTextAttr =
-    wrapText && wrapText !== "bothSides" ? ` wrapText="${wrapText}"` : "";
+  // wrapSquare/Tight/Through require wrapText per schema; bothSides is the
+  // default when the model does not specify a side restriction.
+  const wrapTextAttr = ` wrapText="${wrapText ?? "bothSides"}"`;
   switch (wrap) {
     case "square":
       return `<wp:wrapSquare${wrapTextAttr}/>`;
