@@ -343,3 +343,58 @@ test("floating text box drag moves the box and undoes in one step", async ({
     })
     .toEqual({ dx: 0, dy: 0 });
 });
+
+test("keyboard arrows nudge a selected floating image by 1px, 10px with Shift", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  const before = await selectFloating(page, "image");
+  await expect(
+    page.locator(".oasis-editor-image-selection-overlay"),
+  ).toBeVisible();
+
+  for (let press = 0; press < 5; press += 1) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await page.keyboard.down("Shift");
+  for (let press = 0; press < 2; press += 1) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.up("Shift");
+  await page.waitForTimeout(120);
+
+  const after = await readFloating(page, "image");
+  expect(Math.abs(after.left - (before.left + 25))).toBeLessThanOrEqual(2);
+  expect(Math.abs(after.top - (before.top + 10))).toBeLessThanOrEqual(2);
+
+  // Consecutive nudges share one merge key: a single undo restores the start.
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(120);
+  const restored = await readFloating(page, "image");
+  expect(Math.abs(restored.left - before.left)).toBeLessThanOrEqual(2);
+  expect(Math.abs(restored.top - before.top)).toBeLessThanOrEqual(2);
+});
+
+test("Alt+ArrowDown moves a selected floating image by one paragraph", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  const before = await selectFloating(page, "image");
+  await page.keyboard.press("Alt+ArrowDown");
+  await page.waitForTimeout(120);
+
+  const after = await readFloating(page, "image");
+  // The object keeps its page-space placement relative to the new anchor:
+  // horizontal position is unchanged and the vertical move is one line.
+  expect(Math.abs(after.left - before.left)).toBeLessThanOrEqual(2);
+  const dy = after.top - before.top;
+  expect(dy).toBeGreaterThan(10);
+  expect(dy).toBeLessThan(60);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(120);
+  const restored = await readFloating(page, "image");
+  expect(Math.abs(restored.left - before.left)).toBeLessThanOrEqual(2);
+  expect(Math.abs(restored.top - before.top)).toBeLessThanOrEqual(2);
+});
