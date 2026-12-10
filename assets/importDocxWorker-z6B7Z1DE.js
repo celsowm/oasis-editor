@@ -16487,7 +16487,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		const { cx: t, cy: n, floating: r, docPrId: o, docPrName: i, altAttr: a, graphicXml: s } = e, l = $r(i);
 		if (!r) return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${t}" cy="${n}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${o}" name="${l}"${a}/>${s}</wp:inline></w:drawing>`;
 		const c = r.distT ?? 0, u = r.distB ?? 0, d = r.distL ?? 0, p = r.distR ?? 0, f = Kc("positionH", r.positionH, "column"), m = Kc("positionV", r.positionV, "paragraph"), h = function(e, t, n) {
-			const r = t && "bothSides" !== t ? ` wrapText="${t}"` : "";
+			const r = ` wrapText="${t ?? "bothSides"}"`;
 			switch (e) {
 				case "square": return `<wp:wrapSquare${r}/>`;
 				case "tight": {
