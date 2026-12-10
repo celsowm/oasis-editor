@@ -31,3 +31,76 @@ export function createPointerGesture(): PointerGesture {
     },
   };
 }
+
+/**
+ * Engine 3.0 pointer capture helpers. Pointer-id filtering alone cannot keep
+ * a gesture alive once the pointer leaves the handle: hit testing (and the
+ * cursor) follow whatever is under the pointer. Real DOM capture retargets
+ * every subsequent event to the capturing element, which must be a stable
+ * node that survives the gesture (the overlay handle button or the editor
+ * surface — never a node keyed to transient selection geometry).
+ *
+ * Both helpers are total: capture can throw `NotFoundError` when the pointer
+ * is already inactive (Safari raises for synthetic or released pointer ids),
+ * and releasing throws when capture was never taken. Gesture teardown must
+ * never fail, so every rejection is swallowed and reported as `false`.
+ */
+export function trySetPointerCapture(
+  element: Element | null | undefined,
+  pointerId: number,
+): boolean {
+  if (!element || typeof element.setPointerCapture !== "function") {
+    return false;
+  }
+  try {
+    element.setPointerCapture(pointerId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function tryReleasePointerCapture(
+  element: Element | null | undefined,
+  pointerId: number,
+): boolean {
+  if (!element || typeof element.releasePointerCapture !== "function") {
+    return false;
+  }
+  try {
+    if (
+      typeof element.hasPointerCapture === "function" &&
+      !element.hasPointerCapture(pointerId)
+    ) {
+      return false;
+    }
+    element.releasePointerCapture(pointerId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Binds the `lostpointercapture` lifecycle to a capture element. The handler
+ * fires when the browser revokes capture (gesture interruption, element
+ * removal, pointer cancellation with no `pointerup`). Sessions treat it as
+ * cancellation, but must ignore the notification caused by their own
+ * deliberate release during commit — callers guard with their termination
+ * flag. Returns an unsubscribe that removes the listener.
+ */
+export function onLostPointerCapture(
+  element: Element | null | undefined,
+  handler: (event: PointerEvent) => void,
+): () => void {
+  if (!element || typeof element.addEventListener !== "function") {
+    return (): void => undefined;
+  }
+  const listener = (event: Event): void => {
+    handler(event as PointerEvent);
+  };
+  element.addEventListener("lostpointercapture", listener);
+  return (): void => {
+    element.removeEventListener("lostpointercapture", listener);
+  };
+}

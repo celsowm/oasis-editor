@@ -1,17 +1,21 @@
 import { createSignal } from "solid-js";
 
 /**
- * Transient drag preview (OT-03). While a floating object is being dragged,
- * the gesture records only its total page-space delta here; canonical state
- * (and therefore history/layout) is untouched until pointerup commits once.
- * Painters offset the previewed fragment by (dx, dy), the layout sync patches
- * the cached snapshot entry so the selection overlay and snap calculations
- * follow, and `dragPreviewEpoch` repaints the canvas without a relayout.
+ * Transient drag preview (OT-03, scoped in Engine 3.0). While a floating
+ * object is being dragged, the gesture records only its total page-space
+ * delta here; canonical state (and therefore history/layout) is untouched
+ * until pointerup commits once. Painters offset the previewed fragment by
+ * (dx, dy), the layout sync patches the cached snapshot entry so the
+ * selection overlay and snap calculations follow, and `epoch` repaints the
+ * canvas without a relayout.
  *
- * A module-level store is sufficient because exactly one pointer drag can be
- * active at a time; object identity is (paragraphId, startOffset), which is
- * unique to the dragged run (repeated instances share it and preview together,
- * matching commit semantics).
+ * Ownership: a store is created per editor instance
+ * ({@link createDragPreviewStore}) and threaded through that editor's
+ * sessions, layout sync and canvas painters, so two editors on one page can
+ * never preview into each other's surfaces. The module-level accessors keep
+ * delegating to one shared default store for callers that run outside an
+ * editor instance (unit tests, PDF export painters) — an editor-scoped store
+ * is substituted everywhere by the editor wiring, never both.
  */
 export interface FloatingDragPreview {
   paragraphId: string;
@@ -28,39 +32,86 @@ export interface FloatingDragPreview {
   rotation?: number;
 }
 
-const [previewValue, setPreviewValue] =
-  createSignal<FloatingDragPreview | null>(null);
-const [epochValue, setEpochValue] = createSignal(0);
+export type DragPreviewListener = (preview: FloatingDragPreview | null) => void;
 
-type DragPreviewListener = (preview: FloatingDragPreview | null) => void;
-const listeners = new Set<DragPreviewListener>();
+/** One editor instance's transient preview state. */
+export interface DragPreviewStore {
+  /** Current preview, or null while no gesture is previewing. */
+  get: () => FloatingDragPreview | null;
+  /** Repaint epoch: bumped on every preview change, read by canvas pages. */
+  epoch: () => number;
+  /** Replaces the preview and notifies subscribers synchronously. */
+  set: (preview: FloatingDragPreview | null) => void;
+  /** Subscribes to preview changes; returns the unsubscribe. */
+  subscribe: (listener: DragPreviewListener) => () => void;
+  /** The preview for one fragment/run, or null when it is not previewed. */
+  for: (paragraphId: string, startOffset: number) => FloatingDragPreview | null;
+}
+
+export function createDragPreviewStore(): DragPreviewStore {
+  const [previewValue, setPreviewValue] =
+    createSignal<FloatingDragPreview | null>(null);
+  const [epochValue, setEpochValue] = createSignal(0);
+  const listeners = new Set<DragPreviewListener>();
+
+  const store: DragPreviewStore = {
+    get: (): FloatingDragPreview | null => previewValue(),
+    epoch: (): number => epochValue(),
+    set: (preview): void => {
+      setPreviewValue(preview);
+      setEpochValue((current): number => current + 1);
+      for (const listener of listeners) {
+        listener(preview);
+      }
+    },
+    subscribe: (listener): (() => void) => {
+      listeners.add(listener);
+      return (): void => {
+        listeners.delete(listener);
+      };
+    },
+    for: (paragraphId, startOffset): FloatingDragPreview | null => {
+      const preview = previewValue();
+      if (
+        !preview ||
+        preview.paragraphId !== paragraphId ||
+        preview.startOffset !== startOffset
+      ) {
+        return null;
+      }
+      return preview;
+    },
+  };
+  return store;
+}
+
+/** Shared fallback store for non-editor callers (tests, PDF painters). */
+const defaultStore: DragPreviewStore = createDragPreviewStore();
+
+/** The shared fallback store; editor wiring substitutes its own instance. */
+export function defaultDragPreviewStore(): DragPreviewStore {
+  return defaultStore;
+}
 
 export function floatingDragPreview(): FloatingDragPreview | null {
-  return previewValue();
+  return defaultStore.get();
 }
 
 /** Repaint epoch: bumped on every preview change, read by canvas pages. */
 export function dragPreviewEpoch(): number {
-  return epochValue();
+  return defaultStore.epoch();
 }
 
 export function setFloatingDragPreview(
   preview: FloatingDragPreview | null,
 ): void {
-  setPreviewValue(preview);
-  setEpochValue((current): number => current + 1);
-  for (const listener of listeners) {
-    listener(preview);
-  }
+  defaultStore.set(preview);
 }
 
 export function subscribeFloatingDragPreview(
   listener: DragPreviewListener,
 ): () => void {
-  listeners.add(listener);
-  return (): void => {
-    listeners.delete(listener);
-  };
+  return defaultStore.subscribe(listener);
 }
 
 /** The preview for one fragment/run, or null when it is not previewed. */
@@ -68,13 +119,5 @@ export function dragPreviewFor(
   paragraphId: string,
   startOffset: number,
 ): FloatingDragPreview | null {
-  const preview = previewValue();
-  if (
-    !preview ||
-    preview.paragraphId !== paragraphId ||
-    preview.startOffset !== startOffset
-  ) {
-    return null;
-  }
-  return preview;
+  return defaultStore.for(paragraphId, startOffset);
 }
