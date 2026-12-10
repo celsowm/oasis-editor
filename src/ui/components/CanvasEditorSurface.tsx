@@ -18,6 +18,7 @@ import { buildSegmentTable } from "@/core/tableLayout.js";
 import { preciseFontModeVersion } from "@/text/fonts/preciseFontMode.js";
 import { collectPdfFontFamilies } from "@/export/pdf/fonts/collectPdfFontFamilies.js";
 import { layoutMetricsEpoch } from "@/layoutProjection/index.js";
+import { dragPreviewEpoch } from "@/ui/canvas/dragPreview.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import {
   buildCanvasTableLayout,
@@ -205,6 +206,14 @@ function CanvasPage(props: {
     // the surface-level fonts effect bumping fontsGeneration; this just ensures
     // the page repaints even when the layout object is unchanged.
     preciseFontModeVersion();
+    renderer.invalidatePage();
+    renderer.schedulePaint();
+  });
+
+  // OT-03: a transient drag preview repaints the painted object at its
+  // preview offset without touching canonical layout.
+  createEffect((): void => {
+    dragPreviewEpoch();
     renderer.invalidatePage();
     renderer.schedulePaint();
   });

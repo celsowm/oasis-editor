@@ -19,6 +19,7 @@ import {
 } from "@/ui/editorHistory.js";
 import { createResizeSession } from "./createResizeSession.js";
 import { createRotateSession } from "./createRotateSession.js";
+import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
 
 export interface EditorTextBoxOperationsDeps {
   state: EditorState;
@@ -36,6 +37,11 @@ export interface EditorTextBoxOperationsDeps {
   getFloatingSnapContext?: () => SnapContext | null;
   /** Bounded settle for a reanchored floating object (OT-04); absent disables it. */
   settleFloatingPlacement?: (desired: { left: number; top: number }) => void;
+  /**
+   * OT-03 transient preview: moves update only the drag-preview store;
+   * pointerup commits once. Absent keeps legacy per-move writes (tests).
+   */
+  useDragPreview?: boolean;
   /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
   getFloatingReanchorTarget?: (
     clientX: number,
@@ -189,7 +195,9 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   const cancelBodyDrag = (): void => {
     const drag = bodyDrag;
     finishBodyDrag();
-    if (drag?.moved) {
+    if (deps.useDragPreview) {
+      setFloatingDragPreview(null);
+    } else if (drag?.moved) {
       deps.applyState(drag.initialState);
     }
   };
@@ -198,10 +206,26 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     const drag = bodyDrag;
     if (!drag || event.pointerId !== drag.pointerId) return;
     const z = deps.zoomFactor?.() ?? 1;
+    const totalDx = (event.clientX - drag.startClientX) / z;
+    const totalDy = (event.clientY - drag.startClientY) / z;
+    drag.totalDx = totalDx;
+    drag.totalDy = totalDy;
+    if (deps.useDragPreview) {
+      if (totalDx !== 0 || totalDy !== 0) {
+        drag.moved = true;
+      }
+      setFloatingDragPreview({
+        paragraphId: drag.paragraphId,
+        startOffset: drag.paragraphOffset,
+        dx: totalDx,
+        dy: totalDy,
+      });
+      return;
+    }
     const next = moveSelectedFloatingTextBoxBy(
       drag.initialState,
-      (event.clientX - drag.startClientX) / z,
-      (event.clientY - drag.startClientY) / z,
+      totalDx,
+      totalDy,
     );
     if (next === drag.initialState) return;
     drag.moved = true;
@@ -223,6 +247,10 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       event.clientY,
     );
     const sourceParagraphId = drag.initialState.selection.anchor.paragraphId;
+    let pendingReanchor: {
+      next: EditorState;
+      frame?: { left: number; top: number };
+    } | null = null;
     if (target && target.paragraphId !== sourceParagraphId) {
       const next = reanchorSelectedFloatingTextBox(
         deps.state,
@@ -231,17 +259,42 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
         target.offsetY,
       );
       if (next !== deps.state) {
-        deps.applyState(next);
+        pendingReanchor = { next, frame: target.frame };
         reanchored = true;
         deps.logger.info(
           `text box drag:reanchor ${sourceParagraphId} -> ${target.paragraphId}`,
         );
-        if (target.frame) {
+      }
+    }
+    // OT-03: clear the preview before the single committing write (under the
+    // preview deps.state is still the pre-drag state, so reanchor above is
+    // computed against it correctly).
+    if (deps.useDragPreview) {
+      setFloatingDragPreview(null);
+      if (pendingReanchor) {
+        deps.applyState(pendingReanchor.next);
+        if (pendingReanchor.frame) {
           deps.settleFloatingPlacement?.({
-            left: target.frame.left,
-            top: target.frame.top,
+            left: pendingReanchor.frame.left,
+            top: pendingReanchor.frame.top,
           });
         }
+      } else if (drag.moved) {
+        deps.applyState(
+          moveSelectedFloatingTextBoxBy(
+            drag.initialState,
+            drag.totalDx,
+            drag.totalDy,
+          ),
+        );
+      }
+    } else if (pendingReanchor) {
+      deps.applyState(pendingReanchor.next);
+      if (pendingReanchor.frame) {
+        deps.settleFloatingPlacement?.({
+          left: pendingReanchor.frame.left,
+          top: pendingReanchor.frame.top,
+        });
       }
     }
 
@@ -289,6 +342,10 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       startClientY: event.clientY,
       initialState: deps.cloneState(deps.state),
       moved: false,
+      paragraphId,
+      paragraphOffset,
+      totalDx: 0,
+      totalDy: 0,
     };
     window.addEventListener("pointermove", handleBodyDragMove);
     window.addEventListener("pointerup", handleBodyDragUp);
@@ -302,6 +359,9 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     if (!bodyDrag) return;
     // External stop (unmount) discards the gesture without touching history.
     finishBodyDrag();
+    if (deps.useDragPreview) {
+      setFloatingDragPreview(null);
+    }
   };
 
   return {
@@ -320,4 +380,8 @@ interface TextBoxBodyDrag {
   startClientY: number;
   initialState: EditorState;
   moved: boolean;
+  paragraphId: string;
+  paragraphOffset: number;
+  totalDx: number;
+  totalDy: number;
 }

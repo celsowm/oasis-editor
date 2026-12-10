@@ -12,6 +12,7 @@ import {
   resolveFloatingObjectRect,
 } from "@/layoutProjection/floatingObjects.js";
 import { buildPresetPath } from "./presetGeometry.js";
+import { dragPreviewFor } from "./dragPreview.js";
 import { DEG_TO_RAD } from "./canvasBorders.js";
 import {
   getTextBoxPadding as getPadding,
@@ -305,12 +306,16 @@ export function drawFloatingTextBoxesForParagraph(options: {
         anchorLeft,
       });
 
+      const preview = dragPreviewFor(
+        fragment.paragraphId,
+        fragment.startOffset,
+      );
       paintTextBox(
         ctx,
         textBox,
         state,
-        rect.x,
-        rect.y,
+        rect.x + (preview?.dx ?? 0),
+        rect.y + (preview?.dy ?? 0),
         rect.width,
         rect.height,
         pageIndex,

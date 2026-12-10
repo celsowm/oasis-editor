@@ -17,6 +17,7 @@ import { DEG_TO_RAD } from "../canvasBorders.js";
 import { getCachedCanvasImage } from "../canvasImageCache.js";
 import { resolveInlineObjectRect } from "../canvasInlineReaders.js";
 import { buildPresetPath } from "../presetGeometry.js";
+import { dragPreviewFor } from "../dragPreview.js";
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value) || value < 0) return 0;
@@ -239,7 +240,19 @@ export function drawFloatingImagesForParagraph(options: {
       const src = resolveImageSrc(state.document, image.src);
       const img = getCachedCanvasImage(src, onUpdate);
       if (img.complete && img.naturalWidth > 0) {
-        drawImageFragment(ctx, img, image, rect.x, rect.y);
+        // OT-03: during a transient drag preview the painted image follows
+        // the pointer while canonical state stays at the drag origin.
+        const preview = dragPreviewFor(
+          fragment.paragraphId,
+          fragment.startOffset,
+        );
+        drawImageFragment(
+          ctx,
+          img,
+          image,
+          rect.x + (preview?.dx ?? 0),
+          rect.y + (preview?.dy ?? 0),
+        );
       }
     }
   }

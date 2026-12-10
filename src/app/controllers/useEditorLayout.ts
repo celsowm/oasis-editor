@@ -17,6 +17,10 @@ import {
   projectDocumentLayout,
 } from "@/layoutProjection/index.js";
 import { createCanvasLayoutSnapshotProvider } from "@/ui/canvas/canvasLayoutSnapshotProvider.js";
+import {
+  subscribeFloatingDragPreview,
+  type FloatingDragPreview,
+} from "@/ui/canvas/dragPreview.js";
 import { canvasTextMeasurer } from "@/ui/canvas/canvasTextMeasurer.js";
 import { createLayoutIdentityStabilizer } from "@/ui/layoutIdentity.js";
 import { type CaretMotionPreferences } from "@/ui/caret/caretOptions.js";
@@ -288,6 +292,61 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     );
   });
   const canvasSnapshotProvider = createCanvasLayoutSnapshotProvider();
+
+  // OT-03 transient drag preview: patch the cached snapshot's entry for the
+  // dragged run by the preview delta (restoring the previous delta first), so
+  // selection geometry, the overlay and snap reads follow the pointer while
+  // canonical state is untouched. The canvas painter offsets the fragment
+  // itself via the same store.
+  let appliedPreviewDelta = { dx: 0, dy: 0 };
+  let appliedPreviewKey = "";
+  const patchSnapshotForPreview = (
+    preview: FloatingDragPreview | null,
+  ): void => {
+    const surface = props.surfaceRef();
+    if (!surface) return;
+    const snapshot = canvasSnapshotProvider.getCanvasLayoutSnapshot({
+      surface,
+      state: props.state,
+      documentLayout: documentLayout(),
+      zoomFactor: props.zoomFactor?.(),
+    });
+    if (!snapshot) return;
+    const shiftMatching = (key: string, dx: number, dy: number): void => {
+      if (!key || (dx === 0 && dy === 0)) return;
+      const apply = (entry: {
+        paragraphId: string;
+        startOffset: number;
+        left: number;
+        top: number;
+      }): void => {
+        if (`${entry.paragraphId}:${entry.startOffset}` === key) {
+          entry.left += dx;
+          entry.top += dy;
+        }
+      };
+      for (const entry of snapshot.floatingImages) apply(entry);
+      for (const entry of snapshot.floatingTextBoxes) apply(entry);
+    };
+    // Undo the previous object's shift under its own key, then apply the new.
+    shiftMatching(
+      appliedPreviewKey,
+      -appliedPreviewDelta.dx,
+      -appliedPreviewDelta.dy,
+    );
+    const key = preview ? `${preview.paragraphId}:${preview.startOffset}` : "";
+    if (preview) shiftMatching(key, preview.dx, preview.dy);
+    appliedPreviewDelta = preview
+      ? { dx: preview.dx, dy: preview.dy }
+      : { dx: 0, dy: 0 };
+    appliedPreviewKey = key;
+  };
+  onCleanup(
+    subscribeFloatingDragPreview((preview) => {
+      patchSnapshotForPreview(preview);
+      requestInputBoxSync("selection");
+    }),
+  );
 
   let syncRequestId = 0;
 

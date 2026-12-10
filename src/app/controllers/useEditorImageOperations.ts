@@ -34,6 +34,7 @@ import {
 import { createResizeSession } from "./createResizeSession.js";
 import { createRotateSession } from "./createRotateSession.js";
 import { createCropSession } from "./createCropSession.js";
+import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
 
 export interface ActiveImageDrag {
   paragraphId: string;
@@ -125,6 +126,12 @@ export interface EditorImageOperationsDeps {
   getFloatingSnapContext?: () => SnapContext | null;
   /** Bounded settle for a reanchored floating object (OT-04); absent disables it. */
   settleFloatingPlacement?: (desired: { left: number; top: number }) => void;
+  /**
+   * OT-03 transient preview: pointer moves update only the drag-preview store
+   * (painted offset) instead of canonical state; pointerup commits once.
+   * Absent keeps the legacy per-move state writes (unit-test harnesses).
+   */
+  useDragPreview?: boolean;
   /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
   getFloatingReanchorTarget?: (
     clientX: number,
@@ -268,6 +275,9 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   };
 
   const clearImagePointerTracking = (): void => {
+    if (deps.useDragPreview) {
+      setFloatingDragPreview(null);
+    }
     stopFloatingAutoscroll();
     hideImageDragCursor();
     pendingImagePointer = null;
@@ -400,7 +410,17 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     floating.appliedX = appliedX;
     floating.appliedY = appliedY;
 
-    if (deltaX !== 0 || deltaY !== 0) {
+    if (deps.useDragPreview) {
+      if (appliedX !== 0 || appliedY !== 0) {
+        floating.moved = true;
+      }
+      setFloatingDragPreview({
+        paragraphId: dragState.paragraphId,
+        startOffset: dragState.paragraphOffset,
+        dx: appliedX,
+        dy: appliedY,
+      });
+    } else if (deltaX !== 0 || deltaY !== 0) {
       floating.moved = true;
       deps.applyState(moveSelectedFloatingImageBy(deps.state, deltaX, deltaY));
     }
@@ -571,8 +591,14 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     if (floating) {
       // Cross-page drops move the run to the target owner paragraph and rebase
       // the offsets in one state write, before the history entry captures the
-      // pre-drag state.
+      // pre-drag state. Under the transient preview (OT-03) deps.state is
+      // still the pre-drag state here; the preview is cleared before the one
+      // committing write so the patched snapshot never double-applies.
       let reanchored = false;
+      let pendingReanchor: {
+        next: EditorState;
+        frame?: { left: number; top: number };
+      } | null = null;
       if (floating.moved && dragState) {
         const target = deps.getFloatingReanchorTarget?.(
           event.clientX,
@@ -586,18 +612,43 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
             target.offsetY,
           );
           if (next !== deps.state) {
-            deps.applyState(next);
+            pendingReanchor = { next, frame: target.frame };
             reanchored = true;
             deps.logger.info(
               `image drag:reanchor ${dragState.paragraphId} -> ${target.paragraphId}`,
             );
-            if (target.frame) {
-              deps.settleFloatingPlacement?.({
-                left: target.frame.left,
-                top: target.frame.top,
-              });
-            }
           }
+        }
+      }
+      if (deps.useDragPreview) {
+        setFloatingDragPreview(null);
+        if (pendingReanchor) {
+          deps.applyState(pendingReanchor.next);
+          if (pendingReanchor.frame) {
+            deps.settleFloatingPlacement?.({
+              left: pendingReanchor.frame.left,
+              top: pendingReanchor.frame.top,
+            });
+          }
+        } else if (
+          floating.moved &&
+          (floating.appliedX !== 0 || floating.appliedY !== 0)
+        ) {
+          deps.applyState(
+            moveSelectedFloatingImageBy(
+              deps.cloneState(floating.initialState),
+              floating.appliedX,
+              floating.appliedY,
+            ),
+          );
+        }
+      } else if (pendingReanchor) {
+        deps.applyState(pendingReanchor.next);
+        if (pendingReanchor.frame) {
+          deps.settleFloatingPlacement?.({
+            left: pendingReanchor.frame.left,
+            top: pendingReanchor.frame.top,
+          });
         }
       }
       if (
@@ -644,7 +695,10 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   const cancelFloatingImageDrag = (): boolean => {
     const floating = floatingImageDrag;
     if (!floating) return false;
-    if (floating.moved) {
+    if (deps.useDragPreview) {
+      // Canonical state was never written during the preview; just clear it.
+      setFloatingDragPreview(null);
+    } else if (floating.moved) {
       deps.applyState(deps.cloneState(floating.initialState));
     }
     clearImagePointerTracking();
