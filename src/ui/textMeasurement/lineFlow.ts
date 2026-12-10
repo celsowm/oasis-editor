@@ -1,46 +1,11 @@
 import type { EditorNamedStyle, EditorParagraphNode } from "@/core/model.js";
 import type { FloatingExclusionRect } from "@/core/engine.js";
+import {
+  intersectsVertically,
+  polygonCoveredIntervals,
+  subtractInterval,
+} from "@/core/geometry/scanlineCarving.js";
 import { getAvailableWidth, getLineStartInset } from "./indentation.js";
-
-function intersectsVertically(
-  aTop: number,
-  aBottom: number,
-  bTop: number,
-  bBottom: number,
-): boolean {
-  return aTop < bBottom && aBottom > bTop;
-}
-
-function subtractInterval(
-  segments: Array<{ left: number; right: number }>,
-  cutLeft: number,
-  cutRight: number,
-): Array<{ left: number; right: number }> {
-  const result: Array<{ left: number; right: number }> = [];
-
-  for (const segment of segments) {
-    if (cutRight <= segment.left || cutLeft >= segment.right) {
-      result.push(segment);
-      continue;
-    }
-
-    if (cutLeft > segment.left) {
-      result.push({
-        left: segment.left,
-        right: Math.max(segment.left, cutLeft),
-      });
-    }
-
-    if (cutRight < segment.right) {
-      result.push({
-        left: Math.min(segment.right, cutRight),
-        right: segment.right,
-      });
-    }
-  }
-
-  return result.filter((segment): boolean => segment.right - segment.left > 1);
-}
 
 export interface LineSegment {
   left: number;
@@ -55,66 +20,6 @@ export interface LineFlowBox {
   /** All writable segments on this line, ordered left→right. For non-through
    * wrapping this collapses to the single widest segment. */
   segments: LineSegment[];
-}
-
-function mergeIntervals(
-  intervals: Array<{ left: number; right: number }>,
-): Array<{ left: number; right: number }> {
-  if (intervals.length <= 1) return intervals.slice();
-  const sorted = intervals
-    .filter((interval): boolean => interval.right > interval.left)
-    .sort((a, b): number => a.left - b.left);
-  const merged: Array<{ left: number; right: number }> = [];
-  for (const interval of sorted) {
-    const last = merged[merged.length - 1];
-    if (last && interval.left <= last.right) {
-      last.right = Math.max(last.right, interval.right);
-    } else {
-      merged.push({ ...interval });
-    }
-  }
-  return merged;
-}
-
-/** x-intervals covered by the polygon at a single horizontal scanline. */
-function coveredIntervalsAtScanline(
-  polygon: ReadonlyArray<{ x: number; y: number }>,
-  y: number,
-): Array<{ left: number; right: number }> {
-  const xs: number[] = [];
-  for (let i = 0; i < polygon.length; i += 1) {
-    const a = polygon[i]!;
-    const b = polygon[(i + 1) % polygon.length]!;
-    const crosses = (a.y <= y && b.y > y) || (b.y <= y && a.y > y);
-    if (!crosses) continue;
-    const t = (y - a.y) / (b.y - a.y);
-    xs.push(a.x + t * (b.x - a.x));
-  }
-  xs.sort((p, q): number => p - q);
-  const intervals: Array<{ left: number; right: number }> = [];
-  for (let k = 0; k + 1 < xs.length; k += 2) {
-    intervals.push({ left: xs[k]!, right: xs[k + 1]! });
-  }
-  return intervals;
-}
-
-/**
- * Conservative union of x-intervals the polygon covers across the band
- * [top, bottom]. Sampling several scanlines and unioning ensures text never
- * overlaps the shape anywhere inside the line's vertical extent.
- */
-function polygonCoveredIntervals(
-  polygon: ReadonlyArray<{ x: number; y: number }>,
-  top: number,
-  bottom: number,
-): Array<{ left: number; right: number }> {
-  const samples = 5;
-  const collected: Array<{ left: number; right: number }> = [];
-  for (let s = 0; s < samples; s += 1) {
-    const y = bottom === top ? top : top + ((bottom - top) * s) / (samples - 1);
-    collected.push(...coveredIntervalsAtScanline(polygon, y));
-  }
-  return mergeIntervals(collected);
 }
 
 export function resolveLineFlowBox(options: {

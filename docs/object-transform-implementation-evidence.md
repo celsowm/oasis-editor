@@ -198,6 +198,7 @@ body drag.
 | --- | --- |
 | `src/layoutProjection/floatingObjects.ts` | No longer discards a tight/through `wrapPolygon` when the object is rotated. Fractional points map through `core/geometry/objectContour` using the resolved unrotated rect as the frame. Square/top-and-bottom (and polygon-less tight/through) exclusions now use the object's rotated axis-aligned `frameBounds`, so a turned drawing excludes the area it paints. |
 | `src/core/geometry/objectContour.ts` | `isValidContour` rejects fewer than three points, non-finite coordinates and (near-)zero signed area; malformed outlines deterministically fall back to the rotated bounds instead of carving text through an invalid shape. |
+| `src/core/geometry/scanlineCarving.ts` | Shared pure wrap interval math: scanline crossings, conservative multi-sample union across a line band, interval merging/subtraction and vertical-band tests. `src/ui/textMeasurement/lineFlow.ts` now imports this module instead of keeping a private copy, so measurement and any future PDF/export pipeline carve the same polygon. |
 
 Unit verification:
 
@@ -209,11 +210,14 @@ Unit verification:
   survives.
 - Existing contour mapping tests (`objectContour.test.ts`) cover rotation and
   flips.
+- `tests/vitest/__tests__/core/scanlineCarving.test.ts`: scanline span, band
+  union, split/keep/sliver interval subtraction, merging, vertical edge
+  semantics and malformed polygon/band guards.
 
-Still open within OT-05: the scanline sampler and interval carving still live in
-`src/ui/textMeasurement/lineFlow.ts` (not the core pipeline), effect-extent
-auditing, bounded reflow convergence diagnostics and PDF parity fixtures remain
-open.
+Still open within OT-05: `resolveLineFlowBox` and indentation still
+live in `src/ui/textMeasurement` (the scanline/interval math is now shared
+core), effect-extent auditing, bounded reflow convergence diagnostics and PDF
+parity fixtures remain open.
 
 ## OT-06 — keyboard nudge and drag snapping (partial)
 
@@ -303,14 +307,14 @@ node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
-OT-06 rotated snapping + autoscroll and OT-04 cross-page reanchor (2026-12-10):
+OT-06 rotated snapping + autoscroll, OT-04 cross-page reanchor, OT-05 shared scanline carving (2026-12-10):
 
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   422 files passed, 2844 passed, 4 skipped (0 expected fail)
+npx vitest run --project core   423 files passed, 2852 passed, 4 skipped (0 expected fail)
 npx vitest run --project ui     108 files passed, 616 passed (0 expected fail)
-node scripts/check-import-graph.mjs   OK — 1010 modules, 0 cycles, no core→ui edges
+node scripts/check-import-graph.mjs   OK — 1011 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
@@ -328,8 +332,10 @@ remain unmeasured.
    restrictions, floating text-box body drag and pagination settling after a
    cross-page reanchor. Free drag, grabbed-point preservation, reference
    switches and single-pass cross-page reanchor are implemented.
-4. OT-05 (partial): scanline contour intersection, effect-extent audit, bounded
-   reflow with convergence diagnostics, PDF parity.
+4. OT-05 (partial): move the remaining line-flow composition into the shared
+   pipeline, effect-extent audit, bounded reflow with convergence diagnostics,
+   PDF parity. Contour validity, rotated bounds and scanline interval carving
+   are implemented and shared from core.
 5. OT-06 (partial): resize snapping, margin/column guides, touch/pen,
    accessibility and browser coverage; autoscroll, nudge and object snapping
    are implemented.
