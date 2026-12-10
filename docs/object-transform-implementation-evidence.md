@@ -471,7 +471,7 @@ npx vitest run --project ui     113 files passed, 642 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
-npx playwright test (object-transform*, desktop)   21 passed
+npx playwright test (object-transform*, desktop)   23 passed (incl. 2 visual pixel gates)
 npx playwright test object-transform.touch.spec.ts --project=touch   3 passed
 npx playwright test --config playwright.object-xbrowser.config.ts \
   (object-transform single+multipage+instances) --project=firefox   18 passed
@@ -536,4 +536,7 @@ overlay tracking the preview exactly, median 17 ms / p95 19 ms per move. No
    counts outside plain-text fixtures). Public API surface is unchanged by
    OT work (no new exports; floating operations remain reachable through the
    existing builtin-command registry types, and `npm run build` emits the
-   lib d.ts cleanly). Still open: visual gates, legacy cleanup.
+   lib d.ts cleanly). Visual gates exist as deterministic canvas/screenshot
+   pixel assertions (`object-transform-visual.spec.ts`: selection-border blue
+   pixels and painted image content), not font-fragile PNG baselines. Still
+   open: legacy cleanup beyond the gesture sessions, paint-path consolidation.
