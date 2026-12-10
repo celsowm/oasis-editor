@@ -219,8 +219,8 @@ the arrows to caret navigation.
 
 | Module | Contract |
 | --- | --- |
-| `src/core/geometry/objectSnap.ts` | Pure nearest-line snapping for left/center/right and top/middle/bottom, with deterministic ties, finite-value guards and a threshold. Corrections are derived from the drag origin rather than accumulated. |
-| `src/ui/app/createEditorInteractionRuntime.ts` | Captures page edges and the other floating occurrences on the same page as snap candidates, excluding the dragged occurrence. The selected page instance follows the same hint resolution as the anchor capture. |
+| `src/core/geometry/objectSnap.ts` | Pure nearest-line snapping for left/center/right and top/middle/bottom, with deterministic ties, finite-value guards and a threshold. `buildSnapContext` combines page edges/body bounds with other objects' painted rotated AABBs; corrections are derived from the drag origin rather than accumulated. |
+| `src/ui/app/createEditorInteractionRuntime.ts` | Captures page edges and the other floating occurrences on the same page as snap candidates, excluding the dragged occurrence. The moving and candidate boxes pass through their rotation-aware bounds. The selected page instance follows the same hint resolution as the anchor capture. |
 | `src/app/controllers/useEditorImageOperations.ts` | Floating drags apply a 6-client-px snap correction without losing the raw pointer delta; Alt bypasses snapping and Shift locks the first dominant page axis after the drag threshold. The ghost receives the same correction and noninteractive vertical/horizontal guides are exposed for the drag layer. Returning to the drag origin creates no history entry. |
 | `src/ui/app/EditorDragLayers.tsx` | Renders the snapped ghost and dashed guide lines; guides clear on every terminal drag path. |
 
@@ -230,8 +230,9 @@ Unit and UI verification:
   all four directions, preventDefault, Alt+Arrow paragraph-move priority, and
   disabled-command fallthrough.
 - `tests/vitest/__tests__/core/objectSnap.test.ts`: edge and center guides,
-  both axes, nearest/deterministic choices, threshold guards, non-finite input
-  and non-accumulating results.
+  both axes, nearest/deterministic choices, threshold guards, non-finite input,
+  non-accumulating results, rotated moving/candidate bounds and context
+  assembly.
 - `tests/vitest/__tests__/ui/objectFloatingDrag.test.tsx`: snap correction,
   ghost offset, guide visibility/cleanup, out-of-threshold movement,
   successive pointer samples that do not accumulate the correction, Alt
@@ -280,7 +281,7 @@ OT-03 wiring + OT-04 anchor + OT-05 contour slice (2026-12-09):
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   421 files passed, 2830 passed, 4 skipped (0 expected fail)
+npx vitest run --project core   421 files passed, 2833 passed, 4 skipped (0 expected fail)
 npx vitest run --project ui     106 files passed, 606 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries

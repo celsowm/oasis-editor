@@ -17,7 +17,10 @@ import { createEditorFormatPainter } from "./createEditorFormatPainter.js";
 import type { createEditorDocumentRuntime } from "./createEditorDocumentRuntime.js";
 import type { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
-import type { SnapContext } from "@/core/geometry/objectSnap.js";
+import {
+  buildSnapContext,
+  type SnapContext,
+} from "@/core/geometry/objectSnap.js";
 import type { CaretBox } from "@/ui/editorUiTypes.js";
 
 type DocRuntime = ReturnType<typeof createEditorDocumentRuntime>;
@@ -134,6 +137,7 @@ function createEditorInteractionRuntimeImpl(
       top: number;
       width: number;
       height: number;
+      rotation?: number;
     };
     page:
       | {
@@ -251,44 +255,34 @@ function createEditorInteractionRuntimeImpl(
         ),
     );
 
-    const vertical = [
-      page.left,
-      page.left + page.width / 2,
-      page.left + page.width,
-      ...others.flatMap((other): number[] => [
-        other.left,
-        other.left + other.width / 2,
-        other.left + other.width,
-      ]),
-    ];
-    const horizontal = [
-      page.top,
-      page.bodyTop,
-      page.top + page.height / 2,
-      page.bodyBottom,
-      page.top + page.height,
-      ...others.flatMap((other): number[] => [
-        other.top,
-        other.top + other.height / 2,
-        other.top + other.height,
-      ]),
-    ];
-
-    return {
-      rect: {
-        left: entry.left,
-        top: entry.top,
-        width: entry.width,
-        height: entry.height,
-      },
-      targets: { vertical, horizontal },
-      page: {
+    return buildSnapContext(
+      {
         left: page.left,
         top: page.top,
         width: page.width,
         height: page.height,
+        bodyTop: page.bodyTop,
+        bodyBottom: page.bodyBottom,
       },
-    };
+      {
+        rect: {
+          left: entry.left,
+          top: entry.top,
+          width: entry.width,
+          height: entry.height,
+        },
+        rotationDeg: entry.rotation ?? 0,
+      },
+      others.map((other) => ({
+        rect: {
+          left: other.left,
+          top: other.top,
+          width: other.width,
+          height: other.height,
+        },
+        rotationDeg: other.rotation ?? 0,
+      })),
+    );
   };
 
   const layoutOptionsOverlay = createEditorLayoutOptionsController({
