@@ -2,8 +2,8 @@
 
 Companion to [object-transform-wordcraft-parity-plan.md](./object-transform-wordcraft-parity-plan.md).
 Records only verified evidence, separated by kind: **code inspection**, **unit
-verification**, **browser verification** (none yet) and **measured performance**
-(none yet). Nothing here claims Word parity.
+verification**, **browser verification** (gesture pipeline only, see below) and
+**measured performance** (none yet). Nothing here claims Word parity.
 
 ## Baseline
 
@@ -288,6 +288,48 @@ Unit and UI verification:
 Still open within OT-06: touch/pen qualification, accessibility affordances and
 browser coverage.
 
+## Browser verification — gesture pipeline
+
+`tests/e2e/object-transform.spec.ts` drives the built app in Chromium against an
+injected document (`tests/e2e/fixtures/floating-objects-state.json`) that holds
+one floating image and one floating text box at fixed page-space anchors. The
+app is built with `VITE_OASIS_CANVAS_DEBUG=1 npm run build:app` and served by
+`vite preview`. Geometry comes from `window.__oasisCanvasDebug`; because that
+snapshot is only rebuilt during hit testing, every read first clicks a neutral
+canvas point.
+
+| Test | Observed in the browser |
+| --- | --- |
+| floating image drag | With Alt held (snapping bypass), a 48/32 px pointer move translates the painted frame by exactly 48/32 px; one undo restores the original anchor. |
+| floating image rotate | Dragging the rotate handle a quarter turn sets rotation and one undo restores 0°. |
+| floating image resize | Dragging the SE handle grows width/height by the pointer delta while the opposite corner stays fixed. |
+| floating text box drag | A canvas pointerdown on the box body moves it by the pointer delta and one undo restores the anchor. |
+
+Defects found and fixed by this evidence:
+
+1. **Resize drift (OT-03).** `createResizeSession` re-applies an absolute size
+   on every pointer move, and `resizeSelectedImage` / `resizeSelectedTextBox`
+   derived the offset shift from the already-resized object. A 36 px width
+   increase grew the object *and* translated it by +45/+22.5 px in the browser
+   (stored offsets 80/40 px → 125/62.5 px). The session now passes the total
+   delta measured from the captured start frame, and both commands accept
+   `widthDelta`/`heightDelta`, falling back to current-vs-next for one-shot
+   callers. `objectResizeWiring.test.ts` pins repeated live applications for
+   both object kinds.
+2. **Text-box drag accumulation (OT-04).** `startTextBoxBodyDrag` stored
+   `deps.state` directly. In the app that is a live proxy whose identity never
+   changes, so each pointer move re-applied the full delta against the current
+   box (a 40 px drag moved it roughly 140 px). The session now captures
+   `deps.cloneState(deps.state)` like the image drag;
+   `objectTextBoxDrag.test.tsx` reproduces the proxy-backed case.
+3. **Text-box body drag was not wired.** `createEditorInteractionRuntime` did
+   not forward `textBoxOps` to the surface events, so `startTextBoxBodyDrag`
+   was never called. The runtime now passes it; touch/pen stays select-only.
+
+Still missing from browser coverage: header/footer and repeated-instance
+fixtures, cross-page drag traces, autoscroll traces, pen/touch input and
+accessibility affordances.
+
 ## Gates run
 
 OT-00/OT-01 slice:
@@ -346,16 +388,31 @@ npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
 ```
 
-No browser or performance evidence was produced; the plan's performance targets
-remain unmeasured.
+Browser gesture slice, resize-basis and text-box drag fixes (2026-12-10):
+
+```text
+npm run typecheck     OK
+eslint (changed src files)   OK (0 errors, 0 warnings)
+npx vitest run --project core   425 files passed, 2881 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     110 files passed, 632 passed (0 expected fail)
+node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
+npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
+npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
+npx playwright test --config playwright.e2e.config.ts \
+  tests/e2e/object-transform.spec.ts --project=desktop   4 passed
+```
+
+The Playwright run is behavioural evidence only: it shows the wiring works in a
+real browser. Performance targets are still unmeasured.
 
 ## Next
 
 1. OT-02 (partial): migrate canvas painting and hit testing onto the scene, then
-   add the Playwright trace and the real header/footer repetition fixture that
-   the OT-02 slice still owes.
-2. OT-03 (partial): add an isolated transient preview layer (no canonical state
-   write per pointer move) and Playwright gesture traces.
+   add the real header/footer and repeated-instance fixture that the OT-02 slice
+   still owes (the floating-object gesture pipeline now has browser coverage).
+2. OT-03 (partial): add an isolated transient preview layer so a drag no longer
+   writes canonical state per pointer move; gesture wiring itself is covered by
+   the Playwright spec.
 3. OT-04 (partial): anchor marker, drag-to-reanchor affordance, lock/story/cell
    restrictions and pagination settling after a cross-page reanchor. Free
    image/text-box drag, grabbed-point preservation, reference switches and

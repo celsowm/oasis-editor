@@ -87,6 +87,34 @@ export interface CanvasDebugLayoutSnapshot {
     width: number;
     height: number;
   }>;
+  floatingImages: Array<{
+    paragraphId: string;
+    paragraphIndex: number;
+    zone: EditorEditingZone;
+    pageIndex: number;
+    startOffset: number;
+    endOffset: number;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    rotation?: number;
+    behindDoc?: boolean;
+  }>;
+  floatingTextBoxes: Array<{
+    paragraphId: string;
+    paragraphIndex: number;
+    zone: EditorEditingZone;
+    pageIndex: number;
+    startOffset: number;
+    endOffset: number;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    rotation?: number;
+    behindDoc?: boolean;
+  }>;
   inlineTextBoxes: Array<{
     paragraphId: string;
     paragraphIndex: number;
@@ -241,6 +269,34 @@ function cloneLayoutSnapshot(
       width: image.width,
       height: image.height,
     })),
+    floatingImages: snapshot.floatingImages.map((image) => ({
+      paragraphId: image.paragraphId,
+      paragraphIndex: image.paragraphIndex,
+      zone: image.zone,
+      pageIndex: image.pageIndex,
+      startOffset: image.startOffset,
+      endOffset: image.endOffset,
+      left: image.left,
+      top: image.top,
+      width: image.width,
+      height: image.height,
+      rotation: image.rotation,
+      behindDoc: image.behindDoc,
+    })),
+    floatingTextBoxes: snapshot.floatingTextBoxes.map((box) => ({
+      paragraphId: box.paragraphId,
+      paragraphIndex: box.paragraphIndex,
+      zone: box.zone,
+      pageIndex: box.pageIndex,
+      startOffset: box.startOffset,
+      endOffset: box.endOffset,
+      left: box.left,
+      top: box.top,
+      width: box.width,
+      height: box.height,
+      rotation: box.rotation,
+      behindDoc: box.behindDoc,
+    })),
     inlineTextBoxes: snapshot.inlineTextBoxes.map(
       (box: CanvasSnapshotInlineTextBox) => ({
         paragraphId: box.paragraphId,
@@ -308,6 +364,12 @@ function buildApi(): OasisCanvasDebugApi {
             inlineImages: lastLayoutSnapshot.inlineImages.map((image) => ({
               ...image,
             })),
+            floatingImages: lastLayoutSnapshot.floatingImages.map((image) => ({
+              ...image,
+            })),
+            floatingTextBoxes: lastLayoutSnapshot.floatingTextBoxes.map(
+              (box) => ({ ...box }),
+            ),
             inlineTextBoxes: lastLayoutSnapshot.inlineTextBoxes.map((box) => ({
               ...box,
             })),
