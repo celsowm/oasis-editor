@@ -1,0 +1,80 @@
+name: Object Transform Qualification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/core/geometry/**'
+      - 'src/core/commands/image.ts'
+      - 'src/core/commands/textBox.ts'
+      - 'src/core/commands/floating*.ts'
+      - 'src/core/commands/moveObjectRun.ts'
+      - 'src/layoutProjection/**'
+      - 'src/ui/canvas/**'
+      - 'src/ui/overlays/**'
+      - 'src/app/controllers/useEditorImageOperations.ts'
+      - 'src/app/controllers/useEditorTextBoxOperations.ts'
+      - 'src/app/controllers/createResizeSession.ts'
+      - 'src/app/controllers/createRotateSession.ts'
+      - 'src/app/controllers/useEditorSurfaceEvents.ts'
+      - 'src/ui/app/createEditorInteractionRuntime.ts'
+      - 'tests/e2e/object-transform*.spec.ts'
+      - 'tests/e2e/fixtures/floating-objects*.json'
+      - 'playwright.object-xbrowser.config.ts'
+      - '.github/workflows/object-transform-qualification.yml'
+  pull_request:
+    branches: [main]
+
+jobs:
+  object-transform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install browser and system dependencies
+        id: browser-install
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps ${{ matrix.browser }}; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
+          done
+          exit 1
+      - name: Build app (canvas debug enabled for geometry snapshots)
+        run: npm run build:app
+        env:
+          VITE_OASIS_CANVAS_DEBUG: "1"
+      - name: Object-transform gesture suites (${{ matrix.browser }})
+        if: matrix.browser == 'chromium'
+        run: |
+          npx playwright test --config playwright.e2e.config.ts \
+            tests/e2e/object-transform.spec.ts \
+            tests/e2e/object-transform-multipage.spec.ts \
+            tests/e2e/object-transform-instances.spec.ts \
+            tests/e2e/object-transform-table-cell.spec.ts \
+            tests/e2e/object-transform-autoscroll.spec.ts \
+            --project=desktop
+          npx playwright test --config playwright.e2e.config.ts \
+            tests/e2e/object-transform.touch.spec.ts \
+            --project=touch
+      - name: Object-transform gesture suites (${{ matrix.browser }})
+        if: matrix.browser != 'chromium'
+        run: |
+          npx playwright test --config playwright.object-xbrowser.config.ts \
+            tests/e2e/object-transform.spec.ts \
+            tests/e2e/object-transform-multipage.spec.ts \
+            tests/e2e/object-transform-instances.spec.ts \
+            --project=${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.browser-install.outcome == 'success'
+        with:
+          name: object-transform-${{ matrix.browser }}
+          path: test-results
