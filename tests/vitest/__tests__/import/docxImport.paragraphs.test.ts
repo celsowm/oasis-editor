@@ -23,7 +23,7 @@ import { createEditorStateFromDocument } from "@/core/editorState.js";
 import {
   getLineStartInset,
   getListLabelInset,
-} from "@/ui/textMeasurement/indentation.js";
+} from "@/core/geometry/indentation.js";
 import {
   projectDocumentLayout,
   projectParagraphLayout,

@@ -5,7 +5,7 @@ import {
   createEditorParagraph,
 } from "@/core/editorState.js";
 import { resolveListPrefix } from "@/ui/canvas/listNumbering.js";
-import { getAlignedListLabelInset } from "@/ui/textMeasurement/indentation.js";
+import { getAlignedListLabelInset } from "@/core/geometry/indentation.js";
 
 function orderedParagraph(text: string, level = 0) {
   const paragraph = createEditorParagraph(text);

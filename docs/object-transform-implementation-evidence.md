@@ -216,7 +216,9 @@ reanchor, and a real cross-page fixture/trace.
 | --- | --- |
 | `src/layoutProjection/floatingObjects.ts` | No longer discards a tight/through `wrapPolygon` when the object is rotated. Fractional points map through `core/geometry/objectContour` using the resolved unrotated rect as the frame. Square/top-and-bottom (and polygon-less tight/through) exclusions now use the object's rotated axis-aligned `frameBounds`, so a turned drawing excludes the area it paints. |
 | `src/core/geometry/objectContour.ts` | `isValidContour` rejects fewer than three points, non-finite coordinates and (near-)zero signed area; malformed outlines deterministically fall back to the rotated bounds instead of carving text through an invalid shape. |
-| `src/core/geometry/scanlineCarving.ts` | Shared pure wrap interval math: scanline crossings, conservative multi-sample union across a line band, interval merging/subtraction and vertical-band tests. `src/ui/textMeasurement/lineFlow.ts` now imports this module instead of keeping a private copy, so measurement and any future PDF/export pipeline carve the same polygon. |
+| `src/core/geometry/scanlineCarving.ts` | Shared pure wrap interval math: scanline crossings, conservative multi-sample union across a line band, interval merging/subtraction and vertical-band tests. |
+| `src/core/geometry/indentation.ts` | Paragraph first-line/left insets and available-width resolution (indents, list gutters/tabs), previously under `src/ui/textMeasurement`. Pure model math with no DOM dependency, now shared by canvas painting, the composer, PDF export and DOCX import. |
+| `src/core/geometry/lineFlow.ts` | Writable line segments around floating exclusions (square/tight/through/top-and-bottom, wrap-side restrictions, polygon carving, multi-gap flow, indentation, empty fallback). Canvas measurement, PDF/export and any future pipeline now call the same core implementation. |
 
 Unit verification:
 
@@ -231,11 +233,14 @@ Unit verification:
 - `tests/vitest/__tests__/core/scanlineCarving.test.ts`: scanline span, band
   union, split/keep/sliver interval subtraction, merging, vertical edge
   semantics and malformed polygon/band guards.
+- `tests/vitest/__tests__/core/lineFlow.test.ts`: full-width default, widest
+  single side for square wrap, multi-gap through flow, top-and-bottom forced
+  top, left/right wrap-side restrictions, out-of-band exclusions, the
+  cut-away fallback and paragraph indentation.
 
-Still open within OT-05: `resolveLineFlowBox` and indentation still
-live in `src/ui/textMeasurement` (the scanline/interval math is now shared
-core), effect-extent auditing, bounded reflow convergence diagnostics and PDF
-parity fixtures remain open.
+Still open within OT-05: effect-extent auditing, bounded reflow convergence
+diagnostics and PDF parity fixtures. Line-flow composition and indentation are
+now browser-free core modules.
 
 ## OT-06 — keyboard nudge and drag snapping (partial)
 
@@ -329,12 +334,12 @@ node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
-OT-06 rotated snapping + autoscroll + margin/column guides + resize snapping, OT-04 cross-page reanchor for images and text boxes, OT-05 shared scanline carving, OT-02 rotated hit testing (2026-12-10):
+OT-06 rotated snapping + autoscroll + margin/column guides + resize snapping, OT-04 cross-page reanchor for images and text boxes, OT-05 core line-flow/indentation, OT-02 rotated hit testing (2026-12-10):
 
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   424 files passed, 2870 passed, 4 skipped (0 expected fail)
+npx vitest run --project core   425 files passed, 2879 passed, 4 skipped (0 expected fail)
 npx vitest run --project ui     110 files passed, 631 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
@@ -355,10 +360,9 @@ remain unmeasured.
    restrictions and pagination settling after a cross-page reanchor. Free
    image/text-box drag, grabbed-point preservation, reference switches and
    single-pass cross-page reanchor for both object kinds are implemented.
-4. OT-05 (partial): move the remaining line-flow composition into the shared
-   pipeline, effect-extent audit, bounded reflow with convergence diagnostics,
-   PDF parity. Contour validity, rotated bounds and scanline interval carving
-   are implemented and shared from core.
+4. OT-05 (partial): effect-extent audit, bounded reflow with convergence
+   diagnostics, PDF parity. Contour validity, rotated bounds, scanline interval
+   carving, line-flow composition and indentation are implemented in core.
 5. OT-06 (partial): touch/pen, accessibility and browser coverage; nudge,
    page/margin/column/object snapping, resize snapping and autoscroll are
    implemented.

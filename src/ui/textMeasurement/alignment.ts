@@ -4,7 +4,7 @@ import type {
   EditorParagraphNode,
 } from "@/core/model.js";
 import { resolveEffectiveParagraphStyle } from "@/core/model.js";
-import { getAvailableWidth } from "./indentation.js";
+import { getAvailableWidth } from "@/core/geometry/indentation.js";
 import { shiftLine } from "./layoutLine.js";
 import { JUSTIFY_MAX_SPACE_SHRINK } from "./constants.js";
 

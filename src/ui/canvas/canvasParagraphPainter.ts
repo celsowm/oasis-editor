@@ -24,7 +24,7 @@ import { resolveMetricCompatibleFamily } from "@/export/pdf/fonts/officeFontAsse
 import {
   getAlignedListLabelInset,
   getListLabelInset,
-} from "@/ui/textMeasurement/indentation.js";
+} from "@/core/geometry/indentation.js";
 import {
   applyCanvasTextFeatureHints,
   resolveCanvasRunPaintStyle,

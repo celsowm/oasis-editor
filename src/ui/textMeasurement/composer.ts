@@ -22,9 +22,12 @@ import {
   buildParagraphFragments,
   tokenizeMeasuredChars,
 } from "./tokenizer.js";
-import { getLineStartInset } from "./indentation.js";
+import { getLineStartInset } from "@/core/geometry/indentation.js";
 import { resolveFontVerticalMetrics } from "./fontMetrics.js";
-import { resolveLineFlowBox, type LineFlowBox } from "./lineFlow.js";
+import {
+  resolveLineFlowBox,
+  type LineFlowBox,
+} from "@/core/geometry/lineFlow.js";
 import { getParagraphLineHeight } from "./paragraphLineHeight.js";
 import { prepareTabLayout } from "./tabStops.js";
 import type { EditorResolvedTab } from "@/core/model.js";

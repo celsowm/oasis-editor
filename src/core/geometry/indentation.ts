@@ -4,7 +4,7 @@ import type {
   EditorParagraphStyle,
 } from "@/core/model.js";
 import { resolveEffectiveParagraphStyle } from "@/core/model.js";
-import { PX_PER_POINT } from "./constants.js";
+import { PX_PER_POINT } from "@/core/units.js";
 
 const DEFAULT_LIST_GUTTER = 24;
 // Extra horizontal indent added per nested list level, matching the

@@ -18,7 +18,7 @@ import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import {
   getAlignedListLabelInset,
   getListLabelInset,
-} from "@/ui/textMeasurement/indentation.js";
+} from "@/core/geometry/indentation.js";
 
 export function getListOrdinals(document: EditorDocument): Map<string, string> {
   return buildListLabels(document);
