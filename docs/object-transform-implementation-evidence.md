@@ -321,6 +321,7 @@ npx vitest run --project core   423 files passed, 2853 passed, 4 skipped (0 expe
 npx vitest run --project ui     108 files passed, 617 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1011 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
+npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
 ```
 
 No browser or performance evidence was produced; the plan's performance targets

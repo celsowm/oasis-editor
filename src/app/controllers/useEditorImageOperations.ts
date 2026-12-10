@@ -80,7 +80,7 @@ interface FloatingImageDrag {
   moved: boolean;
 }
 
-interface SnapGuides {
+export interface SnapGuides {
   vertical?: { left: number; top: number; height: number };
   horizontal?: { top: number; left: number; width: number };
 }
