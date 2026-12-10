@@ -1,6 +1,7 @@
 import type { CapturedPlacement } from "./floatingReference.js";
 import type {
   EditorImageFloatingLayout,
+  EditorPosition,
   EditorState,
   EditorTextBoxData,
   EditorParagraphNode,
@@ -26,9 +27,14 @@ import {
   applyMoveWithText,
   floatingToWrapPreset,
   isFloatingFixedPosition,
+  materializeFloatingOffset,
   wrapPresetToFloating,
   type WrapPreset,
 } from "./floatingLayout.js";
+import {
+  moveSelectedObjectRunToPosition,
+  patchMovedObjectRun,
+} from "./moveObjectRun.js";
 
 /** Minimum size (px) a text box may shrink to — matches image resize. */
 const MIN_TEXT_BOX_SIZE_PX = 24;
@@ -176,6 +182,72 @@ export function moveSelectedFloatingTextBoxBy(
     state,
     (floating): EditorImageFloatingLayout | undefined =>
       floating ? shiftFloatingOffsets(floating, deltaX, deltaY) : floating,
+  );
+}
+
+/** Moves the selected text-box run to `targetPosition` (cross-page reanchor). */
+export function moveSelectedTextBoxToPosition(
+  state: EditorState,
+  targetPosition: EditorPosition,
+): EditorState {
+  return moveSelectedObjectRunToPosition(
+    state,
+    getSelectedTextBoxRun(state),
+    "textBox",
+    targetPosition,
+  );
+}
+
+/**
+ * Moves the selected floating text box to another paragraph and applies the
+ * page-space offsets there in one state write, restoring the object selection
+ * (OT-04). Inline boxes and non-finite offsets are identity.
+ */
+export function reanchorSelectedFloatingTextBox(
+  state: EditorState,
+  targetPosition: EditorPosition,
+  offsetX: number,
+  offsetY: number,
+): EditorState {
+  if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+    return state;
+  }
+  const selected = getSelectedTextBoxRun(state);
+  const textBox = selected && getRunTextBox(selected.run);
+  if (!selected || !textBox?.floating) {
+    return state;
+  }
+
+  const moved = moveSelectedTextBoxToPosition(state, targetPosition);
+  if (moved === state) {
+    return patchSelectedTextBoxFloating(moved, (floating) =>
+      floating
+        ? {
+            ...floating,
+            positionH: materializeFloatingOffset(floating.positionH, offsetX),
+            positionV: materializeFloatingOffset(floating.positionV, offsetY),
+          }
+        : floating,
+    );
+  }
+
+  return patchMovedObjectRun(
+    moved,
+    targetPosition,
+    "textBox",
+    (payload): EditorTextBoxData | undefined => {
+      const box = payload as EditorTextBoxData;
+      const floating = box.floating;
+      if (!floating) return box;
+      return {
+        ...box,
+        floating: {
+          ...floating,
+          positionH: materializeFloatingOffset(floating.positionH, offsetX),
+          positionV: materializeFloatingOffset(floating.positionV, offsetY),
+        },
+      };
+    },
   );
 }
 

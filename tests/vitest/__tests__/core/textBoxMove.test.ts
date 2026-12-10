@@ -9,9 +9,14 @@ import {
   getRunTextBox,
   paragraphOffsetToPosition,
   type EditorState,
+  type EditorParagraphNode,
   type EditorTextBoxData,
 } from "@/core/model.js";
 import { moveSelectedFloatingTextBoxBy } from "@/core/commands/textBox.js";
+import {
+  moveSelectedTextBoxToPosition,
+  reanchorSelectedFloatingTextBox,
+} from "@/core/commands/textBox.js";
 import { EMU_PER_PX } from "@/core/units.js";
 
 function floatingBox(): EditorTextBoxData {
@@ -95,5 +100,124 @@ describe("free floating text box translation", () => {
     const floating = selectedBox(next).floating!;
     expect(floating.positionH?.align).toBe("center");
     expect(floating.positionH?.offset).toBeCloseTo(10 * EMU_PER_PX, 6);
+  });
+});
+
+function twoParagraphState(): {
+  state: EditorState;
+  source: EditorParagraphNode;
+  target: EditorParagraphNode;
+} {
+  const source = createEditorParagraphFromRuns([
+    { text: "\uFFFC", textBox: floatingBox() },
+    { text: "source" },
+  ]);
+  const target = createEditorParagraphFromRuns([{ text: "target" }]);
+  const base = createEditorStateFromDocument(
+    createEditorDocument([source, target]),
+  );
+  return {
+    state: {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(source, 0),
+        focus: paragraphOffsetToPosition(source, 1),
+      },
+    },
+    source,
+    target,
+  };
+}
+
+function boxIn(paragraph: EditorParagraphNode): EditorTextBoxData | null {
+  const run = paragraph.runs.find((candidate) => candidate.kind === "textBox");
+  return run ? (getRunTextBox(run) ?? null) : null;
+}
+
+describe("cross-page floating text box reanchor", () => {
+  it("moves the run and rebases both offsets, restoring the selection", () => {
+    const { state, target } = twoParagraphState();
+    const next = reanchorSelectedFloatingTextBox(
+      state,
+      paragraphOffsetToPosition(target, 0),
+      42,
+      64,
+    );
+
+    const paragraphs = getParagraphs(next);
+    expect(boxIn(paragraphs[0]!)).toBeNull();
+    const moved = boxIn(paragraphs[1]!)!;
+    expect(moved.floating?.positionH?.offset).toBeCloseTo(42 * EMU_PER_PX, 6);
+    expect(moved.floating?.positionV?.offset).toBeCloseTo(64 * EMU_PER_PX, 6);
+    expect(next.selection.focus.paragraphId).toBe(paragraphs[1]!.id);
+  });
+
+  it("materializes an aligned axis as an explicit offset", () => {
+    const { state, target } = twoParagraphState();
+    const sourceParagraph = getParagraphs(state)[0]!;
+    const sourceBox = getRunTextBox(sourceParagraph.runs[0]!)!;
+    sourceBox.floating!.positionH = {
+      relativeFrom: "column",
+      align: "center",
+      offset: 0,
+    };
+    const next = reanchorSelectedFloatingTextBox(
+      state,
+      paragraphOffsetToPosition(target, 0),
+      12,
+      34,
+    );
+    const floating = boxIn(getParagraphs(next)[1]!)!.floating!;
+    expect(floating.positionH?.align).toBeUndefined();
+    expect(floating.positionH?.offset).toBeCloseTo(12 * EMU_PER_PX, 6);
+  });
+
+  it("applies offsets in place when the target is the same paragraph", () => {
+    const { state, source } = twoParagraphState();
+    const next = reanchorSelectedFloatingTextBox(
+      state,
+      paragraphOffsetToPosition(source, 0),
+      7,
+      9,
+    );
+    const floating = boxIn(getParagraphs(next)[0]!)!.floating!;
+    expect(floating.positionH?.offset).toBeCloseTo(7 * EMU_PER_PX, 6);
+    expect(floating.positionV?.offset).toBeCloseTo(9 * EMU_PER_PX, 6);
+  });
+
+  it("is identity for inline boxes and non-finite offsets", () => {
+    const inline = buildState({ width: 150, height: 100, blocks: [] });
+    expect(
+      reanchorSelectedFloatingTextBox(
+        inline,
+        paragraphOffsetToPosition(getParagraphs(inline)[0]!, 0),
+        1,
+        2,
+      ),
+    ).toBe(inline);
+
+    const { state, target } = twoParagraphState();
+    expect(
+      reanchorSelectedFloatingTextBox(
+        state,
+        paragraphOffsetToPosition(target, 0),
+        Number.NaN,
+        0,
+      ),
+    ).toBe(state);
+  });
+
+  it("moves the run without touching offsets via the plain move command", () => {
+    const { state, target } = twoParagraphState();
+    const next = moveSelectedTextBoxToPosition(
+      state,
+      paragraphOffsetToPosition(target, 0),
+    );
+    const paragraphs = getParagraphs(next);
+    expect(boxIn(paragraphs[0]!)).toBeNull();
+    expect(boxIn(paragraphs[1]!)?.floating?.positionH?.offset).toBeCloseTo(
+      10 * EMU_PER_PX,
+      6,
+    );
   });
 });

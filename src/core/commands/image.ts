@@ -33,11 +33,13 @@ import {
   type WrapPreset,
 } from "./floatingLayout.js";
 import {
-  getParagraphLength,
+  moveSelectedObjectRunToPosition,
+  patchMovedObjectRun,
+} from "./moveObjectRun.js";
+import {
   getParagraphs,
   getRunImage,
   paragraphOffsetToPosition,
-  positionToParagraphOffset,
 } from "@/core/model.js";
 import { createEditorStyledRun } from "@/core/editorState.js";
 import {
@@ -48,16 +50,10 @@ import {
   renumberImageCaptionParagraphs,
   updateImageCaptionParagraph,
 } from "@/core/document/imageCaptions.js";
-import {
-  findParagraphIndex,
-  isSelectionCollapsed,
-  normalizeSelection,
-} from "@/core/selection.js";
+import { isSelectionCollapsed, normalizeSelection } from "@/core/selection.js";
 import {
   getStyleAtOffset,
   insertRunsAtOffset,
-  buildParagraphFromRuns,
-  sliceRuns,
 } from "@/core/document/paragraphRuns.js";
 import {
   cloneParagraph,
@@ -211,81 +207,24 @@ export function reanchorSelectedFloatingImage(
     return setSelectedFloatingImageOffset(state, offsetX, offsetY);
   }
 
-  const baseParagraphs = getParagraphs(moved);
-  const targetIndex = findParagraphIndex(
-    baseParagraphs,
-    targetPosition.paragraphId,
-  );
-  if (targetIndex < 0) return moved;
-  const targetParagraph = baseParagraphs[targetIndex]!;
-
-  // The inline move leaves the caret just after the replacement character, so
-  // the inserted object occupies the offset immediately before it. Locate that
-  // run by offset: the move re-inserts a new run (new identity).
-  const focusOffset =
-    moved.selection.focus.paragraphId === targetParagraph.id
-      ? positionToParagraphOffset(targetParagraph, moved.selection.focus)
-      : 0;
-  const wantedOffset = Math.max(0, focusOffset - 1);
-
-  const patchRun = (run: EditorTextRun): EditorTextRun => {
-    if (run.kind !== "image" || !run.image.floating) return cloneRun(run);
-    return {
-      ...run,
-      image: {
-        ...run.image,
-        floating: {
-          ...run.image.floating,
-          positionH: floatingExplicitOffset(
-            run.image.floating.positionH,
-            offsetX,
-          ),
-          positionV: floatingExplicitOffset(
-            run.image.floating.positionV,
-            offsetY,
-          ),
-        },
-      },
-    };
-  };
-
-  let movedOffset = -1;
-  let walk = 0;
-  const nextParagraphs = baseParagraphs.map(
-    (paragraph, index): EditorParagraphNode => {
-      if (index !== targetIndex) return cloneParagraph(paragraph);
+  return patchMovedObjectRun(
+    moved,
+    targetPosition,
+    "image",
+    (payload): EditorImageRunData | undefined => {
+      const image = payload as EditorImageRunData;
+      const floating = image.floating;
+      if (!floating) return image;
       return {
-        ...cloneParagraph(paragraph),
-        runs: paragraph.runs.map((run): EditorTextRun => {
-          const runStart = walk;
-          walk += run.text.length;
-          if (
-            movedOffset < 0 &&
-            run.kind === "image" &&
-            wantedOffset >= runStart &&
-            wantedOffset < runStart + run.text.length
-          ) {
-            movedOffset = runStart;
-            return patchRun(run);
-          }
-          // Fall back to the only image in the target paragraph when the caret
-          // offset did not point at one (e.g. insertion split at a boundary).
-          if (movedOffset < 0 && run.kind === "image") {
-            movedOffset = runStart;
-            return patchRun(run);
-          }
-          return cloneRun(run);
-        }),
+        ...image,
+        floating: {
+          ...floating,
+          positionH: floatingExplicitOffset(floating.positionH, offsetX),
+          positionV: floatingExplicitOffset(floating.positionV, offsetY),
+        },
       };
     },
   );
-
-  const movedParagraph = nextParagraphs[targetIndex]!;
-  if (movedOffset < 0) return moved;
-  return cloneStateWithParagraphs(moved, nextParagraphs, {
-    anchor: paragraphOffsetToPosition(movedParagraph, movedOffset),
-    focus: paragraphOffsetToPosition(movedParagraph, movedOffset + 1),
-  });
 }
 
 export interface ResizeImageOptions {
@@ -1067,94 +1006,10 @@ export function moveSelectedImageToPosition(
   state: EditorState,
   targetPosition: EditorPosition,
 ): EditorState {
-  const selectedImage = getSelectedImageRun(state);
-  if (!selectedImage) {
-    return state;
-  }
-
-  const paragraphs = getParagraphs(state);
-  const {
-    paragraphIndex: sourceIndex,
-    offset: sourceOffset,
-    run: imageRun,
-  } = selectedImage;
-
-  const targetIndex = findParagraphIndex(
-    paragraphs,
-    targetPosition.paragraphId,
-  );
-  if (targetIndex < 0) {
-    return state;
-  }
-
-  const targetParagraph = paragraphs[targetIndex];
-  const targetOffsetRaw = positionToParagraphOffset(
-    targetParagraph,
-    targetPosition,
-  );
-  const adjustedTargetOffset =
-    targetIndex === sourceIndex && targetOffsetRaw > sourceOffset
-      ? targetOffsetRaw - 1
-      : targetOffsetRaw;
-
-  if (targetIndex === sourceIndex && adjustedTargetOffset === sourceOffset) {
-    return state;
-  }
-
-  const removeImageFromParagraph = (
-    paragraph: EditorParagraphNode,
-  ): EditorParagraphNode =>
-    buildParagraphFromRuns(paragraph, [
-      ...sliceRuns(paragraph, 0, sourceOffset),
-      ...sliceRuns(paragraph, sourceOffset + 1, getParagraphLength(paragraph)),
-    ]);
-
-  const insertImageIntoParagraph = (
-    paragraph: EditorParagraphNode,
-    offset: number,
-  ): EditorParagraphNode =>
-    insertRunsAtOffset(
-      paragraph,
-      Math.max(0, Math.min(offset, getParagraphLength(paragraph))),
-      [
-        createEditorStyledRun(
-          "\uFFFC",
-          getStyleAtOffset(paragraph, offset),
-          getRunImage(imageRun),
-        ),
-      ],
-    );
-
-  const nextParagraphs = paragraphs.map(
-    (paragraph, index): EditorParagraphNode => {
-      if (index === sourceIndex && index === targetIndex) {
-        return insertImageIntoParagraph(
-          removeImageFromParagraph(paragraph),
-          adjustedTargetOffset,
-        );
-      }
-
-      if (index === sourceIndex) {
-        return removeImageFromParagraph(paragraph);
-      }
-
-      if (index === targetIndex) {
-        return insertImageIntoParagraph(paragraph, adjustedTargetOffset);
-      }
-
-      return cloneParagraphs([paragraph])[0]!;
-    },
-  );
-
-  const insertedParagraph = nextParagraphs[targetIndex];
-  const insertedOffset = Math.max(
-    0,
-    Math.min(adjustedTargetOffset + 1, getParagraphLength(insertedParagraph)),
-  );
-
-  return cloneStateWithParagraphs(
+  return moveSelectedObjectRunToPosition(
     state,
-    nextParagraphs,
-    withSelection(paragraphOffsetToPosition(insertedParagraph, insertedOffset)),
+    getSelectedImageRun(state),
+    "image",
+    targetPosition,
   );
 }

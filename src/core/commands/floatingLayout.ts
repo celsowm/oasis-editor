@@ -1,4 +1,8 @@
-import type { EditorImageFloatingLayout } from "@/core/model.js";
+import type {
+  EditorImageFloatingLayout,
+  EditorImageFloatingPosition,
+} from "@/core/model.js";
+import { EMU_PER_PX } from "@/core/units.js";
 import {
   retargetFloatingVerticalReference,
   type CapturedPlacement,
@@ -114,4 +118,20 @@ export function isFloatingFixedPosition(
   floating: EditorImageFloatingLayout | undefined,
 ): boolean {
   return floating?.positionV?.relativeFrom === "page";
+}
+
+/**
+ * Materializes a floating axis as an explicit offset, dropping any `align` so
+ * the resolved position is exactly the requested one. Used to preserve a
+ * placement across a reference or anchor change (OT-04).
+ */
+export function materializeFloatingOffset(
+  position: EditorImageFloatingPosition | undefined,
+  offsetPx: number,
+): EditorImageFloatingPosition {
+  const { align: _align, ...rest } = position ?? {};
+  return {
+    ...(rest as EditorImageFloatingPosition),
+    offset: offsetPx * EMU_PER_PX,
+  };
 }
