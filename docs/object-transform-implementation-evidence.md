@@ -491,9 +491,9 @@ real browser. Performance targets are still unmeasured.
    (`wp:anchor@locked`) and story restrictions are implemented; free
    image/text-box drag, grabbed-point preservation, reference switches and
    cross-page reanchor for both object kinds are implemented.
-4. OT-05 (partial): PDF parity for the two-pass exclusion (canvas and PDF share
-   `lineFlow`, but PDF page composition is not yet exercised against the
-   upward-float fixture). The effect-extent audit is closed (nothing renders
+4. OT-05 (partial): PDF parity is exercised by `pdfUpwardFloatParity.test.ts`
+   (the PDF content stream shifts the preceding line by the float width, since
+   export shares `projectDocumentLayout`). The effect-extent audit is closed (nothing renders
    imported effect extents; export writes zeroes), and bounded reflow is
    implemented as the two-pass layout above with a determinism test. Contour
    validity, rotated bounds, scanline interval carving, line-flow composition
