@@ -398,3 +398,52 @@ test("Alt+ArrowDown moves a selected floating image by one paragraph", async ({
   expect(Math.abs(restored.left - before.left)).toBeLessThanOrEqual(2);
   expect(Math.abs(restored.top - before.top)).toBeLessThanOrEqual(2);
 });
+
+test("a pen drag translates a floating image like a mouse drag", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  const before = await selectFloating(page, "image");
+  const center = {
+    x: before.left + before.width / 2,
+    y: before.top + before.height / 2,
+  };
+
+  // Chromium cannot synthesize a real pen from mouse input, so dispatch pen
+  // PointerEvents through the same surface handlers a hardware pen drives.
+  await page.evaluate(({ x, y }) => {
+    const target =
+      document.elementFromPoint(x, y) ??
+      document.querySelector(
+        '[data-testid="editor-page"][data-renderer="canvas"]',
+      );
+    if (!target) throw new Error("no canvas target for pen events");
+    const pen = (type: string, px: number, py: number): PointerEvent =>
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: px,
+        clientY: py,
+        pointerId: 42,
+        pointerType: "pen",
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pressure: 0.5,
+      });
+    target.dispatchEvent(pen("pointerdown", x, y));
+    window.dispatchEvent(pen("pointermove", x + 36, y + 20));
+    window.dispatchEvent(pen("pointerup", x + 36, y + 20));
+  }, center);
+  await page.waitForTimeout(150);
+
+  const after = await readFloating(page, "image");
+  expect(Math.abs(after.left - (before.left + 36))).toBeLessThanOrEqual(2);
+  expect(Math.abs(after.top - (before.top + 20))).toBeLessThanOrEqual(2);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(120);
+  const restored = await readFloating(page, "image");
+  expect(Math.abs(restored.left - before.left)).toBeLessThanOrEqual(2);
+  expect(Math.abs(restored.top - before.top)).toBeLessThanOrEqual(2);
+});

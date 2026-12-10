@@ -469,7 +469,7 @@ npx vitest run --project ui     113 files passed, 642 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
-npx playwright test (object-transform*, desktop)   20 passed
+npx playwright test (object-transform*, desktop)   21 passed
 npx playwright test object-transform.touch.spec.ts --project=touch   2 passed
 ```
 
@@ -498,7 +498,7 @@ real browser. Performance targets are still unmeasured.
    implemented as the two-pass layout above with a determinism test. Contour
    validity, rotated bounds, scanline interval carving, line-flow composition
    and indentation are implemented in core.
-5. OT-06 (partial): pen input and keyboard equivalents for the resize/rotate
+5. OT-06 (partial): keyboard equivalents for the resize/rotate
    handles (ribbon numeric fields and arrow-key nudge cover size/position);
    the draggable anchor marker is a labelled focusable button. Browser coverage
    for touch (tap selects, drag is select-only) and for keyboard nudge
