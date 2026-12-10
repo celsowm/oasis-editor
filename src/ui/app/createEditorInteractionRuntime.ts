@@ -2,7 +2,11 @@ import type { EditorClipboardActions } from "./createEditorClipboardActions.js";
 import { getSelectedImageRun } from "@/core/commands/image.js";
 import { getSelectedTextBoxRun } from "@/core/commands/textBox.js";
 import { cloneEditorState } from "@/core/cloneState.js";
-import type { EditorPosition, EditorState } from "@/core/model.js";
+import type {
+  EditorEditingZone,
+  EditorPosition,
+  EditorState,
+} from "@/core/model.js";
 import { paragraphOffsetToPosition } from "@/core/model.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import { createEditorTableOperations } from "@/app/controllers/useEditorTableOperations.js";
@@ -137,6 +141,8 @@ function createEditorInteractionRuntimeImpl(
     selected: SelectedObjectRun;
     entry: {
       paragraphId: string;
+      /** Story that owns the anchor; only "main" may be re-anchored. */
+      zone: EditorEditingZone;
       pageIndex: number;
       left: number;
       top: number;
@@ -353,6 +359,11 @@ function createEditorInteractionRuntimeImpl(
     const resolved = resolveSelectedFloatingSnapshot(snapshot);
     if (!resolved || !resolved.page) return null;
     const { entry, selected, page: sourcePage } = resolved;
+    // Only main-story objects may cross pages. A header/footer anchor is owned
+    // by the section story and repeats on every page, so its offsets are
+    // measured from that story's reference origins; rebasing them onto a body
+    // anchor would jump the object by the page-to-body distance.
+    if (entry.zone !== "main") return null;
 
     // Snapshot coordinates are anchored at the surface origin; convert the
     // live client point into the same unzoomed local space.

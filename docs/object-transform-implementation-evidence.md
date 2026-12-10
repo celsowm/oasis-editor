@@ -305,7 +305,7 @@ canvas point.
 | floating image resize | Dragging the SE handle grows width/height by the pointer delta while the opposite corner stays fixed. |
 | floating text box drag | A canvas pointerdown on the box body moves it by the pointer delta and one undo restores the anchor. |
 | cross-page drag (image + text box) | `object-transform-multipage.spec.ts` drags each floating object onto the next page: the object run moves to a paragraph on that page, the grabbed point stays under the cursor, and one undo restores the page, anchor paragraph and placement. |
-| repeated header instance | `object-transform-instances.spec.ts` anchors an image in the default header so it paints on six pages with one object identity. Selecting the page-2 occurrence places the overlay on that occurrence, and dragging it moves every painted instance with one undo. |
+| repeated header instance | `object-transform-instances.spec.ts` anchors an image in the default header so it paints on six pages with one object identity. Selecting the page-2 occurrence places the overlay on that occurrence, dragging it moves every painted instance with one undo, and dragging it across pages stays inside the header story (pure translation by the pointer delta). |
 
 Defects found and fixed by this evidence:
 
@@ -334,6 +334,16 @@ Defects found and fixed by this evidence:
    service now carries the painted `pageIndex`, and the surface handlers report
    that occurrence as the visual hint before the overlay geometry is computed.
    `objectInstanceHint.test.tsx` pins both object kinds.
+5. **Header drag jumped by the page-to-body distance (OT-04).** A header object
+   repeats on every page, so its offsets are measured from the header's own
+   reference origins. `captureFloatingReanchorTarget` still resolved a body
+   paragraph on the drop page and returned offsets rebased onto *that* anchor;
+   the object command cannot move a run across stories, so it fell back to
+   applying the body-relative offsets to the header run. Dragging a header
+   image from page 2 to page 3 moved it 1124 px further than the pointer. The
+   runtime now refuses to reanchor anything outside the main story, and the
+   browser test asserts the drag is a pure translation by the pointer delta
+   (it reported `1124` before the guard).
 
 Still missing from browser coverage: footer and first/even-page header
 variants, table-cell objects, autoscroll traces, pen/touch input and

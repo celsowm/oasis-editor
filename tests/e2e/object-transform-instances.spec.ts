@@ -67,6 +67,22 @@ async function poke(page: Page, x: number, y: number): Promise<void> {
   await page.waitForTimeout(80);
 }
 
+type PageRect = {
+  index: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+async function readPages(page: Page): Promise<PageRect[]> {
+  return page.evaluate(() => {
+    const layout = window.__oasisCanvasDebug?.getLayoutSnapshot();
+    if (!layout) return [];
+    return layout.pages.map((entry) => ({ ...entry }));
+  });
+}
+
 async function headerOccurrences(page: Page): Promise<Occurrence[]> {
   return page.evaluate(() => {
     const layout = window.__oasisCanvasDebug?.getLayoutSnapshot();
@@ -178,6 +194,79 @@ test("dragging one repeated instance moves every page occurrence in one undo ste
       (entry) => entry.pageIndex === occurrence.pageIndex,
     )!;
     expect(Math.abs(occurrence.left - original.left)).toBeLessThanOrEqual(2);
+    expect(Math.abs(occurrence.top - original.top)).toBeLessThanOrEqual(2);
+  }
+});
+
+test("dragging a header instance across pages keeps it in the header story", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  const before = await headerOccurrences(page);
+  const second = before.find((entry) => entry.pageIndex === 1)!;
+  const start = {
+    x: second.left + second.width / 2,
+    y: second.top + second.height / 2,
+  };
+
+  // Enter the header story, then select the page-2 occurrence.
+  await page.mouse.dblclick(start.x, start.y);
+  await page.waitForTimeout(500);
+  await page.mouse.click(start.x, start.y);
+  await expect(
+    page.locator(".oasis-editor-image-selection-overlay"),
+  ).toBeVisible();
+  await page.waitForTimeout(500);
+
+  const pages = await readPages(page);
+  const third = pages.find((entry) => entry.index === 2)!;
+  const end = { x: start.x + 20, y: third.top + 700 };
+  const pointerDelta = { dx: end.x - start.x, dy: end.y - start.y };
+
+  await page.keyboard.down("Alt");
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 12 });
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await page.waitForTimeout(120);
+
+  // Poke a blank body point on page 3 so the snapshot rebuilds after the drag.
+  await poke(page, third.left + 40, third.top + 700);
+  const after = await headerOccurrences(page);
+
+  // The anchor stays in the header story: no body paragraph claim, and every
+  // page still paints an occurrence of the same object.
+  expect(after.length).toBe(before.length);
+  expect(new Set(after.map((entry) => entry.paragraphId)).size).toBe(1);
+  expect(after.every((entry) => entry.zone === "header")).toBe(true);
+  expect(after[0]!.paragraphId).toBe(before[0]!.paragraphId);
+  expect(after.map((entry) => entry.pageIndex)).toEqual(
+    before.map((entry) => entry.pageIndex),
+  );
+  // A header object keeps its offsets measured from the header's own reference
+  // origins, so crossing pages must be a pure translation by the pointer delta.
+  // Rebasing it onto a body anchor would add the page-to-body distance here.
+  for (const occurrence of after) {
+    const original = before.find(
+      (entry) => entry.pageIndex === occurrence.pageIndex,
+    )!;
+    expect(
+      Math.abs(occurrence.left - original.left - pointerDelta.dx),
+    ).toBeLessThanOrEqual(3);
+    expect(
+      Math.abs(occurrence.top - original.top - pointerDelta.dy),
+    ).toBeLessThanOrEqual(3);
+  }
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(120);
+  await poke(page, third.left + 40, third.top + 700);
+  const restored = await headerOccurrences(page);
+  for (const occurrence of restored) {
+    const original = before.find(
+      (entry) => entry.pageIndex === occurrence.pageIndex,
+    )!;
     expect(Math.abs(occurrence.top - original.top)).toBeLessThanOrEqual(2);
   }
 });
