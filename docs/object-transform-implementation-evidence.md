@@ -525,5 +525,8 @@ remains open; no 16.7 ms budget is claimed.
    column/paragraph references and square wrap — the Oasis model values in
    points. Line counts differ informationally (Oasis 10 PDF text lines vs
    WordCraft 8 laid-out lines on this fixture; the oracle only gates page
-   counts outside plain-text fixtures). Still open: visual/perf gates,
-   public API checks, legacy cleanup.
+   counts outside plain-text fixtures). Public API surface is unchanged by
+   OT work (no new exports; floating operations remain reachable through the
+   existing builtin-command registry types, and `npm run build` emits the
+   lib d.ts cleanly). Still open: visual gates, legacy cleanup (notably the
+   OT-03 transient preview).
