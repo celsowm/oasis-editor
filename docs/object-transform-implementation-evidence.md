@@ -220,8 +220,9 @@ the arrows to caret navigation.
 | Module | Contract |
 | --- | --- |
 | `src/core/geometry/objectSnap.ts` | Pure nearest-line snapping for left/center/right and top/middle/bottom, with deterministic ties, finite-value guards and a threshold. `buildSnapContext` combines page edges/body bounds with other objects' painted rotated AABBs; corrections are derived from the drag origin rather than accumulated. |
+| `src/core/geometry/objectAutoscroll.ts` | Pure edge-autoscroll speed curve: per-axis viewport bands, linear acceleration with depth, maximum step, diagonal corners, full speed once the pointer leaves the viewport, and no scroll for non-finite geometry. |
 | `src/ui/app/createEditorInteractionRuntime.ts` | Captures page edges and the other floating occurrences on the same page as snap candidates, excluding the dragged occurrence. The moving and candidate boxes pass through their rotation-aware bounds. The selected page instance follows the same hint resolution as the anchor capture. |
-| `src/app/controllers/useEditorImageOperations.ts` | Floating drags apply a 6-client-px snap correction without losing the raw pointer delta; Alt bypasses snapping and Shift locks the first dominant page axis after the drag threshold. The ghost receives the same correction and noninteractive vertical/horizontal guides are exposed for the drag layer. Returning to the drag origin creates no history entry. |
+| `src/app/controllers/useEditorImageOperations.ts` | Floating drags apply a 6-client-px snap correction without losing the raw pointer delta; Alt bypasses snapping and Shift locks the first dominant page axis after the drag threshold. A `requestAnimationFrame` loop scrolls the viewport near its edges, folds the *applied* scroll delta into the drag origin and stops at the scroll limit; the loop is cancelled on commit, `pointercancel`, Escape, blur and `stopImageDrag`. The ghost receives the same correction and noninteractive vertical/horizontal guides are exposed for the drag layer. Returning to the drag origin creates no history entry. |
 | `src/ui/app/EditorDragLayers.tsx` | Renders the snapped ghost and dashed guide lines; guides clear on every terminal drag path. |
 
 Unit and UI verification:
@@ -237,9 +238,17 @@ Unit and UI verification:
   ghost offset, guide visibility/cleanup, out-of-threshold movement,
   successive pointer samples that do not accumulate the correction, Alt
   bypass/release, persistent Shift axis locking and origin-return no-op history.
+- `tests/vitest/__tests__/core/objectAutoscroll.test.ts`: band detection on both
+  axes, linear depth ramp, diagonal corners, pointer outside the viewport,
+  custom edge/step options and invalid-input guards.
+- `tests/vitest/__tests__/ui/objectFloatingAutoscroll.test.tsx`: frame-driven
+  scroll near the bottom edge, drag translation following the applied scroll,
+  zoom division, no loop in the middle of the viewport, stopping when the scroll
+  range is exhausted, cancellation restoring state and frame cleanup, and no
+  autoscroll for inline images.
 
-Still open within OT-06: resize snapping, margin/column guides, autoscroll,
-touch/pen qualification, accessibility affordances and browser coverage.
+Still open within OT-06: resize snapping, margin/column guides, touch/pen
+qualification, accessibility affordances and browser coverage.
 
 ## Gates run
 
@@ -287,6 +296,17 @@ node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
+OT-06 rotated snapping + autoscroll slice (2026-12-10):
+
+```text
+npm run typecheck     OK
+eslint (changed src files)   OK (0 errors, 0 warnings)
+npx vitest run --project core   422 files passed, 2841 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     107 files passed, 612 passed (0 expected fail)
+node scripts/check-import-graph.mjs   OK — 1010 modules, 0 cycles, no core→ui edges
+npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
+```
+
 No browser or performance evidence was produced; the plan's performance targets
 remain unmeasured.
 
@@ -301,6 +321,8 @@ remain unmeasured.
    cross-page reanchor, anchor marker, lock/story/cell restrictions.
 4. OT-05 (partial): scanline contour intersection, effect-extent audit, bounded
    reflow with convergence diagnostics, PDF parity.
-5. OT-06: guides, snapping, nudge, autoscroll, touch/pen, accessibility.
+5. OT-06 (partial): resize snapping, margin/column guides, touch/pen,
+   accessibility and browser coverage; autoscroll, nudge and object snapping
+   are implemented.
 6. OT-07: DOCX fixtures, Wordcraft differential oracle, visual/perf gates,
    public API checks, legacy cleanup, docs/changelog.

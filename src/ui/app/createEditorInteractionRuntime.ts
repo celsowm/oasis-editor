@@ -351,6 +351,7 @@ function createEditorInteractionRuntimeImpl(
     logger,
     zoomFactor,
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
+    viewportRef: (): HTMLElement | null => viewportRef() ?? null,
   });
 
   const textBoxOps = createEditorTextBoxOperations({

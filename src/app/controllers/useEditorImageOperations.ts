@@ -22,6 +22,7 @@ import {
 import { setSelection } from "@/core/commands/selection.js";
 import { getMaxInlineImageWidth } from "@/ui/imageGeometry.js";
 import { snapRect, type SnapContext } from "@/core/geometry/objectSnap.js";
+import { computeAutoscrollVelocity } from "@/core/geometry/objectAutoscroll.js";
 import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import {
@@ -64,6 +65,14 @@ interface FloatingImageDrag {
   /** Total translation already applied to the document, in page px. */
   appliedX: number;
   appliedY: number;
+  /** Viewport scroll already folded into the drag, in page px (OT-06). */
+  scrollX: number;
+  scrollY: number;
+  /** Last pointer sample, replayed while autoscroll runs without a move. */
+  lastClientX: number;
+  lastClientY: number;
+  lastShiftKey: boolean;
+  lastAltKey: boolean;
   /** Shift axis chosen after the drag threshold; cleared when Shift releases. */
   constraint: "x" | "y" | null;
   context: SnapContext | null;
@@ -112,6 +121,8 @@ export interface EditorImageOperationsDeps {
   zoomFactor?: () => number;
   /** Snapshot geometry for drag-time snapping; absent disables snapping. */
   getFloatingSnapContext?: () => SnapContext | null;
+  /** Scroll viewport for edge autoscroll during floating drags. */
+  viewportRef?: () => HTMLElement | null;
 }
 
 export function createEditorImageOperations(
@@ -230,7 +241,18 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
 
   const gesture = createPointerGesture();
 
+  let floatingAutoscrollFrame: number | null = null;
+
+  const stopFloatingAutoscroll = (): void => {
+    if (floatingAutoscrollFrame === null) return;
+    if (typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(floatingAutoscrollFrame);
+    }
+    floatingAutoscrollFrame = null;
+  };
+
   const clearImagePointerTracking = (): void => {
+    stopFloatingAutoscroll();
     hideImageDragCursor();
     pendingImagePointer = null;
     activeImageDrag = null;
@@ -313,6 +335,149 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     zoomFactor: deps.zoomFactor,
   });
 
+  const applyFloatingDragTranslation = (
+    floating: FloatingImageDrag,
+    dragState: ActiveImageDrag,
+    clientX: number,
+    clientY: number,
+    modifiers: { shiftKey: boolean; altKey: boolean },
+  ): void => {
+    // Translate in page space; the grabbed local point rides along with the
+    // frame, so rotation needs no extra correction. Autoscroll folds viewport
+    // scroll into the origin, so a stationary cursor keeps moving through the
+    // document. Every target is derived from the drag origin, so snapping and
+    // axis constraints never compound.
+    const zoom = deps.zoomFactor?.() ?? 1;
+    const originX = (clientX - floating.startClientX) / zoom + floating.scrollX;
+    const originY = (clientY - floating.startClientY) / zoom + floating.scrollY;
+    if (modifiers.shiftKey) {
+      floating.constraint ??=
+        Math.abs(originX) >= Math.abs(originY) ? "x" : "y";
+    } else {
+      floating.constraint = null;
+    }
+    const rawX = floating.constraint === "y" ? 0 : originX;
+    const rawY = floating.constraint === "x" ? 0 : originY;
+
+    // Alt temporarily bypasses snapping without losing the raw drag origin.
+    const context = modifiers.altKey ? null : floating.context;
+    const snap = context
+      ? snapRect(
+          {
+            left: context.rect.left + rawX,
+            top: context.rect.top + rawY,
+            width: context.rect.width,
+            height: context.rect.height,
+          },
+          context.targets,
+          6 / zoom,
+        )
+      : { deltaX: 0, deltaY: 0 };
+    const appliedX = rawX + snap.deltaX;
+    const appliedY = rawY + snap.deltaY;
+    const deltaX = appliedX - floating.appliedX;
+    const deltaY = appliedY - floating.appliedY;
+    floating.appliedX = appliedX;
+    floating.appliedY = appliedY;
+
+    if (deltaX !== 0 || deltaY !== 0) {
+      floating.moved = true;
+      deps.applyState(moveSelectedFloatingImageBy(deps.state, deltaX, deltaY));
+    }
+    setSnapGuides(
+      !context || (snap.guideX === undefined && snap.guideY === undefined)
+        ? null
+        : {
+            ...(snap.guideX === undefined
+              ? {}
+              : {
+                  vertical: {
+                    left: snap.guideX,
+                    top: context.page.top,
+                    height: context.page.height,
+                  },
+                }),
+            ...(snap.guideY === undefined
+              ? {}
+              : {
+                  horizontal: {
+                    top: snap.guideY,
+                    left: context.page.left,
+                    width: context.page.width,
+                  },
+                }),
+          },
+    );
+    setDraggedImageInfo({
+      ...dragState,
+      snapOffsetX: snap.deltaX * zoom,
+      snapOffsetY: snap.deltaY * zoom,
+    });
+  };
+
+  const autoscrollFloatingDrag = (): void => {
+    floatingAutoscrollFrame = null;
+    const floating = floatingImageDrag;
+    const dragState = activeImageDrag;
+    const viewport = deps.viewportRef?.() ?? null;
+    if (!floating || !dragState || !viewport) return;
+
+    const rect = viewport.getBoundingClientRect();
+    const velocity = computeAutoscrollVelocity(
+      { x: floating.lastClientX, y: floating.lastClientY },
+      {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+      },
+    );
+    if (velocity.x === 0 && velocity.y === 0) return;
+
+    const beforeLeft = viewport.scrollLeft;
+    const beforeTop = viewport.scrollTop;
+    viewport.scrollLeft = beforeLeft + velocity.x;
+    viewport.scrollTop = beforeTop + velocity.y;
+    const scrolledX = viewport.scrollLeft - beforeLeft;
+    const scrolledY = viewport.scrollTop - beforeTop;
+    // Clamped at the end of the scroll range: stop until the next pointer move
+    // (which either leaves the band or re-arms the loop).
+    if (scrolledX === 0 && scrolledY === 0) return;
+
+    const zoom = deps.zoomFactor?.() ?? 1;
+    floating.scrollX += scrolledX / zoom;
+    floating.scrollY += scrolledY / zoom;
+    applyFloatingDragTranslation(
+      floating,
+      dragState,
+      floating.lastClientX,
+      floating.lastClientY,
+      { shiftKey: floating.lastShiftKey, altKey: floating.lastAltKey },
+    );
+    floatingAutoscrollFrame = requestAnimationFrame(autoscrollFloatingDrag);
+  };
+
+  const requestFloatingAutoscroll = (): void => {
+    if (floatingAutoscrollFrame !== null) return;
+    const floating = floatingImageDrag;
+    if (!floating || !activeImageDrag || !deps.viewportRef) return;
+    if (typeof requestAnimationFrame !== "function") return;
+    const viewport = deps.viewportRef();
+    if (!viewport) return;
+    const rect = viewport.getBoundingClientRect();
+    const velocity = computeAutoscrollVelocity(
+      { x: floating.lastClientX, y: floating.lastClientY },
+      {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+      },
+    );
+    if (velocity.x === 0 && velocity.y === 0) return;
+    floatingAutoscrollFrame = requestAnimationFrame(autoscrollFloatingDrag);
+  };
+
   const handleImageDragMouseMove = (event: PointerEvent): void => {
     if (!gesture.owns(event)) return;
     let dragState = activeImageDrag;
@@ -353,77 +518,18 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
 
     const floating = floatingImageDrag;
     if (floating) {
-      // Translate in page space; the grabbed local point rides along with the
-      // frame, so rotation needs no extra correction. Every target is derived
-      // from the drag origin, so snapping and axis constraints never compound.
-      const zoom = deps.zoomFactor?.() ?? 1;
-      const originX = (event.clientX - floating.startClientX) / zoom;
-      const originY = (event.clientY - floating.startClientY) / zoom;
-      if (event.shiftKey) {
-        floating.constraint ??=
-          Math.abs(originX) >= Math.abs(originY) ? "x" : "y";
-      } else {
-        floating.constraint = null;
-      }
-      const rawX = floating.constraint === "y" ? 0 : originX;
-      const rawY = floating.constraint === "x" ? 0 : originY;
-
-      // Alt temporarily bypasses snapping without losing the raw drag origin.
-      const context = event.altKey ? null : floating.context;
-      const snap = context
-        ? snapRect(
-            {
-              left: context.rect.left + rawX,
-              top: context.rect.top + rawY,
-              width: context.rect.width,
-              height: context.rect.height,
-            },
-            context.targets,
-            6 / zoom,
-          )
-        : { deltaX: 0, deltaY: 0 };
-      const appliedX = rawX + snap.deltaX;
-      const appliedY = rawY + snap.deltaY;
-      const deltaX = appliedX - floating.appliedX;
-      const deltaY = appliedY - floating.appliedY;
-      floating.appliedX = appliedX;
-      floating.appliedY = appliedY;
-
-      if (deltaX !== 0 || deltaY !== 0) {
-        floating.moved = true;
-        deps.applyState(
-          moveSelectedFloatingImageBy(deps.state, deltaX, deltaY),
-        );
-      }
-      setSnapGuides(
-        !context || (snap.guideX === undefined && snap.guideY === undefined)
-          ? null
-          : {
-              ...(snap.guideX === undefined
-                ? {}
-                : {
-                    vertical: {
-                      left: snap.guideX,
-                      top: context.page.top,
-                      height: context.page.height,
-                    },
-                  }),
-              ...(snap.guideY === undefined
-                ? {}
-                : {
-                    horizontal: {
-                      top: snap.guideY,
-                      left: context.page.left,
-                      width: context.page.width,
-                    },
-                  }),
-            },
+      floating.lastClientX = event.clientX;
+      floating.lastClientY = event.clientY;
+      floating.lastShiftKey = event.shiftKey;
+      floating.lastAltKey = event.altKey;
+      applyFloatingDragTranslation(
+        floating,
+        dragState,
+        event.clientX,
+        event.clientY,
+        { shiftKey: event.shiftKey, altKey: event.altKey },
       );
-      setDraggedImageInfo({
-        ...dragState,
-        snapOffsetX: snap.deltaX * zoom,
-        snapOffsetY: snap.deltaY * zoom,
-      });
+      requestFloatingAutoscroll();
       return;
     }
 
@@ -547,6 +653,12 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
           startClientY: event.clientY,
           appliedX: 0,
           appliedY: 0,
+          scrollX: 0,
+          scrollY: 0,
+          lastClientX: event.clientX,
+          lastClientY: event.clientY,
+          lastShiftKey: event.shiftKey,
+          lastAltKey: event.altKey,
           constraint: null,
           context: deps.getFloatingSnapContext?.() ?? null,
           moved: false,
