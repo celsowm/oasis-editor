@@ -8,7 +8,13 @@
  * callers recompute from the drag origin on every pointer sample.
  */
 
-import { frameBounds, type Rect } from "@/core/geometry/objectTransform.js";
+import {
+  frameBounds,
+  handlePagePoint,
+  type ObjectFrame,
+  type Rect,
+  type ResizeHandleDirection,
+} from "@/core/geometry/objectTransform.js";
 
 /** Snapshot geometry captured once at drag start. */
 export interface SnapContext {
@@ -211,6 +217,52 @@ export function snapRect(
   return {
     deltaX: x?.delta ?? 0,
     deltaY: y?.delta ?? 0,
+    ...(x ? { guideX: x.guide } : {}),
+    ...(y ? { guideY: y.guide } : {}),
+  };
+}
+
+/** Result of snapping the dragged resize handle: the adjusted page-space delta. */
+export interface ResizeSnapResult {
+  readonly x: number;
+  readonly y: number;
+  readonly guideX?: number;
+  readonly guideY?: number;
+}
+
+/**
+ * Snaps a resize handle to the nearest guide (OT-06).
+ *
+ * `startFrame` is the object's page-space frame at pointer-down and `delta` is
+ * the page-space pointer displacement. The moving handle point is aligned to
+ * the nearest vertical/horizontal candidate, so the resulting size change also
+ * moves the opposite edge exactly as an unsnapped resize would. Rotated frames
+ * are left untouched: their handle tracks an angled edge and axis-aligned
+ * guides would fight the rotation the user is about to apply.
+ */
+export function snapResizeDelta(
+  startFrame: ObjectFrame,
+  direction: ResizeHandleDirection,
+  delta: { readonly x: number; readonly y: number },
+  targets: SnapTargets,
+  threshold: number,
+): ResizeSnapResult {
+  if (
+    !Number.isFinite(threshold) ||
+    threshold <= 0 ||
+    !Number.isFinite(delta.x) ||
+    !Number.isFinite(delta.y) ||
+    !Number.isFinite(startFrame.rotationDeg) ||
+    startFrame.rotationDeg % 360 !== 0
+  ) {
+    return { x: delta.x, y: delta.y };
+  }
+  const anchor = handlePagePoint(startFrame, direction);
+  const x = nearest([anchor.x + delta.x], targets.vertical, threshold);
+  const y = nearest([anchor.y + delta.y], targets.horizontal, threshold);
+  return {
+    x: delta.x + (x?.delta ?? 0),
+    y: delta.y + (y?.delta ?? 0),
     ...(x ? { guideX: x.guide } : {}),
     ...(y ? { guideY: y.guide } : {}),
   };

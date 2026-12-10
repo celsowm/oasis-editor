@@ -3,6 +3,7 @@ import {
   buildSnapContext,
   rotatedSnapRect,
   snapRect,
+  snapResizeDelta,
 } from "@/core/geometry/objectSnap.js";
 
 const targets = {
@@ -133,5 +134,82 @@ describe("floating rectangle snapping", () => {
     const first = snapRect(rect(84, 300), targets, 6);
     const second = snapRect(rect(84, 300), targets, 6);
     expect(second).toEqual(first);
+  });
+});
+
+describe("resize handle snapping", () => {
+  const frame = {
+    center: { x: 400, y: 500 },
+    width: 200,
+    height: 100,
+    rotationDeg: 0,
+  };
+
+  it("snaps the east handle to a vertical guide", () => {
+    // East edge starts at 500; dragging +116 lands at 616, near guide 620.
+    const result = snapResizeDelta(frame, "e", { x: 116, y: 0 }, {
+      vertical: [620],
+      horizontal: [],
+    }, 6);
+    expect(result.x).toBe(120);
+    expect(result.guideX).toBe(620);
+    expect(result.y).toBe(0);
+  });
+
+  it("snaps the south handle to a horizontal guide", () => {
+    // South edge starts at 550; +46 lands at 596, near 600.
+    const result = snapResizeDelta(frame, "s", { x: 0, y: 46 }, {
+      vertical: [],
+      horizontal: [600],
+    }, 6);
+    expect(result.y).toBe(50);
+    expect(result.guideY).toBe(600);
+  });
+
+  it("snaps a corner handle on both axes", () => {
+    const result = snapResizeDelta(frame, "se", { x: 117, y: 48 }, {
+      vertical: [620],
+      horizontal: [600],
+    }, 6);
+    expect(result.x).toBe(120);
+    expect(result.y).toBe(50);
+    expect(result.guideX).toBe(620);
+    expect(result.guideY).toBe(600);
+  });
+
+  it("leaves the delta unchanged beyond the threshold", () => {
+    const target = { vertical: [700], horizontal: [] };
+    expect(snapResizeDelta(frame, "e", { x: 120, y: 0 }, target, 6)).toEqual({
+      x: 120,
+      y: 0,
+    });
+  });
+
+  it("does not snap a rotated frame", () => {
+    const rotated = { ...frame, rotationDeg: 45 };
+    expect(
+      snapResizeDelta(rotated, "e", { x: 117, y: 0 }, {
+        vertical: [620],
+        horizontal: [],
+      }, 6),
+    ).toEqual({ x: 117, y: 0 });
+  });
+
+  it("disables snapping for non-positive thresholds", () => {
+    const target = { vertical: [620], horizontal: [] };
+    expect(snapResizeDelta(frame, "e", { x: 117, y: 0 }, target, 0)).toEqual({
+      x: 117,
+      y: 0,
+    });
+  });
+
+  it("matches the delta from the handle anchor, not the frame center", () => {
+    // The north handle starts at y=450; a +46 drag lands at 496, near 500.
+    const result = snapResizeDelta(frame, "n", { x: 0, y: 46 }, {
+      vertical: [],
+      horizontal: [500],
+    }, 6);
+    expect(result.y).toBe(50);
+    expect(result.guideY).toBe(500);
   });
 });
