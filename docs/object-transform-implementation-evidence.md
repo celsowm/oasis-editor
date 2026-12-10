@@ -469,7 +469,7 @@ npx vitest run --project ui     113 files passed, 642 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
-npx playwright test (object-transform*, desktop)   19 passed
+npx playwright test (object-transform*, desktop)   20 passed
 npx playwright test object-transform.touch.spec.ts --project=touch   2 passed
 ```
 
