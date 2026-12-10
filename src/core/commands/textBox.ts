@@ -193,6 +193,35 @@ export function moveSelectedFloatingTextBoxBy(
   );
 }
 
+/**
+ * Sets both floating offsets of the selected text box in page-space logical px,
+ * dropping any `align` so the resolved position is exactly the requested one.
+ * Used by the anchor marker's bounded settle pass and by callers that need an
+ * exact target rather than an edge rule.
+ */
+export function setSelectedFloatingTextBoxOffset(
+  state: EditorState,
+  offsetX: number,
+  offsetY: number,
+): EditorState {
+  if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) {
+    return state;
+  }
+  const selected = getSelectedTextBoxRun(state);
+  if (!selected || !getRunTextBox(selected.run)?.floating) {
+    return state;
+  }
+  return patchSelectedTextBoxFloating(state, (floating) =>
+    floating
+      ? {
+          ...floating,
+          positionH: materializeFloatingOffset(floating.positionH, offsetX),
+          positionV: materializeFloatingOffset(floating.positionV, offsetY),
+        }
+      : floating,
+  );
+}
+
 /** Moves the selected text-box run to `targetPosition` (cross-page reanchor). */
 export function moveSelectedTextBoxToPosition(
   state: EditorState,
@@ -223,6 +252,12 @@ export function reanchorSelectedFloatingTextBox(
   const selected = getSelectedTextBoxRun(state);
   const textBox = selected && getRunTextBox(selected.run);
   if (!selected || !textBox?.floating) {
+    return state;
+  }
+  // wp:anchor@locked ("lock anchor") freezes the owner paragraph, not the
+  // geometry: the box may still be dragged within its anchor, but its run must
+  // not be reassigned to another paragraph (OT-04).
+  if (textBox.floating.locked) {
     return state;
   }
 

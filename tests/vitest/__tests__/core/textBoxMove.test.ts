@@ -220,4 +220,38 @@ describe("cross-page floating text box reanchor", () => {
       6,
     );
   });
+
+  it("refuses to reassign a locked anchor but still allows geometry moves", () => {
+    const box = floatingBox();
+    box.floating!.locked = true;
+    const anchor = createEditorParagraphFromRuns([
+      { text: "\uFFFC", textBox: box },
+      { text: "source" },
+    ]);
+    const target = createEditorParagraphFromRuns([{ text: "target" }]);
+    const base = createEditorStateFromDocument(
+      createEditorDocument([anchor, target]),
+    );
+    const state: EditorState = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(anchor, 0),
+        focus: paragraphOffsetToPosition(anchor, 1),
+      },
+    };
+
+    const reanchored = reanchorSelectedFloatingTextBox(
+      state,
+      paragraphOffsetToPosition(target, 0),
+      42,
+      64,
+    );
+    expect(reanchored).toBe(state);
+
+    const moved = moveSelectedFloatingTextBoxBy(state, 5, 6);
+    const floating = boxIn(getParagraphs(moved)[0]!)!.floating!;
+    expect(floating.positionH?.offset).toBeCloseTo(15 * EMU_PER_PX, 6);
+    expect(floating.positionV?.offset).toBeCloseTo(26 * EMU_PER_PX, 6);
+    expect(floating.locked).toBe(true);
+  });
 });

@@ -141,4 +141,38 @@ describe("floating image reanchoring", () => {
     expect(floating.positionV?.offset).toBeCloseTo(64 * EMU_PER_PX, 6);
     expect(next.selection.focus.paragraphId).toBe(paragraphs[1]!.id);
   });
+
+  it("refuses to reassign a locked anchor but still allows geometry moves", () => {
+    const image = floatingImage();
+    image.floating!.locked = true;
+    const anchor = createEditorParagraphFromRuns([
+      { text: "\uFFFC", image },
+      { text: "source" },
+    ]);
+    const target = createEditorParagraphFromRuns([{ text: "target" }]);
+    const base = createEditorStateFromDocument(
+      createEditorDocument([anchor, target]),
+    );
+    const state: EditorState = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(anchor, 0),
+        focus: paragraphOffsetToPosition(anchor, 1),
+      },
+    };
+
+    const reanchored = reanchorSelectedFloatingImage(
+      state,
+      paragraphOffsetToPosition(target, 0),
+      42,
+      64,
+    );
+    expect(reanchored).toBe(state);
+
+    const moved = moveSelectedFloatingImageBy(state, 12, -4);
+    const floating = selectedImage(moved).floating!;
+    expect(floating.positionH?.offset).toBeCloseTo(22 * EMU_PER_PX, 6);
+    expect(floating.positionV?.offset).toBeCloseTo(16 * EMU_PER_PX, 6);
+    expect(floating.locked).toBe(true);
+  });
 });

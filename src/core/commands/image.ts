@@ -200,6 +200,12 @@ export function reanchorSelectedFloatingImage(
   if (!selected || !image?.floating) {
     return state;
   }
+  // wp:anchor@locked ("lock anchor") freezes the owner paragraph, not the
+  // geometry: the object may still be dragged within its anchor, but its run
+  // must not be reassigned to another paragraph (OT-04).
+  if (image.floating.locked) {
+    return state;
+  }
 
   const moved = moveSelectedImageToPosition(state, targetPosition);
   if (moved === state) {
