@@ -90,6 +90,38 @@ describe.skipIf(!out)("OOXML extended characterization corpus", () => {
       "word/document.xml",
       "<w:drawing>",
     );
+    // OT-07: floating square-wrapped image painting above its anchor
+    // paragraph (negative paragraph-relative offset), with enough preceding
+    // text to wrap around it but not enough to paginate.
+    const upwardAnchor = createEditorParagraphFromRuns([
+      {
+        text: "\uFFFC",
+        image: {
+          src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC2sAAAAASUVORK5CYII=",
+          width: 200,
+          height: 120,
+          floating: {
+            type: "floating" as const,
+            wrap: "square" as const,
+            positionH: { relativeFrom: "column" as const, offset: 0 },
+            positionV: {
+              relativeFrom: "paragraph" as const,
+              offset: -90 * 9525,
+            },
+          },
+        },
+      },
+      { text: "anchor text ".repeat(20) },
+    ]);
+    await save(
+      "floating-upward.docx",
+      createEditorDocument([
+        createEditorParagraph("Alpha ".repeat(60)),
+        upwardAnchor,
+      ]),
+      "word/document.xml",
+      "<wp:anchor",
+    );
     const p = createEditorParagraph("Please review this clause.");
     const state = createEditorStateFromDocument(createEditorDocument([p]));
     const selected = {

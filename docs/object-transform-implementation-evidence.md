@@ -509,5 +509,13 @@ real browser. Performance targets are still unmeasured.
 6. OT-07 (partial): synthetic DOCX anchor round-trip is covered by
    `docxFloatingAnchorRoundTrip.test.ts` (locked/behindDoc/layoutInCell/
    allowOverlap/relativeHeight/distances and page/margin offsets survive
-   import -> export -> import). Still open: Wordcraft differential oracle for
-   object geometry, visual/perf gates, public API checks, legacy cleanup.
+   import -> export -> import). The extended corpus now includes
+   `floating-upward.docx`; measured locally against WordCraft CLI 0.6.1
+   (commit cbfd38bf): page counts agree exactly across all 15 fixtures
+   (`check-wordcraft-oracle.mjs --max-line-delta=0` passes), WordCraft
+   `inspect` reports the object at x=0, y=-67.5pt, w/h=150x90pt with
+   column/paragraph references and square wrap — the Oasis model values in
+   points. Line counts differ informationally (Oasis 10 PDF text lines vs
+   WordCraft 8 laid-out lines on this fixture; the oracle only gates page
+   counts outside plain-text fixtures). Still open: visual/perf gates,
+   public API checks, legacy cleanup.
