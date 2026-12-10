@@ -8,6 +8,12 @@ const initialState: unknown = JSON.parse(
     "utf8",
   ),
 );
+const multipageState: unknown = JSON.parse(
+  readFileSync(
+    resolve("tests/e2e/fixtures/floating-objects-multipage-state.json"),
+    "utf8",
+  ),
+);
 
 /**
  * OT-06 browser evidence for touch: one code path serves mouse/pen/touch, but
@@ -25,7 +31,10 @@ type FloatingSnapshot = {
   height: number;
 };
 
-async function gotoEditor(page: Page): Promise<void> {
+async function gotoEditor(
+  page: Page,
+  state: unknown = initialState,
+): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem("oasis.welcomeSeen", "1");
   });
@@ -38,7 +47,7 @@ async function gotoEditor(page: Page): Promise<void> {
         persistenceEnabled: false,
       },
     };
-  }, initialState);
+  }, state);
   await page.goto("/oasis-editor/index.html", { waitUntil: "load" });
   await expect(
     page.locator('[data-testid="editor-page"][data-renderer="canvas"]').first(),
@@ -129,4 +138,81 @@ test("a touch drag on a floating image does not translate it", async ({
   if (!after) throw new Error("floating image missing after touch drag");
   expect(Math.abs(after.left - before.left)).toBeLessThanOrEqual(2);
   expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(2);
+});
+
+test("dragging the anchor marker with touch reanchors without moving the frame", async ({
+  page,
+}) => {
+  await gotoEditor(page, multipageState);
+  const before = await readImage(page);
+  if (!before) throw new Error("floating image not in layout snapshot");
+  await page.touchscreen.tap(
+    before.left + before.width / 2,
+    before.top + before.height / 2,
+  );
+  const marker = page.locator(".oasis-editor-floating-anchor");
+  await expect(marker).toHaveCount(1);
+  await expect(marker).toHaveAttribute("data-draggable", "true");
+  const markerBox = await marker.boundingBox();
+  if (!markerBox) throw new Error("anchor marker has no box");
+
+  // Target: a paragraph below the image on the same page (from the snapshot).
+  const target = await page.evaluate(() => {
+    const layout = window.__oasisCanvasDebug?.getLayoutSnapshot();
+    const image = layout?.floatingImages.find(
+      (candidate) => candidate.zone === "main",
+    );
+    const paragraph = layout?.paragraphs.find(
+      (candidate) =>
+        candidate.zone === "main" &&
+        candidate.pageIndex === 0 &&
+        candidate.paragraphId !== image?.paragraphId &&
+        candidate.top > (image?.top ?? 0) + (image?.height ?? 0) + 120,
+    );
+    return paragraph
+      ? {
+          paragraphId: paragraph.paragraphId,
+          x: paragraph.left + 120,
+          y: paragraph.top + 6,
+        }
+      : null;
+  });
+  if (!target) throw new Error("no target paragraph in snapshot");
+
+  const from = {
+    x: markerBox.x + markerBox.width / 2,
+    y: markerBox.y + markerBox.height / 2,
+  };
+  const client = await page.context().newCDPSession(page);
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: from.x, y: from.y, id: 1 }],
+  });
+  for (let step = 1; step <= 8; step += 1) {
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [
+        {
+          x: from.x + ((target.x - from.x) * step) / 8,
+          y: from.y + ((target.y - from.y) * step) / 8,
+          id: 1,
+        },
+      ],
+    });
+  }
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.waitForTimeout(250);
+
+  // Poke a neutral in-viewport point to rebuild the snapshot (the page is
+  // taller than the phone viewport, so page-relative taps can miss).
+  await page.touchscreen.tap(120, 850);
+  await page.waitForTimeout(200);
+  const after = await readImage(page);
+  if (!after) throw new Error("floating image missing after marker drag");
+  expect(after.paragraphId).toBe(target.paragraphId);
+  expect(Math.abs(after.left - before.left)).toBeLessThanOrEqual(3);
+  expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(3);
 });

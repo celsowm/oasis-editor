@@ -232,8 +232,8 @@ Browser coverage for the marker and lock rule:
   `wp:anchor@locked` the marker reports the locked state and the owner paragraph
   is never reassigned, while geometry movement still works.
 
-Still open within OT-04: the anchor affordance on touch (the marker button is
-focusable, but touch drag-to-reanchor is not wired). Body-drag settling,
+Still open within OT-04: nothing for touch selection/reanchor (covered);
+body-drag settling,
 footer/first/even variants and table-cell anchors are covered above.
 
 ## OT-05 — rotated wrap contour (partial)
@@ -472,7 +472,7 @@ node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
 npx playwright test (object-transform*, desktop)   21 passed
-npx playwright test object-transform.touch.spec.ts --project=touch   2 passed
+npx playwright test object-transform.touch.spec.ts --project=touch   3 passed
 ```
 
 The Playwright run is behavioural evidence only: it shows the wiring works in a
