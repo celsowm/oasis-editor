@@ -172,6 +172,11 @@ performance traces exist for gestures.
 | `src/core/commands/moveObjectRun.ts` | Shared inline object-run surgery: moving the replacement-character run between paragraphs, re-inserting it with its style and payload, and patching the re-inserted run by caret offset after the move. Images and text boxes both delegate here. |
 | `src/app/controllers/useEditorImageOperations.ts` | A drag on a floating image now translates instead of reordering text. Deltas are incremental, divided by zoom, so the grabbed point stays under the pointer for rotated frames too; `pointerup` pushes one undo entry, `pointercancel`/Escape/blur restore the pre-drag state. When the drop target resolves to another paragraph, the commit reanchors the run and rebases its offsets before recording history. |
 | `src/ui/app/createEditorInteractionRuntime.ts` | `captureFloatingReanchorTarget` rebuilds the canvas snapshot after the drag, finds the page under the pointer and the nearest main-story, non-cell paragraph on it, and returns offsets measured from that anchor's actual `positionH/V` reference origins (page, margin, column, line, character). Same-page drops fall through to plain translation. |
+| `src/ui/canvas/CanvasSelectionGeometry.ts` | `floatingAnchor` reports the anchor marker for a selected floating image/text box: the first line of the owning paragraph on the painted occurrence's page (surface-relative, with the story, table-cell key and `wp:anchor@locked` state). Repeated instances resolve through the same object scene as the selection box, so the marker follows the clicked page. |
+| `src/ui/overlays/FloatingAnchorMarkerOverlay.tsx` | Renders the marker as a decorative (`aria-hidden`, pointer-transparent unless draggable) dot with localized `title`; `data-locked` switches to a hollow amber ring, `data-draggable` enables the reanchor gesture. |
+| `src/app/controllers/useEditorAnchorMarker.ts` | Drag-to-reanchor: captures the painted frame on pointerdown, resolves the owner paragraph under the pointer, and reanchors in one state write plus one undo entry. Locked anchors, non-main stories and read-only editors leave state and history untouched; a cancelled gesture is a no-op. |
+| `src/ui/app/createEditorInteractionRuntime.ts` | `captureFloatingReanchorTarget` refuses non-main-story objects (a header/footer anchor repeats per page and is owned by the section story) and gained an `allowSamePage` mode for the marker gesture. `settleFloatingPlacement` is the bounded two-pass correction: moving the run between paragraphs changes the anchor's text flow, so the offsets are re-corrected against the captured frame (never more than two passes, then the last placement stands). |
+| `src/core/commands/image.ts` / `textBox.ts` | `reanchorSelectedFloatingImage/TextBox` refuse a locked anchor (`wp:anchor@locked` freezes the owner paragraph, not the geometry); `setSelectedFloatingTextBoxOffset` materializes both axes for the settle pass. |
 | `src/app/controllers/useEditorTextBoxOperations.ts` | Mouse/pen drag on a floating text box body translates its offsets, recomputing from the captured pre-drag state so rounding never accumulates; `pointerup` commits one undo entry, `pointercancel`/Escape/blur restore the captured state without history, and touch keeps select-only taps. A drop over another paragraph reanchors the run and rebases its offsets before recording history. |
 
 Unit and UI verification:
@@ -203,12 +208,31 @@ Unit and UI verification:
   no history for a click, `pointercancel`/Escape restore the pre-drag state, an
   inline box never starts a drag, and a cross-page drop moves the run to the
   target paragraph with exactly one undo entry.
+- `tests/vitest/__tests__/ui/floatingAnchorMarker.test.ts`: the marker points at
+  the anchor line on the occurrence's page, reports `locked` for both object
+  kinds, and stays null for inline objects and plain text selections.
+- `tests/vitest/__tests__/ui/anchorMarkerDrag.test.ts`: a marker drop reanchors
+  the run with exactly one undo entry (images and text boxes), while no legal
+  target, a locked anchor and a read-only editor leave state and history alone.
+- `tests/vitest/__tests__/ui/objectSelectionOverlay.test.tsx`: the marker paints
+  at the anchor line, exposes `data-locked`/`data-zone`/`data-page-index` and the
+  localized label.
 - Baseline OT-B06 marker removed; the assertion now passes with the captured
   placement.
 
-Still open within OT-04: the anchor marker and drag-to-reanchor affordance,
-lock/story/cell restrictions, multi-pass pagination settling after a cross-page
-reanchor, and a real cross-page fixture/trace.
+Browser coverage for the marker and lock rule:
+
+- Dragging the marker onto a lower paragraph keeps the drawing's page-space
+  frame within 2 px while the owner paragraph changes, and one undo restores the
+  original owner.
+- A header image dragged across pages stays in the header story and translates
+  exactly by the pointer delta (the pre-fix build added 1124 px); with
+  `wp:anchor@locked` the marker reports the locked state and the owner paragraph
+  is never reassigned, while geometry movement still works.
+
+Still open within OT-04: multi-pass settling for the *object body* cross-page
+drag (the marker gesture has it), footer/first-even header variants and
+table-cell anchors in the browser, and the anchor affordance on touch.
 
 ## OT-05 — rotated wrap contour (partial)
 
@@ -426,12 +450,12 @@ Cross-page and repeated-instance browser coverage (2026-12-10):
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   425 files passed, 2881 passed, 4 skipped (0 expected fail)
-npx vitest run --project ui     111 files passed, 634 passed (0 expected fail)
+npx vitest run --project core   425 files passed, 2883 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     113 files passed, 642 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
-npx playwright test (object-transform*, desktop)   8 passed
+npx playwright test (object-transform*, desktop)   11 passed
 ```
 
 The Playwright run is behavioural evidence only: it shows the wiring works in a
@@ -445,10 +469,12 @@ real browser. Performance targets are still unmeasured.
 2. OT-03 (partial): add an isolated transient preview layer so a drag no longer
    writes canonical state per pointer move; gesture wiring itself is covered by
    the Playwright spec.
-3. OT-04 (partial): anchor marker, drag-to-reanchor affordance, lock/story/cell
-   restrictions and pagination settling after a cross-page reanchor. Free
+3. OT-04 (partial): body-drag settling after a cross-page reanchor, footer and
+   first/even header browser coverage, table-cell anchors and touch. The anchor
+   marker, drag-to-reanchor with a bounded settle pass, lock restrictions
+   (`wp:anchor@locked`) and story restrictions are implemented; free
    image/text-box drag, grabbed-point preservation, reference switches and
-   single-pass cross-page reanchor for both object kinds are implemented.
+   cross-page reanchor for both object kinds are implemented.
 4. OT-05 (partial): effect-extent audit, bounded reflow with convergence
    diagnostics, PDF parity. Contour validity, rotated bounds, scanline interval
    carving, line-flow composition and indentation are implemented in core.

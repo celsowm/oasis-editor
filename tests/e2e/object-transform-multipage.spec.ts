@@ -87,7 +87,14 @@ async function readSnapshot(
 ): Promise<{
   floating: FloatingSnapshot;
   pages: PageRect[];
-  paragraphs: Array<{ paragraphId: string; pageIndex: number; zone: string }>;
+  paragraphs: Array<{
+    paragraphId: string;
+    pageIndex: number;
+    zone: string;
+    left: number;
+    top: number;
+    height: number;
+  }>;
 }> {
   const snapshot = await page.evaluate((wanted) => {
     const layout = window.__oasisCanvasDebug?.getLayoutSnapshot();
@@ -102,6 +109,9 @@ async function readSnapshot(
         paragraphId: entry.paragraphId,
         pageIndex: entry.pageIndex,
         zone: entry.zone,
+        left: entry.left,
+        top: entry.top,
+        height: entry.height,
       })),
     };
   }, kind);
@@ -111,7 +121,14 @@ async function readSnapshot(
   return snapshot as {
     floating: FloatingSnapshot;
     pages: PageRect[];
-    paragraphs: Array<{ paragraphId: string; pageIndex: number; zone: string }>;
+    paragraphs: Array<{
+      paragraphId: string;
+      pageIndex: number;
+      zone: string;
+      left: number;
+      top: number;
+      height: number;
+    }>;
   };
 }
 
@@ -245,6 +262,71 @@ test("dragging a floating text box to the next page reanchors it and undo restor
   expect(
     Math.abs(restored.floating.left - before.floating.left),
   ).toBeLessThanOrEqual(2);
+  expect(
+    Math.abs(restored.floating.top - before.floating.top),
+  ).toBeLessThanOrEqual(2);
+});
+
+test("dragging the anchor marker changes the owner paragraph without moving the frame", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  await pokeAndRead(page, 20, 20);
+  const before = await readSnapshot(page);
+
+  // Select the image, then grab its anchor marker.
+  await page.mouse.click(
+    before.floating.left + before.floating.width / 2,
+    before.floating.top + before.floating.height / 2,
+  );
+  const marker = page.locator(".oasis-editor-floating-anchor");
+  await expect(marker).toHaveCount(1);
+  await expect(marker).toHaveAttribute("data-draggable", "true");
+  const markerBox = await marker.boundingBox();
+  if (!markerBox) throw new Error("anchor marker has no box");
+
+  // Same-page owner change: aim at a paragraph below the object on page 0.
+  const candidates = before.paragraphs
+    .filter(
+      (entry) =>
+        entry.zone === "main" &&
+        entry.pageIndex === 0 &&
+        entry.paragraphId !== before.floating.paragraphId &&
+        entry.top > before.floating.top + before.floating.height + 40,
+    )
+    .sort((a, b) => a.top - b.top);
+  const target = candidates[Math.min(3, candidates.length - 1)]!;
+
+  const from = {
+    x: markerBox.x + markerBox.width / 2,
+    y: markerBox.y + markerBox.height / 2,
+  };
+  const to = { x: target.left + 120, y: target.top + 6 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+
+  await pokeAndRead(page, target.left + 200, target.top + 30);
+  const after = await readSnapshot(page);
+  // The drawing kept its page-space frame but now belongs to the dropped-on
+  // paragraph.
+  expect(after.floating.paragraphId).toBe(target.paragraphId);
+  expect(after.floating.pageIndex).toBe(before.floating.pageIndex);
+  expect(
+    Math.abs(after.floating.left - before.floating.left),
+  ).toBeLessThanOrEqual(2);
+  expect(
+    Math.abs(after.floating.top - before.floating.top),
+  ).toBeLessThanOrEqual(2);
+
+  // One undo restores the original owner and keeps the frame in place.
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(150);
+  await pokeAndRead(page, target.left + 200, target.top + 30);
+  const restored = await readSnapshot(page);
+  expect(restored.floating.paragraphId).toBe(before.floating.paragraphId);
   expect(
     Math.abs(restored.floating.top - before.floating.top),
   ).toBeLessThanOrEqual(2);

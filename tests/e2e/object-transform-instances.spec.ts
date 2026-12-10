@@ -2,11 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const initialState: unknown = JSON.parse(
-  readFileSync(
-    resolve("tests/e2e/fixtures/floating-objects-header-state.json"),
-    "utf8",
-  ),
+function loadState(fixture: string): unknown {
+  return JSON.parse(
+    readFileSync(resolve("tests/e2e/fixtures", fixture), "utf8"),
+  );
+}
+
+const initialState: unknown = loadState("floating-objects-header-state.json");
+/** Same header image, but with `wp:anchor@locked` set. */
+const lockedState: unknown = loadState(
+  "floating-objects-locked-header-state.json",
 );
 
 /**
@@ -32,7 +37,10 @@ type Occurrence = {
   height: number;
 };
 
-async function gotoEditor(page: Page): Promise<void> {
+async function gotoEditor(
+  page: Page,
+  state: unknown = initialState,
+): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem("oasis.welcomeSeen", "1");
   });
@@ -45,7 +53,7 @@ async function gotoEditor(page: Page): Promise<void> {
         persistenceEnabled: false,
       },
     };
-  }, initialState);
+  }, state);
   await page.goto("/oasis-editor/index.html", { waitUntil: "load" });
   await expect(
     page.locator('[data-testid="editor-page"][data-renderer="canvas"]').first(),
@@ -130,6 +138,19 @@ test("selecting a repeated header image targets the clicked page instance", asyn
   if (!box) throw new Error("selection overlay has no box");
   expect(Math.abs(box.x - second.left)).toBeLessThanOrEqual(2);
   expect(Math.abs(box.y - second.top)).toBeLessThanOrEqual(2);
+
+  // The anchor marker points at the owning header paragraph on the same page
+  // instance, never at the first page occurrence.
+  const marker = page.locator(".oasis-editor-floating-anchor");
+  await expect(marker).toHaveCount(1);
+  const markerBox = await marker.boundingBox();
+  if (!markerBox) throw new Error("anchor marker has no box");
+  const pages = await readPages(page);
+  const pageOne = pages.find((entry) => entry.index === 1)!;
+  expect(markerBox.y).toBeGreaterThanOrEqual(pageOne.top);
+  expect(markerBox.y).toBeLessThanOrEqual(pageOne.top + pageOne.height);
+  expect(await marker.getAttribute("data-locked")).toBe("false");
+  expect(await marker.getAttribute("data-zone")).toBe("header");
 });
 
 test("dragging one repeated instance moves every page occurrence in one undo step", async ({
@@ -268,5 +289,61 @@ test("dragging a header instance across pages keeps it in the header story", asy
       (entry) => entry.pageIndex === occurrence.pageIndex,
     )!;
     expect(Math.abs(occurrence.top - original.top)).toBeLessThanOrEqual(2);
+  }
+});
+
+test("a locked anchor blocks reassignment but not geometry movement", async ({
+  page,
+}) => {
+  await gotoEditor(page, lockedState);
+  const before = await headerOccurrences(page);
+  const second = before.find((entry) => entry.pageIndex === 1)!;
+  const start = {
+    x: second.left + second.width / 2,
+    y: second.top + second.height / 2,
+  };
+
+  await page.mouse.dblclick(start.x, start.y);
+  await page.waitForTimeout(500);
+  await page.mouse.click(start.x, start.y);
+  await expect(
+    page.locator(".oasis-editor-image-selection-overlay"),
+  ).toBeVisible();
+  const marker = page.locator(".oasis-editor-floating-anchor");
+  await expect(marker).toHaveCount(1);
+  expect(await marker.getAttribute("data-locked")).toBe("true");
+  expect(await marker.getAttribute("title")).toMatch(/locked|bloqueada/i);
+  await page.waitForTimeout(500);
+
+  const pages = await readPages(page);
+  const third = pages.find((entry) => entry.index === 2)!;
+  const end = { x: start.x + 20, y: third.top + 700 };
+  const pointerDelta = { dx: end.x - start.x, dy: end.y - start.y };
+
+  await page.keyboard.down("Alt");
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 12 });
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await page.waitForTimeout(120);
+
+  await poke(page, third.left + 40, third.top + 900);
+  const after = await headerOccurrences(page);
+  // wp:anchor@locked freezes the owner paragraph: the run stays in the header
+  // story on the same paragraph, and the drag is a pure translation.
+  expect(after.length).toBe(before.length);
+  expect(after.every((entry) => entry.zone === "header")).toBe(true);
+  expect(after[0]!.paragraphId).toBe(before[0]!.paragraphId);
+  for (const occurrence of after) {
+    const original = before.find(
+      (entry) => entry.pageIndex === occurrence.pageIndex,
+    )!;
+    expect(
+      Math.abs(occurrence.left - original.left - pointerDelta.dx),
+    ).toBeLessThanOrEqual(3);
+    expect(
+      Math.abs(occurrence.top - original.top - pointerDelta.dy),
+    ).toBeLessThanOrEqual(3);
   }
 });
