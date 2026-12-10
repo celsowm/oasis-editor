@@ -304,6 +304,8 @@ canvas point.
 | floating image rotate | Dragging the rotate handle a quarter turn sets rotation and one undo restores 0°. |
 | floating image resize | Dragging the SE handle grows width/height by the pointer delta while the opposite corner stays fixed. |
 | floating text box drag | A canvas pointerdown on the box body moves it by the pointer delta and one undo restores the anchor. |
+| cross-page drag (image + text box) | `object-transform-multipage.spec.ts` drags each floating object onto the next page: the object run moves to a paragraph on that page, the grabbed point stays under the cursor, and one undo restores the page, anchor paragraph and placement. |
+| repeated header instance | `object-transform-instances.spec.ts` anchors an image in the default header so it paints on six pages with one object identity. Selecting the page-2 occurrence places the overlay on that occurrence, and dragging it moves every painted instance with one undo. |
 
 Defects found and fixed by this evidence:
 
@@ -325,9 +327,16 @@ Defects found and fixed by this evidence:
 3. **Text-box body drag was not wired.** `createEditorInteractionRuntime` did
    not forward `textBoxOps` to the surface events, so `startTextBoxBodyDrag`
    was never called. The runtime now passes it; touch/pen stays select-only.
+4. **Repeated-instance selection fell back to page 1 (OT-02).** The selection
+   overlay disambiguates repeated occurrences with the caret hint, but a
+   pointer hit on an image or text box never reported one, so a header object
+   selected on page 2 drew its handles over the page-1 occurrence. The hit
+   service now carries the painted `pageIndex`, and the surface handlers report
+   that occurrence as the visual hint before the overlay geometry is computed.
+   `objectInstanceHint.test.tsx` pins both object kinds.
 
-Still missing from browser coverage: header/footer and repeated-instance
-fixtures, cross-page drag traces, autoscroll traces, pen/touch input and
+Still missing from browser coverage: footer and first/even-page header
+variants, table-cell objects, autoscroll traces, pen/touch input and
 accessibility affordances.
 
 ## Gates run
@@ -402,14 +411,27 @@ npx playwright test --config playwright.e2e.config.ts \
   tests/e2e/object-transform.spec.ts --project=desktop   4 passed
 ```
 
+Cross-page and repeated-instance browser coverage (2026-12-10):
+
+```text
+npm run typecheck     OK
+eslint (changed src files)   OK (0 errors, 0 warnings)
+npx vitest run --project core   425 files passed, 2881 passed, 4 skipped (0 expected fail)
+npx vitest run --project ui     111 files passed, 634 passed (0 expected fail)
+node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
+npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
+npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
+npx playwright test (object-transform*, desktop)   8 passed
+```
+
 The Playwright run is behavioural evidence only: it shows the wiring works in a
 real browser. Performance targets are still unmeasured.
 
 ## Next
 
-1. OT-02 (partial): migrate canvas painting and hit testing onto the scene, then
-   add the real header/footer and repeated-instance fixture that the OT-02 slice
-   still owes (the floating-object gesture pipeline now has browser coverage).
+1. OT-02 (partial): migrate canvas painting and hit testing onto the scene, and
+   extend browser coverage to footer/first-even header variants and table-cell
+   objects (default-header repetition and instance selection are covered).
 2. OT-03 (partial): add an isolated transient preview layer so a drag no longer
    writes canonical state per pointer move; gesture wiring itself is covered by
    the Playwright spec.
