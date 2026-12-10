@@ -150,6 +150,35 @@ export function isSelectedTextBoxFixedPosition(state: EditorState): boolean {
   return isFloatingFixedPosition(textBox?.floating);
 }
 
+/**
+ * Translates the selected floating text box by a page-space delta. Inline
+ * boxes and zero/non-finite deltas are identity, so a drag on a non-floating
+ * box never mutates the document (OT-04).
+ */
+export function moveSelectedFloatingTextBoxBy(
+  state: EditorState,
+  deltaX: number,
+  deltaY: number,
+): EditorState {
+  if (
+    !Number.isFinite(deltaX) ||
+    !Number.isFinite(deltaY) ||
+    (deltaX === 0 && deltaY === 0)
+  ) {
+    return state;
+  }
+  const selected = getSelectedTextBoxRun(state);
+  const textBox = selected && getRunTextBox(selected.run);
+  if (!textBox?.floating) {
+    return state;
+  }
+  return patchSelectedTextBoxFloating(
+    state,
+    (floating): EditorImageFloatingLayout | undefined =>
+      floating ? shiftFloatingOffsets(floating, deltaX, deltaY) : floating,
+  );
+}
+
 /** Patches the selected text box's `floating` field (or removes it for inline). */
 function patchSelectedTextBoxFloating(
   state: EditorState,
