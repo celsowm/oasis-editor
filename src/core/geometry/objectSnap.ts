@@ -8,7 +8,7 @@
  * callers recompute from the drag origin on every pointer sample.
  */
 
-import type { Rect } from "@/core/geometry/objectTransform.js";
+import { frameBounds, type Rect } from "@/core/geometry/objectTransform.js";
 
 /** Snapshot geometry captured once at drag start. */
 export interface SnapContext {
@@ -35,6 +35,92 @@ export interface SnapResult {
   readonly guideX?: number;
   /** Absolute guide y coordinate, when a horizontal snap happened. */
   readonly guideY?: number;
+}
+
+/**
+ * Axis-aligned bounds of an object's painted frame. Snapshot rects store the
+ * unrotated box, so rotated objects must contribute (and snap) through their
+ * rotated AABB; otherwise guides align to a box that is not on screen.
+ */
+export function rotatedSnapRect(rect: Rect, rotationDeg: number): Rect {
+  if (!Number.isFinite(rotationDeg) || rotationDeg % 360 === 0) {
+    return rect;
+  }
+  const bounds = frameBounds({
+    center: {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    },
+    width: rect.width,
+    height: rect.height,
+    rotationDeg,
+  });
+  return {
+    left: bounds.left,
+    top: bounds.top,
+    width: bounds.width,
+    height: bounds.height,
+  };
+}
+
+/** Page geometry available from the canvas snapshot. */
+export interface SnapPageGeometry extends Rect {
+  readonly bodyTop: number;
+  readonly bodyBottom: number;
+}
+
+/** One painted floating occurrence, with its unrotated snapshot box. */
+export interface SnapObjectGeometry {
+  readonly rect: Rect;
+  readonly rotationDeg?: number;
+}
+
+/**
+ * Builds drag snapping candidates from page edges plus the other floating
+ * objects on the same page. Each object contributes its painted rotated bounds
+ * (left/center/right and top/middle/bottom), so guides match what is on screen.
+ */
+export function buildSnapContext(
+  page: SnapPageGeometry,
+  moving: SnapObjectGeometry,
+  others: readonly SnapObjectGeometry[],
+): SnapContext {
+  const bounds = others.map((other): Rect =>
+    rotatedSnapRect(other.rect, other.rotationDeg ?? 0),
+  );
+  return {
+    rect: rotatedSnapRect(moving.rect, moving.rotationDeg ?? 0),
+    targets: {
+      vertical: [
+        page.left,
+        page.left + page.width / 2,
+        page.left + page.width,
+        ...bounds.flatMap((other): number[] => [
+          other.left,
+          other.left + other.width / 2,
+          other.left + other.width,
+        ]),
+      ],
+      horizontal: [
+        page.top,
+        page.bodyTop,
+        page.top + page.height / 2,
+        page.bodyBottom,
+        page.top + page.height,
+        ...bounds.flatMap((other): number[] => [
+          other.top,
+          other.top + other.height / 2,
+          other.top + other.height,
+        ]),
+      ],
+    },
+    page: {
+      left: page.left,
+      top: page.top,
+      width: page.width,
+      height: page.height,
+    },
+  };
 }
 
 const NO_SNAP: SnapResult = Object.freeze({ deltaX: 0, deltaY: 0 });

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { snapRect } from "@/core/geometry/objectSnap.js";
+import {
+  buildSnapContext,
+  rotatedSnapRect,
+  snapRect,
+} from "@/core/geometry/objectSnap.js";
 
 const targets = {
   vertical: [80, 400, 720],
@@ -62,6 +66,44 @@ describe("floating rectangle snapping", () => {
 
   it("ignores non-finite rectangles", () => {
     expect(snapRect(rect(Number.NaN, 300), targets, 6).deltaX).toBe(0);
+  });
+
+  it("uses rotated bounds for the moving rect", () => {
+    const bounds = rotatedSnapRect(rect(100, 100, 200, 100), 90);
+    expect(bounds.left).toBeCloseTo(150, 9);
+    expect(bounds.top).toBeCloseTo(50, 9);
+    expect(bounds.width).toBeCloseTo(100, 9);
+    expect(bounds.height).toBeCloseTo(200, 9);
+  });
+
+  it("leaves unrotated rects unchanged", () => {
+    const input = rect(20, 30);
+    expect(rotatedSnapRect(input, 0)).toBe(input);
+    expect(rotatedSnapRect(input, 360)).toBe(input);
+    expect(rotatedSnapRect(input, Number.NaN)).toBe(input);
+  });
+
+  it("builds page and rotated-object candidates", () => {
+    const context = buildSnapContext(
+      {
+        left: 0,
+        top: 0,
+        width: 800,
+        height: 1000,
+        bodyTop: 80,
+        bodyBottom: 900,
+      },
+      { rect: rect(100, 100, 200, 100), rotationDeg: 90 },
+      [{ rect: rect(400, 300, 100, 50), rotationDeg: 90 }],
+    );
+    // Moving object's rotated AABB: swapped extents around the same center.
+    expect(context.rect).toEqual({ left: 150, top: 50, width: 100, height: 200 });
+    expect(context.targets.vertical).toContain(400); // page left
+    expect(context.targets.vertical).toContain(800); // page right
+    // Other object rotated to 50×100 at x 425, y 275; its center is 450.
+    expect(context.targets.vertical).toContain(450);
+    expect(context.targets.horizontal).toContain(325);
+    expect(context.page).toEqual({ left: 0, top: 0, width: 800, height: 1000 });
   });
 
   it("never accumulates: the same input always returns the same correction", () => {
