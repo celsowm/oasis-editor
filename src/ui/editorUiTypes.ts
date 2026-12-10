@@ -107,6 +107,7 @@ import type {
 } from "@/core/model.js";
 import type { WrapPreset } from "@/core/commands/floatingLayout.js";
 import type { ResizeHandleDirection } from "./resizeGeometry.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 
 /**
  * State and actions backing the Word-style "Layout Options" popup for the
@@ -155,12 +156,14 @@ export interface EditorSurfaceProps {
     paragraphOffset: number,
     direction: ResizeHandleDirection,
     event: PointerEvent & { currentTarget: HTMLElement },
+    frame?: ObjectFrame,
   ) => void;
   onTextBoxResizeHandlePointerDown: (
     paragraphId: string,
     paragraphOffset: number,
     direction: ResizeHandleDirection,
     event: PointerEvent & { currentTarget: HTMLElement },
+    frame?: ObjectFrame,
   ) => void;
   onTableDragHandlePointerDown: (tableId: string, event: PointerEvent) => void;
   onTableCornerResizeHandlePointerDown: (

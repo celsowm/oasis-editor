@@ -9,6 +9,8 @@ import {
 import { getMaxInlineImageWidth } from "@/ui/imageGeometry.js";
 import { resolveTextBoxRenderHeight } from "@/ui/canvas/textBoxRenderHeight.js";
 import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
+import type { SnapContext } from "@/core/geometry/objectSnap.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import {
   appendEditorHistoryEntry,
@@ -29,6 +31,8 @@ export interface EditorTextBoxOperationsDeps {
   logger: EditorLogger;
   /** Visual zoom factor `z`; resize pointer deltas are divided by it. */
   zoomFactor?: () => number;
+  /** Guide candidates for resize snapping; absent disables snapping. */
+  getFloatingSnapContext?: () => SnapContext | null;
 }
 
 export function createEditorTextBoxOperations(
@@ -94,6 +98,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       focusInput: deps.focusInput,
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
+      getSnapContext: deps.getFloatingSnapContext,
     },
   );
 
@@ -119,6 +124,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     paragraphOffset: number,
     direction: ResizeHandleDirection,
     event: PointerEvent & { currentTarget: HTMLElement },
+    frame?: ObjectFrame,
   ): void => {
     event.preventDefault();
     event.stopPropagation();
@@ -128,6 +134,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       direction,
       event,
       deps.state,
+      frame,
     );
   };
 

@@ -23,6 +23,7 @@ import {
 import { setSelection } from "@/core/commands/selection.js";
 import { getMaxInlineImageWidth } from "@/ui/imageGeometry.js";
 import { snapRect, type SnapContext } from "@/core/geometry/objectSnap.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 import { computeAutoscrollVelocity } from "@/core/geometry/objectAutoscroll.js";
 import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import type { EditorLogger } from "@/utils/logger.js";
@@ -316,6 +317,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       focusInput: deps.focusInput,
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
+      getSnapContext: deps.getFloatingSnapContext,
     },
   );
 
@@ -756,6 +758,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     paragraphOffset: number,
     direction: ResizeHandleDirection,
     event: PointerEvent & { currentTarget: HTMLElement },
+    frame?: ObjectFrame,
   ): void => {
     event.preventDefault();
     event.stopPropagation();
@@ -765,6 +768,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       direction,
       event,
       deps.state,
+      frame,
     );
   };
 

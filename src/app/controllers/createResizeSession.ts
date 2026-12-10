@@ -9,6 +9,10 @@ import {
 } from "@/core/geometry/objectGesture.js";
 import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 import { resizeFrame } from "@/core/geometry/objectResize.js";
+import {
+  snapResizeDelta,
+  type SnapContext,
+} from "@/core/geometry/objectSnap.js";
 import { createPointerGesture } from "./pointerGesture.js";
 import {
   MIN_RESIZE_SIZE_PX,
@@ -64,6 +68,8 @@ export interface ResizeSessionDeps {
   logger: EditorLogger;
   /** Visual zoom factor `z`; pointer deltas (screen px) are divided by it. */
   zoomFactor?: () => number;
+  /** Guide candidates for resize snapping; absent disables snapping. */
+  getSnapContext?: () => SnapContext | null;
 }
 
 interface ActiveResize {
@@ -76,6 +82,10 @@ interface ActiveResize {
   startHeight: number;
   /** Rotation captured at pointer-down, in degrees. */
   rotationDeg: number;
+  /** Page-space frame at pointer-down, when the caller supplied one. */
+  startFrame: ObjectFrame | null;
+  /** Guide candidates captured at pointer-down. */
+  snapContext: SnapContext | null;
   initialState: EditorState;
 }
 
@@ -108,6 +118,7 @@ export function createResizeSession(
     handleDirection: ResizeHandleDirection,
     event: PointerEvent,
     initialState: EditorState,
+    startFrame?: ObjectFrame,
   ) => void;
   stop: () => void;
 } {
@@ -152,10 +163,28 @@ export function createResizeSession(
     }
 
     const z = deps.zoomFactor?.() ?? 1;
-    const deltaPage = {
+    let deltaPage = {
       x: (event.clientX - resize.startClientX) / z,
       y: (event.clientY - resize.startClientY) / z,
     };
+    // Resize snapping: align the moving handle to page/margin/column/object
+    // guides. Alt bypasses; Shift preserve-aspect resizes skip it so the two
+    // modifiers never fight. Rotated frames are ignored by the helper.
+    if (
+      !event.altKey &&
+      !event.shiftKey &&
+      resize.startFrame &&
+      resize.snapContext
+    ) {
+      const snapped = snapResizeDelta(
+        resize.startFrame,
+        resize.handleDirection,
+        deltaPage,
+        resize.snapContext.targets,
+        6 / z,
+      );
+      deltaPage = { x: snapped.x, y: snapped.y };
+    }
     const maxWidth = adapter.getMaxWidth(deps.state, resize.paragraphId);
     // Rotation-aware solve: the page-space delta is projected into the
     // object's local axes and the center shifts so the opposite handle stays
@@ -268,6 +297,7 @@ export function createResizeSession(
     handleDirection: ResizeHandleDirection,
     event: PointerEvent,
     initialState: EditorState,
+    startFrame?: ObjectFrame,
   ): void => {
     const selection = selectionForObject(
       initialState,
@@ -295,6 +325,8 @@ export function createResizeSession(
       startWidth: selected.width,
       startHeight: selected.height,
       rotationDeg: Number.isFinite(rotationDeg) ? rotationDeg : 0,
+      startFrame: startFrame ?? null,
+      snapContext: deps.getSnapContext?.() ?? null,
       initialState: deps.cloneState(initialState),
     };
     lifecycle.begin(

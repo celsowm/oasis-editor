@@ -460,6 +460,15 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                       image.startOffset,
                       direction,
                       event,
+                      {
+                        center: {
+                          x: image.left + image.width / 2,
+                          y: image.top + image.height / 2,
+                        },
+                        width: image.width,
+                        height: image.height,
+                        rotationDeg: image.rotation,
+                      },
                     );
                   }}
                   onRotateStart={(event): void => {
@@ -536,6 +545,15 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                   textBox.startOffset,
                   direction,
                   event,
+                  {
+                    center: {
+                      x: textBox.left + textBox.width / 2,
+                      y: textBox.top + textBox.height / 2,
+                    },
+                    width: textBox.width,
+                    height: textBox.height,
+                    rotationDeg: textBox.rotation,
+                  },
                 );
               }}
               onRotateStart={(event): void => {

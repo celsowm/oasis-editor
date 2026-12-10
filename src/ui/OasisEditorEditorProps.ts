@@ -21,6 +21,7 @@ import type {
   SelectionBox,
 } from "./editorUiTypes.js";
 import type { ResizeHandleDirection } from "./resizeGeometry.js";
+import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 
 type ImportProgress = ImportProgressState;
 
@@ -102,12 +103,14 @@ export interface OasisEditorEditorSurfaceHandlers {
     paragraphOffset: number,
     direction: ResizeHandleDirection,
     event: PointerEvent & { currentTarget: HTMLElement },
+    frame?: ObjectFrame,
   ) => void;
   onTextBoxResizeHandlePointerDown: (
     paragraphId: string,
     paragraphOffset: number,
     direction: ResizeHandleDirection,
     event: PointerEvent & { currentTarget: HTMLElement },
+    frame?: ObjectFrame,
   ) => void;
   onImageRotateHandlePointerDown: (
     paragraphId: string,
