@@ -118,7 +118,8 @@ fixture exists.
 | `src/core/geometry/objectRotate.ts` | Bearing solver: captures the pivot and base angle at pointer-down, accumulates the shortest signed bearing change (`normalizeAngleDelta`) so a full revolution stays monotonic across 0°/360°, ignores samples inside the pivot dead zone, and applies Shift snapping to the reported angle only — the accumulated angle survives a modifier release. |
 | `src/core/geometry/objectGesture.ts` | Shared lifecycle `idle → armed → active → committed/canceled`: captures the immutable initial frame, records the latest preview, reports `committed: false` for sub-tolerance movement (no-op click), and cancels without committing. Browser-free; sessions own pointer events and history. |
 | `src/app/controllers/createRotateSession.ts` | Wired to the shared lifecycle and the bearing solver. Rotation now starts from the object's current angle (`getRotation` adapter method) instead of the absolute pointer bearing; `pointerup` commits exactly one undo entry when the angle changed; `pointercancel`, Escape and window blur restore the captured state without touching history. |
-| `src/app/controllers/createResizeSession.ts` | Wired to the same lifecycle: live previews still apply through the adapter, `pointerup` pushes history only when a dimension actually changed, and `pointercancel`/Escape/blur restore the pre-resize state. |
+| `src/app/controllers/createResizeSession.ts` | Wired to the same lifecycle: live previews still apply through the adapter, `pointerup` pushes history only when a dimension actually changed, and `pointercancel`/Escape/blur restore the pre-resize state. Resize/rotate sessions still write canonical state per move (see preview row below). |
+| `src/ui/canvas/dragPreview.ts` | Transient move-drag preview store (OT-03): floating image/text-box drags record only the total page-space delta here; canonical state, layout and history stay untouched until pointerup commits once. Painters offset the previewed fragment, the layout sync patches the cached snapshot entry (selection overlay + snap reads follow), and a dedicated epoch signal repaints the canvas without relayout. Cancel clears the preview with no state write. Resize/rotate sessions are not previewed yet. |
 | `src/core/commands/image.ts`, `src/core/commands/textBox.ts` | Resize keeps fractional dimensions (minimum clamp only), rotation keeps fractional degrees normalized into `[0, 360)`, and non-finite input leaves the object unchanged. Ribbon numeric adapters still quantize deliberately. |
 
 Unit and UI verification:
@@ -128,6 +129,7 @@ Unit and UI verification:
 - `tests/vitest/__tests__/core/objectTransformCommands.test.ts`: fractional image/text-box sizes and rotation, minimum clamp, non-finite guard, selection preservation.
 - `tests/vitest/__tests__/ui/objectResizeSession.test.tsx`: live preview + single history entry, `pointercancel` and Escape restore without history, no-move no-op, fractional preview.
 - `tests/vitest/__tests__/ui/objectRotateSession.test.tsx`: relative rotation commit, Escape restore, Shift snap then continuous resume, no-move no-op.
+- `tests/vitest/__tests__/ui/objectDragPreview.test.ts`: preview moves write no canonical state (store carries the total delta), pointerup commits exactly once with one history entry (images and text boxes), Escape clears the preview with zero writes.
 - Baseline `it.fails` markers for OT-B03 (2 tests) and OT-B04 (2 tests) removed; the baseline rotation harness now supplies the required `getRotation` adapter method.
 
 ### OT-03 wiring — rotation-aware resize and drag ghost
@@ -480,18 +482,19 @@ Performance characterization (2026-12-10, local preview build, multipage
 fixture, 60-step Alt-drag): median pointermove round-trip 33 ms, p95 37 ms,
 max 55 ms (Playwright CDP dispatch dominates, so this is an upper bound on
 handler+paint cost, not a handler-only measurement), and exactly 60 canonical
-state writes for 60 moves — the current drag writes canonical state per move.
-The isolated transient preview layer (OT-03) that would remove those writes
-remains open; no 16.7 ms budget is claimed.
+state writes for 60 moves. After the OT-03 transient preview (same probe):
+0 state writes across the 60 moves, exactly 1 commit write on pointerup,
+overlay tracking the preview exactly, median 17 ms / p95 19 ms per move. No
+16.7 ms budget is claimed (CDP dispatch still dominates the measurement).
 
 ## Next
 
 1. OT-02 (partial): migrate canvas painting and hit testing onto the scene.
    Browser coverage now spans default/first/even headers, the default footer
    and table-cell anchors.
-2. OT-03 (partial): add an isolated transient preview layer so a drag no longer
-   writes canonical state per pointer move; gesture wiring itself is covered by
-   the Playwright spec.
+2. OT-03 (partial): move drags preview transiently (see `dragPreview.ts`);
+   resize/rotate sessions still write canonical state per move and could adopt
+   the same store. Gesture wiring itself is covered by the Playwright spec.
 3. OT-04 (partial): touch. Body-drag settling after a
    cross-page reanchor is implemented, as are first/even header and footer
    browser coverage. The anchor
