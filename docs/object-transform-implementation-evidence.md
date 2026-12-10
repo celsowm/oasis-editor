@@ -330,6 +330,7 @@ canvas point.
 | floating text box drag | A canvas pointerdown on the box body moves it by the pointer delta and one undo restores the anchor. |
 | cross-page drag (image + text box) | `object-transform-multipage.spec.ts` drags each floating object onto the next page: the object run moves to a paragraph on that page, the grabbed point stays under the cursor, and one undo restores the page, anchor paragraph and placement. |
 | repeated header instance | `object-transform-instances.spec.ts` anchors an image in the default header so it paints on six pages with one object identity. Selecting the page-2 occurrence places the overlay on that occurrence, dragging it moves every painted instance with one undo, and dragging it across pages stays inside the header story (pure translation by the pointer delta). |
+| repeated footer instance | The same image anchored in the default footer (`floating-objects-footer-state.json`): selecting the page-2 occurrence targets that instance with a `data-zone="footer"` anchor marker, and dragging it to page 1 stays inside the footer story as a pure translation by the pointer delta, with one undo restoring every occurrence. |
 
 Defects found and fixed by this evidence:
 
@@ -455,7 +456,7 @@ npx vitest run --project ui     113 files passed, 642 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
-npx playwright test (object-transform*, desktop)   11 passed
+npx playwright test (object-transform*, desktop)   13 passed
 ```
 
 The Playwright run is behavioural evidence only: it shows the wiring works in a
@@ -464,13 +465,14 @@ real browser. Performance targets are still unmeasured.
 ## Next
 
 1. OT-02 (partial): migrate canvas painting and hit testing onto the scene, and
-   extend browser coverage to footer/first-even header variants and table-cell
-   objects (default-header repetition and instance selection are covered).
+   extend browser coverage to first/even header variants and table-cell
+   objects (default-header and default-footer repetition, instance selection
+   and story-restricted drags are covered).
 2. OT-03 (partial): add an isolated transient preview layer so a drag no longer
    writes canonical state per pointer move; gesture wiring itself is covered by
    the Playwright spec.
-3. OT-04 (partial): body-drag settling after a cross-page reanchor, footer and
-   first/even header browser coverage, table-cell anchors and touch. The anchor
+3. OT-04 (partial): first/even header browser coverage, table-cell anchors and
+   touch. Body-drag settling after a cross-page reanchor is implemented. The anchor
    marker, drag-to-reanchor with a bounded settle pass, lock restrictions
    (`wp:anchor@locked`) and story restrictions are implemented; free
    image/text-box drag, grabbed-point preservation, reference switches and

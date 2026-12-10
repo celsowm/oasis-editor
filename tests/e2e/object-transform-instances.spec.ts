@@ -13,6 +13,8 @@ const initialState: unknown = loadState("floating-objects-header-state.json");
 const lockedState: unknown = loadState(
   "floating-objects-locked-header-state.json",
 );
+/** Same image anchored in the default footer instead of the header. */
+const footerState: unknown = loadState("floating-objects-footer-state.json");
 
 /**
  * OT-02 browser evidence for repeated instances: an image anchored in the
@@ -40,6 +42,7 @@ type Occurrence = {
 async function gotoEditor(
   page: Page,
   state: unknown = initialState,
+  zone: "header" | "footer" = "header",
 ): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem("oasis.welcomeSeen", "1");
@@ -65,7 +68,7 @@ async function gotoEditor(
   if (!pageRect) throw new Error("canvas editor page not found");
   await page.mouse.click(pageRect.x + 40, pageRect.y + 420);
   await expect
-    .poll(() => headerOccurrences(page).then((list) => list.length))
+    .poll(() => storyOccurrences(page, zone).then((list) => list.length))
     .toBeGreaterThan(1);
 }
 
@@ -91,12 +94,15 @@ async function readPages(page: Page): Promise<PageRect[]> {
   });
 }
 
-async function headerOccurrences(page: Page): Promise<Occurrence[]> {
-  return page.evaluate(() => {
+async function storyOccurrences(
+  page: Page,
+  zone: "header" | "footer",
+): Promise<Occurrence[]> {
+  return page.evaluate((wantedZone) => {
     const layout = window.__oasisCanvasDebug?.getLayoutSnapshot();
     if (!layout) return [];
     return layout.floatingImages
-      .filter((candidate) => candidate.zone === "header")
+      .filter((candidate) => candidate.zone === wantedZone)
       .map((candidate) => ({
         paragraphId: candidate.paragraphId,
         zone: candidate.zone,
@@ -106,7 +112,11 @@ async function headerOccurrences(page: Page): Promise<Occurrence[]> {
         width: candidate.width,
         height: candidate.height,
       }));
-  });
+  }, zone);
+}
+
+async function headerOccurrences(page: Page): Promise<Occurrence[]> {
+  return storyOccurrences(page, "header");
 }
 
 test("selecting a repeated header image targets the clicked page instance", async ({
@@ -345,5 +355,121 @@ test("a locked anchor blocks reassignment but not geometry movement", async ({
     expect(
       Math.abs(occurrence.top - original.top - pointerDelta.dy),
     ).toBeLessThanOrEqual(3);
+  }
+});
+
+test("selecting a repeated footer image targets the clicked page instance", async ({
+  page,
+}) => {
+  await gotoEditor(page, footerState, "footer");
+  const occurrences = await storyOccurrences(page, "footer");
+  expect(occurrences.length).toBeGreaterThan(1);
+  expect(new Set(occurrences.map((entry) => entry.paragraphId)).size).toBe(1);
+  expect(new Set(occurrences.map((entry) => entry.pageIndex)).size).toBe(
+    occurrences.length,
+  );
+
+  const overlay = page.locator(".oasis-editor-image-selection-overlay");
+  const second = occurrences.find((entry) => entry.pageIndex === 1)!;
+  // A single click on a footer object only enters the footer story; once the
+  // zone switch settles, a click on the painted instance selects the image.
+  await page.mouse.dblclick(
+    second.left + second.width / 2,
+    second.top + second.height / 2,
+  );
+  await page.waitForTimeout(500);
+  await page.mouse.click(
+    second.left + second.width / 2,
+    second.top + second.height / 2,
+  );
+  await expect(overlay).toBeVisible();
+  const box = await overlay.boundingBox();
+  if (!box) throw new Error("selection overlay has no box");
+  expect(Math.abs(box.x - second.left)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.y - second.top)).toBeLessThanOrEqual(2);
+
+  // The anchor marker points at the owning footer paragraph on the same page
+  // instance, never at the first page occurrence.
+  const marker = page.locator(".oasis-editor-floating-anchor");
+  await expect(marker).toHaveCount(1);
+  const markerBox = await marker.boundingBox();
+  if (!markerBox) throw new Error("anchor marker has no box");
+  const pages = await readPages(page);
+  const pageOne = pages.find((entry) => entry.index === 1)!;
+  expect(markerBox.y).toBeGreaterThanOrEqual(pageOne.top);
+  expect(markerBox.y).toBeLessThanOrEqual(pageOne.top + pageOne.height);
+  expect(await marker.getAttribute("data-zone")).toBe("footer");
+});
+
+test("dragging a footer instance across pages keeps it in the footer story", async ({
+  page,
+}) => {
+  await gotoEditor(page, footerState, "footer");
+  const before = await storyOccurrences(page, "footer");
+  const second = before.find((entry) => entry.pageIndex === 1)!;
+  const start = {
+    x: second.left + second.width / 2,
+    y: second.top + second.height / 2,
+  };
+
+  // Enter the footer story, then select the page-2 occurrence.
+  await page.mouse.dblclick(start.x, start.y);
+  await page.waitForTimeout(500);
+  await page.mouse.click(start.x, start.y);
+  await expect(
+    page.locator(".oasis-editor-image-selection-overlay"),
+  ).toBeVisible();
+  await page.waitForTimeout(500);
+
+  const pages = await readPages(page);
+  const first = pages.find((entry) => entry.index === 0)!;
+  const end = { x: start.x - 20, y: first.top + 300 };
+  const pointerDelta = { dx: end.x - start.x, dy: end.y - start.y };
+
+  await page.keyboard.down("Alt");
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 12 });
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await page.waitForTimeout(120);
+
+  // Poke a blank body point on page 1 so the snapshot rebuilds after the drag.
+  await poke(page, first.left + 40, first.top + 500);
+  const after = await storyOccurrences(page, "footer");
+
+  // The anchor stays in the footer story: no body paragraph claim, and every
+  // page still paints an occurrence of the same object.
+  expect(after.length).toBe(before.length);
+  expect(new Set(after.map((entry) => entry.paragraphId)).size).toBe(1);
+  expect(after.every((entry) => entry.zone === "footer")).toBe(true);
+  expect(after[0]!.paragraphId).toBe(before[0]!.paragraphId);
+  expect(after.map((entry) => entry.pageIndex)).toEqual(
+    before.map((entry) => entry.pageIndex),
+  );
+  // A footer object keeps its offsets measured from the footer's own reference
+  // origins, so crossing pages must be a pure translation by the pointer delta.
+  // Rebasing it onto a body anchor would jump it by the page-to-body distance.
+  for (const occurrence of after) {
+    const original = before.find(
+      (entry) => entry.pageIndex === occurrence.pageIndex,
+    )!;
+    expect(
+      Math.abs(occurrence.left - original.left - pointerDelta.dx),
+    ).toBeLessThanOrEqual(3);
+    expect(
+      Math.abs(occurrence.top - original.top - pointerDelta.dy),
+    ).toBeLessThanOrEqual(3);
+  }
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(120);
+  await poke(page, first.left + 40, first.top + 500);
+  const restored = await storyOccurrences(page, "footer");
+  for (const occurrence of restored) {
+    const original = before.find(
+      (entry) => entry.pageIndex === occurrence.pageIndex,
+    )!;
+    expect(Math.abs(occurrence.top - original.top)).toBeLessThanOrEqual(2);
   }
 });
