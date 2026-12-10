@@ -332,6 +332,7 @@ canvas point.
 | repeated header instance | `object-transform-instances.spec.ts` anchors an image in the default header so it paints on six pages with one object identity. Selecting the page-2 occurrence places the overlay on that occurrence, dragging it moves every painted instance with one undo, and dragging it across pages stays inside the header story (pure translation by the pointer delta). |
 | repeated footer instance | The same image anchored in the default footer (`floating-objects-footer-state.json`): selecting the page-2 occurrence targets that instance with a `data-zone="footer"` anchor marker, and dragging it to page 1 stays inside the footer story as a pure translation by the pointer delta, with one undo restoring every occurrence. |
 | first/even header variants | `floating-objects-header-variants-state.json` gives each story kind its own image: page 1 paints the first-page variant, even pages the even-page variant and odd pages the default. Selecting the page-2 occurrence targets the even variant (overlay on that page, marker on its anchor line), dragging it moves only the even occurrences, and one undo restores them. |
+| table-cell anchor | `object-transform-table-cell.spec.ts` anchors a floating image in a table cell (`floating-objects-table-cell-state.json`): selection targets its painted frame, the marker sits on the cell paragraph's line, and a same-page drag translates it by the pointer delta while the run stays in the cell; one undo restores it. |
 
 Defects found and fixed by this evidence:
 
@@ -382,8 +383,8 @@ Defects found and fixed by this evidence:
    `paragraph:even-header-image` with story `evenPage` after the fix, and the
    variant test fails with the fix disabled.
 
-Still missing from browser coverage: table-cell objects, autoscroll traces,
-pen/touch input and accessibility affordances.
+Still missing from browser coverage: autoscroll traces, pen/touch input and
+accessibility affordances.
 
 ## Gates run
 
@@ -467,7 +468,7 @@ npx vitest run --project ui     113 files passed, 642 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
-npx playwright test (object-transform*, desktop)   15 passed
+npx playwright test (object-transform*, desktop)   17 passed
 ```
 
 The Playwright run is behavioural evidence only: it shows the wiring works in a
@@ -475,13 +476,13 @@ real browser. Performance targets are still unmeasured.
 
 ## Next
 
-1. OT-02 (partial): migrate canvas painting and hit testing onto the scene, and
-   extend browser coverage to table-cell objects (default/first/even header
-   variants and the default footer are covered, including variant selection).
+1. OT-02 (partial): migrate canvas painting and hit testing onto the scene.
+   Browser coverage now spans default/first/even headers, the default footer
+   and table-cell anchors.
 2. OT-03 (partial): add an isolated transient preview layer so a drag no longer
    writes canonical state per pointer move; gesture wiring itself is covered by
    the Playwright spec.
-3. OT-04 (partial): table-cell anchors and touch. Body-drag settling after a
+3. OT-04 (partial): touch. Body-drag settling after a
    cross-page reanchor is implemented, as are first/even header and footer
    browser coverage. The anchor
    marker, drag-to-reanchor with a bounded settle pass, lock restrictions
