@@ -474,7 +474,15 @@ npx playwright test object-transform.touch.spec.ts --project=touch   2 passed
 ```
 
 The Playwright run is behavioural evidence only: it shows the wiring works in a
-real browser. Performance targets are still unmeasured.
+real browser.
+
+Performance characterization (2026-12-10, local preview build, multipage
+fixture, 60-step Alt-drag): median pointermove round-trip 33 ms, p95 37 ms,
+max 55 ms (Playwright CDP dispatch dominates, so this is an upper bound on
+handler+paint cost, not a handler-only measurement), and exactly 60 canonical
+state writes for 60 moves — the current drag writes canonical state per move.
+The isolated transient preview layer (OT-03) that would remove those writes
+remains open; no 16.7 ms budget is claimed.
 
 ## Next
 
