@@ -86,6 +86,7 @@ Unit verification (`tests/vitest/__tests__/core/object{Transform,Resize,Contour}
 | `src/ui/overlays/selectionOverlayFrame.ts` | Adapter from the overlay's unrotated surface box + CSS center rotation to the canonical `ObjectFrame`. |
 | `src/ui/overlays/ResizeHandlesOverlay.tsx` | Per-handle inline `cursor` from `cursorForHandle(frame, direction)`; applies to image, text-box and crop variants. CSS compass cursors remain as the no-JS fallback only. |
 | `src/ui/canvas/CanvasSelectionGeometry.ts` | Selected image/text-box occurrences resolve through `buildObjectScene` + `resolvePlacedInstance` using the existing caret visual hint (page/column/cell/top). No hint keeps the previous first-match behaviour; inline-over-floating image priority and floating-over-inline text-box priority are unchanged. Result box shapes are unchanged, so no consumer or public API break. |
+| `src/ui/canvas/CanvasHitTestService.ts` | Floating and inline image/text-box hits inverse-transform the pointer into each frame's local space when rotated, so clicks in the AABB corners that the shape does not paint fall through to the text. Paint order and behind-text/pierce rules are unchanged. |
 
 Unit verification:
 
@@ -99,12 +100,16 @@ Unit verification:
   0/15/45/90/135/270°, unrotated compass cursors, crop variant, read-only and
   empty-selection rendering, repeated floating text-box occurrence selection
   with and without a hint.
+- `tests/vitest/__tests__/ui/canvasHitTestService.test.ts`: pointer inside/outside
+  a rotated image uses the local frame (a point in the rotated area but outside
+  the unrotated box still hits, and a point beyond the rotated extent does not),
+  alongside the existing floating text-box, footnote-zone and main-zone cases.
 - Baseline `it.fails` markers for OT-B01 and OT-B08 removed; the assertions now
   pass against the runtime.
 
 Still open within OT-02 (not claimed here): canvas painting itself does not yet
-consume the scene, hit testing still uses the legacy per-entry paths, and no
-Playwright trace or real header/footer repetition fixture exists.
+consume the scene, and no Playwright trace or real header/footer repetition
+fixture exists.
 
 ## OT-03 — gesture lifecycle, precision and cancellation
 
@@ -307,13 +312,13 @@ node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
-OT-06 rotated snapping + autoscroll + margin/column guides, OT-04 cross-page reanchor, OT-05 shared scanline carving (2026-12-10):
+OT-06 rotated snapping + autoscroll + margin/column guides, OT-04 cross-page reanchor, OT-05 shared scanline carving, OT-02 rotated hit testing (2026-12-10):
 
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
 npx vitest run --project core   423 files passed, 2853 passed, 4 skipped (0 expected fail)
-npx vitest run --project ui     108 files passed, 616 passed (0 expected fail)
+npx vitest run --project ui     108 files passed, 617 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1011 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```

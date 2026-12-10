@@ -298,16 +298,48 @@ function resolveUnsupportedReasonAtPoint(
   return region?.reason ?? null;
 }
 
+import { pageToLocal } from "@/core/geometry/objectTransform.js";
+
 function isPointInsideRect(
   clientX: number,
   clientY: number,
-  rect: { left: number; top: number; width: number; height: number },
+  rect: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    rotation?: number;
+  },
 ): boolean {
+  const rotation = rect.rotation;
+  if (
+    rotation === undefined ||
+    !Number.isFinite(rotation) ||
+    rotation % 360 === 0
+  ) {
+    return (
+      clientX >= rect.left &&
+      clientX <= rect.left + rect.width &&
+      clientY >= rect.top &&
+      clientY <= rect.top + rect.height
+    );
+  }
+  // Rotated frames must be hit in local space; the painted AABB is larger than
+  // the shape and would steal clicks from the text beside the corners (OT-02).
+  const local = pageToLocal(
+    {
+      center: {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      },
+      width: rect.width,
+      height: rect.height,
+      rotationDeg: rotation,
+    },
+    { x: clientX, y: clientY },
+  );
   return (
-    clientX >= rect.left &&
-    clientX <= rect.left + rect.width &&
-    clientY >= rect.top &&
-    clientY <= rect.top + rect.height
+    Math.abs(local.x) <= rect.width / 2 && Math.abs(local.y) <= rect.height / 2
   );
 }
 
@@ -332,12 +364,7 @@ function resolveTextBoxAtPoint(
       continue;
     }
 
-    if (
-      clientX >= box.left &&
-      clientX <= box.left + box.width &&
-      clientY >= box.top &&
-      clientY <= box.top + box.height
-    ) {
+    if (isPointInsideRect(clientX, clientY, box)) {
       return box;
     }
   }

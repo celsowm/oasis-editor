@@ -121,6 +121,30 @@ describe("canvas hit-test service image hit", () => {
     expect(hit?.image).toBeUndefined();
     expect(hit?.resolvedFromParagraph).toBe(true);
   });
+
+  it("hit-tests the rotated frame, not its unrotated box", () => {
+    const { snapshot, state } = createSnapshotWithInlineImage();
+    snapshot.inlineImages[0]!.rotation = 90;
+
+    // Inside the rotated 90° frame (extends to y≈314) but below the unrotated
+    // box's 290 bottom edge.
+    const inside = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      clientX: 180,
+      clientY: 305,
+    });
+    expect(inside?.image).toBeDefined();
+
+    // Beyond the rotated half-height as well.
+    const outside = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      clientX: 180,
+      clientY: 320,
+    });
+    expect(outside?.image).toBeUndefined();
+  });
 });
 
 describe("canvas hit-test service footnote zone", () => {
