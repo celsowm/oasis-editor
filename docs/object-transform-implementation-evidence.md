@@ -230,9 +230,9 @@ the arrows to caret navigation.
 
 | Module | Contract |
 | --- | --- |
-| `src/core/geometry/objectSnap.ts` | Pure nearest-line snapping for left/center/right and top/middle/bottom, with deterministic ties, finite-value guards and a threshold. `buildSnapContext` combines page edges/body bounds with other objects' painted rotated AABBs; corrections are derived from the drag origin rather than accumulated. |
+| `src/core/geometry/objectSnap.ts` | Pure nearest-line snapping for left/center/right and top/middle/bottom, with deterministic ties, finite-value guards and a threshold. `buildSnapContext` combines page edges/body bounds, margin-text edges, column starts/ends and other objects' painted rotated AABBs; corrections are derived from the drag origin rather than accumulated. |
 | `src/core/geometry/objectAutoscroll.ts` | Pure edge-autoscroll speed curve: per-axis viewport bands, linear acceleration with depth, maximum step, diagonal corners, full speed once the pointer leaves the viewport, and no scroll for non-finite geometry. |
-| `src/ui/app/createEditorInteractionRuntime.ts` | Captures page edges and the other floating occurrences on the same page as snap candidates, excluding the dragged occurrence. The moving and candidate boxes pass through their rotation-aware bounds. The selected page instance follows the same hint resolution as the anchor capture. |
+| `src/ui/app/createEditorInteractionRuntime.ts` | Captures page edges and the other floating occurrences on the same page as snap candidates, excluding the dragged occurrence. Main-story paragraph boxes supply margin edges and distinct column edges. The moving and candidate boxes pass through their rotation-aware bounds. The selected page instance follows the same hint resolution as the anchor capture. |
 | `src/app/controllers/useEditorImageOperations.ts` | Floating drags apply a 6-client-px snap correction without losing the raw pointer delta; Alt bypasses snapping and Shift locks the first dominant page axis after the drag threshold. A `requestAnimationFrame` loop scrolls the viewport near its edges, folds the *applied* scroll delta into the drag origin and stops at the scroll limit; the loop is cancelled on commit, `pointercancel`, Escape, blur and `stopImageDrag`. The ghost receives the same correction and noninteractive vertical/horizontal guides are exposed for the drag layer. Returning to the drag origin creates no history entry. |
 | `src/ui/app/EditorDragLayers.tsx` | Renders the snapped ghost and dashed guide lines; guides clear on every terminal drag path. |
 
@@ -243,8 +243,8 @@ Unit and UI verification:
   disabled-command fallthrough.
 - `tests/vitest/__tests__/core/objectSnap.test.ts`: edge and center guides,
   both axes, nearest/deterministic choices, threshold guards, non-finite input,
-  non-accumulating results, rotated moving/candidate bounds and context
-  assembly.
+  non-accumulating results, rotated moving/candidate bounds, margin/column
+  candidates and context assembly.
 - `tests/vitest/__tests__/ui/objectFloatingDrag.test.tsx`: snap correction,
   ghost offset, guide visibility/cleanup, out-of-threshold movement,
   successive pointer samples that do not accumulate the correction, Alt
@@ -258,8 +258,8 @@ Unit and UI verification:
   range is exhausted, cancellation restoring state and frame cleanup, and no
   autoscroll for inline images.
 
-Still open within OT-06: resize snapping, margin/column guides, touch/pen
-qualification, accessibility affordances and browser coverage.
+Still open within OT-06: resize snapping, touch/pen qualification,
+accessibility affordances and browser coverage.
 
 ## Gates run
 
@@ -307,12 +307,12 @@ node scripts/check-import-graph.mjs   OK — 1009 modules, 0 cycles, no core→u
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 ```
 
-OT-06 rotated snapping + autoscroll, OT-04 cross-page reanchor, OT-05 shared scanline carving (2026-12-10):
+OT-06 rotated snapping + autoscroll + margin/column guides, OT-04 cross-page reanchor, OT-05 shared scanline carving (2026-12-10):
 
 ```text
 npm run typecheck     OK
 eslint (changed src files)   OK (0 errors, 0 warnings)
-npx vitest run --project core   423 files passed, 2852 passed, 4 skipped (0 expected fail)
+npx vitest run --project core   423 files passed, 2853 passed, 4 skipped (0 expected fail)
 npx vitest run --project ui     108 files passed, 616 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1011 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
@@ -336,8 +336,8 @@ remain unmeasured.
    pipeline, effect-extent audit, bounded reflow with convergence diagnostics,
    PDF parity. Contour validity, rotated bounds and scanline interval carving
    are implemented and shared from core.
-5. OT-06 (partial): resize snapping, margin/column guides, touch/pen,
-   accessibility and browser coverage; autoscroll, nudge and object snapping
-   are implemented.
+5. OT-06 (partial): resize snapping, touch/pen, accessibility and browser
+   coverage; nudge, page/margin/column/object snapping and autoscroll are
+   implemented.
 6. OT-07: DOCX fixtures, Wordcraft differential oracle, visual/perf gates,
    public API checks, legacy cleanup, docs/changelog.

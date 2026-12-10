@@ -263,6 +263,35 @@ function createEditorInteractionRuntimeImpl(
         ),
     );
 
+    // Margin/column guides: main-story paragraph boxes on the page give the
+    // text area extent and the distinct column starts/ends.
+    const pageParagraphs = snapshot.paragraphs.filter(
+      (paragraph): boolean =>
+        paragraph.pageIndex === entry.pageIndex &&
+        paragraph.zone === "main" &&
+        !paragraph.tableCell,
+    );
+    const columnEdges = [
+      ...new Set(
+        pageParagraphs.flatMap((paragraph): number[] => [
+          paragraph.left,
+          paragraph.left + paragraph.width,
+        ]),
+      ),
+    ];
+    const contentLeft =
+      pageParagraphs.length > 0
+        ? Math.min(...pageParagraphs.map((paragraph) => paragraph.left))
+        : undefined;
+    const contentRight =
+      pageParagraphs.length > 0
+        ? Math.max(
+            ...pageParagraphs.map(
+              (paragraph) => paragraph.left + paragraph.width,
+            ),
+          )
+        : undefined;
+
     return buildSnapContext(
       {
         left: page.left,
@@ -271,6 +300,9 @@ function createEditorInteractionRuntimeImpl(
         height: page.height,
         bodyTop: page.bodyTop,
         bodyBottom: page.bodyBottom,
+        contentLeft,
+        contentRight,
+        columnEdges,
       },
       {
         rect: {
