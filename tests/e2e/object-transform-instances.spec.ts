@@ -13,6 +13,10 @@ const initialState: unknown = loadState("floating-objects-header-state.json");
 const lockedState: unknown = loadState(
   "floating-objects-locked-header-state.json",
 );
+/** Header with distinct first-page and even-page variant images. */
+const headerVariantsState: unknown = loadState(
+  "floating-objects-header-variants-state.json",
+);
 /** Same image anchored in the default footer instead of the header. */
 const footerState: unknown = loadState("floating-objects-footer-state.json");
 
@@ -470,6 +474,93 @@ test("dragging a footer instance across pages keeps it in the footer story", asy
     const original = before.find(
       (entry) => entry.pageIndex === occurrence.pageIndex,
     )!;
+    expect(Math.abs(occurrence.top - original.top)).toBeLessThanOrEqual(2);
+  }
+});
+
+test("first/even header variants paint as distinct objects per page", async ({
+  page,
+}) => {
+  await gotoEditor(page, headerVariantsState);
+  const occurrences = await headerOccurrences(page);
+  const byPage = new Map(
+    occurrences.map((entry) => [entry.pageIndex, entry.paragraphId]),
+  );
+  // Page 1 uses the first-page story, even pages the even-page story, and
+  // odd pages (after the first) the default story.
+  expect(byPage.get(0)).toBe("paragraph:first-header-image");
+  expect(byPage.get(1)).toBe("paragraph:even-header-image");
+  expect(byPage.get(2)).toBe("paragraph:header-image");
+  expect(byPage.get(3)).toBe("paragraph:even-header-image");
+  expect(byPage.get(4)).toBe("paragraph:header-image");
+});
+
+test("selecting and dragging an even-page header variant moves only that variant", async ({
+  page,
+}) => {
+  await gotoEditor(page, headerVariantsState);
+  const before = await headerOccurrences(page);
+  const even = before.find((entry) => entry.pageIndex === 1)!;
+  expect(even.paragraphId).toBe("paragraph:even-header-image");
+  const center = {
+    x: even.left + even.width / 2,
+    y: even.top + even.height / 2,
+  };
+
+  // Enter the header story, then select the page-2 (even) occurrence.
+  await page.mouse.dblclick(center.x, center.y);
+  await page.waitForTimeout(500);
+  await page.mouse.click(center.x, center.y);
+  const overlay = page.locator(".oasis-editor-image-selection-overlay");
+  await expect(overlay).toBeVisible();
+  const box = await overlay.boundingBox();
+  if (!box) throw new Error("selection overlay has no box");
+  expect(Math.abs(box.x - even.left)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.y - even.top)).toBeLessThanOrEqual(2);
+  await page.waitForTimeout(500);
+
+  const dx = 24;
+  const dy = 16;
+  await page.keyboard.down("Alt");
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x + dx, center.y + dy, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await page.waitForTimeout(120);
+
+  const pages = await readPages(page);
+  const pageTwo = pages.find((entry) => entry.index === 1)!;
+  await poke(page, pageTwo.left + 40, pageTwo.top + 500);
+  const after = await headerOccurrences(page);
+  expect(after.length).toBe(before.length);
+  for (const occurrence of after) {
+    const original = before.find(
+      (entry) => entry.pageIndex === occurrence.pageIndex,
+    )!;
+    if (occurrence.paragraphId === "paragraph:even-header-image") {
+      expect(
+        Math.abs(occurrence.left - (original.left + dx)),
+      ).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(occurrence.top - (original.top + dy)),
+      ).toBeLessThanOrEqual(2);
+    } else {
+      // Other variants are different objects: untouched by this drag.
+      expect(Math.abs(occurrence.left - original.left)).toBeLessThanOrEqual(2);
+      expect(Math.abs(occurrence.top - original.top)).toBeLessThanOrEqual(2);
+    }
+  }
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.waitForTimeout(120);
+  await poke(page, pageTwo.left + 40, pageTwo.top + 500);
+  const restored = await headerOccurrences(page);
+  for (const occurrence of restored) {
+    const original = before.find(
+      (entry) => entry.pageIndex === occurrence.pageIndex,
+    )!;
+    expect(Math.abs(occurrence.left - original.left)).toBeLessThanOrEqual(2);
     expect(Math.abs(occurrence.top - original.top)).toBeLessThanOrEqual(2);
   }
 });

@@ -331,6 +331,7 @@ canvas point.
 | cross-page drag (image + text box) | `object-transform-multipage.spec.ts` drags each floating object onto the next page: the object run moves to a paragraph on that page, the grabbed point stays under the cursor, and one undo restores the page, anchor paragraph and placement. |
 | repeated header instance | `object-transform-instances.spec.ts` anchors an image in the default header so it paints on six pages with one object identity. Selecting the page-2 occurrence places the overlay on that occurrence, dragging it moves every painted instance with one undo, and dragging it across pages stays inside the header story (pure translation by the pointer delta). |
 | repeated footer instance | The same image anchored in the default footer (`floating-objects-footer-state.json`): selecting the page-2 occurrence targets that instance with a `data-zone="footer"` anchor marker, and dragging it to page 1 stays inside the footer story as a pure translation by the pointer delta, with one undo restoring every occurrence. |
+| first/even header variants | `floating-objects-header-variants-state.json` gives each story kind its own image: page 1 paints the first-page variant, even pages the even-page variant and odd pages the default. Selecting the page-2 occurrence targets the even variant (overlay on that page, marker on its anchor line), dragging it moves only the even occurrences, and one undo restores them. |
 
 Defects found and fixed by this evidence:
 
@@ -370,9 +371,19 @@ Defects found and fixed by this evidence:
    browser test asserts the drag is a pure translation by the pointer delta
    (it reported `1124` before the guard).
 
-Still missing from browser coverage: footer and first/even-page header
-variants, table-cell objects, autoscroll traces, pen/touch input and
-accessibility affordances.
+6. **First/even header variants selected the default story object (OT-02).**
+   Clicking an even-page header occurrence hit the right paragraph, but
+   `applyWithZone` never switched `activeHeaderFooterStory`, so the editable
+   stream (scoped to the default story) remapped the selection onto the
+   default header's paragraph and the overlay landed one page-pitch
+   (1124 px) away. The surface events now resolve the story kind owning the
+   clicked paragraph and activate it on both the zone-transition and
+   same-zone paths. The browser probe showed selection in
+   `paragraph:even-header-image` with story `evenPage` after the fix, and the
+   variant test fails with the fix disabled.
+
+Still missing from browser coverage: table-cell objects, autoscroll traces,
+pen/touch input and accessibility affordances.
 
 ## Gates run
 
@@ -456,7 +467,7 @@ npx vitest run --project ui     113 files passed, 642 passed (0 expected fail)
 node scripts/check-import-graph.mjs   OK — 1012 modules, 0 cycles, no core→ui edges
 npm run audit:ribbon   OK — 551 crosswalk features against 522 pinned entries
 npm run build         OK — app bundle, UMD/CJS lib and d.ts emit all succeed
-npx playwright test (object-transform*, desktop)   13 passed
+npx playwright test (object-transform*, desktop)   15 passed
 ```
 
 The Playwright run is behavioural evidence only: it shows the wiring works in a
@@ -465,14 +476,14 @@ real browser. Performance targets are still unmeasured.
 ## Next
 
 1. OT-02 (partial): migrate canvas painting and hit testing onto the scene, and
-   extend browser coverage to first/even header variants and table-cell
-   objects (default-header and default-footer repetition, instance selection
-   and story-restricted drags are covered).
+   extend browser coverage to table-cell objects (default/first/even header
+   variants and the default footer are covered, including variant selection).
 2. OT-03 (partial): add an isolated transient preview layer so a drag no longer
    writes canonical state per pointer move; gesture wiring itself is covered by
    the Playwright spec.
-3. OT-04 (partial): first/even header browser coverage, table-cell anchors and
-   touch. Body-drag settling after a cross-page reanchor is implemented. The anchor
+3. OT-04 (partial): table-cell anchors and touch. Body-drag settling after a
+   cross-page reanchor is implemented, as are first/even header and footer
+   browser coverage. The anchor
    marker, drag-to-reanchor with a bounded settle pass, lock restrictions
    (`wp:anchor@locked`) and story restrictions are implemented; free
    image/text-box drag, grabbed-point preservation, reference switches and
