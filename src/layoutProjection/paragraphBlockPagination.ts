@@ -87,6 +87,9 @@ function registerParagraphFloatingExclusions(options: {
     contentWidth: options.params.contentWidth,
     resolveTextBoxHeight: options.resolveTextBoxHeight,
   });
+  if (exclusions.some((exclusion) => exclusion.y < 0)) {
+    options.track.hasUpwardExclusion = true;
+  }
   options.track.floatingExclusions.push(
     ...exclusions.map((exclusion) => ({
       ...exclusion,

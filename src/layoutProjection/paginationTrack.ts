@@ -40,6 +40,19 @@ export class PaginationTrack {
   blocks: EditorLayoutBlock[];
   height: number;
   floatingExclusions: FloatingExclusionRect[] = [];
+  /**
+   * Exclusions sealed per page when a track flushes, in track coordinates.
+   * The bounded two-pass layout (OT-05) reads these from pass 1 to seed
+   * pass 2, so floats anchored in later paragraphs can exclude text in
+   * preceding paragraphs on the same page.
+   */
+  readonly sealedPageExclusions = new Map<number, FloatingExclusionRect[]>();
+  /**
+   * True when some registered exclusion extends above its anchor paragraph's
+   * top (paragraph-relative y < 0). Only then can pass-2 seeding change the
+   * layout, so common documents pay for a single pass.
+   */
+  hasUpwardExclusion = false;
 
   constructor(
     private readonly pageOffset: number,
@@ -47,6 +60,9 @@ export class PaginationTrack {
     private readonly reservedHeightByPageIndex: Map<number, number> | undefined,
     private readonly pageSettings: EditorPageSettings,
     existingPages: EditorLayoutPage[],
+    private readonly exclusionSeedProvider?: (
+      pageIndex: number,
+    ) => FloatingExclusionRect[],
   ) {
     this.pages = [...existingPages];
     const currentPage = this.pages[this.pages.length - 1];
@@ -55,6 +71,9 @@ export class PaginationTrack {
     if (currentPage) {
       this.pages.pop();
     }
+    this.floatingExclusions = [
+      ...(this.exclusionSeedProvider?.(this.pageIndex) ?? []),
+    ];
   }
 
   /** Index of the track currently being filled. */
@@ -91,9 +110,14 @@ export class PaginationTrack {
       blocks: this.blocks,
       pageSettings: this.pageSettings,
     });
+    if (this.floatingExclusions.length > 0) {
+      this.sealedPageExclusions.set(pageIndex, [...this.floatingExclusions]);
+    }
     this.blocks = [];
     this.height = 0;
-    this.floatingExclusions = [];
+    this.floatingExclusions = [
+      ...(this.exclusionSeedProvider?.(this.pageIndex) ?? []),
+    ];
   }
 
   /** Flushes the trailing track and guarantees at least one page exists. */

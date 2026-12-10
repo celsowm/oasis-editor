@@ -8,6 +8,7 @@ import { projectColumnedBlocksLayout } from "./columnFlow.js";
 import { PaginationTrack, type TrackLayoutParams } from "./paginationTrack.js";
 import { paginateParagraphBlock } from "./paragraphBlockPagination.js";
 import { paginateTableBlock } from "./tableBlockPagination.js";
+import type { FloatingExclusionRect } from "./floatingObjects.js";
 
 export type { ProjectBlocksLayoutContext } from "./blocksPaginationTypes.js";
 
@@ -62,14 +63,6 @@ function projectColumnTrackLayout(
   const contentWidth =
     contentWidthOverride ?? getPageContentWidth(pageSettings);
 
-  const track = new PaginationTrack(
-    pageOffset,
-    maxPageHeight,
-    reservedHeightByPageIndex,
-    pageSettings,
-    existingPages,
-  );
-
   const params: TrackLayoutParams = {
     pageSettings,
     contentWidth,
@@ -82,30 +75,58 @@ function projectColumnTrackLayout(
     projectionContext,
   };
 
-  for (let index = 0; index < blocks.length; index += 1) {
-    const sourceBlock = blocks[index]!;
-    const nextBlock = blocks[index + 1];
+  const runPass = (
+    exclusionSeedProvider?: (pageIndex: number) => FloatingExclusionRect[],
+  ): { pages: EditorLayoutPage[]; track: PaginationTrack } => {
+    const track = new PaginationTrack(
+      pageOffset,
+      maxPageHeight,
+      reservedHeightByPageIndex,
+      pageSettings,
+      existingPages,
+      exclusionSeedProvider,
+    );
+    for (let index = 0; index < blocks.length; index += 1) {
+      const sourceBlock = blocks[index]!;
+      const nextBlock = blocks[index + 1];
 
-    if (
-      track.blocks.length > 0 &&
-      (sourceBlock.type === "paragraph"
-        ? getEffectiveParagraphStyle(sourceBlock, styles).pageBreakBefore
-        : sourceBlock.style?.pageBreakBefore)
-    ) {
-      track.flush();
-    }
+      if (
+        track.blocks.length > 0 &&
+        (sourceBlock.type === "paragraph"
+          ? getEffectiveParagraphStyle(sourceBlock, styles).pageBreakBefore
+          : sourceBlock.style?.pageBreakBefore)
+      ) {
+        track.flush();
+      }
 
-    switch (sourceBlock.type) {
-      case "paragraph":
-        paginateParagraphBlock(track, params, sourceBlock, nextBlock, index);
-        break;
-      case "table":
-        paginateTableBlock(track, params, sourceBlock, index);
-        break;
-      default:
-        assertNever(sourceBlock, "block");
+      switch (sourceBlock.type) {
+        case "paragraph":
+          paginateParagraphBlock(track, params, sourceBlock, nextBlock, index);
+          break;
+        case "table":
+          paginateTableBlock(track, params, sourceBlock, index);
+          break;
+        default:
+          assertNever(sourceBlock, "block");
+      }
     }
+    return { pages: track.finalize(), track };
+  };
+
+  // Bounded two-pass layout (OT-05): a float anchored in a later paragraph can
+  // paint above that paragraph (negative paragraph-relative offset), where the
+  // single sequential pass has already composed the preceding text. When
+  // pass 1 registers such an upward exclusion, pass 2 seeds each page with
+  // pass 1's sealed exclusions so preceding paragraphs wrap around the float.
+  // Exactly two passes run — never a retry loop — and pass 2's result stands
+  // even if reflow shifts an anchor (deterministic fallback).
+  const firstPass = runPass();
+  if (!firstPass.track.hasUpwardExclusion) {
+    return firstPass.pages;
   }
-
-  return track.finalize();
+  const sealed = firstPass.track.sealedPageExclusions;
+  if (sealed.size === 0) {
+    return firstPass.pages;
+  }
+  return runPass((pageIndex) => sealed.get(pageIndex) ?? []).pages;
 }
