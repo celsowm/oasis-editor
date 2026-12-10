@@ -598,7 +598,6 @@ function createEditorInteractionRuntimeImpl(
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
     getFloatingReanchorTarget: captureFloatingReanchorTarget,
     settleFloatingPlacement,
-    useDragPreview: true,
     viewportRef: (): HTMLElement | null => viewportRef() ?? null,
   });
 
@@ -614,7 +613,6 @@ function createEditorInteractionRuntimeImpl(
     getFloatingSnapContext: captureSelectedFloatingSnapContext,
     getFloatingReanchorTarget: captureFloatingReanchorTarget,
     settleFloatingPlacement,
-    useDragPreview: true,
   });
 
   const styleController = createEditorStyleController({

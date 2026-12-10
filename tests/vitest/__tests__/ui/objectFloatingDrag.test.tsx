@@ -21,6 +21,7 @@ import type { EditorHistoryState } from "@/ui/editorHistory.js";
 import { createEditorLogger } from "@/utils/logger.js";
 import { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
 import type { SnapContext } from "@/core/geometry/objectSnap.js";
+import { floatingDragPreview } from "@/ui/canvas/dragPreview.js";
 
 function buildState(image: EditorImageRunData): EditorState {
   const paragraph = createEditorParagraphFromRuns([
@@ -137,12 +138,27 @@ function start(
   );
 }
 
+/** Effective offsets mid-drag: canonical state stays at the origin while the
+ * transient preview carries the applied (snap/constraint-adjusted) delta. */
+function previewOffsets(h: ReturnType<typeof harness>): {
+  x: number;
+  y: number;
+} {
+  const base = offsets(h.state());
+  const preview = floatingDragPreview();
+  return {
+    x: base.x + (preview?.dx ?? 0),
+    y: base.y + (preview?.dy ?? 0),
+  };
+}
+
 describe("free floating image drag", () => {
   it("translates by the page-space delta and commits one undo entry", () => {
     const h = harness();
     start(h, { x: 100, y: 100 });
     window.dispatchEvent(pointerEvent("pointermove", { x: 130, y: 120 }));
-    expect(offsets(h.state())).toEqual({ x: 40, y: 40 });
+    expect(previewOffsets(h)).toEqual({ x: 40, y: 40 });
+    expect(offsets(h.state())).toEqual({ x: 10, y: 20 });
 
     window.dispatchEvent(pointerEvent("pointerup", { x: 130, y: 120 }));
     expect(h.history().undoStack).toHaveLength(1);
@@ -161,7 +177,7 @@ describe("free floating image drag", () => {
     const h = harness(2);
     start(h, { x: 100, y: 100 });
     window.dispatchEvent(pointerEvent("pointermove", { x: 200, y: 100 }));
-    expect(offsets(h.state())).toEqual({ x: 60, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 60, y: 20 });
     h.ops.stopImageDrag();
   });
 
@@ -177,7 +193,7 @@ describe("free floating image drag", () => {
 
     // Desired left edge 396 snaps +4 to the 400 guide: the applied document
     // delta is the 296 px drag plus that 4 px correction.
-    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 310, y: 20 });
     expect(h.ops.draggedImageInfo()?.snapOffsetX).toBe(4);
     expect(h.ops.snapGuides()?.vertical).toEqual({
       left: 400,
@@ -200,7 +216,7 @@ describe("free floating image drag", () => {
     const h = harness(1, context);
     start(h, { x: 100, y: 100 });
     window.dispatchEvent(pointerEvent("pointermove", { x: 390, y: 100 }));
-    expect(offsets(h.state())).toEqual({ x: 300, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 300, y: 20 });
     expect(h.ops.snapGuides()).toBeNull();
     h.ops.stopImageDrag();
   });
@@ -214,16 +230,16 @@ describe("free floating image drag", () => {
     const h = harness(1, context);
     start(h, { x: 100, y: 100 });
     window.dispatchEvent(pointerEvent("pointermove", { x: 396, y: 100 }));
-    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 310, y: 20 });
     // Both samples are still within the 400-guide band, so their correction
     // changes but the total applied translation stays exactly 300 px.
     window.dispatchEvent(pointerEvent("pointermove", { x: 398, y: 100 }));
     window.dispatchEvent(pointerEvent("pointermove", { x: 402, y: 100 }));
-    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 310, y: 20 });
     expect(h.ops.draggedImageInfo()?.snapOffsetX).toBe(-2);
 
     window.dispatchEvent(pointerEvent("pointermove", { x: 410, y: 100 }));
-    expect(offsets(h.state())).toEqual({ x: 320, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 320, y: 20 });
     expect(h.ops.draggedImageInfo()?.snapOffsetX).toBe(0);
     expect(h.ops.snapGuides()).toBeNull();
     h.ops.stopImageDrag();
@@ -240,11 +256,11 @@ describe("free floating image drag", () => {
     window.dispatchEvent(
       pointerEvent("pointermove", { x: 396, y: 100 }, { altKey: true }),
     );
-    expect(offsets(h.state())).toEqual({ x: 306, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 306, y: 20 });
     expect(h.ops.snapGuides()).toBeNull();
 
     window.dispatchEvent(pointerEvent("pointermove", { x: 396, y: 100 }));
-    expect(offsets(h.state())).toEqual({ x: 310, y: 20 });
+    expect(previewOffsets(h)).toEqual({ x: 310, y: 20 });
     expect(h.ops.snapGuides()?.vertical?.left).toBe(400);
     h.ops.stopImageDrag();
   });
@@ -255,16 +271,16 @@ describe("free floating image drag", () => {
     window.dispatchEvent(
       pointerEvent("pointermove", { x: 140, y: 180 }, { shiftKey: true }),
     );
-    expect(offsets(h.state())).toEqual({ x: 10, y: 100 });
+    expect(previewOffsets(h)).toEqual({ x: 10, y: 100 });
 
     // Horizontal motion grows, but the chosen vertical constraint persists.
     window.dispatchEvent(
       pointerEvent("pointermove", { x: 200, y: 190 }, { shiftKey: true }),
     );
-    expect(offsets(h.state())).toEqual({ x: 10, y: 110 });
+    expect(previewOffsets(h)).toEqual({ x: 10, y: 110 });
 
     window.dispatchEvent(pointerEvent("pointermove", { x: 200, y: 190 }));
-    expect(offsets(h.state())).toEqual({ x: 110, y: 110 });
+    expect(previewOffsets(h)).toEqual({ x: 110, y: 110 });
     h.ops.stopImageDrag();
   });
 

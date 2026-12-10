@@ -80,13 +80,6 @@ export interface ResizeSessionDeps {
   zoomFactor?: () => number;
   /** Guide candidates for resize snapping; absent disables snapping. */
   getSnapContext?: () => SnapContext | null;
-  /**
-   * OT-03 transient preview: moves update only the preview store (absolute
-   * frame from the solver) and pointerup commits once through the adapter.
-   * Requires the caller to supply `startFrame` with page position; without
-   * it the session falls back to per-move canonical writes.
-   */
-  useDragPreview?: boolean;
 }
 
 interface ActiveResize {
@@ -239,7 +232,7 @@ export function createResizeSession(
     resize.lastWidth = width;
     resize.lastHeight = height;
     resize.lastCenter = nextFrame.center;
-    if (deps.useDragPreview && resize.startFrame) {
+    if (resize.startFrame) {
       const centerX = resize.startFrame.center.x + nextFrame.center.x;
       const centerY = resize.startFrame.center.y + nextFrame.center.y;
       setFloatingDragPreview({
@@ -291,7 +284,7 @@ export function createResizeSession(
     const resize = active;
     if (resize) {
       const { committed } = lifecycle.commit();
-      if (deps.useDragPreview && resize.startFrame) {
+      if (resize.startFrame) {
         setFloatingDragPreview(null);
         if (committed) {
           const selection = selectionForObject(
@@ -329,7 +322,7 @@ export function createResizeSession(
     const resize = active;
     if (resize) {
       lifecycle.cancel();
-      if (deps.useDragPreview && resize.startFrame) {
+      if (resize.startFrame) {
         setFloatingDragPreview(null);
       } else {
         deps.applyState(deps.cloneState(resize.initialState));
@@ -355,9 +348,7 @@ export function createResizeSession(
   };
 
   const stop = (): void => {
-    if (deps.useDragPreview) {
-      setFloatingDragPreview(null);
-    }
+    setFloatingDragPreview(null);
     active = null;
     pointer.release();
     lifecycle.reset();

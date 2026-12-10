@@ -126,12 +126,6 @@ export interface EditorImageOperationsDeps {
   getFloatingSnapContext?: () => SnapContext | null;
   /** Bounded settle for a reanchored floating object (OT-04); absent disables it. */
   settleFloatingPlacement?: (desired: { left: number; top: number }) => void;
-  /**
-   * OT-03 transient preview: pointer moves update only the drag-preview store
-   * (painted offset) instead of canonical state; pointerup commits once.
-   * Absent keeps the legacy per-move state writes (unit-test harnesses).
-   */
-  useDragPreview?: boolean;
   /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
   getFloatingReanchorTarget?: (
     clientX: number,
@@ -275,9 +269,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   };
 
   const clearImagePointerTracking = (): void => {
-    if (deps.useDragPreview) {
-      setFloatingDragPreview(null);
-    }
+    setFloatingDragPreview(null);
     stopFloatingAutoscroll();
     hideImageDragCursor();
     pendingImagePointer = null;
@@ -335,7 +327,6 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
-      useDragPreview: deps.useDragPreview,
     },
   );
 
@@ -353,7 +344,6 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       cloneState: deps.cloneState,
       focusInput: deps.focusInput,
       logger: deps.logger,
-      useDragPreview: deps.useDragPreview,
     },
   );
 
@@ -407,25 +397,20 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       : { deltaX: 0, deltaY: 0 };
     const appliedX = rawX + snap.deltaX;
     const appliedY = rawY + snap.deltaY;
-    const deltaX = appliedX - floating.appliedX;
-    const deltaY = appliedY - floating.appliedY;
     floating.appliedX = appliedX;
     floating.appliedY = appliedY;
 
-    if (deps.useDragPreview) {
-      if (appliedX !== 0 || appliedY !== 0) {
-        floating.moved = true;
-      }
-      setFloatingDragPreview({
-        paragraphId: dragState.paragraphId,
-        startOffset: dragState.paragraphOffset,
-        dx: appliedX,
-        dy: appliedY,
-      });
-    } else if (deltaX !== 0 || deltaY !== 0) {
+    // OT-03 transient preview: moves record only the total applied delta in
+    // the preview store; canonical state commits once on pointerup.
+    if (appliedX !== 0 || appliedY !== 0) {
       floating.moved = true;
-      deps.applyState(moveSelectedFloatingImageBy(deps.state, deltaX, deltaY));
     }
+    setFloatingDragPreview({
+      paragraphId: dragState.paragraphId,
+      startOffset: dragState.paragraphOffset,
+      dx: appliedX,
+      dy: appliedY,
+    });
     setSnapGuides(
       !context || (snap.guideX === undefined && snap.guideY === undefined)
         ? null
@@ -622,29 +607,8 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
           }
         }
       }
-      if (deps.useDragPreview) {
-        setFloatingDragPreview(null);
-        if (pendingReanchor) {
-          deps.applyState(pendingReanchor.next);
-          if (pendingReanchor.frame) {
-            deps.settleFloatingPlacement?.({
-              left: pendingReanchor.frame.left,
-              top: pendingReanchor.frame.top,
-            });
-          }
-        } else if (
-          floating.moved &&
-          (floating.appliedX !== 0 || floating.appliedY !== 0)
-        ) {
-          deps.applyState(
-            moveSelectedFloatingImageBy(
-              deps.cloneState(floating.initialState),
-              floating.appliedX,
-              floating.appliedY,
-            ),
-          );
-        }
-      } else if (pendingReanchor) {
+      setFloatingDragPreview(null);
+      if (pendingReanchor) {
         deps.applyState(pendingReanchor.next);
         if (pendingReanchor.frame) {
           deps.settleFloatingPlacement?.({
@@ -652,6 +616,17 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
             top: pendingReanchor.frame.top,
           });
         }
+      } else if (
+        floating.moved &&
+        (floating.appliedX !== 0 || floating.appliedY !== 0)
+      ) {
+        deps.applyState(
+          moveSelectedFloatingImageBy(
+            deps.cloneState(floating.initialState),
+            floating.appliedX,
+            floating.appliedY,
+          ),
+        );
       }
       if (
         reanchored ||
@@ -697,12 +672,8 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   const cancelFloatingImageDrag = (): boolean => {
     const floating = floatingImageDrag;
     if (!floating) return false;
-    if (deps.useDragPreview) {
-      // Canonical state was never written during the preview; just clear it.
-      setFloatingDragPreview(null);
-    } else if (floating.moved) {
-      deps.applyState(deps.cloneState(floating.initialState));
-    }
+    // Canonical state was never written during the preview; just clear it.
+    setFloatingDragPreview(null);
     clearImagePointerTracking();
     deps.focusInput();
     return true;

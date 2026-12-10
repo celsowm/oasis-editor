@@ -20,6 +20,7 @@ import {
   rotateSelectedImage,
 } from "@/core/commands/image.js";
 import { createRotateSession } from "@/app/controllers/createRotateSession.js";
+import { floatingDragPreview } from "@/ui/canvas/dragPreview.js";
 import type { EditorHistoryState } from "@/ui/editorHistory.js";
 import { createEditorLogger } from "@/utils/logger.js";
 
@@ -91,7 +92,12 @@ function harness(rotation: number): {
   history: () => EditorHistoryState;
   rotation: () => number;
 } {
-  const initial = buildImageState({ src: "asset:1", width: 200, height: 100, rotation });
+  const initial = buildImageState({
+    src: "asset:1",
+    width: 200,
+    height: 100,
+    rotation,
+  });
   const paragraphId = getParagraphs(initial)[0]!.id;
   let current = initial;
   let history: EditorHistoryState = {
@@ -145,9 +151,10 @@ describe("rotate session gesture lifecycle", () => {
       startEvent(h.handle, { x: 0, y: -50 }),
       h.state(),
     );
-    // Bearing 0° → 90°, so the 30° object becomes 120°.
+    // Bearing 0° → 90°, so the 30° object becomes 120° (preview mid-drag).
     window.dispatchEvent(pointerEvent("pointermove", { x: 50, y: 0 }));
-    expect(h.rotation()).toBeCloseTo(120, 6);
+    expect(floatingDragPreview()?.rotation).toBeCloseTo(120, 6);
+    expect(h.rotation()).toBeCloseTo(30, 6);
     expect(h.history().undoStack).toHaveLength(0);
 
     window.dispatchEvent(pointerEvent("pointerup", { x: 50, y: 0 }));
@@ -165,7 +172,7 @@ describe("rotate session gesture lifecycle", () => {
       h.state(),
     );
     window.dispatchEvent(pointerEvent("pointermove", { x: 50, y: 0 }));
-    expect(h.rotation()).toBeCloseTo(120, 6);
+    expect(floatingDragPreview()?.rotation).toBeCloseTo(120, 6);
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 
@@ -184,11 +191,11 @@ describe("rotate session gesture lifecycle", () => {
     );
     // 30° base + 40° bearing change = 70°, snapped to 75°.
     window.dispatchEvent(pointerEvent("pointermove", atBearing(40), true));
-    expect(h.rotation()).toBeCloseTo(75, 6);
+    expect(floatingDragPreview()?.rotation).toBeCloseTo(75, 6);
 
     // +2° more without Shift: 72°, continuous.
     window.dispatchEvent(pointerEvent("pointermove", atBearing(42)));
-    expect(h.rotation()).toBeCloseTo(72, 3);
+    expect(floatingDragPreview()?.rotation).toBeCloseTo(72, 3);
     h.session.stop();
   });
 

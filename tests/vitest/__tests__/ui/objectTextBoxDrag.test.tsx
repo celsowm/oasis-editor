@@ -264,7 +264,8 @@ describe("floating text box body drag", () => {
       pointerEvent("pointerdown", { x: 100, y: 100 }),
     );
     window.dispatchEvent(pointerEvent("pointermove", { x: 160, y: 160 }));
-    expect(h.state()).not.toBe(initial);
+    // Transient preview: canonical state is untouched mid-drag.
+    expect(h.state()).toBe(initial);
     window.dispatchEvent(pointerEvent("pointercancel", { x: 160, y: 160 }));
 
     expect(h.state()).toBe(initial);

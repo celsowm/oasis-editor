@@ -20,6 +20,7 @@ import {
   createEditorStateFromDocument,
 } from "@/core/editorState.js";
 import { createRotateSession } from "@/app/controllers/createRotateSession.js";
+import { floatingDragPreview } from "@/ui/canvas/dragPreview.js";
 import { getSelectedImageRotation } from "@/core/commands/image.js";
 import { ResizeHandlesOverlay } from "@/ui/overlays/ResizeHandlesOverlay.js";
 import { EditorDragLayers } from "@/ui/app/EditorDragLayers.js";
@@ -62,7 +63,11 @@ function buildImageState(image: EditorImageRunData): EditorState {
   };
 }
 
-const baseImage: EditorImageRunData = { src: "asset:1", width: 200, height: 100 };
+const baseImage: EditorImageRunData = {
+  src: "asset:1",
+  width: 200,
+  height: 100,
+};
 
 function mountOverlay(): {
   overlay: HTMLDivElement;
@@ -163,7 +168,10 @@ describe("OT-B04 rotation gesture (fixed in OT-03)", () => {
     session.start(paragraphId, 0, startEvent(handle, { x: 50, y: 0 }), state);
     window.dispatchEvent(pointerEvent("pointermove", { x: 50, y: 0 }));
 
-    expect(rotations.at(-1)).toBeCloseTo(30, 6);
+    // Under the transient preview the solved rotation is in the store, and
+    // it must still be the carried 30° (no jump to the absolute bearing).
+    expect(floatingDragPreview()?.rotation).toBeCloseTo(30, 6);
+    expect(rotations).toHaveLength(0);
     session.stop();
   });
 });

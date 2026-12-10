@@ -51,8 +51,6 @@ export interface RotateSessionDeps {
   cloneState: (source: EditorState) => EditorState;
   focusInput: () => void;
   logger: EditorLogger;
-  /** OT-03 transient preview: moves set rotation only in the preview store. */
-  useDragPreview?: boolean;
 }
 
 interface ActiveRotate {
@@ -139,19 +137,13 @@ export function createRotateSession(
       return;
     }
     rotate.lastRotation = rotationDeg;
-    if (deps.useDragPreview) {
-      setFloatingDragPreview({
-        paragraphId: rotate.paragraphId,
-        startOffset: rotate.paragraphOffset,
-        dx: 0,
-        dy: 0,
-        rotation: rotationDeg,
-      });
-    } else {
-      deps.applyState(
-        adapter.applyRotate(withSelection(deps.state, selection), rotationDeg),
-      );
-    }
+    setFloatingDragPreview({
+      paragraphId: rotate.paragraphId,
+      startOffset: rotate.paragraphOffset,
+      dx: 0,
+      dy: 0,
+      rotation: rotationDeg,
+    });
     rotate.frame = { ...rotate.frame, rotationDeg };
     lifecycle.update(rotate.frame);
   };
@@ -187,22 +179,20 @@ export function createRotateSession(
     const rotate = active;
     if (rotate) {
       const { committed } = lifecycle.commit();
-      if (deps.useDragPreview) {
-        setFloatingDragPreview(null);
-        if (committed) {
-          const selection = selectionForObject(
-            deps.state,
-            rotate.paragraphId,
-            rotate.paragraphOffset,
+      setFloatingDragPreview(null);
+      if (committed) {
+        const selection = selectionForObject(
+          deps.state,
+          rotate.paragraphId,
+          rotate.paragraphOffset,
+        );
+        if (selection) {
+          deps.applyState(
+            adapter.applyRotate(
+              withSelection(deps.state, selection),
+              rotate.lastRotation,
+            ),
           );
-          if (selection) {
-            deps.applyState(
-              adapter.applyRotate(
-                withSelection(deps.state, selection),
-                rotate.lastRotation,
-              ),
-            );
-          }
         }
       }
       if (committed) {
@@ -218,11 +208,7 @@ export function createRotateSession(
     const rotate = active;
     if (rotate) {
       lifecycle.cancel();
-      if (deps.useDragPreview) {
-        setFloatingDragPreview(null);
-      } else {
-        deps.applyState(deps.cloneState(rotate.initialState));
-      }
+      setFloatingDragPreview(null);
     }
     stop();
     deps.focusInput();
@@ -244,9 +230,7 @@ export function createRotateSession(
   };
 
   const stop = (): void => {
-    if (deps.useDragPreview) {
-      setFloatingDragPreview(null);
-    }
+    setFloatingDragPreview(null);
     active = null;
     pointer.release();
     lifecycle.reset();

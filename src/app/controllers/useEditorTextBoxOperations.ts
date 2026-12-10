@@ -37,11 +37,6 @@ export interface EditorTextBoxOperationsDeps {
   getFloatingSnapContext?: () => SnapContext | null;
   /** Bounded settle for a reanchored floating object (OT-04); absent disables it. */
   settleFloatingPlacement?: (desired: { left: number; top: number }) => void;
-  /**
-   * OT-03 transient preview: moves update only the drag-preview store;
-   * pointerup commits once. Absent keeps legacy per-move writes (tests).
-   */
-  useDragPreview?: boolean;
   /** Cross-page drop target with rebased offsets; absent disables reanchoring. */
   getFloatingReanchorTarget?: (
     clientX: number,
@@ -123,7 +118,6 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
-      useDragPreview: deps.useDragPreview,
     },
   );
 
@@ -141,7 +135,6 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       cloneState: deps.cloneState,
       focusInput: deps.focusInput,
       logger: deps.logger,
-      useDragPreview: deps.useDragPreview,
     },
   );
 
@@ -195,13 +188,9 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   };
 
   const cancelBodyDrag = (): void => {
-    const drag = bodyDrag;
     finishBodyDrag();
-    if (deps.useDragPreview) {
-      setFloatingDragPreview(null);
-    } else if (drag?.moved) {
-      deps.applyState(drag.initialState);
-    }
+    // Canonical state was never written during the preview; just clear it.
+    setFloatingDragPreview(null);
   };
 
   function handleBodyDragMove(event: PointerEvent): void {
@@ -212,26 +201,15 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     const totalDy = (event.clientY - drag.startClientY) / z;
     drag.totalDx = totalDx;
     drag.totalDy = totalDy;
-    if (deps.useDragPreview) {
-      if (totalDx !== 0 || totalDy !== 0) {
-        drag.moved = true;
-      }
-      setFloatingDragPreview({
-        paragraphId: drag.paragraphId,
-        startOffset: drag.paragraphOffset,
-        dx: totalDx,
-        dy: totalDy,
-      });
-      return;
+    if (totalDx !== 0 || totalDy !== 0) {
+      drag.moved = true;
     }
-    const next = moveSelectedFloatingTextBoxBy(
-      drag.initialState,
-      totalDx,
-      totalDy,
-    );
-    if (next === drag.initialState) return;
-    drag.moved = true;
-    deps.applyState(next);
+    setFloatingDragPreview({
+      paragraphId: drag.paragraphId,
+      startOffset: drag.paragraphOffset,
+      dx: totalDx,
+      dy: totalDy,
+    });
   }
 
   function handleBodyDragUp(event: PointerEvent): void {
@@ -268,29 +246,11 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
         );
       }
     }
-    // OT-03: clear the preview before the single committing write (under the
-    // preview deps.state is still the pre-drag state, so reanchor above is
+    // OT-03: clear the preview before the single committing write
+    // (deps.state is still the pre-drag state, so the reanchor above is
     // computed against it correctly).
-    if (deps.useDragPreview) {
-      setFloatingDragPreview(null);
-      if (pendingReanchor) {
-        deps.applyState(pendingReanchor.next);
-        if (pendingReanchor.frame) {
-          deps.settleFloatingPlacement?.({
-            left: pendingReanchor.frame.left,
-            top: pendingReanchor.frame.top,
-          });
-        }
-      } else if (drag.moved) {
-        deps.applyState(
-          moveSelectedFloatingTextBoxBy(
-            drag.initialState,
-            drag.totalDx,
-            drag.totalDy,
-          ),
-        );
-      }
-    } else if (pendingReanchor) {
+    setFloatingDragPreview(null);
+    if (pendingReanchor) {
       deps.applyState(pendingReanchor.next);
       if (pendingReanchor.frame) {
         deps.settleFloatingPlacement?.({
@@ -298,6 +258,14 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
           top: pendingReanchor.frame.top,
         });
       }
+    } else if (drag.moved) {
+      deps.applyState(
+        moveSelectedFloatingTextBoxBy(
+          drag.initialState,
+          drag.totalDx,
+          drag.totalDy,
+        ),
+      );
     }
 
     if (reanchored || drag.moved) {
@@ -361,9 +329,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     if (!bodyDrag) return;
     // External stop (unmount) discards the gesture without touching history.
     finishBodyDrag();
-    if (deps.useDragPreview) {
-      setFloatingDragPreview(null);
-    }
+    setFloatingDragPreview(null);
   };
 
   return {

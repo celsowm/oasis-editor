@@ -22,6 +22,7 @@ import { EMU_PER_PX } from "@/core/units.js";
 import type { EditorHistoryState } from "@/ui/editorHistory.js";
 import { createEditorLogger } from "@/utils/logger.js";
 import { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
+import { floatingDragPreview } from "@/ui/canvas/dragPreview.js";
 
 function buildState(image: EditorImageRunData): EditorState {
   const paragraph = createEditorParagraphFromRuns([
@@ -214,6 +215,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Effective offsets mid-drag under the transient preview (state stays put). */
+function previewOffsets(state: EditorState): { x: number; y: number } {
+  const base = offsets(state);
+  const preview = floatingDragPreview();
+  return {
+    x: base.x + (preview?.dx ?? 0),
+    y: base.y + (preview?.dy ?? 0),
+  };
+}
+
 describe("floating image drag autoscroll", () => {
   it("scrolls toward the bottom edge and advances the object", () => {
     const frames = stubFrames();
@@ -222,14 +233,14 @@ describe("floating image drag autoscroll", () => {
     start(h, { x: 100, y: 100 });
     // 480 px of drag then settle 28 px inside the 48 px bottom band.
     window.dispatchEvent(pointerEvent("pointermove", { x: 100, y: 580 }));
-    expect(offsets(h.state())).toEqual({ x: 10, y: 500 });
+    expect(previewOffsets(h.state())).toEqual({ x: 10, y: 500 });
     expect(viewport.scrollTop).toBe(0);
     expect(frames.callbacks).toHaveLength(1);
 
     runFrame(frames);
     // 28/48 of the 24 px maximum = 14 px, applied to the document too.
     expect(viewport.scrollTop).toBe(14);
-    expect(offsets(h.state())).toEqual({ x: 10, y: 514 });
+    expect(previewOffsets(h.state())).toEqual({ x: 10, y: 514 });
     expect(frames.callbacks).toHaveLength(1);
     h.ops.stopImageDrag();
   });
@@ -240,11 +251,11 @@ describe("floating image drag autoscroll", () => {
     const h = harness(viewport, 2);
     start(h, { x: 100, y: 100 });
     window.dispatchEvent(pointerEvent("pointermove", { x: 100, y: 580 }));
-    expect(offsets(h.state())).toEqual({ x: 10, y: 260 });
+    expect(previewOffsets(h.state())).toEqual({ x: 10, y: 260 });
 
     runFrame(frames);
     expect(viewport.scrollTop).toBe(14);
-    expect(offsets(h.state())).toEqual({ x: 10, y: 267 });
+    expect(previewOffsets(h.state())).toEqual({ x: 10, y: 267 });
     h.ops.stopImageDrag();
   });
 
@@ -268,12 +279,12 @@ describe("floating image drag autoscroll", () => {
 
     runFrame(frames);
     expect(viewport.scrollTop).toBe(5);
-    expect(offsets(h.state())).toEqual({ x: 10, y: 505 });
+    expect(previewOffsets(h.state())).toEqual({ x: 10, y: 505 });
     expect(frames.callbacks).toHaveLength(1);
 
     runFrame(frames);
     expect(viewport.scrollTop).toBe(5);
-    expect(offsets(h.state())).toEqual({ x: 10, y: 505 });
+    expect(previewOffsets(h.state())).toEqual({ x: 10, y: 505 });
     expect(frames.callbacks).toHaveLength(0);
     h.ops.stopImageDrag();
   });

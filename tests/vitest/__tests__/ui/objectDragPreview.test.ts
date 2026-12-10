@@ -1,5 +1,5 @@
 /**
- * OT-03 transient drag preview: with `useDragPreview`, pointer moves update
+ * OT-03 transient drag preview: pointer moves update
  * only the preview store — canonical state and history stay untouched until
  * pointerup commits exactly once. Cancel/Escape clears the preview without
  * any state write.
@@ -105,7 +105,6 @@ function imageHarness(initial: EditorState) {
     cloneState: (state): EditorState => state,
     logger: createEditorLogger("test"),
     zoomFactor: () => 1,
-    useDragPreview: true,
   } as Parameters<typeof createEditorImageOperations>[0]);
   return {
     ops,
@@ -245,8 +244,7 @@ describe("transient drag preview (text box)", () => {
       cloneState: (state): EditorState => state,
       logger: createEditorLogger("test"),
       zoomFactor: () => 1,
-      useDragPreview: true,
-    });
+      });
 
     ops.startTextBoxBodyDrag(
       paragraph.id,
@@ -322,8 +320,7 @@ describe("transient preview (resize session)", () => {
         cloneState: (source): EditorState => source,
         focusInput: (): void => undefined,
         logger: createEditorLogger("test"),
-        useDragPreview: true,
-      },
+          },
     );
 
     session.start(
@@ -387,8 +384,7 @@ describe("transient preview (resize session)", () => {
         cloneState: (source): EditorState => source,
         focusInput: (): void => undefined,
         logger: createEditorLogger("test"),
-        useDragPreview: true,
-      },
+          },
     );
     session.start(
       paragraph.id,
@@ -445,8 +441,7 @@ describe("transient preview (rotate session)", () => {
         cloneState: (source): EditorState => source,
         focusInput: (): void => undefined,
         logger: createEditorLogger("test"),
-        useDragPreview: true,
-      },
+          },
     );
 
     const start = Object.assign(new Event("pointerdown"), {
