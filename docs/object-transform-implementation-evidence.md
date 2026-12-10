@@ -230,9 +230,9 @@ Browser coverage for the marker and lock rule:
   `wp:anchor@locked` the marker reports the locked state and the owner paragraph
   is never reassigned, while geometry movement still works.
 
-Still open within OT-04: multi-pass settling for the *object body* cross-page
-drag (the marker gesture has it), footer/first-even header variants and
-table-cell anchors in the browser, and the anchor affordance on touch.
+Still open within OT-04: the anchor affordance on touch (the marker button is
+focusable, but touch drag-to-reanchor is not wired). Body-drag settling,
+footer/first/even variants and table-cell anchors are covered above.
 
 ## OT-05 — rotated wrap contour (partial)
 
@@ -243,6 +243,7 @@ table-cell anchors in the browser, and the anchor affordance on touch.
 | `src/core/geometry/scanlineCarving.ts` | Shared pure wrap interval math: scanline crossings, conservative multi-sample union across a line band, interval merging/subtraction and vertical-band tests. |
 | `src/core/geometry/indentation.ts` | Paragraph first-line/left insets and available-width resolution (indents, list gutters/tabs), previously under `src/ui/textMeasurement`. Pure model math with no DOM dependency, now shared by canvas painting, the composer, PDF export and DOCX import. |
 | `src/core/geometry/lineFlow.ts` | Writable line segments around floating exclusions (square/tight/through/top-and-bottom, wrap-side restrictions, polygon carving, multi-gap flow, indentation, empty fallback). Canvas measurement, PDF/export and any future pipeline now call the same core implementation. |
+| `src/layoutProjection/blocksPagination.ts` + `paginationTrack.ts` | Bounded two-pass layout for upward floats. A float anchored in a later paragraph can paint above it (negative paragraph-relative offset), where the sequential pass already composed the preceding text full-width underneath it. Registering an exclusion with paragraph-relative y < 0 sets `hasUpwardExclusion`; the driver then runs exactly one more pass seeded with pass 1's sealed per-page exclusions, so preceding paragraphs wrap around the float. No retry loop: pass 2 stands even if reflow shifts an anchor. Documents without upward floats keep the single-pass result. |
 
 Unit verification:
 
@@ -490,9 +491,13 @@ real browser. Performance targets are still unmeasured.
    (`wp:anchor@locked`) and story restrictions are implemented; free
    image/text-box drag, grabbed-point preservation, reference switches and
    cross-page reanchor for both object kinds are implemented.
-4. OT-05 (partial): effect-extent audit, bounded reflow with convergence
-   diagnostics, PDF parity. Contour validity, rotated bounds, scanline interval
-   carving, line-flow composition and indentation are implemented in core.
+4. OT-05 (partial): PDF parity for the two-pass exclusion (canvas and PDF share
+   `lineFlow`, but PDF page composition is not yet exercised against the
+   upward-float fixture). The effect-extent audit is closed (nothing renders
+   imported effect extents; export writes zeroes), and bounded reflow is
+   implemented as the two-pass layout above with a determinism test. Contour
+   validity, rotated bounds, scanline interval carving, line-flow composition
+   and indentation are implemented in core.
 5. OT-06 (partial): pen input and keyboard equivalents for the resize/rotate
    handles (ribbon numeric fields and arrow-key nudge cover size/position);
    the draggable anchor marker is a labelled focusable button. Browser coverage
