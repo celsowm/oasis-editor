@@ -237,6 +237,10 @@
  * @locked) uses a hollow amber ring so the frozen owner paragraph is visible.
  */
 .oasis-editor-floating-anchor {
+  appearance: none;
+  padding: 0;
+  border: none;
+  font: inherit;
   position: absolute;
   width: 8px;
   height: 8px;

@@ -282,6 +282,10 @@ test("dragging the anchor marker changes the owner paragraph without moving the 
   const marker = page.locator(".oasis-editor-floating-anchor");
   await expect(marker).toHaveCount(1);
   await expect(marker).toHaveAttribute("data-draggable", "true");
+  // A reassignable anchor is a focusable button with an accessible name.
+  expect(await marker.evaluate((element) => element.tagName)).toBe("BUTTON");
+  await expect(marker).not.toHaveAttribute("aria-hidden", "true");
+  expect((await marker.getAttribute("aria-label"))?.length).toBeGreaterThan(0);
   const markerBox = await marker.boundingBox();
   if (!markerBox) throw new Error("anchor marker has no box");
 

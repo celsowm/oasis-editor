@@ -78,9 +78,10 @@ test("tapping a floating image selects it on touch", async ({ page }) => {
   const selection = await page.evaluate(() =>
     window.__oasisCanvasDebug?.getSelection(),
   );
-  expect(selection?.anchor.paragraphId).toBe(before.paragraphId);
-  expect(selection?.focus.paragraphId).toBe(before.paragraphId);
-  expect(selection?.focus.offset - (selection?.anchor.offset ?? 0)).toBe(1);
+  if (!selection) throw new Error("no selection snapshot recorded");
+  expect(selection.anchor.paragraphId).toBe(before.paragraphId);
+  expect(selection.focus.paragraphId).toBe(before.paragraphId);
+  expect(selection.focus.offset - selection.anchor.offset).toBe(1);
 });
 
 test("a touch drag on a floating image does not translate it", async ({

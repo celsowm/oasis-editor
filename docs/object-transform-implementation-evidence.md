@@ -493,7 +493,9 @@ real browser. Performance targets are still unmeasured.
 4. OT-05 (partial): effect-extent audit, bounded reflow with convergence
    diagnostics, PDF parity. Contour validity, rotated bounds, scanline interval
    carving, line-flow composition and indentation are implemented in core.
-5. OT-06 (partial): pen input and accessibility affordances; browser coverage
+5. OT-06 (partial): pen input and keyboard equivalents for the resize/rotate
+   handles (ribbon numeric fields and arrow-key nudge cover size/position);
+   the draggable anchor marker is a labelled focusable button. Browser coverage
    for touch (tap selects, drag is select-only) and for keyboard nudge
    (1px / 10px with Shift, Alt+Arrow by paragraph) is in
    `object-transform.spec.ts`. Nudge,

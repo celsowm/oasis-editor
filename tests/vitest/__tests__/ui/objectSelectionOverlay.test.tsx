@@ -275,4 +275,35 @@ describe("floating anchor marker overlay", () => {
     expect(marker!.title).toBe("Anchor locked");
     dispose();
   });
+
+  it("renders a focusable button only when the anchor can be dragged", () => {
+    const host = document.createElement("div");
+    const dispose = render(
+      () =>
+        FloatingAnchorMarkerOverlay({
+          box: {
+            paragraphId: "paragraph:1",
+            pageIndex: 0,
+            zone: "main",
+            left: 300,
+            top: 400,
+            height: 24,
+            textBox: false,
+            locked: false,
+          },
+          label: "Object anchor",
+          onPointerDown: (): void => undefined,
+        }),
+      host,
+    );
+    const marker = host.querySelector<HTMLElement>(
+      ".oasis-editor-floating-anchor",
+    );
+    expect(marker).not.toBeNull();
+    expect(marker!.tagName).toBe("BUTTON");
+    expect(marker!.getAttribute("aria-label")).toBe("Object anchor");
+    expect(marker!.getAttribute("aria-hidden")).toBeNull();
+    expect(marker!.dataset.draggable).toBe("true");
+    dispose();
+  });
 });
