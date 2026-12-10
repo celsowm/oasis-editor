@@ -232,6 +232,14 @@ export interface ResizeImageOptions {
   handleDirection?: ResizeHandleDirection;
   /** Page-space center displacement reported by the rotation-aware solver. */
   centerShift?: { x: number; y: number };
+  /**
+   * Total size change since the gesture captured its starting frame. A live
+   * resize session re-applies the absolute size on every pointer move, so the
+   * command cannot derive this from the (already resized) current image without
+   * accumulating top-left drift. Absent, it falls back to current-vs-next.
+   */
+  widthDelta?: number;
+  heightDelta?: number;
 }
 
 export function resizeSelectedImage(
@@ -260,8 +268,8 @@ export function resizeSelectedImage(
     }
 
     const direction = options.handleDirection ?? "se";
-    const widthDelta = nextWidth - image.width;
-    const heightDelta = nextHeight - image.height;
+    const widthDelta = options.widthDelta ?? nextWidth - image.width;
+    const heightDelta = options.heightDelta ?? nextHeight - image.height;
     const sign = handleSignVector(direction);
     const centerShift = options.centerShift ?? {
       x: (sign.x * widthDelta) / 2,

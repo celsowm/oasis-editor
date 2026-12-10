@@ -61,6 +61,14 @@ export interface ResizeTextBoxOptions {
    * opposite handle stays fixed for rotated frames too.
    */
   centerShift?: CenterShift;
+  /**
+   * Total size change since the gesture captured its starting frame. A live
+   * resize session re-applies the absolute size on every pointer move, so
+   * deriving the delta from the already resized current box would accumulate
+   * top-left drift. Absent, it falls back to current-vs-next.
+   */
+  widthDelta?: number;
+  heightDelta?: number;
 }
 
 /**
@@ -346,8 +354,9 @@ export function resizeSelectedTextBox(
     : selectedTextBox.height;
 
   const { paragraphIndex, run: targetRun } = selected;
-  const widthDelta = nextWidth - selectedTextBox.width;
-  const heightDelta = nextHeight - selectedTextBox.height;
+  const widthDelta = options.widthDelta ?? nextWidth - selectedTextBox.width;
+  const heightDelta =
+    options.heightDelta ?? nextHeight - selectedTextBox.height;
   // The solver reports how the center moved; the stored offsets address the
   // unrotated top-left, hence the half-delta conversion.
   const topLeftShift = topLeftShiftForResize(

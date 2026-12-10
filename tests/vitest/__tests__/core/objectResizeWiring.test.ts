@@ -128,11 +128,19 @@ function imageOf(state: EditorState): EditorImageRunData {
 }
 
 function frameOf(
-  object: { width: number; height: number; floating?: unknown; rotation?: number },
+  object: {
+    width: number;
+    height: number;
+    floating?: unknown;
+    rotation?: number;
+  },
   resolved: { x: number; y: number; width: number; height: number },
 ): ObjectFrame {
   return {
-    center: { x: resolved.x + resolved.width / 2, y: resolved.y + resolved.height / 2 },
+    center: {
+      x: resolved.x + resolved.width / 2,
+      y: resolved.y + resolved.height / 2,
+    },
     width: resolved.width,
     height: resolved.height,
     rotationDeg: object.rotation ?? 0,
@@ -274,6 +282,38 @@ describe("rotation-aware resize of floating text boxes", () => {
   });
 });
 
+describe("rotation-aware resize of floating text boxes (repeated)", () => {
+  it("keeps the top-left fixed across repeated live applications", () => {
+    const first = resizeSelectedTextBox(
+      buildTextBoxState(200, 100, 120, 320),
+      240,
+      120,
+      {
+        handleDirection: "se",
+        centerShift: { x: 20, y: 10 },
+        widthDelta: 40,
+        heightDelta: 20,
+      },
+    );
+    const second = resizeSelectedTextBox(first, 260, 140, {
+      handleDirection: "se",
+      centerShift: { x: 30, y: 20 },
+      widthDelta: 60,
+      heightDelta: 40,
+    });
+    const floating = textBoxOf(second).floating!;
+    expect(floating.positionH?.offset).toBeCloseTo(
+      (120 - contentLeft) * EMU_PER_PX,
+      6,
+    );
+    expect(floating.positionV?.offset).toBeCloseTo(
+      (320 - paragraphTop) * EMU_PER_PX,
+      6,
+    );
+    expect(textBoxOf(second)).toMatchObject({ width: 260, height: 140 });
+  });
+});
+
 describe("rotation-aware resize of floating images", () => {
   it("keeps the opposite edge fixed for an unrotated west drag", () => {
     const before = imageOf(buildImageState(200, 100, 120, 320));
@@ -319,6 +359,40 @@ describe("rotation-aware resize of floating images", () => {
     );
     // Rotation is untouched by a resize.
     expect(after.rotation).toBe(90);
+  });
+
+  it("keeps the top-left fixed across repeated live applications", () => {
+    // A resize session re-applies an absolute size on every pointer move. The
+    // offset conversion therefore needs the total delta since pointer-down;
+    // deriving it from the already-resized image shifted the frame right/down
+    // on each move (observed as a ~45 px drift in the browser).
+    const first = resizeSelectedImage(
+      buildImageState(200, 100, 120, 320),
+      240,
+      120,
+      {
+        handleDirection: "se",
+        centerShift: { x: 20, y: 10 },
+        widthDelta: 40,
+        heightDelta: 20,
+      },
+    );
+    const second = resizeSelectedImage(first, 260, 140, {
+      handleDirection: "se",
+      centerShift: { x: 30, y: 20 },
+      widthDelta: 60,
+      heightDelta: 40,
+    });
+    const floating = imageOf(second).floating!;
+    expect(floating.positionH?.offset).toBeCloseTo(
+      (120 - contentLeft) * EMU_PER_PX,
+      6,
+    );
+    expect(floating.positionV?.offset).toBeCloseTo(
+      (320 - paragraphTop) * EMU_PER_PX,
+      6,
+    );
+    expect(imageOf(second)).toMatchObject({ width: 260, height: 140 });
   });
 
   it("keeps unrotated offsets stable for the default southeast handle", () => {
