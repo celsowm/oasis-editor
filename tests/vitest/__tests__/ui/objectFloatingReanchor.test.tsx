@@ -81,7 +81,9 @@ function harness(
     paragraphId: string;
     offsetX: number;
     offsetY: number;
+    frame?: { left: number; top: number; width: number; height: number };
   } | null,
+  settle?: (desired: { left: number; top: number }) => void,
 ): {
   ops: ReturnType<typeof createEditorImageOperations>;
   state: () => EditorState;
@@ -117,6 +119,7 @@ function harness(
     logger: createEditorLogger("test"),
     zoomFactor: () => 1,
     getFloatingReanchorTarget: () => reanchor(target),
+    settleFloatingPlacement: settle,
   } as Parameters<typeof createEditorImageOperations>[0]);
   return { ops, state: () => current, history: () => history, source, target };
 }
@@ -197,5 +200,25 @@ describe("cross-page floating drag", () => {
 
     expect(imageIn(getParagraphs(h.state())[0]!)).not.toBeNull();
     expect(h.history().undoStack).toHaveLength(0);
+  });
+
+  it("settles the reanchored frame after the move", () => {
+    const settled: Array<{ left: number; top: number }> = [];
+    const h = harness(
+      (target) => ({
+        position: paragraphOffsetToPosition(target, 0),
+        paragraphId: target.id,
+        offsetX: 42,
+        offsetY: 64,
+        frame: { left: 140, top: 220, width: 200, height: 100 },
+      }),
+      (desired): void => {
+        settled.push(desired);
+      },
+    );
+    startDrag(h);
+    window.dispatchEvent(pointerEvent("pointerup", { x: 230, y: 220 }));
+
+    expect(settled).toEqual([{ left: 140, top: 220 }]);
   });
 });

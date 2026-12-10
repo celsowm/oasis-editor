@@ -74,7 +74,9 @@ function harness(
     paragraphId: string;
     offsetX: number;
     offsetY: number;
+    frame?: { left: number; top: number; width: number; height: number };
   } | null,
+  settle?: (desired: { left: number; top: number }) => void,
 ): {
   ops: ReturnType<typeof createEditorTextBoxOperations>;
   state: () => EditorState;
@@ -102,6 +104,7 @@ function harness(
     logger: createEditorLogger("test"),
     zoomFactor: () => zoom,
     getFloatingReanchorTarget: reanchor,
+    settleFloatingPlacement: settle,
   });
   return { ops, state: () => current, history: () => history };
 }
@@ -368,5 +371,48 @@ describe("floating text box body drag", () => {
       6,
     );
     expect(h.history().undoStack).toHaveLength(1);
+  });
+
+  it("settles the reanchored frame after the move", () => {
+    const source = createEditorParagraphFromRuns([
+      { text: "\uFFFC", textBox: floatingBox() },
+      { text: "source" },
+    ]);
+    const target = createEditorParagraphFromRuns([{ text: "target" }]);
+    const base = createEditorStateFromDocument(
+      createEditorDocument([source, target]),
+    );
+    const initial: EditorState = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(source, 0),
+        focus: paragraphOffsetToPosition(source, 1),
+      },
+    };
+    const settled: Array<{ left: number; top: number }> = [];
+    const h = harness(
+      initial,
+      1,
+      () => ({
+        position: paragraphOffsetToPosition(target, 0),
+        paragraphId: target.id,
+        offsetX: 42,
+        offsetY: 64,
+        frame: { left: 140, top: 220, width: 180, height: 100 },
+      }),
+      (desired): void => {
+        settled.push(desired);
+      },
+    );
+
+    h.ops.startTextBoxBodyDrag(
+      source.id,
+      0,
+      pointerEvent("pointerdown", { x: 100, y: 100 }),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 230, y: 220 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 230, y: 220 }));
+
+    expect(settled).toEqual([{ left: 140, top: 220 }]);
   });
 });
