@@ -142,11 +142,18 @@ test("selection border paints blue pixels along the floating image frame", async
       relPoints: {
         clipWidth: clip.width,
         clipHeight: clip.height,
+        // Sample along the edges BETWEEN the handles (Engine 3.0): the
+        // midpoints are covered by white-filled handle circles, so the
+        // border itself is asserted at 25%/75% of each edge.
         points: [
-          { x: image.width / 2 + 6, y: 7 },
-          { x: 7, y: image.height / 2 + 6 },
-          { x: image.width + 5, y: image.height / 2 + 6 },
-          { x: image.width / 2 + 6, y: image.height + 5 },
+          { x: image.width * 0.25 + 6, y: 7 },
+          { x: image.width * 0.75 + 6, y: 7 },
+          { x: 7, y: image.height * 0.25 + 6 },
+          { x: 7, y: image.height * 0.75 + 6 },
+          { x: image.width + 5, y: image.height * 0.25 + 6 },
+          { x: image.width + 5, y: image.height * 0.75 + 6 },
+          { x: image.width * 0.25 + 6, y: image.height + 5 },
+          { x: image.width * 0.75 + 6, y: image.height + 5 },
         ],
       },
     },
