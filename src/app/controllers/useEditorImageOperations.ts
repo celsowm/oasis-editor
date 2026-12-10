@@ -1,5 +1,14 @@
 import { MERGE_KEYS, type MergeKey } from "@/core/transactionMergeKeys.js";
-import { createPointerGesture } from "./pointerGesture.js";
+import {
+  createPointerGesture,
+  onLostPointerCapture,
+  tryReleasePointerCapture,
+  trySetPointerCapture,
+} from "./pointerGesture.js";
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
 import { createEffect, createSignal } from "solid-js";
 import {
   getDocumentParagraphs,
@@ -34,7 +43,10 @@ import {
 import { createResizeSession } from "./createResizeSession.js";
 import { createRotateSession } from "./createRotateSession.js";
 import { createCropSession } from "./createCropSession.js";
-import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "@/ui/canvas/dragPreview.js";
 
 export interface ActiveImageDrag {
   paragraphId: string;
@@ -140,6 +152,11 @@ export interface EditorImageOperationsDeps {
   } | null;
   /** Scroll viewport for edge autoscroll during floating drags. */
   viewportRef?: () => HTMLElement | null;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0). Defaults to the
+   * shared module store for non-editor callers.
+   */
+  dragPreviewStore?: DragPreviewStore;
 }
 
 export function createEditorImageOperations(
@@ -176,10 +193,18 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     null,
   );
 
+  const previewStore: DragPreviewStore =
+    deps.dragPreviewStore ?? defaultDragPreviewStore();
+
   let activeImageDrag: ActiveImageDrag | null = null;
   let pendingImagePointer: PendingImagePointer | null = null;
   let floatingImageDrag: FloatingImageDrag | null = null;
-  let imageDragCursorStyle: HTMLStyleElement | null = null;
+  let imageDragCursor: InteractionCursorHandle | null = null;
+  /** Stable element holding DOM pointer capture for the active drag. */
+  let dragCaptureElement: HTMLElement | null = null;
+  let unsubscribeLostCapture: (() => void) | null = null;
+  /** Owning pointer id of the active drag; also the capture key. */
+  let dragPointerId = -1;
 
   const getSelectedImageInfo = (
     current: EditorState,
@@ -239,21 +264,16 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     return deps.resolvePositionAtSurfacePoint(clientX, clientY);
   };
 
+  // Engine 3.0: cursor ownership goes through the shared interaction
+  // cursor manager (one refcounted style node) instead of a private
+  // per-controller style element plus body-cursor writes.
   const showImageDragCursor = (): void => {
-    if (imageDragCursorStyle) return;
-    imageDragCursorStyle = document.createElement("style");
-    imageDragCursorStyle.setAttribute("data-oasis-image-drag-cursor", "");
-    imageDragCursorStyle.textContent =
-      "*, *::before, *::after { cursor: grabbing !important; }";
-    document.head.appendChild(imageDragCursorStyle);
+    imageDragCursor ??= acquireInteractionCursor("grabbing");
   };
 
   const hideImageDragCursor = (): void => {
-    if (imageDragCursorStyle) {
-      imageDragCursorStyle.remove();
-      imageDragCursorStyle = null;
-    }
-    document.body.style.cursor = "";
+    imageDragCursor?.release();
+    imageDragCursor = null;
   };
 
   const gesture = createPointerGesture();
@@ -269,7 +289,14 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   };
 
   const clearImagePointerTracking = (): void => {
-    setFloatingDragPreview(null);
+    previewStore.set(null);
+    unsubscribeLostCapture?.();
+    unsubscribeLostCapture = null;
+    if (dragCaptureElement) {
+      tryReleasePointerCapture(dragCaptureElement, dragPointerId);
+      dragCaptureElement = null;
+    }
+    dragPointerId = -1;
     stopFloatingAutoscroll();
     hideImageDragCursor();
     pendingImagePointer = null;
@@ -327,6 +354,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
+      dragPreviewStore: previewStore,
     },
   );
 
@@ -344,6 +372,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       cloneState: deps.cloneState,
       focusInput: deps.focusInput,
       logger: deps.logger,
+      dragPreviewStore: previewStore,
     },
   );
 
@@ -405,7 +434,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     if (appliedX !== 0 || appliedY !== 0) {
       floating.moved = true;
     }
-    setFloatingDragPreview({
+    previewStore.set({
       paragraphId: dragState.paragraphId,
       startOffset: dragState.paragraphOffset,
       dx: appliedX,
@@ -607,7 +636,11 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
           }
         }
       }
-      setFloatingDragPreview(null);
+      // Engine 3.0 commit order: the canonical write lands BEFORE the
+      // preview clears, so the rebuilt snapshot (keyed on the new layout)
+      // already carries committed geometry when the patch restores entries.
+      // The reanchor above was computed against the pre-drag state, which
+      // is still current until applyState runs.
       if (pendingReanchor) {
         deps.applyState(pendingReanchor.next);
         if (pendingReanchor.frame) {
@@ -644,6 +677,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
           `image drag:done floating ${dragState?.paragraphId ?? ""}`,
         );
       }
+      previewStore.set(null);
     } else if (dragState) {
       const position = resolvePositionAtSurfacePoint(
         event.clientX,
@@ -673,7 +707,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     const floating = floatingImageDrag;
     if (!floating) return false;
     // Canonical state was never written during the preview; just clear it.
-    setFloatingDragPreview(null);
+    previewStore.set(null);
     clearImagePointerTracking();
     deps.focusInput();
     return true;
@@ -762,6 +796,22 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     setDraggedImageInfo(null);
     setDropTargetPos(null);
     gesture.claim(event);
+    // Engine 3.0: capture on the press target (the page/overlay element the
+    // handler is bound to, which outlives the gesture) so moves outside the
+    // object keep streaming to this drag, and a revoked capture cancels
+    // deterministically instead of stranding the ghost.
+    dragPointerId = event.pointerId;
+    dragCaptureElement = currentTarget;
+    if (currentTarget) {
+      trySetPointerCapture(currentTarget, event.pointerId);
+      unsubscribeLostCapture = onLostPointerCapture(
+        currentTarget,
+        (lostEvent): void => {
+          if (!gesture.owns(lostEvent)) return;
+          cancelImageDrag();
+        },
+      );
+    }
     window.addEventListener("pointermove", handleImageDragMouseMove);
     window.addEventListener("pointerup", handleImageDragMouseUp);
     window.addEventListener("pointercancel", handleImageDragCancel);

@@ -8,12 +8,21 @@ import {
   type ObjectGestureSession,
 } from "@/core/geometry/objectGesture.js";
 import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
-import { resizeFrame } from "@/core/geometry/objectResize.js";
+import { cursorForHandle, resizeFrame } from "@/core/geometry/objectResize.js";
 import {
   snapResizeDelta,
   type SnapContext,
 } from "@/core/geometry/objectSnap.js";
-import { createPointerGesture } from "./pointerGesture.js";
+import {
+  createPointerGesture,
+  onLostPointerCapture,
+  tryReleasePointerCapture,
+  trySetPointerCapture,
+} from "./pointerGesture.js";
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
 import {
   MIN_RESIZE_SIZE_PX,
   type ResizeHandleDirection,
@@ -23,7 +32,10 @@ import {
   type EditorHistoryState,
 } from "@/ui/editorHistory.js";
 import type { EditorLogger } from "@/utils/logger.js";
-import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "@/ui/canvas/dragPreview.js";
 
 export interface ResizeSessionSelection {
   width: number;
@@ -80,6 +92,11 @@ export interface ResizeSessionDeps {
   zoomFactor?: () => number;
   /** Guide candidates for resize snapping; absent disables snapping. */
   getSnapContext?: () => SnapContext | null;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0). Defaults to the
+   * shared module store for non-editor callers.
+   */
+  dragPreviewStore?: DragPreviewStore;
 }
 
 interface ActiveResize {
@@ -101,6 +118,16 @@ interface ActiveResize {
   lastWidth: number;
   lastHeight: number;
   lastCenter: { x: number; y: number };
+  /** Stable element holding DOM pointer capture for the whole gesture. */
+  captureElement: HTMLElement | null;
+  /** Unsubscribe for the `lostpointercapture` listener, when bound. */
+  unsubscribeLostCapture: (() => void) | null;
+  /** Owned cursor claim for the gesture; released deterministically. */
+  cursor: InteractionCursorHandle | null;
+  /** Set on the first terminal path so `lostpointercapture` cannot re-cancel. */
+  terminated: boolean;
+  /** Owning pointer id; also the capture key released on teardown. */
+  pointerId: number;
 }
 
 /** Local frame template: the solver only needs size/angle, not page position. */
@@ -168,6 +195,8 @@ export function createResizeSession(
 
   const pointer = createPointerGesture();
   const lifecycle: ObjectGestureSession = createObjectGestureSession();
+  const previewStore: DragPreviewStore =
+    deps.dragPreviewStore ?? defaultDragPreviewStore();
 
   const handlePointerMove = (event: PointerEvent): void => {
     if (!pointer.owns(event)) return;
@@ -235,11 +264,14 @@ export function createResizeSession(
     if (resize.startFrame) {
       const centerX = resize.startFrame.center.x + nextFrame.center.x;
       const centerY = resize.startFrame.center.y + nextFrame.center.y;
-      setFloatingDragPreview({
+      // dx/dy carry the page-space center shift: space-invariant, so the
+      // inline painters (which work in canvas coordinates) can place the
+      // previewed frame from their slot rect + this delta + the new size.
+      previewStore.set({
         paragraphId: resize.paragraphId,
         startOffset: resize.paragraphOffset,
-        dx: 0,
-        dy: 0,
+        dx: centerX - resize.startFrame.center.x,
+        dy: centerY - resize.startFrame.center.y,
         frame: {
           left: centerX - width / 2,
           top: centerY - height / 2,
@@ -283,9 +315,13 @@ export function createResizeSession(
     if (!pointer.owns(event)) return;
     const resize = active;
     if (resize) {
+      resize.terminated = true;
       const { committed } = lifecycle.commit();
       if (resize.startFrame) {
-        setFloatingDragPreview(null);
+        // Engine 3.0 commit order: apply the canonical write BEFORE clearing
+        // the preview, so the patched snapshot is rebuilt from committed
+        // geometry and the overlay never flashes back to the pre-gesture
+        // frame (or vanishes) between the two steps.
         if (committed) {
           const selection = selectionForObject(
             deps.state,
@@ -308,6 +344,7 @@ export function createResizeSession(
             );
           }
         }
+        previewStore.set(null);
       }
       if (committed) {
         pushHistory(resize.initialState);
@@ -321,9 +358,10 @@ export function createResizeSession(
   const cancel = (): void => {
     const resize = active;
     if (resize) {
+      resize.terminated = true;
       lifecycle.cancel();
       if (resize.startFrame) {
-        setFloatingDragPreview(null);
+        previewStore.set(null);
       } else {
         deps.applyState(deps.cloneState(resize.initialState));
       }
@@ -347,8 +385,27 @@ export function createResizeSession(
     cancel();
   };
 
+  const handleLostPointerCapture = (event: PointerEvent): void => {
+    const resize = active;
+    if (!resize || resize.terminated || !pointer.owns(event)) return;
+    cancel();
+  };
+
   const stop = (): void => {
-    setFloatingDragPreview(null);
+    const resize = active;
+    if (resize) {
+      resize.terminated = true;
+      resize.unsubscribeLostCapture?.();
+      resize.unsubscribeLostCapture = null;
+      resize.cursor?.release();
+      resize.cursor = null;
+      if (resize.captureElement) {
+        tryReleasePointerCapture(resize.captureElement, resize.pointerId);
+      }
+      if (resize.startFrame) {
+        previewStore.set(null);
+      }
+    }
     active = null;
     pointer.release();
     lifecycle.reset();
@@ -367,6 +424,11 @@ export function createResizeSession(
     initialState: EditorState,
     startFrame?: ObjectFrame,
   ): void => {
+    // One transformation owns the pointer at a time; a second finger (or a
+    // right/middle button) must never hijack or restart the gesture.
+    if (active || (typeof event.button === "number" && event.button !== 0)) {
+      return;
+    }
     const selection = selectionForObject(
       initialState,
       paragraphId,
@@ -399,12 +461,37 @@ export function createResizeSession(
       startFrame: startFrame ?? null,
       snapContext: deps.getSnapContext?.() ?? null,
       initialState: deps.cloneState(initialState),
+      captureElement: null,
+      unsubscribeLostCapture: null,
+      cursor: null,
+      terminated: false,
+      pointerId: event.pointerId ?? -1,
     };
     lifecycle.begin(
       "resize",
       localFrame(selected.width, selected.height, active.rotationDeg),
     );
     pointer.claim(event);
+    // Engine 3.0: capture on the handle button (a stable node for the whole
+    // gesture) and claim the cursor, so movement and appearance stay owned
+    // by this gesture even far outside the handle, object or editor surface.
+    const captureElement =
+      (event as PointerEvent & { currentTarget?: HTMLElement | null })
+        .currentTarget ?? null;
+    active.captureElement = captureElement;
+    if (captureElement) {
+      trySetPointerCapture(captureElement, event.pointerId);
+      active.unsubscribeLostCapture = onLostPointerCapture(
+        captureElement,
+        handleLostPointerCapture,
+      );
+    }
+    active.cursor = acquireInteractionCursor(
+      cursorForHandle(
+        localFrame(selected.width, selected.height, active.rotationDeg),
+        handleDirection,
+      ),
+    );
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
     window.addEventListener("pointercancel", handlePointerCancel);

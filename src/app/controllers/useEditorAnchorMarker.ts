@@ -20,6 +20,15 @@ import {
   appendEditorHistoryEntry,
   type EditorHistoryState,
 } from "@/ui/editorHistory.js";
+import {
+  onLostPointerCapture,
+  tryReleasePointerCapture,
+  trySetPointerCapture,
+} from "./pointerGesture.js";
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
 
 export interface FloatingReanchorTarget {
   position: EditorPosition;
@@ -27,6 +36,11 @@ export interface FloatingReanchorTarget {
   offsetX: number;
   offsetY: number;
   frame?: { left: number; top: number; width: number; height: number };
+  /**
+   * Destination paragraph box in surface-relative coordinates (Engine 3.0),
+   * for painting the drop-target highlight during an anchor drag.
+   */
+  targetFrame?: { left: number; top: number; width: number; height: number };
 }
 
 export interface AnchorMarkerDragDeps {
@@ -49,6 +63,13 @@ export interface AnchorMarkerDragDeps {
    * captured frame (at most two passes) before the gesture ends.
    */
   settleFloatingPlacement?: (desired: { left: number; top: number }) => void;
+  /**
+   * Engine 3.0 destination feedback: invoked with the paragraph under the
+   * pointer while dragging (null when no legal target is under it), and
+   * with null when the gesture ends. Lets the editor paint the destination
+   * paragraph instead of resolving the drop blind on pointerup.
+   */
+  onDragTargetChange?: (target: FloatingReanchorTarget | null) => void;
   isReadOnly: () => boolean;
   focusInput: () => void;
   logger: EditorLogger;
@@ -64,35 +85,81 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
   let pointerId: number | null = null;
   let initialState: EditorState | null = null;
   let startFrame: { left: number; top: number } | null = null;
+  let captureElement: HTMLElement | null = null;
+  let unsubscribeLostCapture: (() => void) | null = null;
+  let cursor: InteractionCursorHandle | null = null;
+  /** Last notified destination paragraph, to avoid signal churn per move. */
+  let notifiedTargetParagraphId: string | null = null;
+
+  const notifyTarget = (target: FloatingReanchorTarget | null): void => {
+    const paragraphId = target?.paragraphId ?? null;
+    if (paragraphId === notifiedTargetParagraphId) return;
+    notifiedTargetParagraphId = paragraphId;
+    deps.onDragTargetChange?.(target);
+  };
 
   const release = (): void => {
     pointerId = null;
     initialState = null;
     startFrame = null;
+    unsubscribeLostCapture?.();
+    unsubscribeLostCapture = null;
+    cursor?.release();
+    cursor = null;
+    notifiedTargetParagraphId = null;
+    deps.onDragTargetChange?.(null);
+  };
+
+  const cancelAnchorMarkerDrag = (): void => {
+    if (captureElement && pointerId !== null) {
+      tryReleasePointerCapture(captureElement, pointerId);
+    }
+    captureElement = null;
+    release();
   };
 
   const startAnchorMarkerDrag = (event: PointerEvent): void => {
-    if (deps.isReadOnly() || event.button !== 0) return;
+    if (deps.isReadOnly() || event.button !== 0 || pointerId !== null) return;
     event.preventDefault();
     event.stopPropagation();
     pointerId = event.pointerId;
     initialState = deps.cloneState(deps.state());
     startFrame = deps.captureFloatingFrame?.() ?? null;
-    const element = event.currentTarget as HTMLElement | null;
-    element?.setPointerCapture?.(event.pointerId);
+    captureElement = event.currentTarget as HTMLElement | null;
+    // Engine 3.0: explicit capture lifecycle — capture here, release on
+    // every terminal path, and treat a revoked capture as cancellation
+    // (the object never moves during this gesture, so cancel is a no-op
+    // for document state by construction).
+    if (captureElement) {
+      trySetPointerCapture(captureElement, event.pointerId);
+      unsubscribeLostCapture = onLostPointerCapture(
+        captureElement,
+        (lostEvent): void => {
+          if (pointerId === null || lostEvent.pointerId !== pointerId) return;
+          cancelAnchorMarkerDrag();
+        },
+      );
+    }
+    cursor = acquireInteractionCursor("grabbing");
   };
 
   const handleAnchorMarkerPointerMove = (event: PointerEvent): void => {
     if (pointerId === null || event.pointerId !== pointerId) return;
-    // The marker itself does not paint a preview: the object stays where it is
-    // until the drop resolves the new owner, so a cancelled gesture is a no-op.
     event.preventDefault();
+    // Engine 3.0 destination feedback: resolve the paragraph under the
+    // pointer on every move and publish changes so the editor can paint
+    // the destination. The object itself still stays put until the drop.
+    notifyTarget(deps.getFloatingReanchorTarget(event.clientX, event.clientY));
   };
 
   const handleAnchorMarkerPointerUp = (event: PointerEvent): void => {
     if (pointerId === null || event.pointerId !== pointerId) return;
     const captured = initialState;
     const desired = startFrame;
+    if (captureElement) {
+      tryReleasePointerCapture(captureElement, event.pointerId);
+    }
+    captureElement = null;
     release();
     const target = deps.getFloatingReanchorTarget(event.clientX, event.clientY);
     if (!target) {
@@ -129,10 +196,6 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
       `anchor marker:reanchor -> ${target.paragraphId}:${target.position.runId}[${target.position.offset}]`,
     );
     deps.focusInput();
-  };
-
-  const cancelAnchorMarkerDrag = (): void => {
-    release();
   };
 
   return {

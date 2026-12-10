@@ -13,13 +13,25 @@ import {
   type RotationGestureState,
 } from "@/core/geometry/objectRotate.js";
 import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
-import { createPointerGesture } from "./pointerGesture.js";
+import {
+  createPointerGesture,
+  onLostPointerCapture,
+  tryReleasePointerCapture,
+  trySetPointerCapture,
+} from "./pointerGesture.js";
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
 import {
   appendEditorHistoryEntry,
   type EditorHistoryState,
 } from "@/ui/editorHistory.js";
 import type { EditorLogger } from "@/utils/logger.js";
-import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "@/ui/canvas/dragPreview.js";
 
 /** Snap increment (degrees) applied while the Shift key is held. */
 const ROTATION_SNAP_DEGREES = 15;
@@ -51,6 +63,11 @@ export interface RotateSessionDeps {
   cloneState: (source: EditorState) => EditorState;
   focusInput: () => void;
   logger: EditorLogger;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0). Defaults to the
+   * shared module store for non-editor callers.
+   */
+  dragPreviewStore?: DragPreviewStore;
 }
 
 interface ActiveRotate {
@@ -62,6 +79,16 @@ interface ActiveRotate {
   frame: ObjectFrame;
   /** Latest solved rotation, committed once on pointerup under preview. */
   lastRotation: number;
+  /** Stable element holding DOM pointer capture for the whole gesture. */
+  captureElement: HTMLElement | null;
+  /** Unsubscribe for the `lostpointercapture` listener, when bound. */
+  unsubscribeLostCapture: (() => void) | null;
+  /** Owned cursor claim for the gesture; released deterministically. */
+  cursor: InteractionCursorHandle | null;
+  /** Set on the first terminal path so `lostpointercapture` cannot re-cancel. */
+  terminated: boolean;
+  /** Owning pointer id; also the capture key released on teardown. */
+  pointerId: number;
 }
 
 /**
@@ -122,6 +149,8 @@ export function createRotateSession(
 
   const pointer = createPointerGesture();
   const lifecycle: ObjectGestureSession = createObjectGestureSession();
+  const previewStore: DragPreviewStore =
+    deps.dragPreviewStore ?? defaultDragPreviewStore();
 
   const applyRotation = (rotate: ActiveRotate, rotationDeg: number): void => {
     const selection = selectionForObject(
@@ -137,7 +166,7 @@ export function createRotateSession(
       return;
     }
     rotate.lastRotation = rotationDeg;
-    setFloatingDragPreview({
+    previewStore.set({
       paragraphId: rotate.paragraphId,
       startOffset: rotate.paragraphOffset,
       dx: 0,
@@ -178,8 +207,10 @@ export function createRotateSession(
     if (!pointer.owns(event)) return;
     const rotate = active;
     if (rotate) {
+      rotate.terminated = true;
       const { committed } = lifecycle.commit();
-      setFloatingDragPreview(null);
+      // Engine 3.0 commit order: apply before clearing the preview (see
+      // createResizeSession) so the overlay never flashes the old angle.
       if (committed) {
         const selection = selectionForObject(
           deps.state,
@@ -195,6 +226,7 @@ export function createRotateSession(
           );
         }
       }
+      previewStore.set(null);
       if (committed) {
         pushHistory(rotate.initialState);
       }
@@ -207,8 +239,9 @@ export function createRotateSession(
   const cancel = (): void => {
     const rotate = active;
     if (rotate) {
+      rotate.terminated = true;
       lifecycle.cancel();
-      setFloatingDragPreview(null);
+      previewStore.set(null);
     }
     stop();
     deps.focusInput();
@@ -229,8 +262,25 @@ export function createRotateSession(
     cancel();
   };
 
+  const handleLostPointerCapture = (event: PointerEvent): void => {
+    const rotate = active;
+    if (!rotate || rotate.terminated || !pointer.owns(event)) return;
+    cancel();
+  };
+
   const stop = (): void => {
-    setFloatingDragPreview(null);
+    const rotate = active;
+    if (rotate) {
+      rotate.terminated = true;
+      rotate.unsubscribeLostCapture?.();
+      rotate.unsubscribeLostCapture = null;
+      rotate.cursor?.release();
+      rotate.cursor = null;
+      if (rotate.captureElement) {
+        tryReleasePointerCapture(rotate.captureElement, rotate.pointerId);
+      }
+      previewStore.set(null);
+    }
     active = null;
     pointer.release();
     lifecycle.reset();
@@ -247,6 +297,9 @@ export function createRotateSession(
     event: PointerEvent & { currentTarget: HTMLElement },
     initialState: EditorState,
   ): void => {
+    if (active || (typeof event.button === "number" && event.button !== 0)) {
+      return;
+    }
     const overlay = event.currentTarget.closest(
       ".oasis-editor-selection-overlay",
     );
@@ -270,11 +323,14 @@ export function createRotateSession(
 
     // The bounding box of a CSS-rotated element is its axis-aligned envelope,
     // whose center still coincides with the object's true center of rotation.
+    // Width/height must come from the untransformed layout box, not the
+    // envelope, so the lifecycle frame stays the canonical ObjectFrame.
     const rect = overlay.getBoundingClientRect();
     const frame: ObjectFrame = {
       center: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
-      width: rect.width,
-      height: rect.height,
+      width: overlay instanceof HTMLElement ? overlay.clientWidth : rect.width,
+      height:
+        overlay instanceof HTMLElement ? overlay.clientHeight : rect.height,
       rotationDeg: initialRotation,
     };
 
@@ -288,9 +344,22 @@ export function createRotateSession(
         y: event.clientY,
       }),
       frame,
+      captureElement: event.currentTarget,
+      unsubscribeLostCapture: null,
+      cursor: null,
+      terminated: false,
+      pointerId: event.pointerId ?? -1,
     };
     lifecycle.begin("rotate", frame);
     pointer.claim(event);
+    // Engine 3.0: capture on the rotation knob and claim the cursor for the
+    // whole gesture (see createResizeSession).
+    trySetPointerCapture(event.currentTarget, event.pointerId);
+    active.unsubscribeLostCapture = onLostPointerCapture(
+      event.currentTarget,
+      handleLostPointerCapture,
+    );
+    active.cursor = acquireInteractionCursor("grabbing");
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
     window.addEventListener("pointercancel", handlePointerCancel);

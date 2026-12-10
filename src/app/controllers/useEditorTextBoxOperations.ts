@@ -19,7 +19,19 @@ import {
 } from "@/ui/editorHistory.js";
 import { createResizeSession } from "./createResizeSession.js";
 import { createRotateSession } from "./createRotateSession.js";
-import { setFloatingDragPreview } from "@/ui/canvas/dragPreview.js";
+import {
+  onLostPointerCapture,
+  tryReleasePointerCapture,
+  trySetPointerCapture,
+} from "./pointerGesture.js";
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
+import {
+  defaultDragPreviewStore,
+  type DragPreviewStore,
+} from "@/ui/canvas/dragPreview.js";
 
 export interface EditorTextBoxOperationsDeps {
   state: EditorState;
@@ -49,6 +61,11 @@ export interface EditorTextBoxOperationsDeps {
     /** Painted frame at the moment the target was resolved (pre-move). */
     frame?: { left: number; top: number; width: number; height: number };
   } | null;
+  /**
+   * Editor-scoped transient preview store (Engine 3.0). Defaults to the
+   * shared module store for non-editor callers.
+   */
+  dragPreviewStore?: DragPreviewStore;
 }
 
 export function createEditorTextBoxOperations(
@@ -59,6 +76,9 @@ export function createEditorTextBoxOperations(
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
+  const previewStore: DragPreviewStore =
+    deps.dragPreviewStore ?? defaultDragPreviewStore();
+
   const getSelectedTextBoxSize = (
     current: EditorState,
   ): { width: number; height: number } | null => {
@@ -118,6 +138,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       logger: deps.logger,
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
+      dragPreviewStore: previewStore,
     },
   );
 
@@ -135,6 +156,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       cloneState: deps.cloneState,
       focusInput: deps.focusInput,
       logger: deps.logger,
+      dragPreviewStore: previewStore,
     },
   );
 
@@ -183,14 +205,20 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   };
 
   const finishBodyDrag = (): void => {
+    const drag = bodyDrag;
     bodyDrag = null;
+    drag?.unsubscribeLostCapture?.();
+    drag?.cursor?.release();
+    if (drag?.captureElement) {
+      tryReleasePointerCapture(drag.captureElement, drag.pointerId);
+    }
     removeBodyDragListeners();
   };
 
   const cancelBodyDrag = (): void => {
     finishBodyDrag();
     // Canonical state was never written during the preview; just clear it.
-    setFloatingDragPreview(null);
+    previewStore.set(null);
   };
 
   function handleBodyDragMove(event: PointerEvent): void {
@@ -204,7 +232,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     if (totalDx !== 0 || totalDy !== 0) {
       drag.moved = true;
     }
-    setFloatingDragPreview({
+    previewStore.set({
       paragraphId: drag.paragraphId,
       startOffset: drag.paragraphOffset,
       dx: totalDx,
@@ -246,10 +274,10 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
         );
       }
     }
-    // OT-03: clear the preview before the single committing write
-    // (deps.state is still the pre-drag state, so the reanchor above is
-    // computed against it correctly).
-    setFloatingDragPreview(null);
+    // Engine 3.0 commit order (see useEditorImageOperations): the
+    // reanchor above was computed against the pre-drag state, which is
+    // still current until the applyState calls below run; the preview is
+    // cleared only after the committing write has landed.
     if (pendingReanchor) {
       deps.applyState(pendingReanchor.next);
       if (pendingReanchor.frame) {
@@ -279,6 +307,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       }));
       deps.logger.info(`text box drag:done ${sourceParagraphId}`);
     }
+    previewStore.set(null);
   }
 
   function handleBodyDragCancel(): void {
@@ -306,6 +335,13 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     ) {
       return;
     }
+    if (bodyDrag || (typeof event.button === "number" && event.button !== 0))
+      return;
+    // Engine 3.0: capture on the press target and claim `grabbing` so the
+    // gesture stays owned outside the box (see createResizeSession).
+    const captureElement =
+      (event as PointerEvent & { currentTarget?: HTMLElement | null })
+        .currentTarget ?? null;
     bodyDrag = {
       pointerId: event.pointerId,
       startClientX: event.clientX,
@@ -316,7 +352,20 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       paragraphOffset,
       totalDx: 0,
       totalDy: 0,
+      captureElement,
+      unsubscribeLostCapture: null,
+      cursor: acquireInteractionCursor("grabbing"),
     };
+    if (captureElement) {
+      trySetPointerCapture(captureElement, event.pointerId);
+      bodyDrag.unsubscribeLostCapture = onLostPointerCapture(
+        captureElement,
+        (lostEvent): void => {
+          if (!bodyDrag || lostEvent.pointerId !== bodyDrag.pointerId) return;
+          cancelBodyDrag();
+        },
+      );
+    }
     window.addEventListener("pointermove", handleBodyDragMove);
     window.addEventListener("pointerup", handleBodyDragUp);
     window.addEventListener("pointercancel", handleBodyDragCancel);
@@ -329,7 +378,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     if (!bodyDrag) return;
     // External stop (unmount) discards the gesture without touching history.
     finishBodyDrag();
-    setFloatingDragPreview(null);
+    previewStore.set(null);
   };
 
   return {
@@ -352,4 +401,10 @@ interface TextBoxBodyDrag {
   paragraphOffset: number;
   totalDx: number;
   totalDy: number;
+  /** Stable element holding DOM pointer capture for the whole gesture. */
+  captureElement: HTMLElement | null;
+  /** Unsubscribe for the `lostpointercapture` listener, when bound. */
+  unsubscribeLostCapture: (() => void) | null;
+  /** Owned cursor claim for the gesture; released deterministically. */
+  cursor: InteractionCursorHandle;
 }
