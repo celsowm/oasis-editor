@@ -121,7 +121,9 @@ function cache<T>(
     ? child(source, sourceName === "strRef" ? "strCache" : "numCache")
     : source;
   if (!data) throw new Error("missing-cache");
-  const formula = isRef ? child(source, "f")?.textContent ?? undefined : undefined;
+  const formula = isRef
+    ? (child(source, "f")?.textContent ?? undefined)
+    : undefined;
   const countNode = child(data, "ptCount");
   const count = countNode ? unsigned(attr(countNode), MAX_POINTS) : undefined;
   const points: ChartPoint<T>[] = [];
@@ -194,10 +196,16 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     // Reject combinations and unknown chart families instead of projecting
     // their series as though they shared the same chart type.
     const groups = children(plot).filter((element) =>
-      /Chart$/.test(element.localName),
+      /Chart$/.test(element.localName ?? ""),
     );
-    if (groups.length !== 1 || !SUPPORTED_KINDS.has(groups[0]!.localName)) {
-      return { kind: "opaque", reason: "unsupported-chart-family-or-combination" };
+    if (
+      groups.length !== 1 ||
+      !SUPPORTED_KINDS.has(groups[0]!.localName ?? "")
+    ) {
+      return {
+        kind: "opaque",
+        reason: "unsupported-chart-family-or-combination",
+      };
     }
     const group = groups[0]!;
     const kind = group.localName as ChartKind;
