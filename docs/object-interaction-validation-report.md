@@ -140,12 +140,12 @@ and adds no per-move layout reads. The commit-order swap is O(1).
 
 Sliced commits (infrastructure → sessions → wiring → presentation → tests → docs):
 
-- `b2879156` refactor(objects): interaction cursor / capture helpers / scoped preview store
-- `a7223ed5` fix(objects): capture + cursor ownership in all object gestures; crop cancel semantics
-- `f63144b7` refactor(objects): scoped-store threading, preview coordinate-space fix, anchor destination feedback
-- `06c5e4b0` style(objects): precision selection handles, stem, anchor glyph badge
-- `e20cfc4e` test(objects): crop lifecycle tests and Engine 3.0 browser gates
-- `a5972df7` docs(objects): this report set (hash shifts if amended)
+- `78d6d8b5` refactor(objects): interaction cursor / capture helpers / scoped preview store
+- `42dc4678` fix(objects): capture + cursor ownership in all object gestures; crop cancel semantics
+- `c634024d` refactor(objects): scoped-store threading, preview coordinate-space fix, anchor destination feedback
+- `c36fbb9a` style(objects): precision selection handles, stem, anchor glyph badge
+- `67102149` test(objects): crop lifecycle tests and Engine 3.0 browser gates
+- `1dcf1bcc` docs(objects): this report set (hashes as rebased onto 103c5afa)
 
 Infrastructure: `src/app/controllers/interactionCursor.ts` (new),
 `pointerGesture.ts` (capture helpers), `ui/canvas/dragPreview.ts` (scoped
