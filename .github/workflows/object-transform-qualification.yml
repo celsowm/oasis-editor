@@ -12,15 +12,23 @@ on:
       - 'src/layoutProjection/**'
       - 'src/ui/canvas/**'
       - 'src/ui/overlays/**'
-      - 'src/app/controllers/useEditorImageOperations.ts'
-      - 'src/app/controllers/useEditorTextBoxOperations.ts'
-      - 'src/app/controllers/createResizeSession.ts'
-      - 'src/app/controllers/createRotateSession.ts'
-      - 'src/app/controllers/useEditorSurfaceEvents.ts'
-      - 'src/ui/app/createEditorInteractionRuntime.ts'
+      - 'src/ui/app/**'
+      - 'src/ui/OasisEditorApp.tsx'
+      - 'src/ui/OasisEditorEditor.tsx'
+      - 'src/ui/OasisEditorEditorProps.ts'
+      - 'src/ui/editorUiTypes.ts'
+      - 'src/ui/components/CanvasEditorSurface.tsx'
+      - 'src/ui/resizeGeometry.ts'
+      - 'src/app/controllers/**'
+      - 'src/styles/oasis-editor/**'
       - 'tests/e2e/object-transform*.spec.ts'
+      - 'tests/e2e/object-interaction*.spec.ts'
       - 'tests/e2e/fixtures/floating-objects*.json'
+      - 'tests/e2e/fixtures/*.png'
+      - 'playwright.e2e.config.ts'
       - 'playwright.object-xbrowser.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/object-transform-qualification.yml'
   pull_request:
     branches: [main]
@@ -52,7 +60,12 @@ jobs:
         run: npm run build:app
         env:
           VITE_OASIS_CANVAS_DEBUG: "1"
-      - name: Object-transform gesture suites (${{ matrix.browser }})
+      # Engine 3.1 (§2): the interaction + visual suites are the regression
+      # gates for the original user-reported defects (handle alignment,
+      # cursor during resize, selection disappearing mid-gesture). They run
+      # in every browser project here; desktop+touch share one invocation so
+      # a single test-results tree (screenshots/traces) survives the job.
+      - name: Object-transform + interaction suites (${{ matrix.browser }})
         if: matrix.browser == 'chromium'
         run: |
           npx playwright test --config playwright.e2e.config.ts \
@@ -61,17 +74,18 @@ jobs:
             tests/e2e/object-transform-instances.spec.ts \
             tests/e2e/object-transform-table-cell.spec.ts \
             tests/e2e/object-transform-autoscroll.spec.ts \
-            --project=desktop
-          npx playwright test --config playwright.e2e.config.ts \
+            tests/e2e/object-transform-visual.spec.ts \
+            tests/e2e/object-interaction.spec.ts \
             tests/e2e/object-transform.touch.spec.ts \
-            --project=touch
-      - name: Object-transform gesture suites (${{ matrix.browser }})
+            --project=desktop --project=touch
+      - name: Object-transform + interaction suites (${{ matrix.browser }})
         if: matrix.browser != 'chromium'
         run: |
           npx playwright test --config playwright.object-xbrowser.config.ts \
             tests/e2e/object-transform.spec.ts \
             tests/e2e/object-transform-multipage.spec.ts \
             tests/e2e/object-transform-instances.spec.ts \
+            tests/e2e/object-interaction.spec.ts \
             --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: always() && steps.browser-install.outcome == 'success'
