@@ -1,6 +1,6 @@
 # OX-021 — Native charts: execution and qualification plan
 
-Baseline: main @ a862a8c271bd2b0c4ecf89e2287dec68270e716b. Status: draft B core; qualification pending.
+Baseline: main @ a862a8c271bd2b0c4ecf89e2287dec68270e716b. Status: B1/B2 PR CI and OOXML Compatibility passed; C1 draft.
 The initial implementation introduces a bounded indexed chart-cache model.
 It does not change the production importer, renderer, public APIs or OOXML
 capability claims until integration and evidence are available.
@@ -40,6 +40,22 @@ capability claims until integration and evidence are available.
 First support column/bar, line, pie/doughnut, area and scatter. Add stacking,
 combination charts and other families only after explicit qualification.
 The initial parser recognizes chart kinds but does not certify visual support.
+
+## C1 implementation boundary
+
+The pure layout module produces local-pixel rectangles, line segments,
+markers and circular/annular sectors for clustered bars/columns, standard
+lines, pie and single-series doughnut charts. A single geometry model can
+be consumed by Canvas/PDF adapters later. Sparse indices, zero baselines,
+negative Cartesian values, line gaps and finite numeric scales are covered
+by new tests pending CI. Title, legend and category labels are semantic
+data, not measured text layout. Auto scales are provisional; explicit axes,
+tick formatting, theme styles, clipping, stacking, scatter/area and Word
+fidelity remain unqualified. No production wiring or capability upgrade.
+
+B2 PR CI and OOXML Compatibility passed on f6ebe19. Object Transform
+Qualification still failed in WebKit because its frame sampler captured
+two frames against a four-frame floor; do not waive that gate.
 
 ## Required regression corpus
 
