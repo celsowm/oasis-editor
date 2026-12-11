@@ -14,6 +14,7 @@ import {
   acquireInteractionCursor,
   type InteractionCursorHandle,
 } from "./interactionCursor.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 import { cursorForHandle } from "@/core/geometry/objectResize.js";
 import {
   getSelectedImageRun,
@@ -43,6 +44,11 @@ export interface CropSessionDeps {
   logger: EditorLogger;
   /** Visual zoom factor `z`; pointer deltas (screen px) are divided by it. */
   zoomFactor?: () => number;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4); see
+   * createResizeSession. Rejection leaves everything untouched.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 interface ActiveCrop extends CropSessionGeometry {
@@ -66,6 +72,8 @@ interface ActiveCrop extends CropSessionGeometry {
   terminated: boolean;
   /** Owning pointer id; also the capture key released on teardown. */
   pointerId: number;
+  /** Coordinator lease for this gesture; released in `stop`. */
+  releaseInteraction: (() => void) | null;
 }
 
 function sameCrop(a: EditorImageCrop, b: EditorImageCrop): boolean {
@@ -237,6 +245,8 @@ export function createCropSession(deps: CropSessionDeps): {
       crop.unsubscribeLostCapture = null;
       crop.cursor?.release();
       crop.cursor = null;
+      crop.releaseInteraction?.();
+      crop.releaseInteraction = null;
       if (crop.captureElement) {
         tryReleasePointerCapture(crop.captureElement, crop.pointerId);
       }
@@ -276,6 +286,15 @@ export function createCropSession(deps: CropSessionDeps): {
     if (!image) {
       return;
     }
+    // Engine 3.1 §4: single-slot acquisition before any mutation (see
+    // createResizeSession).
+    let releaseInteraction: (() => void) | null = null;
+    if (deps.interactionCoordinator) {
+      releaseInteraction = deps.interactionCoordinator.acquire("object-crop");
+      if (!releaseInteraction) {
+        return;
+      }
+    }
     const startCrop: EditorImageCrop = { ...(image.crop ?? {}) };
     active = {
       paragraphId,
@@ -296,6 +315,7 @@ export function createCropSession(deps: CropSessionDeps): {
       cursor: null,
       terminated: false,
       pointerId: event.pointerId ?? -1,
+      releaseInteraction,
     };
     gesture.claim(event);
     // Engine 3.0: capture + cursor ownership (see createResizeSession).

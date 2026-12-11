@@ -17,6 +17,7 @@ import type { createEditorStyleController } from "@/app/controllers/useEditorSty
 import type { EditorFormatPainter } from "./createEditorFormatPainter.js";
 import { createOutlineNavigator } from "@/ui/shells/outlineNavigator.js";
 import type { useEditorProofing } from "@/app/controllers/useEditorProofing.js";
+import type { InteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 
 type TableDragParams = Parameters<typeof createEditorTableDrag>[0];
 type TextDragParams = Parameters<typeof createEditorTextDrag>[0];
@@ -72,6 +73,11 @@ export interface EditorInteractionWiringContext {
   proofing?: ReturnType<typeof useEditorProofing>;
   /** Proofing-aware touch long-press menu entry (PF-07). */
   onEditorContextMenuAtPoint?: (clientX: number, clientY: number) => void;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4), forwarded to the
+   * table controllers, text drag and surface events of this instance.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 export interface EditorInteractionWiring {
@@ -108,6 +114,7 @@ export function useEditorInteractionWiring(
       active: ctx.tableOps.eraserActive,
       merge: ctx.tableOps.mergeSelectedTable,
     },
+    interactionCoordinator: ctx.interactionCoordinator,
   });
 
   const tableCornerResize = createEditorTableCornerResize({
@@ -117,6 +124,7 @@ export function useEditorInteractionWiring(
     zoomFactor: ctx.zoomFactor,
     documentLayout: ctx.documentLayout,
     canvasSnapshotProvider: ctx.canvasSnapshotProvider,
+    interactionCoordinator: ctx.interactionCoordinator,
   });
 
   const tableDrag = createEditorTableDrag({
@@ -124,6 +132,7 @@ export function useEditorInteractionWiring(
     applyTransactionalState: ctx.applyTransactionalState,
     resolvePositionAtSurfacePoint: ctx.resolvePositionAtSurfacePoint,
     focusInput: ctx.focusInput,
+    interactionCoordinator: ctx.interactionCoordinator,
   });
 
   const revisionController = createEditorRevisionController({
@@ -143,6 +152,7 @@ export function useEditorInteractionWiring(
     resetTransactionGrouping: ctx.resetTransactionGrouping,
     focusInputAfterPointerSelection: ctx.focusInputAfterPointerSelection,
     logger: ctx.logger,
+    interactionCoordinator: ctx.interactionCoordinator,
   });
 
   const surfaceEvents = createEditorSurfaceEvents({
@@ -176,6 +186,7 @@ export function useEditorInteractionWiring(
     logger: ctx.logger,
     openEquationDialog: ctx.openEquationDialog,
     onEditorContextMenuAtPoint: ctx.onEditorContextMenuAtPoint,
+    interactionCoordinator: ctx.interactionCoordinator,
   });
 
   const textInput = createEditorTextInput({

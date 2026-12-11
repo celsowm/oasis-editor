@@ -31,6 +31,7 @@ import {
   cancelScheduledAnimationFrame,
   scheduleAnimationFrame,
 } from "./animationFrame.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 
 export { type TableResizeOps } from "./tableResize/tableResizeTypes.js";
 
@@ -52,6 +53,11 @@ export function createEditorTableResize(deps: {
     active: () => boolean;
     merge: (state: EditorState) => EditorState;
   };
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4); when present the
+   * resize must acquire the single gesture slot before arming.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }): TableResizeOps {
   const [resizing, setResizing] = createSignal<TableResizeState | null>(null);
   let hoverFrameHandle: number | null = null;
@@ -92,6 +98,8 @@ export function createEditorTableResize(deps: {
   };
 
   const gesture = createPointerGesture();
+  /** Coordinator lease for the active resize; released in `stop`. */
+  let releaseInteraction: (() => void) | null = null;
 
   const handlePointerMove = (event: PointerEvent): void => {
     if (!gesture.owns(event)) return;
@@ -169,6 +177,15 @@ export function createEditorTableResize(deps: {
         info.tableGeometry,
       );
 
+      // Engine 3.1 §4: acquire before arming; rejection mutates nothing.
+      if (deps.interactionCoordinator) {
+        releaseInteraction =
+          deps.interactionCoordinator.acquire("table-resize");
+        if (!releaseInteraction) {
+          return false;
+        }
+      }
+
       setResizing({
         type: "column",
         tableId: info.tableId,
@@ -215,6 +232,13 @@ export function createEditorTableResize(deps: {
       info.tableGeometry,
       targetRowIndex,
     );
+
+    if (deps.interactionCoordinator) {
+      releaseInteraction = deps.interactionCoordinator.acquire("table-resize");
+      if (!releaseInteraction) {
+        return false;
+      }
+    }
 
     setResizing({
       type: "row",
@@ -273,6 +297,8 @@ export function createEditorTableResize(deps: {
     }
     setResizing(null);
     clearResizeCursorClasses(cursorOwner);
+    releaseInteraction?.();
+    releaseInteraction = null;
     gesture.release();
     window.removeEventListener("pointermove", handleWindowMouseMove);
     window.removeEventListener("pointerup", handleWindowMouseUp);

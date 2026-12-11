@@ -23,6 +23,7 @@ import {
   acquireInteractionCursor,
   type InteractionCursorHandle,
 } from "./interactionCursor.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 import {
   appendEditorHistoryEntry,
   type EditorHistoryState,
@@ -68,6 +69,11 @@ export interface RotateSessionDeps {
    * shared module store for non-editor callers.
    */
   dragPreviewStore?: DragPreviewStore;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4); see
+   * createResizeSession. Rejection leaves everything untouched.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 interface ActiveRotate {
@@ -89,6 +95,8 @@ interface ActiveRotate {
   terminated: boolean;
   /** Owning pointer id; also the capture key released on teardown. */
   pointerId: number;
+  /** Coordinator lease for this gesture; released in `stop`. */
+  releaseInteraction: (() => void) | null;
 }
 
 /**
@@ -289,6 +297,8 @@ export function createRotateSession(
       rotate.unsubscribeLostCapture = null;
       rotate.cursor?.release();
       rotate.cursor = null;
+      rotate.releaseInteraction?.();
+      rotate.releaseInteraction = null;
       if (rotate.captureElement) {
         tryReleasePointerCapture(rotate.captureElement, rotate.pointerId);
       }
@@ -333,6 +343,15 @@ export function createRotateSession(
     if (initialRotation === null || !Number.isFinite(initialRotation)) {
       return;
     }
+    // Engine 3.1 §4: single-slot acquisition before any mutation (see
+    // createResizeSession).
+    let releaseInteraction: (() => void) | null = null;
+    if (deps.interactionCoordinator) {
+      releaseInteraction = deps.interactionCoordinator.acquire("object-rotate");
+      if (!releaseInteraction) {
+        return;
+      }
+    }
 
     // The bounding box of a CSS-rotated element is its axis-aligned envelope,
     // whose center still coincides with the object's true center of rotation.
@@ -362,6 +381,7 @@ export function createRotateSession(
       cursor: null,
       terminated: false,
       pointerId: event.pointerId ?? -1,
+      releaseInteraction,
     };
     lifecycle.begin("rotate", frame);
     pointer.claim(event);

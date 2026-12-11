@@ -18,8 +18,11 @@ import {
   cancelScheduledAnimationFrame,
   scheduleAnimationFrame,
 } from "./animationFrame.js";
-
-let tableDragCursorOwner: object | null = null;
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 
 interface LocatedTable {
   table: EditorTableNode;
@@ -111,6 +114,11 @@ export function createEditorTableDrag(deps: {
     clientY: number,
   ) => EditorPosition | null;
   focusInput: () => void;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4); when present the
+   * drag must acquire the single gesture slot before arming.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }): ReturnType<typeof createEditorTableDragImpl> {
   return createEditorTableDragImpl(deps);
 }
@@ -126,6 +134,7 @@ function createEditorTableDragImpl(deps: {
     clientY: number,
   ) => EditorPosition | null;
   focusInput: () => void;
+  interactionCoordinator?: InteractionCoordinator;
 }) {
   const [dragging, setDragging] = createSignal(false);
   const [draggedTableInfo, setDraggedTableInfo] = createSignal<{
@@ -143,7 +152,10 @@ function createEditorTableDragImpl(deps: {
   const [mousePos, setMousePos] = createSignal({ x: 0, y: 0 });
   let dragFrameHandle: number | null = null;
   let dragPendingPoint: { clientX: number; clientY: number } | null = null;
-  const cursorOwner = {};
+  /** Coordinator lease for the active drag; released in `stopDrag`. */
+  let releaseInteraction: (() => void) | null = null;
+  /** Owned cursor claim (Engine 3.1 §11: no private body-cursor writes). */
+  let cursorHandle: InteractionCursorHandle | null = null;
 
   const positionsEqual = (
     left: EditorPosition | null,
@@ -174,15 +186,13 @@ function createEditorTableDragImpl(deps: {
     setDraggedTableInfo(null);
     setDropTargetPos(null);
     gesture.release();
+    releaseInteraction?.();
+    releaseInteraction = null;
+    cursorHandle?.release();
+    cursorHandle = null;
     window.removeEventListener("pointermove", handleMouseMove);
     window.removeEventListener("pointerup", handleMouseUp);
     window.removeEventListener("pointercancel", handleMouseUp);
-    if (tableDragCursorOwner === cursorOwner) {
-      tableDragCursorOwner = null;
-      if (document.body.style.cursor === "grabbing") {
-        document.body.style.cursor = "";
-      }
-    }
   };
 
   const processDragFrame = (): void => {
@@ -215,8 +225,7 @@ function createEditorTableDragImpl(deps: {
       const delta = Math.abs(event.clientY - startClientY());
       if (delta <= 4) return;
       setDragging(true);
-      tableDragCursorOwner = cursorOwner;
-      document.body.style.cursor = "grabbing";
+      cursorHandle = acquireInteractionCursor("grabbing");
     }
 
     dragPendingPoint = { clientX: event.clientX, clientY: event.clientY };
@@ -267,6 +276,13 @@ function createEditorTableDragImpl(deps: {
   const handlePointerDown = (tableId: string, event: PointerEvent): void => {
     event.preventDefault();
     event.stopPropagation();
+    // Engine 3.1 §4: acquire before arming any drag state.
+    if (deps.interactionCoordinator) {
+      releaseInteraction = deps.interactionCoordinator.acquire("table-drag");
+      if (!releaseInteraction) {
+        return;
+      }
+    }
 
     const handle = event.currentTarget as HTMLElement;
     const handleRect = handle.getBoundingClientRect();

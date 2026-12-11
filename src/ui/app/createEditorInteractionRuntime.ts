@@ -37,6 +37,7 @@ import {
 import type { AnchorDragTarget, CaretBox } from "@/ui/editorUiTypes.js";
 import { createSignal } from "solid-js";
 import type { DragPreviewStore } from "@/ui/canvas/dragPreview.js";
+import type { InteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 import type { FloatingReanchorTarget } from "@/app/controllers/useEditorAnchorMarker.js";
 
 type DocRuntime = ReturnType<typeof createEditorDocumentRuntime>;
@@ -90,6 +91,12 @@ export interface EditorInteractionRuntimeDeps {
    * editor instance. Absent keeps the shared module store.
    */
   dragPreviewStore?: DragPreviewStore;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4), shared by every
+   * gesture controller of this editor instance so incompatible gestures
+   * cannot run simultaneously. Absent keeps session-local guards only.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 export type { AnchorDragTarget };
@@ -564,6 +571,7 @@ function createEditorInteractionRuntimeImpl(
     isReadOnly,
     focusInput,
     logger,
+    interactionCoordinator: deps.interactionCoordinator,
   });
 
   const layoutOptionsOverlay = createEditorLayoutOptionsController({
@@ -636,6 +644,7 @@ function createEditorInteractionRuntimeImpl(
     settleFloatingPlacement,
     viewportRef: (): HTMLElement | null => viewportRef() ?? null,
     dragPreviewStore: deps.dragPreviewStore,
+    interactionCoordinator: deps.interactionCoordinator,
   });
 
   const textBoxOps = createEditorTextBoxOperations({
@@ -651,6 +660,7 @@ function createEditorInteractionRuntimeImpl(
     getFloatingReanchorTarget: captureFloatingReanchorTarget,
     settleFloatingPlacement,
     dragPreviewStore: deps.dragPreviewStore,
+    interactionCoordinator: deps.interactionCoordinator,
   });
 
   const styleController = createEditorStyleController({
@@ -699,6 +709,7 @@ function createEditorInteractionRuntimeImpl(
     openEquationDialog: deps.openEquationDialog,
     proofing: deps.proofing,
     onEditorContextMenuAtPoint: deps.onEditorContextMenuAtPoint,
+    interactionCoordinator: deps.interactionCoordinator,
   });
 
   const onEditorPointerDown = (event: PointerEvent): void => {

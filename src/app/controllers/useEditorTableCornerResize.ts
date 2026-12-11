@@ -25,9 +25,13 @@ import {
   cancelScheduledAnimationFrame,
   scheduleAnimationFrame,
 } from "./animationFrame.js";
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 
 const DRAG_THRESHOLD_PX = 2;
-let tableCornerResizeCursorOwner: object | null = null;
 
 /** Live state of a bottom-right corner drag on a single table. */
 export interface TableCornerResizeState {
@@ -137,13 +141,21 @@ export function createEditorTableCornerResize(deps: {
   documentLayout: Accessor<EditorLayoutDocument>;
   canvasSnapshotProvider: CanvasLayoutSnapshotProvider;
   zoomFactor?: () => number;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4); when present the
+   * resize must acquire the single gesture slot before arming.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }): TableCornerResizeOps {
   const [resizing, setResizing] = createSignal<TableCornerResizeState | null>(
     null,
   );
   let resizeFrameHandle: number | null = null;
   let resizePendingPoint: { clientX: number; clientY: number } | null = null;
-  const cursorOwner = {};
+  /** Coordinator lease for the active resize; released in `stop`. */
+  let releaseInteraction: (() => void) | null = null;
+  /** Owned cursor claim (Engine 3.1 §11: no private body-cursor writes). */
+  let cursorHandle: InteractionCursorHandle | null = null;
 
   const previewRect = (): {
     left: number;
@@ -197,15 +209,13 @@ export function createEditorTableCornerResize(deps: {
     }
     setResizing(null);
     gesture.release();
+    releaseInteraction?.();
+    releaseInteraction = null;
+    cursorHandle?.release();
+    cursorHandle = null;
     window.removeEventListener("pointermove", handleWindowMouseMove);
     window.removeEventListener("pointerup", handleWindowMouseUp);
     window.removeEventListener("pointercancel", handleWindowMouseUp);
-    if (tableCornerResizeCursorOwner === cursorOwner) {
-      tableCornerResizeCursorOwner = null;
-      if (document.body.style.cursor === "nwse-resize") {
-        document.body.style.cursor = "";
-      }
-    }
   };
 
   const handleWindowMouseUp = (event: PointerEvent): void => {
@@ -258,6 +268,14 @@ export function createEditorTableCornerResize(deps: {
       0,
     );
 
+    // Engine 3.1 §4: acquire before arming; rejection mutates nothing.
+    if (deps.interactionCoordinator) {
+      releaseInteraction = deps.interactionCoordinator.acquire("table-resize");
+      if (!releaseInteraction) {
+        return;
+      }
+    }
+
     setResizing({
       tableId,
       bounds: {
@@ -275,8 +293,7 @@ export function createEditorTableCornerResize(deps: {
       rowHeightsPx,
     });
 
-    tableCornerResizeCursorOwner = cursorOwner;
-    document.body.style.cursor = "nwse-resize";
+    cursorHandle = acquireInteractionCursor("nwse-resize");
     gesture.claim(event);
     window.addEventListener("pointermove", handleWindowMouseMove);
     window.addEventListener("pointerup", handleWindowMouseUp);

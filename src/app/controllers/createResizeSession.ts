@@ -23,6 +23,7 @@ import {
   acquireInteractionCursor,
   type InteractionCursorHandle,
 } from "./interactionCursor.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 import {
   MIN_RESIZE_SIZE_PX,
   type ResizeHandleDirection,
@@ -97,6 +98,12 @@ export interface ResizeSessionDeps {
    * shared module store for non-editor callers.
    */
   dragPreviewStore?: DragPreviewStore;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4). When present, the
+   * session must acquire the editor's single gesture slot before starting;
+   * rejection leaves state, preview, capture and history untouched.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 interface ActiveResize {
@@ -128,6 +135,8 @@ interface ActiveResize {
   terminated: boolean;
   /** Owning pointer id; also the capture key released on teardown. */
   pointerId: number;
+  /** Coordinator lease for this gesture; released in `stop`. */
+  releaseInteraction: (() => void) | null;
 }
 
 /** Local frame template: the solver only needs size/angle, not page position. */
@@ -419,6 +428,8 @@ export function createResizeSession(
       resize.unsubscribeLostCapture = null;
       resize.cursor?.release();
       resize.cursor = null;
+      resize.releaseInteraction?.();
+      resize.releaseInteraction = null;
       if (resize.captureElement) {
         tryReleasePointerCapture(resize.captureElement, resize.pointerId);
       }
@@ -463,6 +474,16 @@ export function createResizeSession(
     if (!selected) {
       return;
     }
+    // Engine 3.1 §4: acquire the editor's single interaction slot before
+    // any mutation; a competing gesture (another controller, second
+    // finger) rejects this start with no side effects.
+    let releaseInteraction: (() => void) | null = null;
+    if (deps.interactionCoordinator) {
+      releaseInteraction = deps.interactionCoordinator.acquire("object-resize");
+      if (!releaseInteraction) {
+        return;
+      }
+    }
 
     const rotationDeg =
       adapter.getRotation?.(withSelection(initialState, selection)) ?? 0;
@@ -486,6 +507,7 @@ export function createResizeSession(
       cursor: null,
       terminated: false,
       pointerId: event.pointerId ?? -1,
+      releaseInteraction,
     };
     lifecycle.begin(
       "resize",

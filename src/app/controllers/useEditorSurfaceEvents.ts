@@ -20,6 +20,7 @@ import { resolveWordSelection } from "@/core/wordBoundaries.js";
 import { setSelection } from "@/core/commands/selection.js";
 import { createSectionBoundaryParagraph } from "@/core/editorState.js";
 import type { SurfaceHit } from "@/ui/canvas/CanvasHitTestService.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import { resolveTocLinkNavigation } from "@/core/document/tocLinkNavigation.js";
 
@@ -132,6 +133,15 @@ export interface UseEditorSurfaceEventsProps {
   textDrag?: {
     tryStartTextDrag: (event: PointerEvent, hit: SurfaceHit | null) => boolean;
   };
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4). Surface pointer
+   * presses yield while another gesture owns the editor — the owning
+   * press already passed through here when the slot was free, so any press
+   * arriving during an active gesture is by definition a competing one.
+   * Text selection itself does not acquire (it is the default path the
+   * object/table controllers preempt during this dispatch).
+   */
+  interactionCoordinator?: InteractionCoordinator;
   logger: {
     debug: (msg: string) => void;
     info: (msg: string, payload?: unknown) => void;
@@ -951,6 +961,13 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     // Non-primary buttons (e.g. right-click for the context menu) must not
     // alter the selection or steal focus mid-drag.
     if (event.button !== 0) {
+      return;
+    }
+    // Engine 3.1 §4: while a gesture owns the editor (resize/rotate/crop/
+    // drag/anchor/table/text-drag), a surface press is a competing pointer
+    // by definition — ignore it without touching selection or focus. The
+    // owning gesture keeps receiving its window-level events.
+    if (deps.interactionCoordinator?.isActive()) {
       return;
     }
     const now = Date.now();

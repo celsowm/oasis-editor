@@ -47,6 +47,10 @@ import {
   defaultDragPreviewStore,
   type DragPreviewStore,
 } from "@/ui/canvas/dragPreview.js";
+import {
+  createInteractionCoordinator,
+  type InteractionCoordinator,
+} from "./interactionCoordinator.js";
 
 export interface ActiveImageDrag {
   paragraphId: string;
@@ -157,6 +161,11 @@ export interface EditorImageOperationsDeps {
    * shared module store for non-editor callers.
    */
   dragPreviewStore?: DragPreviewStore;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4). Absent falls back
+   * to a coordinator local to these operations (same-family exclusion).
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 export function createEditorImageOperations(
@@ -195,6 +204,8 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
 
   const previewStore: DragPreviewStore =
     deps.dragPreviewStore ?? defaultDragPreviewStore();
+  const interactionCoordinator: InteractionCoordinator =
+    deps.interactionCoordinator ?? createInteractionCoordinator();
 
   let activeImageDrag: ActiveImageDrag | null = null;
   let pendingImagePointer: PendingImagePointer | null = null;
@@ -205,6 +216,8 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   let unsubscribeLostCapture: (() => void) | null = null;
   /** Owning pointer id of the active drag; also the capture key. */
   let dragPointerId = -1;
+  /** Coordinator lease held by the active body drag; released on clear. */
+  let releaseDragInteraction: (() => void) | null = null;
 
   const getSelectedImageInfo = (
     current: EditorState,
@@ -289,6 +302,8 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   };
 
   const clearImagePointerTracking = (): void => {
+    releaseDragInteraction?.();
+    releaseDragInteraction = null;
     previewStore.set(null);
     unsubscribeLostCapture?.();
     unsubscribeLostCapture = null;
@@ -355,6 +370,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
       dragPreviewStore: previewStore,
+      interactionCoordinator,
     },
   );
 
@@ -373,6 +389,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
       focusInput: deps.focusInput,
       logger: deps.logger,
       dragPreviewStore: previewStore,
+      interactionCoordinator,
     },
   );
 
@@ -384,6 +401,7 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     focusInput: deps.focusInput,
     logger: deps.logger,
     zoomFactor: deps.zoomFactor,
+    interactionCoordinator,
   });
 
   const applyFloatingDragTranslation = (
@@ -756,6 +774,14 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
     if (!rect) {
       return;
     }
+    // Engine 3.1 §4: claim the editor's single gesture slot before any
+    // drag state is armed. Rejection leaves the active gesture (preview,
+    // capture, cursor, selection) completely untouched.
+    const release = interactionCoordinator.acquire("object-drag");
+    if (!release) {
+      return;
+    }
+    releaseDragInteraction = release;
 
     const selectedImage = getSelectedImageInfo(deps.state);
     floatingImageDrag = selectedImage?.run.image.floating
@@ -826,6 +852,11 @@ function createEditorImageOperationsImpl(deps: EditorImageOperationsDeps) {
   ): void => {
     event.preventDefault();
     event.stopPropagation();
+    // Engine 3.1 §4: a press arriving while another gesture owns the
+    // editor must not even change the selection on its way to rejection.
+    if (interactionCoordinator.isActive()) {
+      return;
+    }
 
     const paragraph = getDocumentParagraphs(deps.state.document).find(
       (p): boolean => p.id === paragraphId,

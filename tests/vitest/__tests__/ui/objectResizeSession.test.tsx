@@ -20,6 +20,10 @@ import {
   resizeSelectedImage,
 } from "@/core/commands/image.js";
 import { createResizeSession } from "@/app/controllers/createResizeSession.js";
+import {
+  createInteractionCoordinator,
+  type InteractionCoordinator,
+} from "@/app/controllers/interactionCoordinator.js";
 import type { EditorHistoryState } from "@/ui/editorHistory.js";
 import { createEditorLogger } from "@/utils/logger.js";
 
@@ -64,7 +68,10 @@ function currentImageSize(state: EditorState): {
   return { width: image.width, height: image.height };
 }
 
-function harness(rotation = 0): {
+function harness(
+  rotation = 0,
+  interactionCoordinator?: InteractionCoordinator,
+): {
   paragraphId: string;
   session: ReturnType<typeof createResizeSession>;
   state: () => EditorState;
@@ -125,6 +132,7 @@ function harness(rotation = 0): {
       cloneState: (source): EditorState => source,
       focusInput: (): void => undefined,
       logger: createEditorLogger("test"),
+      interactionCoordinator,
     },
   );
 
@@ -312,6 +320,45 @@ describe("resize session gesture lifecycle", () => {
     );
     window.dispatchEvent(pointerEvent("pointerup", { x: 160, y: 120 }));
     expect(h.history().undoStack).toHaveLength(0);
+    h.session.stop();
+  });
+
+  // Engine 3.1 (§4): while another controller owns the editor's single
+  // interaction slot, resize must not start — no state change, no preview
+  // side effects, no history — and must work again after release.
+  it("refuses to start while a competing gesture owns the coordinator", () => {
+    const coordinator = createInteractionCoordinator();
+    const h = harness(0, coordinator);
+    const competingRelease = coordinator.acquire("object-drag");
+    expect(competingRelease).not.toBeNull();
+
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 180, y: 100 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 180, y: 100 }));
+    expect(currentImageSize(h.state())).toEqual({ width: 200, height: 100 });
+    expect(h.history().undoStack).toHaveLength(0);
+    expect(coordinator.activeMode()).toBe("object-drag");
+
+    competingRelease?.();
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
+    expect(coordinator.activeMode()).toBe("object-resize");
+    window.dispatchEvent(pointerEvent("pointermove", { x: 150, y: 100 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 150, y: 100 }));
+    expect(currentImageSize(h.state())).toEqual({ width: 250, height: 100 });
+    expect(h.history().undoStack).toHaveLength(1);
+    expect(coordinator.isActive()).toBe(false);
     h.session.stop();
   });
 });

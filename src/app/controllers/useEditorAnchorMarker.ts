@@ -29,6 +29,7 @@ import {
   acquireInteractionCursor,
   type InteractionCursorHandle,
 } from "./interactionCursor.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 
 export interface FloatingReanchorTarget {
   position: EditorPosition;
@@ -70,6 +71,11 @@ export interface AnchorMarkerDragDeps {
    * paragraph instead of resolving the drop blind on pointerup.
    */
   onDragTargetChange?: (target: FloatingReanchorTarget | null) => void;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4). When present the
+   * drag must acquire the single gesture slot; rejection is a no-op.
+   */
+  interactionCoordinator?: InteractionCoordinator;
   isReadOnly: () => boolean;
   focusInput: () => void;
   logger: EditorLogger;
@@ -90,6 +96,8 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
   let cursor: InteractionCursorHandle | null = null;
   /** Last notified destination paragraph, to avoid signal churn per move. */
   let notifiedTargetParagraphId: string | null = null;
+  /** Coordinator lease for the active drag; released in `release`. */
+  let releaseInteraction: (() => void) | null = null;
 
   const notifyTarget = (target: FloatingReanchorTarget | null): void => {
     const paragraphId = target?.paragraphId ?? null;
@@ -104,6 +112,8 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
   const release = (): void => {
     detachWindowListeners();
     detachWindowListeners = (): void => undefined;
+    releaseInteraction?.();
+    releaseInteraction = null;
     pointerId = null;
     initialState = null;
     startFrame = null;
@@ -144,6 +154,15 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
     if (deps.isReadOnly() || event.button !== 0 || pointerId !== null) return;
     event.preventDefault();
     event.stopPropagation();
+    // Engine 3.1 §4: claim the single gesture slot; a competing gesture
+    // (object drag/resize in flight) rejects this start invisibly.
+    if (deps.interactionCoordinator) {
+      releaseInteraction =
+        deps.interactionCoordinator.acquire("object-reanchor");
+      if (!releaseInteraction) {
+        return;
+      }
+    }
     pointerId = event.pointerId;
     initialState = deps.cloneState(deps.state());
     startFrame = deps.captureFloatingFrame?.() ?? null;

@@ -21,6 +21,7 @@ import { I18nProvider } from "@/i18n/I18nContext.js";
 import { startIconObserver, stopIconObserver } from "./utils/IconManager.js";
 import { syncCanvasDebugApiVisibility } from "./canvas/CanvasDebug.js";
 import { createDragPreviewStore } from "./canvas/dragPreview.js";
+import { createInteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 import {
   applyStoredPreciseFontPreference,
   isLocalFontAccessSupported,
@@ -161,6 +162,13 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
   // multiple editors on one page never preview into each other.
   const dragPreviewStore = createDragPreviewStore();
 
+  // Engine 3.1: one interaction coordinator per editor instance. Every
+  // gesture controller of this editor acquires the single slot, so
+  // incompatible operations (resize vs. anchor drag vs. table resize, a
+  // second touch) cannot run simultaneously or corrupt each other's
+  // preview/capture/cursor/history. Other editors get their own.
+  const interactionCoordinator = createInteractionCoordinator();
+
   const {
     linkDialog,
     setLinkDialog,
@@ -214,6 +222,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     caretPreferences: () => ui().caret,
     getImageOps: () => interaction.imageOps,
     dragPreviewStore,
+    interactionCoordinator,
   });
   const {
     docIO,
@@ -303,6 +312,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       setEquationDialog({ isOpen: true, initial, targetRunId });
     },
     dragPreviewStore,
+    interactionCoordinator,
   });
   const {
     anchorMarkerDrag,

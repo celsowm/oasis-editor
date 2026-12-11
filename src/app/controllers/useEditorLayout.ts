@@ -53,6 +53,7 @@ import type {
   SelectedTableBox,
 } from "@/ui/canvas/CanvasSelectionGeometry.js";
 import type { CanvasLayoutSnapshot } from "@/ui/canvas/CanvasLayoutSnapshot.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 
 /** Proofing session port (PF-05): receives every layout snapshot sync. */
 export interface EditorLayoutProofingPort {
@@ -78,6 +79,13 @@ interface UseEditorLayoutProps {
    * shared module store for non-editor callers.
    */
   dragPreviewStore?: DragPreviewStore;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4/§6). While any
+   * gesture owns the editor — including the armed phase before the first
+   * preview write, and crop which never uses the preview store — a
+   * momentarily unavailable snapshot keeps the last selection boxes.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 type LayoutSyncReason =
@@ -434,7 +442,11 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       // object, a momentarily unavailable snapshot (relayout in flight)
       // must not blank the selection overlay. Keep the last boxes; the
       // next successful sync (preview change or commit) recomputes them.
-      if (dragPreviewStore.get()) {
+      // Engine 3.1 (§6): the coordinator widens this to the whole gesture —
+      // the armed phase before the first move (preview store still empty)
+      // and crop (which never writes the preview store) previously blanked
+      // the overlay on a transient snapshot outage.
+      if (dragPreviewStore.get() || props.interactionCoordinator?.isActive()) {
         return;
       }
       props.proofing?.syncSnapshot(null);

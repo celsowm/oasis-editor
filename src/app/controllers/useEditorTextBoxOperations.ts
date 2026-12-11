@@ -32,6 +32,10 @@ import {
   defaultDragPreviewStore,
   type DragPreviewStore,
 } from "@/ui/canvas/dragPreview.js";
+import {
+  createInteractionCoordinator,
+  type InteractionCoordinator,
+} from "./interactionCoordinator.js";
 
 export interface EditorTextBoxOperationsDeps {
   state: EditorState;
@@ -66,6 +70,11 @@ export interface EditorTextBoxOperationsDeps {
    * shared module store for non-editor callers.
    */
   dragPreviewStore?: DragPreviewStore;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4). Absent falls back
+   * to a coordinator local to these operations (same-family exclusion).
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 export function createEditorTextBoxOperations(
@@ -78,6 +87,8 @@ export function createEditorTextBoxOperations(
 function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   const previewStore: DragPreviewStore =
     deps.dragPreviewStore ?? defaultDragPreviewStore();
+  const interactionCoordinator: InteractionCoordinator =
+    deps.interactionCoordinator ?? createInteractionCoordinator();
 
   const getSelectedTextBoxSize = (
     current: EditorState,
@@ -139,6 +150,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       zoomFactor: deps.zoomFactor,
       getSnapContext: deps.getFloatingSnapContext,
       dragPreviewStore: previewStore,
+      interactionCoordinator,
     },
   );
 
@@ -157,6 +169,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
       focusInput: deps.focusInput,
       logger: deps.logger,
       dragPreviewStore: previewStore,
+      interactionCoordinator,
     },
   );
 
@@ -195,6 +208,8 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   // boxes keep the click-to-select behaviour. Each move re-applies the total
   // delta from the captured pre-drag state, so EMU rounding never accumulates.
   let bodyDrag: TextBoxBodyDrag | null = null;
+  /** Coordinator lease held by the active body drag; released on finish. */
+  let releaseBodyDragInteraction: (() => void) | null = null;
 
   const removeBodyDragListeners = (): void => {
     window.removeEventListener("pointermove", handleBodyDragMove);
@@ -207,6 +222,8 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   const finishBodyDrag = (): void => {
     const drag = bodyDrag;
     bodyDrag = null;
+    releaseBodyDragInteraction?.();
+    releaseBodyDragInteraction = null;
     drag?.unsubscribeLostCapture?.();
     drag?.cursor?.release();
     if (drag?.captureElement) {
@@ -346,6 +363,13 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     }
     if (bodyDrag || (typeof event.button === "number" && event.button !== 0))
       return;
+    // Engine 3.1 §4: claim the editor's single gesture slot before arming
+    // any drag state; rejection leaves the active gesture untouched.
+    const releaseInteraction = interactionCoordinator.acquire("object-drag");
+    if (!releaseInteraction) {
+      return;
+    }
+    releaseBodyDragInteraction = releaseInteraction;
     // Engine 3.0: capture on the press target and claim `grabbing` so the
     // gesture stays owned outside the box (see createResizeSession).
     const captureElement =

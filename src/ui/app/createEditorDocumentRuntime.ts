@@ -14,6 +14,7 @@ import { useEditorTransactions } from "./useEditorTransactions.js";
 import { createEditorChangeBroadcast } from "./createEditorChangeBroadcast.js";
 import type { OasisEditorAppDocumentProps } from "../OasisEditorAppProps.js";
 import type { CaretMotionPreferences } from "@/ui/caret/caretOptions.js";
+import type { InteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 import { enablePreciseFontMode } from "./localFontAccess.js";
 import { prepareDocumentFonts } from "./documentFontPreparation.js";
 
@@ -51,6 +52,11 @@ export interface EditorDocumentRuntimeDeps {
    * shared module store.
    */
   dragPreviewStore?: import("@/ui/canvas/dragPreview.js").DragPreviewStore;
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4/§6). Forwarded to
+   * the layout sync's transient-outage guard.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 /**
@@ -152,6 +158,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     caretPreferences: deps.caretPreferences,
     proofing,
     dragPreviewStore: deps.dragPreviewStore,
+    interactionCoordinator: deps.interactionCoordinator,
   });
 
   // Default persistence is created once per editor instance, keyed so two

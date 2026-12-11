@@ -1,5 +1,10 @@
 import { MERGE_KEYS, type MergeKey } from "@/core/transactionMergeKeys.js";
 import { createPointerGesture } from "./pointerGesture.js";
+import {
+  acquireInteractionCursor,
+  type InteractionCursorHandle,
+} from "./interactionCursor.js";
+import type { InteractionCoordinator } from "./interactionCoordinator.js";
 import { createSignal } from "solid-js";
 import { setSelection } from "@/core/commands/selection.js";
 import {
@@ -44,6 +49,11 @@ export interface EditorTextDragDeps {
     info: (msg: string, payload?: unknown) => void;
     warn?: (msg: string, payload?: unknown) => void;
   };
+  /**
+   * Editor-scoped interaction ownership (Engine 3.1 §4); when present the
+   * drag must acquire the single gesture slot before arming.
+   */
+  interactionCoordinator?: InteractionCoordinator;
 }
 
 function isPositionInsideSelection(
@@ -167,23 +177,25 @@ function createEditorTextDragImpl(deps: EditorTextDragDeps) {
   } | null>(null);
   let pendingStart: { x: number; y: number; position: EditorPosition } | null =
     null;
-  let cursorStyleEl: HTMLStyleElement | null = null;
+  /**
+   * Owned cursor claim (Engine 3.1 §11: the text drag previously installed
+   * a private document-wide style element; it now uses the centralized
+   * interaction cursor like every other gesture).
+   */
+  let cursorHandle: InteractionCursorHandle | null = null;
+  /** Coordinator lease for the active drag; released in `stopDrag`. */
+  let releaseInteraction: (() => void) | null = null;
   let lastDropTargetKey: string | null = null;
   let dropHit: SurfaceHit | null = null;
 
   const hideCursor = (): void => {
-    if (cursorStyleEl) {
-      cursorStyleEl.remove();
-      cursorStyleEl = null;
-    }
+    cursorHandle?.release();
+    cursorHandle = null;
   };
 
   const showCursor = (): void => {
-    if (cursorStyleEl) return;
-    cursorStyleEl = document.createElement("style");
-    cursorStyleEl.setAttribute("data-oasis-text-drag-cursor", "");
-    cursorStyleEl.textContent = `*, *::before, *::after { cursor: ${WORD_LIKE_DRAG_CURSOR} !important; }`;
-    document.head.appendChild(cursorStyleEl);
+    if (cursorHandle) return;
+    cursorHandle = acquireInteractionCursor(WORD_LIKE_DRAG_CURSOR);
   };
 
   const gesture = createPointerGesture();
@@ -205,6 +217,8 @@ function createEditorTextDragImpl(deps: EditorTextDragDeps) {
     setPointerPos(null);
     setCaretViewport(null);
     hideCursor();
+    releaseInteraction?.();
+    releaseInteraction = null;
     gesture.release();
     window.removeEventListener("pointermove", handleWindowMouseMove);
     window.removeEventListener("pointerup", handleWindowMouseUp);
@@ -356,6 +370,14 @@ function createEditorTextDragImpl(deps: EditorTextDragDeps) {
       hit: `${hit.position.paragraphId}:${hit.position.runId}[${hit.position.offset}]`,
       zone: hit.zone,
     });
+    // Engine 3.1 §4: acquire before arming the pending drag; rejection
+    // (another gesture owns the editor) leaves state untouched.
+    if (deps.interactionCoordinator) {
+      releaseInteraction = deps.interactionCoordinator.acquire("text-drag");
+      if (!releaseInteraction) {
+        return false;
+      }
+    }
     pendingStart = {
       x: event.clientX,
       y: event.clientY,
