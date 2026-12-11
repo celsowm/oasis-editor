@@ -35,7 +35,7 @@ import {
   type SnapContext,
 } from "@/core/geometry/objectSnap.js";
 import type { AnchorDragTarget, CaretBox } from "@/ui/editorUiTypes.js";
-import { createSignal } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
 import type { DragPreviewStore } from "@/ui/canvas/dragPreview.js";
 import type { InteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 import type { FloatingReanchorTarget } from "@/app/controllers/useEditorAnchorMarker.js";
@@ -710,6 +710,28 @@ function createEditorInteractionRuntimeImpl(
     proofing: deps.proofing,
     onEditorContextMenuAtPoint: deps.onEditorContextMenuAtPoint,
     interactionCoordinator: deps.interactionCoordinator,
+  });
+
+  // Engine 3.1 (§10/§18): disposal must terminate every gesture session.
+  // Sessions own window listeners, DOM pointer capture, a cursor claim
+  // and the coordinator lease; without this funnel a mid-gesture dispose
+  // leaks all of them past the editor's lifetime (the two-editor browser
+  // test disposing mid-rotate caught the stranded cursor rule). Stop is
+  // teardown-only: it never writes canonical state or history.
+  onCleanup((): void => {
+    imageOps.stopImageDrag();
+    imageOps.stopImageResize();
+    imageOps.stopImageRotate();
+    imageOps.stopImageCrop();
+    textBoxOps?.stopTextBoxResize();
+    textBoxOps?.stopTextBoxRotate();
+    textBoxOps?.stopTextBoxBodyDrag();
+    anchorMarkerDrag.cancelAnchorMarkerDrag();
+    wiring.tableResize.stop();
+    wiring.tableCornerResize.stop();
+    wiring.tableDrag.stop();
+    wiring.textDrag.stopDrag();
+    wiring.surfaceEvents.stopDragging();
   });
 
   const onEditorPointerDown = (event: PointerEvent): void => {
