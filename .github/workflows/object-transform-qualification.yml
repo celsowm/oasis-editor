@@ -76,7 +76,11 @@ jobs:
             tests/e2e/object-transform-autoscroll.spec.ts \
             tests/e2e/object-transform-visual.spec.ts \
             tests/e2e/object-interaction.spec.ts \
+            tests/e2e/object-interaction-hardening.spec.ts \
+            tests/e2e/object-interaction-triangle.spec.ts \
+            tests/e2e/object-interaction-two-editors.spec.ts \
             tests/e2e/object-transform.touch.spec.ts \
+            tests/e2e/object-interaction.touch.spec.ts \
             --project=desktop --project=touch
       - name: Object-transform + interaction suites (${{ matrix.browser }})
         if: matrix.browser != 'chromium'
@@ -86,6 +90,9 @@ jobs:
             tests/e2e/object-transform-multipage.spec.ts \
             tests/e2e/object-transform-instances.spec.ts \
             tests/e2e/object-interaction.spec.ts \
+            tests/e2e/object-interaction-hardening.spec.ts \
+            tests/e2e/object-interaction-triangle.spec.ts \
+            tests/e2e/object-interaction-two-editors.spec.ts \
             --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: always() && steps.browser-install.outcome == 'success'
