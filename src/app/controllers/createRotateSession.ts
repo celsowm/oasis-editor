@@ -209,6 +209,9 @@ export function createRotateSession(
     if (rotate) {
       rotate.terminated = true;
       const { committed } = lifecycle.commit();
+      // Engine 3.1 transaction integrity (see createResizeSession): push
+      // history only when the canonical write actually landed.
+      let applied = false;
       // Engine 3.0 commit order: apply before clearing the preview (see
       // createResizeSession) so the overlay never flashes the old angle.
       if (committed) {
@@ -224,10 +227,16 @@ export function createRotateSession(
               rotate.lastRotation,
             ),
           );
+          applied = true;
+        } else {
+          deps.logger.warn(`${adapter.label} rotate:commit-skipped`, {
+            paragraphId: rotate.paragraphId,
+            paragraphOffset: rotate.paragraphOffset,
+          });
         }
       }
       previewStore.set(null);
-      if (committed) {
+      if (applied) {
         pushHistory(rotate.initialState);
       }
     }
@@ -247,7 +256,11 @@ export function createRotateSession(
     deps.focusInput();
   };
 
-  const handlePointerCancel = (): void => {
+  // Engine 3.1: cancellation must respect pointer ownership (see
+  // createResizeSession) — a secondary pointer's pointercancel cannot
+  // terminate the owning pointer's rotation.
+  const handlePointerCancel = (event: PointerEvent): void => {
+    if (!pointer.owns(event)) return;
     cancel();
   };
 

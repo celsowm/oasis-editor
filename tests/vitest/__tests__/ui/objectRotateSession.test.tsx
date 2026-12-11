@@ -43,9 +43,10 @@ function pointerEvent(
   type: string,
   point: { x: number; y: number },
   shiftKey = false,
+  pointerId = 1,
 ): PointerEvent {
   return Object.assign(new Event(type), {
-    pointerId: 1,
+    pointerId,
     clientX: point.x,
     clientY: point.y,
     shiftKey,
@@ -89,6 +90,7 @@ function harness(rotation: number): {
   handle: HTMLButtonElement;
   session: ReturnType<typeof createRotateSession>;
   state: () => EditorState;
+  setState: (next: EditorState) => void;
   history: () => EditorHistoryState;
   rotation: () => number;
 } {
@@ -134,6 +136,9 @@ function harness(rotation: number): {
     handle: mountOverlay(),
     session,
     state: (): EditorState => current,
+    setState: (next): void => {
+      current = next;
+    },
     history: (): EditorHistoryState => history,
     rotation: (): number => {
       const image = getRunImage(getParagraphs(current)[0]!.runs[0]!);
@@ -212,6 +217,60 @@ describe("rotate session gesture lifecycle", () => {
 
     window.dispatchEvent(pointerEvent("pointerup", { x: 0, y: -50 }));
     expect(h.rotation()).toBeCloseTo(30, 6);
+    expect(h.history().undoStack).toHaveLength(0);
+    h.session.stop();
+  });
+
+  // Engine 3.1 (§3): a secondary pointer's cancel/move/up must not
+  // interrupt, steer, or commit the primary pointer's rotation.
+  it("ignores a secondary pointer's move, cancel and up", () => {
+    const h = harness(30);
+    h.session.start(
+      h.paragraphId,
+      0,
+      startEvent(h.handle, { x: 0, y: -50 }),
+      h.state(),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 50, y: 0 }));
+    expect(floatingDragPreview()?.rotation).toBeCloseTo(120, 6);
+
+    window.dispatchEvent(
+      pointerEvent("pointermove", { x: -50, y: 0 }, false, 2),
+    );
+    window.dispatchEvent(
+      pointerEvent("pointercancel", { x: -50, y: 0 }, false, 2),
+    );
+    window.dispatchEvent(pointerEvent("pointerup", { x: -50, y: 0 }, false, 2));
+    expect(floatingDragPreview()?.rotation).toBeCloseTo(120, 6);
+    expect(h.history().undoStack).toHaveLength(0);
+
+    // Primary continues to bearing 180°: 30 + 180 = 210, one history entry.
+    window.dispatchEvent(pointerEvent("pointermove", { x: 0, y: 50 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 0, y: 50 }));
+    expect(h.rotation()).toBeCloseTo(210, 6);
+    expect(h.history().undoStack).toHaveLength(1);
+    h.session.stop();
+  });
+
+  // Engine 3.1 (§19): paragraph vanishing mid-rotation skips the canonical
+  // write and must not push phantom history.
+  it("pushes no history when the paragraph vanishes before commit", () => {
+    const h = harness(30);
+    h.session.start(
+      h.paragraphId,
+      0,
+      startEvent(h.handle, { x: 0, y: -50 }),
+      h.state(),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 50, y: 0 }));
+    h.setState(
+      createEditorStateFromDocument(
+        createEditorDocument([
+          createEditorParagraphFromRuns([{ text: "other" }]),
+        ]),
+      ),
+    );
+    window.dispatchEvent(pointerEvent("pointerup", { x: 50, y: 0 }));
     expect(h.history().undoStack).toHaveLength(0);
     h.session.stop();
   });

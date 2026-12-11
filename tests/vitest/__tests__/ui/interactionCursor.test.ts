@@ -65,6 +65,18 @@ describe("interaction cursor manager", () => {
     expect(cursorStyleNode()).toBeNull();
   });
 
+  it("does not clobber a host cursor set while a claim is active", () => {
+    document.body.style.cursor = "crosshair";
+    const handle = acquireInteractionCursor("grabbing");
+    // The host application changes its mind mid-gesture; that newer intent
+    // must survive our teardown instead of being overwritten by the stale
+    // value saved at acquisition time.
+    document.body.style.cursor = "wait";
+    handle.release();
+    expect(document.body.style.cursor).toBe("wait");
+    document.body.style.cursor = "";
+  });
+
   it("releasing out of order keeps the remaining top claim", () => {
     const first = acquireInteractionCursor("grabbing");
     const second = acquireInteractionCursor("nesw-resize");

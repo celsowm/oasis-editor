@@ -317,6 +317,13 @@ export function createResizeSession(
     if (resize) {
       resize.terminated = true;
       const { committed } = lifecycle.commit();
+      // Engine 3.1 transaction integrity: history may be pushed only when a
+      // canonical write actually landed. The preview path applies exactly
+      // once here; if the owning paragraph vanished mid-gesture the write
+      // is skipped and the gesture must not claim a commit. The non-preview
+      // path already applied every move to canonical state, so a committed
+      // lifecycle there implies the write happened.
+      let applied = false;
       if (resize.startFrame) {
         // Engine 3.0 commit order: apply the canonical write BEFORE clearing
         // the preview, so the patched snapshot is rebuilt from committed
@@ -342,11 +349,19 @@ export function createResizeSession(
                 },
               ),
             );
+            applied = true;
+          } else {
+            deps.logger.warn(`${adapter.label} resize:commit-skipped`, {
+              paragraphId: resize.paragraphId,
+              paragraphOffset: resize.paragraphOffset,
+            });
           }
         }
         previewStore.set(null);
+      } else {
+        applied = committed;
       }
-      if (committed) {
+      if (applied && committed) {
         pushHistory(resize.initialState);
       }
     }
@@ -370,7 +385,12 @@ export function createResizeSession(
     deps.focusInput();
   };
 
-  const handlePointerCancel = (): void => {
+  // Engine 3.1: cancellation must respect pointer ownership — a secondary
+  // pointer's pointercancel (e.g. the browser claiming a second touch for
+  // scrolling) cannot terminate the owning pointer's resize. Mirrors the
+  // crop session, which already filtered this way.
+  const handlePointerCancel = (event: PointerEvent): void => {
+    if (!pointer.owns(event)) return;
     cancel();
   };
 

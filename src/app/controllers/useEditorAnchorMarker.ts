@@ -98,7 +98,12 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
     deps.onDragTargetChange?.(target);
   };
 
+  /** Detaches the per-gesture window listeners registered at drag start. */
+  let detachWindowListeners: () => void = (): void => undefined;
+
   const release = (): void => {
+    detachWindowListeners();
+    detachWindowListeners = (): void => undefined;
     pointerId = null;
     initialState = null;
     startFrame = null;
@@ -116,6 +121,23 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
     }
     captureElement = null;
     release();
+  };
+
+  // Engine 3.1: the anchor drag previously had no pointercancel path — a
+  // browser-takeover cancellation stranded the gesture (cursor claim and
+  // destination highlight stuck, later starts rejected). Cancellation now
+  // respects pointer ownership like every other gesture controller, and
+  // Escape cancels the same way (the object never moves during this
+  // gesture, so cancelling is always a document no-op).
+  const handleWindowPointerCancel = (event: PointerEvent): void => {
+    if (pointerId === null || event.pointerId !== pointerId) return;
+    cancelAnchorMarkerDrag();
+  };
+
+  const handleWindowKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || pointerId === null) return;
+    event.preventDefault();
+    cancelAnchorMarkerDrag();
   };
 
   const startAnchorMarkerDrag = (event: PointerEvent): void => {
@@ -141,6 +163,12 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
       );
     }
     cursor = acquireInteractionCursor("grabbing");
+    window.addEventListener("pointercancel", handleWindowPointerCancel);
+    window.addEventListener("keydown", handleWindowKeyDown);
+    detachWindowListeners = (): void => {
+      window.removeEventListener("pointercancel", handleWindowPointerCancel);
+      window.removeEventListener("keydown", handleWindowKeyDown);
+    };
   };
 
   const handleAnchorMarkerPointerMove = (event: PointerEvent): void => {

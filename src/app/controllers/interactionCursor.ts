@@ -14,6 +14,15 @@
  * returns a handle whose `release()` is idempotent, so session cleanup,
  * cancellation, disposal and `lostpointercapture` paths can all funnel
  * through the same deterministic teardown.
+ *
+ * Arbitration across editor instances (Engine 3.1): the browser exposes one
+ * visible cursor per document, so claims from every editor in the page join
+ * this single stack in acquisition order. The most recently acquired (and
+ * not yet released) claim is the visible one regardless of which editor
+ * instance owns it — a gesture in editor B therefore legitimately overrides
+ * the cursor of a stalled gesture in editor A until B releases, at which
+ * point A's claim becomes visible again. Out-of-order and double releases
+ * are safe: release removes exactly its own acquisition by identity.
  */
 
 export interface InteractionCursorHandle {
@@ -38,12 +47,18 @@ function syncCursorStyle(): void {
   if (!top) {
     styleElement?.remove();
     styleElement = null;
-    document.body.style.cursor = savedBodyCursor;
+    // Engine 3.1: restore the pre-gesture body cursor only when the host
+    // application has not set its own value in the meantime (we hold it at
+    // "" while a claim is active, so a non-empty value here is the host's
+    // newer intent and must not be clobbered).
+    if (document.body && document.body.style.cursor === "") {
+      document.body.style.cursor = savedBodyCursor;
+    }
     savedBodyCursor = "";
     return;
   }
   if (!styleElement) {
-    savedBodyCursor = document.body.style.cursor;
+    savedBodyCursor = document.body?.style.cursor ?? "";
     styleElement = document.createElement("style");
     styleElement.setAttribute("data-oasis-interaction-cursor", "");
     document.head.appendChild(styleElement);
@@ -51,7 +66,9 @@ function syncCursorStyle(): void {
   styleElement.textContent = `*, *::before, *::after { cursor: ${top.cursor} !important; }`;
   // Keep the body inline cursor empty while the rule owns the pointer so a
   // stale per-gesture assignment can never outlive the style node.
-  document.body.style.cursor = "";
+  if (document.body) {
+    document.body.style.cursor = "";
+  }
 }
 
 /**

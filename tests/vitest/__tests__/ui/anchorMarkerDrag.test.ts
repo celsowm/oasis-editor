@@ -60,11 +60,12 @@ function buildState(locked = false): {
 function pointer(
   type: string,
   point: { x: number; y: number } = { x: 10, y: 10 },
+  pointerId = 1,
 ): PointerEvent {
   const event = new Event(type);
   Object.defineProperties(event, {
     button: { value: 0 },
-    pointerId: { value: 1 },
+    pointerId: { value: pointerId },
     clientX: { value: point.x },
     clientY: { value: point.y },
     currentTarget: { value: null },
@@ -84,6 +85,7 @@ function harness(
 ): {
   start: () => void;
   up: (point?: { x: number; y: number }) => void;
+  dragging: () => boolean;
   state: () => EditorState;
   history: () => EditorHistoryState;
 } {
@@ -112,9 +114,18 @@ function harness(
     up: (point): void => {
       drag.handleAnchorMarkerPointerUp(pointer("pointerup", point));
     },
+    dragging: (): boolean => drag.isDragging(),
     state: (): EditorState => current,
     history: (): EditorHistoryState => history,
   };
+}
+
+function windowPointer(
+  type: string,
+  pointerId: number,
+  point: { x: number; y: number } = { x: 10, y: 10 },
+): PointerEvent {
+  return pointer(type, point, pointerId);
 }
 
 describe("anchor marker drag", () => {
@@ -220,5 +231,53 @@ describe("anchor marker drag", () => {
       position.paragraphId,
     );
     expect(h.history().undoStack).toHaveLength(1);
+  });
+
+  // Engine 3.1 (§3): the anchor drag had no pointercancel path at all — a
+  // browser-takeover cancellation stranded the gesture. The owning
+  // pointer's cancel (and Escape) now end it cleanly; a secondary
+  // pointer's cancel must not.
+  it("ignores a secondary pointercancel but ends on the owner's", () => {
+    const { state, target } = buildState();
+    const h = harness(state, () => ({
+      position: target,
+      paragraphId: target.paragraphId,
+      offsetX: 42,
+      offsetY: 64,
+    }));
+
+    h.start();
+    expect(h.dragging()).toBe(true);
+    window.dispatchEvent(windowPointer("pointercancel", 2));
+    expect(h.dragging()).toBe(true);
+
+    window.dispatchEvent(windowPointer("pointercancel", 1));
+    expect(h.dragging()).toBe(false);
+    expect(h.state()).toBe(state);
+    expect(h.history().undoStack).toHaveLength(0);
+
+    // A late pointerup for the cancelled pointer is a no-op.
+    h.up();
+    expect(h.state()).toBe(state);
+    expect(h.history().undoStack).toHaveLength(0);
+  });
+
+  it("cancels the anchor drag on Escape without touching state", () => {
+    const { state, target } = buildState();
+    const h = harness(state, () => ({
+      position: target,
+      paragraphId: target.paragraphId,
+      offsetX: 42,
+      offsetY: 64,
+    }));
+
+    h.start();
+    expect(h.dragging()).toBe(true);
+    window.dispatchEvent(
+      Object.assign(new Event("keydown"), { key: "Escape" }),
+    );
+    expect(h.dragging()).toBe(false);
+    expect(h.state()).toBe(state);
+    expect(h.history().undoStack).toHaveLength(0);
   });
 });

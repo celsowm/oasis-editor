@@ -199,7 +199,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
   const removeBodyDragListeners = (): void => {
     window.removeEventListener("pointermove", handleBodyDragMove);
     window.removeEventListener("pointerup", handleBodyDragUp);
-    window.removeEventListener("pointercancel", handleBodyDragCancel);
+    window.removeEventListener("pointercancel", handleBodyDragPointerCancel);
     window.removeEventListener("keydown", handleBodyDragKeyDown);
     window.removeEventListener("blur", handleBodyDragCancel);
   };
@@ -314,6 +314,15 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     cancelBodyDrag();
   }
 
+  // Engine 3.1: pointer cancellation must respect ownership (blur stays
+  // unfiltered above) — a secondary pointer's pointercancel cannot kill the
+  // owning pointer's text-box drag mid-flight.
+  function handleBodyDragPointerCancel(event: PointerEvent): void {
+    const drag = bodyDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    cancelBodyDrag();
+  }
+
   function handleBodyDragKeyDown(event: KeyboardEvent): void {
     if (event.key !== "Escape") return;
     event.preventDefault();
@@ -368,7 +377,7 @@ function createEditorTextBoxOperationsImpl(deps: EditorTextBoxOperationsDeps) {
     }
     window.addEventListener("pointermove", handleBodyDragMove);
     window.addEventListener("pointerup", handleBodyDragUp);
-    window.addEventListener("pointercancel", handleBodyDragCancel);
+    window.addEventListener("pointercancel", handleBodyDragPointerCancel);
     window.addEventListener("keydown", handleBodyDragKeyDown);
     window.addEventListener("blur", handleBodyDragCancel);
     deps.logger.info(`text box drag:start ${paragraphId}@${paragraphOffset}`);

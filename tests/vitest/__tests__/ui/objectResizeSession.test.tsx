@@ -41,9 +41,10 @@ function buildImageState(image: EditorImageRunData): EditorState {
 function pointerEvent(
   type: string,
   point: { x: number; y: number },
+  pointerId = 1,
 ): PointerEvent {
   return Object.assign(new Event(type), {
-    pointerId: 1,
+    pointerId,
     clientX: point.x,
     clientY: point.y,
     shiftKey: false,
@@ -67,6 +68,7 @@ function harness(rotation = 0): {
   paragraphId: string;
   session: ReturnType<typeof createResizeSession>;
   state: () => EditorState;
+  setState: (next: EditorState) => void;
   history: () => EditorHistoryState;
   applied: EditorState[];
 } {
@@ -130,6 +132,9 @@ function harness(rotation = 0): {
     paragraphId,
     session,
     state: (): EditorState => current,
+    setState: (next): void => {
+      current = next;
+    },
     history: (): EditorHistoryState => history,
     applied,
   };
@@ -244,6 +249,69 @@ describe("resize session gesture lifecycle", () => {
     expect(currentImageSize(h.state()).width).toBeCloseTo(230.4, 9);
     window.dispatchEvent(pointerEvent("pointerup", { x: 130.4, y: 100 }));
     expect(h.history().undoStack).toHaveLength(1);
+    h.session.stop();
+  });
+
+  // Engine 3.1 (§3): pointercancel must respect ownership. A secondary
+  // pointer (second finger, browser scroll takeover) cancelling must not
+  // terminate the primary pointer's resize, and its move/up must neither
+  // steer nor commit the gesture.
+  it("ignores a secondary pointer's move, cancel and up", () => {
+    const h = harness();
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 150, y: 100 }));
+    expect(currentImageSize(h.state()).width).toBe(250);
+
+    window.dispatchEvent(pointerEvent("pointermove", { x: 400, y: 400 }, 2));
+    expect(currentImageSize(h.state()).width).toBe(250);
+    window.dispatchEvent(
+      pointerEvent("pointercancel", { x: 400, y: 400 }, 2),
+    );
+    window.dispatchEvent(pointerEvent("pointerup", { x: 400, y: 400 }, 2));
+    expect(h.history().undoStack).toHaveLength(0);
+
+    // The primary pointer continues and commits exactly one transformation.
+    window.dispatchEvent(pointerEvent("pointermove", { x: 170, y: 110 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 170, y: 110 }));
+    expect(currentImageSize(h.state())).toEqual({ width: 270, height: 110 });
+    expect(h.history().undoStack).toHaveLength(1);
+    h.session.stop();
+  });
+
+  // Engine 3.1 (§19): if the owning paragraph disappears mid-gesture, the
+  // canonical write is skipped and no phantom history entry may be pushed
+  // (preview path; the moved size was only ever in the preview store).
+  it("pushes no history when the paragraph vanishes before commit", () => {
+    const h = harness();
+    h.session.start(
+      h.paragraphId,
+      0,
+      "se",
+      startEvent({ x: 100, y: 100 }),
+      h.state(),
+      {
+        center: { x: 100, y: 50 },
+        width: 200,
+        height: 100,
+        rotationDeg: 0,
+      },
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { x: 160, y: 120 }));
+    h.setState(
+      createEditorStateFromDocument(
+        createEditorDocument([
+          createEditorParagraphFromRuns([{ text: "other" }]),
+        ]),
+      ),
+    );
+    window.dispatchEvent(pointerEvent("pointerup", { x: 160, y: 120 }));
+    expect(h.history().undoStack).toHaveLength(0);
     h.session.stop();
   });
 });
