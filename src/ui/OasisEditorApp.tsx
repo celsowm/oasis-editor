@@ -19,7 +19,11 @@ import type { CommandSearchEntry } from "@/core/commands/commandSearch.js";
 import { createTranslator, type Locale } from "@/i18n/index.js";
 import { I18nProvider } from "@/i18n/I18nContext.js";
 import { startIconObserver, stopIconObserver } from "./utils/IconManager.js";
-import { syncCanvasDebugApiVisibility } from "./canvas/CanvasDebug.js";
+import {
+  registerCanvasDebugInteractionProvider,
+  syncCanvasDebugApiVisibility,
+} from "./canvas/CanvasDebug.js";
+import { activeInteractionCursor } from "@/app/controllers/interactionCursor.js";
 import { createDragPreviewStore } from "./canvas/dragPreview.js";
 import { createInteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 import {
@@ -168,6 +172,23 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
   // second touch) cannot run simultaneously or corrupt each other's
   // preview/capture/cursor/history. Other editors get their own.
   const interactionCoordinator = createInteractionCoordinator();
+
+  // Engine 3.1 (§23): opt-in interaction diagnostics for the canvas debug
+  // API (exists only in VITE_OASIS_CANVAS_DEBUG builds; no document data).
+  registerCanvasDebugInteractionProvider(
+    (): {
+      activeMode: string | null;
+      hasPreview: boolean;
+      cursor: string | null;
+    } => ({
+      activeMode: interactionCoordinator.activeMode(),
+      hasPreview: dragPreviewStore.get() !== null,
+      cursor: activeInteractionCursor(),
+    }),
+  );
+  onCleanup((): void => {
+    registerCanvasDebugInteractionProvider(null);
+  });
 
   const {
     linkDialog,

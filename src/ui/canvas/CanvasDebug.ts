@@ -139,6 +139,21 @@ export interface CanvasDebugLayoutSnapshot {
   }>;
 }
 
+/**
+ * Engine 3.1 (§23) interaction diagnostics: the owning gesture mode, the
+ * transient preview presence, and the visible owned-cursor claim. Opt-in
+ * only (the whole API exists solely under `VITE_OASIS_CANVAS_DEBUG=1`);
+ * carries no document content.
+ */
+export interface CanvasDebugInteractionState {
+  /** Coordinator mode owning the editor's gesture slot, or null. */
+  activeMode: string | null;
+  /** Whether a transient drag preview is currently recorded. */
+  hasPreview: boolean;
+  /** Visible owned cursor (document-level stack top), or null. */
+  cursor: string | null;
+}
+
 /** Debug API for inspecting canvas hit-testing and layout, exposed on `window.__oasisCanvasDebug`. */
 export interface OasisCanvasDebugApi {
   /** @returns The most recent hit-test result, or null. */
@@ -151,6 +166,21 @@ export interface OasisCanvasDebugApi {
   getMissEvents: () => CanvasDebugMissEvent[];
   /** Clears all recorded miss events. */
   clearMissEvents: () => void;
+  /** @returns Interaction-owner diagnostics, or null when unregistered. */
+  getInteractionState: () => CanvasDebugInteractionState | null;
+}
+
+let interactionStateProvider: (() => CanvasDebugInteractionState) | null = null;
+
+/**
+ * Registers the interaction-state provider for the debug API (last
+ * mounted editor wins; debug builds only). `OasisEditorApp` registers its
+ * coordinator/preview/cursor readers and unregisters on cleanup.
+ */
+export function registerCanvasDebugInteractionProvider(
+  provider: (() => CanvasDebugInteractionState) | null,
+): void {
+  interactionStateProvider = provider;
 }
 
 declare global {
@@ -408,6 +438,8 @@ function buildApi(): OasisCanvasDebugApi {
     clearMissEvents: (): void => {
       missEvents = [];
     },
+    getInteractionState: (): CanvasDebugInteractionState | null =>
+      interactionStateProvider ? interactionStateProvider() : null,
   };
 }
 
