@@ -80,6 +80,8 @@ export interface EditorViewOverlayInput {
   dragPreviewStore?: DragPreviewStore;
   /** Anchor-drag destination feedback (Engine 3.0). */
   anchorDragTarget?: Accessor<AnchorDragTarget | null>;
+  /** True while an anchor drag is in flight (Engine 3.1 §17). */
+  anchorDragActive?: Accessor<boolean>;
 }
 
 /** Owner of the editor element refs. */
@@ -213,6 +215,7 @@ export function buildEditorViewProps(
     imageCropMode: overlayInput.imageCropMode,
     dragPreviewStore: overlayInput.dragPreviewStore,
     anchorDragTarget: overlayInput.anchorDragTarget,
+    anchorDragActive: overlayInput.anchorDragActive,
   };
 
   const refs: OasisEditorEditorRefProps = {

@@ -19,6 +19,10 @@ import { getSelectedImageRun } from "@/core/commands/image.js";
 import { getSelectedTextBoxRun } from "@/core/commands/textBox.js";
 import { createEditorStateFromDocument as createState } from "@/core/editorState.js";
 import { createEditorAnchorMarkerDrag } from "@/app/controllers/useEditorAnchorMarker.js";
+import {
+  acquireInteractionCursor,
+  activeInteractionCursor,
+} from "@/app/controllers/interactionCursor.js";
 import { createEditorLogger } from "@/utils/logger.js";
 
 function buildState(locked = false): {
@@ -84,6 +88,7 @@ function harness(
   readOnly = false,
 ): {
   start: () => void;
+  move: () => void;
   up: (point?: { x: number; y: number }) => void;
   dragging: () => boolean;
   state: () => EditorState;
@@ -111,6 +116,9 @@ function harness(
   });
   return {
     start: (): void => drag.startAnchorMarkerDrag(pointer("pointerdown")),
+    move: (): void => {
+      drag.handleAnchorMarkerPointerMove(pointer("pointermove"));
+    },
     up: (point): void => {
       drag.handleAnchorMarkerPointerUp(pointer("pointerup", point));
     },
@@ -260,6 +268,50 @@ describe("anchor marker drag", () => {
     h.up();
     expect(h.state()).toBe(state);
     expect(h.history().undoStack).toHaveLength(0);
+  });
+
+  // Engine 3.1 (§17): while no legal destination is under the pointer the
+  // owned cursor escalates to not-allowed (stacked over grabbing), and
+  // restores grabbing over a valid target; everything releases on drop.
+  it("shows not-allowed over invalid destinations during the drag", () => {
+    const { state, target } = buildState();
+    let currentTarget: {
+      position: ReturnType<typeof paragraphOffsetToPosition>;
+      paragraphId: string;
+      offsetX: number;
+      offsetY: number;
+    } | null = null;
+    const h = harness(state, () => currentTarget);
+    const baseline = acquireInteractionCursor("grabbing");
+    try {
+      h.start();
+      expect(activeInteractionCursor()).toBe("grabbing");
+
+      h.move();
+      expect(activeInteractionCursor()).toBe("not-allowed");
+
+      currentTarget = {
+        position: target,
+        paragraphId: target.paragraphId,
+        offsetX: 42,
+        offsetY: 64,
+      };
+      h.move();
+      expect(activeInteractionCursor()).toBe("grabbing");
+
+      currentTarget = null;
+      h.move();
+      expect(activeInteractionCursor()).toBe("not-allowed");
+
+      h.up();
+      expect(activeInteractionCursor()).toBe("grabbing");
+      expect(h.dragging()).toBe(false);
+      expect(h.state()).toBe(state);
+      expect(h.history().undoStack).toHaveLength(0);
+    } finally {
+      baseline.release();
+    }
+    expect(activeInteractionCursor()).toBeNull();
   });
 
   it("cancels the anchor drag on Escape without touching state", () => {

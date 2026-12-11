@@ -72,6 +72,12 @@ export interface AnchorMarkerDragDeps {
    */
   onDragTargetChange?: (target: FloatingReanchorTarget | null) => void;
   /**
+   * Engine 3.1 (§17): drag lifecycle edge so the view can distinguish
+   * "dragging over an invalid destination" from "not dragging" (the
+   * target signal alone is null in both states).
+   */
+  onDragActiveChange?: (active: boolean) => void;
+  /**
    * Editor-scoped interaction ownership (Engine 3.1 §4). When present the
    * drag must acquire the single gesture slot; rejection is a no-op.
    */
@@ -98,8 +104,22 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
   let notifiedTargetParagraphId: string | null = null;
   /** Coordinator lease for the active drag; released in `release`. */
   let releaseInteraction: (() => void) | null = null;
+  /**
+   * §17 invalid-destination cursor claim: stacked above the drag's
+   * `grabbing` claim while no legal target is under the pointer, released
+   * as soon as a valid target appears (innermost claim wins).
+   */
+  let invalidCursor: InteractionCursorHandle | null = null;
 
   const notifyTarget = (target: FloatingReanchorTarget | null): void => {
+    // §17: validity transitions drive the not-allowed cursor claim even
+    // when the paragraph id does not change (invalid → invalid moves).
+    if (target === null) {
+      invalidCursor ??= acquireInteractionCursor("not-allowed");
+    } else if (invalidCursor) {
+      invalidCursor.release();
+      invalidCursor = null;
+    }
     const paragraphId = target?.paragraphId ?? null;
     if (paragraphId === notifiedTargetParagraphId) return;
     notifiedTargetParagraphId = paragraphId;
@@ -114,6 +134,9 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
     detachWindowListeners = (): void => undefined;
     releaseInteraction?.();
     releaseInteraction = null;
+    invalidCursor?.release();
+    invalidCursor = null;
+    deps.onDragActiveChange?.(false);
     pointerId = null;
     initialState = null;
     startFrame = null;
@@ -182,6 +205,7 @@ export function createEditorAnchorMarkerDrag(deps: AnchorMarkerDragDeps): {
       );
     }
     cursor = acquireInteractionCursor("grabbing");
+    deps.onDragActiveChange?.(true);
     window.addEventListener("pointercancel", handleWindowPointerCancel);
     window.addEventListener("keydown", handleWindowKeyDown);
     detachWindowListeners = (): void => {

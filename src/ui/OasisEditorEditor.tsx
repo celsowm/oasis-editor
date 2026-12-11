@@ -378,6 +378,16 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
               "min-height": `${viewportSize().height / zoomFactor()}px`,
               transform: `scale(${zoomFactor()})`,
               "transform-origin": "top left",
+              // Engine 3.1 (§9): manipulation controls counter-scale
+              // against zoom (clamped) so hit targets stay usable at 50%
+              // and restrained at 200% instead of tracking content zoom.
+              "--oasis-handle-scale": `${Math.min(
+                1.5,
+                Math.max(0.5, 1 / zoomFactor()),
+              )}`,
+              "--oasis-handle-inverse": `${
+                1 / Math.min(1.5, Math.max(0.5, 1 / zoomFactor()))
+              }`,
             }}
           >
             <CanvasEditorSurface
@@ -434,6 +444,10 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                     }
                     dropTargetValid={() =>
                       overlays().anchorDragTarget?.() != null
+                    }
+                    draggingInvalid={() =>
+                      (overlays().anchorDragActive?.() ?? false) &&
+                      overlays().anchorDragTarget?.() == null
                     }
                     onPointerDown={
                       canReanchor()

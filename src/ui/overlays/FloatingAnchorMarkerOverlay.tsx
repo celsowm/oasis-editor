@@ -67,6 +67,12 @@ export function FloatingAnchorMarkerOverlay(props: {
   label: string;
   /** True while a legal destination paragraph is under the pointer. */
   dropTargetValid?: boolean | (() => boolean);
+  /**
+   * True while dragging with NO legal destination under the pointer
+   * (Engine 3.1 §17): renders the explicit invalid state instead of the
+   * idle appearance, so a drop that would do nothing is never silent.
+   */
+  draggingInvalid?: boolean | (() => boolean);
   /** Present only when the anchor may be reassigned (main story, unlocked). */
   onPointerDown?: (
     event: PointerEvent & { currentTarget: HTMLElement },
@@ -101,12 +107,17 @@ export function FloatingAnchorMarkerOverlay(props: {
   );
   // Reactive validity: evaluated per render so the attribute follows the
   // destination paragraph under the pointer during the drag.
-  const dropTarget = (): "valid" | "none" => {
+  const dropTarget = (): "valid" | "invalid" | "none" => {
     const valid =
       typeof props.dropTargetValid === "function"
         ? props.dropTargetValid()
         : props.dropTargetValid;
-    return valid ? "valid" : "none";
+    if (valid) return "valid";
+    const invalid =
+      typeof props.draggingInvalid === "function"
+        ? props.draggingInvalid()
+        : props.draggingInvalid;
+    return invalid ? "invalid" : "none";
   };
   if (props.onPointerDown) {
     return (

@@ -338,6 +338,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
   const {
     anchorMarkerDrag,
     anchorDragTarget,
+    anchorDragActive,
     layoutOptionsOverlay,
     fr,
     tableOps,
@@ -557,6 +558,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       imageCropMode: imageOps.cropMode,
       dragPreviewStore,
       anchorDragTarget,
+      anchorDragActive,
     },
     refs: { focusController },
     files: {

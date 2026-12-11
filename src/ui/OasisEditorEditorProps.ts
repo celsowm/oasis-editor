@@ -84,6 +84,8 @@ export interface OasisEditorEditorOverlayProps {
   dragPreviewStore?: DragPreviewStore;
   /** Anchor-drag destination feedback (Engine 3.0); null outside the drag. */
   anchorDragTarget?: Accessor<AnchorDragTarget | null>;
+  /** True while an anchor drag is in flight (Engine 3.1 §17). */
+  anchorDragActive?: Accessor<boolean>;
 }
 
 export interface OasisEditorEditorRefProps {

@@ -543,6 +543,8 @@ function createEditorInteractionRuntimeImpl(
   // the editor can paint it while the pointer is still down.
   const [anchorDragTarget, setAnchorDragTarget] =
     createSignal<AnchorDragTarget | null>(null);
+  // Engine 3.1 (§17): distinguishes dragging-over-invalid from idle.
+  const [anchorDragActive, setAnchorDragActive] = createSignal(false);
 
   const anchorMarkerDrag = createEditorAnchorMarkerDrag({
     state: (): EditorState => state,
@@ -558,6 +560,9 @@ function createEditorInteractionRuntimeImpl(
             }
           : null,
       );
+    },
+    onDragActiveChange: (active: boolean): void => {
+      setAnchorDragActive(active);
     },
     getFloatingReanchorTarget: (clientX, clientY) =>
       captureFloatingReanchorTarget(clientX, clientY, { allowSamePage: true }),
@@ -750,6 +755,7 @@ function createEditorInteractionRuntimeImpl(
     selectedTextBoxRun,
     anchorMarkerDrag,
     anchorDragTarget,
+    anchorDragActive,
     layoutOptionsOverlay,
     fr,
     resolveSurfaceHitAtPoint,

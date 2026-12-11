@@ -655,6 +655,19 @@ for (const zoom of [50, 70, 90, 130, 170, 200]) {
     );
     expect(maxErr).toBeLessThanOrEqual(0.5);
     expect(knobErr).toBeLessThanOrEqual(1);
+    // §9: hit targets counter-scale (clamp(1/z, .5, 1.5) in content space)
+    // so their client size stays in a usable band at every zoom.
+    const handleW = await page.evaluate((selector) => {
+      const h = document.querySelector<HTMLElement>(
+        `${selector} .oasis-editor-resize-handle[data-direction="se"]`,
+      );
+      return h?.getBoundingClientRect().width ?? -1;
+    }, OVERLAY);
+    const expectedW = 28 * Math.min(1.5, Math.max(0.5, 1 / z)) * z;
+    console.log(
+      `ZOOM ${zoom}% handleClientW=${handleW.toFixed(2)} expected=${expectedW.toFixed(2)}`,
+    );
+    expect(Math.abs(handleW - expectedW)).toBeLessThanOrEqual(2);
     if (zoom === 50 || zoom === 200) {
       const geo = await borderGeometry(page, rect);
       console.log(
@@ -869,4 +882,189 @@ test("dark theme: selection, anchor and mid-resize stay visible (painted pixels)
   expect(anchorPixels.some((p) => p.a > 200)).toBe(true);
   await page.mouse.up();
   await page.keyboard.up("Alt");
+});
+
+// ---------------------------------------------------------------------------
+// §9 handle counter-scaling at extreme zoom on a minimal object
+// ---------------------------------------------------------------------------
+
+test("small object at 200% zoom: handles counter-scale and stay pressable", async ({
+  page,
+}) => {
+  const state = cloneWithImageTransform(floatingState, (image) => {
+    image.width = 30;
+    image.height = 30;
+  });
+  await gotoEditor(page, state);
+  const entry = await floatingEntry(page);
+  await selectByEntryClick(page, entry);
+  await setZoom(page, 200);
+  await page.waitForTimeout(250);
+
+  const sizes = await page.evaluate((selector) => {
+    const handles = document.querySelectorAll<HTMLElement>(
+      `${selector} .oasis-editor-resize-handle`,
+    );
+    return Array.from(handles).map((h) => {
+      const r = h.getBoundingClientRect();
+      return { dir: h.dataset.direction, w: r.width, h: r.height };
+    });
+  }, OVERLAY);
+  expect(sizes.length).toBe(8);
+  for (const s of sizes) {
+    // 28px target counter-scaled by clamp(1/2, .5, 1.5)=0.5 in content
+    // space, rendered at 200% zoom => 28 client px (not 56).
+    expect(s.w, `${s.dir} handle client width at 200%`).toBeGreaterThanOrEqual(26);
+    expect(s.w, `${s.dir} handle client width at 200%`).toBeLessThanOrEqual(30);
+  }
+  const { centers } = await measureOverlay(page);
+  const diag = Math.hypot(
+    centers.se!.x - centers.nw!.x,
+    centers.se!.y - centers.nw!.y,
+  );
+  expect(diag).toBeGreaterThan(40);
+  // The SE target is pressable and owns the gesture (diagnostics API).
+  await page.mouse.move(centers.se!.x, centers.se!.y);
+  await page.mouse.down();
+  await expect
+    .poll(
+      async () =>
+        (
+          await page.evaluate(() =>
+            window.__oasisCanvasDebug?.getInteractionState(),
+          )
+        )?.activeMode ?? null,
+      { timeout: 10_000 },
+    )
+    .toBe("object-resize");
+  await page.mouse.up();
+});
+
+// ---------------------------------------------------------------------------
+// §17 anchor invalid-destination feedback
+// ---------------------------------------------------------------------------
+
+test("anchor drag: invalid destination shows not-allowed + invalid badge; Escape commits nothing", async ({
+  page,
+}) => {
+  await gotoEditor(page, floatingState);
+  const entry = await floatingEntry(page);
+  await selectByEntryClick(page, entry);
+  const anchorBox = await page.locator(".oasis-editor-floating-anchor").boundingBox();
+  if (!anchorBox) throw new Error("anchor marker not found");
+  const ax = anchorBox.x + anchorBox.width / 2;
+  const ay = anchorBox.y + anchorBox.height / 2;
+
+  await page.mouse.move(ax, ay);
+  await page.mouse.down();
+  // Drag up over the ribbon: no legal destination paragraph there.
+  const invalid = { x: ax + 260, y: Math.max(30, ay - 260) };
+  await page.mouse.move(invalid.x, invalid.y, { steps: 6 });
+  await page.waitForTimeout(200);
+  const badge = page.locator(".oasis-editor-floating-anchor");
+  await expect(badge).toHaveAttribute("data-drop-target", "invalid");
+  const cursorHere = await page.evaluate((pt: Pt) => {
+    const t = document.elementFromPoint(pt.x, pt.y);
+    return t ? getComputedStyle(t).cursor : "?";
+  }, invalid);
+  expect(cursorHere).toBe("not-allowed");
+
+  // Back over a legal paragraph: valid affordance + grabbing cursor.
+  await page.mouse.move(ax + 120, ay + 95, { steps: 5 });
+  await page.waitForTimeout(150);
+  await expect(badge).toHaveAttribute("data-drop-target", "valid");
+
+  // Escape instead of dropping on invalid: nothing is committed.
+  await page.mouse.move(invalid.x, invalid.y, { steps: 5 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  const ruleGone = await page.evaluate(
+    () =>
+      document.querySelector("style[data-oasis-interaction-cursor]") === null,
+  );
+  expect(ruleGone).toBe(true);
+  const after = await floatingEntry(page);
+  expect(after.paragraphId).toBe(entry.paragraphId);
+});
+
+// ---------------------------------------------------------------------------
+// §5/§18 selection persistence + mid-gesture invalidation safety
+// ---------------------------------------------------------------------------
+
+test("object selection survives scroll and zoom changes (no deselect on transient layout)", async ({
+  page,
+}) => {
+  await gotoEditor(page, floatingState);
+  const entry = await floatingEntry(page);
+  await selectByEntryClick(page, entry);
+  const selectionOf = async (): Promise<string | null> =>
+    page.evaluate(
+      () =>
+        window.__oasisCanvasDebug?.getSelection()?.anchor.paragraphId ?? null,
+    );
+  expect(await selectionOf()).toBe(entry.paragraphId);
+
+  const center = await page.evaluate((selector) => {
+    const r = document.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  }, OVERLAY);
+  if (!center) throw new Error("overlay missing");
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(350);
+  await expect(page.locator(OVERLAY)).toBeVisible();
+  expect(await selectionOf()).toBe(entry.paragraphId);
+
+  await setZoom(page, 150);
+  await expect(page.locator(OVERLAY)).toBeVisible();
+  expect(await selectionOf()).toBe(entry.paragraphId);
+  expect(await page.locator(".oasis-editor-floating-anchor").isVisible()).toBe(true);
+});
+
+test("zoom change mid-resize ends coherently (no leaked cursor, at most one commit)", async ({
+  page,
+}) => {
+  await gotoEditor(page, floatingState);
+  const entry = await floatingEntry(page);
+  await selectByEntryClick(page, entry);
+  const { centers } = await measureOverlay(page);
+  const se = centers.se!;
+  await page.keyboard.down("Alt");
+  await page.mouse.move(se.x, se.y);
+  await page.mouse.down();
+  await page.mouse.move(se.x + 40, se.y + 25, { steps: 4 });
+  await page.waitForTimeout(120);
+
+  // Force layout invalidation mid-gesture.
+  await setZoom(page, 150);
+  await page.mouse.move(se.x + 90, se.y + 55, { steps: 4 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await page.waitForTimeout(300);
+
+  const ruleGone = await page.evaluate(
+    () =>
+      document.querySelector("style[data-oasis-interaction-cursor]") === null,
+  );
+  expect(ruleGone, "no cursor rule survives the gesture").toBe(true);
+  const interaction = await page.evaluate(
+    () => window.__oasisCanvasDebug?.getInteractionState() ?? null,
+  );
+  expect(interaction?.activeMode ?? null).toBeNull();
+  await expect(page.locator(OVERLAY)).toBeVisible();
+
+  const after = await floatingEntry(page);
+  const changed = Math.abs(after.width - entry.width) > 2;
+  console.log(
+    `ZOOM-MID-DRAG committed=${changed} width=${after.width} (original ${entry.width})`,
+  );
+  if (changed) {
+    // Exactly one history entry: a single undo restores the original.
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300);
+    const undone = await floatingEntry(page);
+    expect(Math.abs(undone.width - entry.width)).toBeLessThanOrEqual(2);
+  }
 });

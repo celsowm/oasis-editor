@@ -264,6 +264,10 @@
   color: rgba(37, 99, 235, 0.95);
   z-index: 4;
   pointer-events: none;
+  /* §9: same clamped counter-scale as the resize handles (center-origin,
+     so the badge center stays on its anchor line point). */
+  transform: scale(var(--oasis-handle-scale, 1));
+  transform-origin: center;
 }
 
 .oasis-editor-floating-anchor-glyph {
@@ -286,6 +290,14 @@
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
+}
+
+/* §17: dragging over an illegal destination — explicit invalid affordance
+   (the drop commits nothing; the owned cursor is also not-allowed). */
+.oasis-editor-floating-anchor[data-drop-target="invalid"] {
+  border-color: rgba(220, 38, 38, 0.75);
+  background: rgba(220, 38, 38, 0.14);
+  color: rgba(185, 28, 28, 0.95);
 }
 
 .oasis-editor-floating-anchor[data-draggable="true"]:hover {
@@ -779,7 +791,11 @@
   border: none;
   border-radius: 0;
   background: transparent;
-  transform: translate(-50%, -50%);
+  /* Engine 3.1 (§9): counter-scale against editor zoom (clamped at the
+     zoom layer) so the 28px hit target stays usable at 50% zoom and
+     restrained at 200%. Scaling is about the element center, so handle
+     centers stay exactly on the frame points. */
+  transform: translate(-50%, -50%) scale(var(--oasis-handle-scale, 1));
   pointer-events: auto;
 }
 
@@ -867,7 +883,7 @@
   touch-action: none;
   top: -26px;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--oasis-handle-scale, 1));
   border: none;
   border-radius: 0;
   background: transparent;
@@ -904,7 +920,9 @@
   top: 50%;
   left: calc(50% - 1px);
   width: 2px;
-  height: 24px;
+  /* Stem length stays 24 content px (knob center to outline edge) even
+     though the knob button counter-scales against zoom (§9). */
+  height: calc(24px * var(--oasis-handle-inverse, 1));
   background: rgba(37, 99, 235, 0.9);
   z-index: -1;
 }
