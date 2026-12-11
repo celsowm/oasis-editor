@@ -100,11 +100,15 @@ Frame sampler during gestures (image, 180×90, small document):
 
 | Gesture | Frames | Missing | Median | p95 |
 | --- | --- | --- | --- | --- |
-| Resize (4 sampled steps, Alt) | 33 | 0 | 16.70ms | 18.20ms |
-| Rotate (4 sampled steps, Alt) | 29 | 0 | 16.70ms | 17.60ms |
+| Resize (8 sampled steps, Alt) | 67 | 0 | 16.70ms | 17.70ms |
+| Rotate (8 sampled steps, Alt) | 66 | 0 | 16.70ms | 17.60ms |
 
 Headless Chromium rAF is vsync-emulated; medians at the 60Hz frame
 budget indicate no per-move jank beyond repaint cadence on this machine.
+( CI WebKit starves rAF — the sampler asserts zero missing frames among
+sampled frames with a non-vacuity floor of 4, and bounds p95 only where
+rAF cadence is representative; locally WebKit sampled 52 frames,
+p95 30–32ms.)
 No canonical writes occur during preview (store-only moves, verified by
 unit suites); exactly one commit write per completed gesture.
 
