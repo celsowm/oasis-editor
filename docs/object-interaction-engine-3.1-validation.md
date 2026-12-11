@@ -144,8 +144,29 @@ Three distinct evidence classes, never conflated:
 
 ## 8. CI and deployment
 
-Appended after the push (§1): workflow names, run URLs, npm version and
-Pages deployment status for the 3.1 head.
+- Implementation head `4ba8d42f` (first 3.1 push): 9/10 workflows green;
+  Object Transform Qualification failed on WebKit only (frame-sampler
+  rAF starvation + poke-before-load flake — test-methodology bugs,
+  fixed in `4fc25d1f`). All other workflows succeeded, including Build
+  and Deploy Demo and Publish (v0.0.515).
+- Final head `4fc25d1f` (after rebase onto the v0.0.515 release commit):
+  - Object Transform Qualification — **success**:
+    https://github.com/celsowm/oasis-editor/actions/runs/48829389445
+    (Chromium desktop+touch and Firefox/WebKit jobs execute the new
+    interaction/hardening/triangle/two-editor suites per §3.)
+  - Build and Deploy Demo — **success**:
+    https://github.com/celsowm/oasis-editor/actions/runs/48829389452
+    (public playground serves the 3.1 build)
+  - Publish npm Package — **success**:
+    https://github.com/celsowm/oasis-editor/actions/runs/48829389527
+    (`oasis-editor@0.0.516` verified live as `latest` via
+    `npm view oasis-editor dist-tags.latest`)
+  - Also green on this head: Caret 2.0 Qualification, OOXML
+    Compatibility, Proofing WASM Qualification. (Ribbon/Style-Gallery/
+    Chart-Clipboard workflows path-filtered out: this push touched only
+    tests/docs.)
+- This closing docs commit is `[skip ci]` by design (it only records the
+  results above); the implementation head it documents is `4fc25d1f`.
 
 ## 9. Known limitations carried forward
 
