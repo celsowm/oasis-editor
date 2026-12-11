@@ -1,0 +1,322 @@
+import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
+import {
+  layoutNativeChart,
+  type ChartBox,
+  type ChartScene,
+  type ChartXY,
+} from "./nativeChartLayout.js";
+
+export type ChartTextRole = "title" | "tick" | "category" | "legend";
+
+export interface ChartTextMetrics {
+  width: number;
+  ascent: number;
+  descent: number;
+}
+
+export interface ChartTextRun {
+  role: ChartTextRole;
+  text: string;
+  fullText: string;
+  box: ChartBox;
+  baseline: number;
+  series?: number;
+  point?: number;
+}
+
+export interface ChartRule {
+  kind: "axis" | "grid";
+  from: ChartXY;
+  to: ChartXY;
+}
+
+export interface ChartLegendKey {
+  box: ChartBox;
+  series: number;
+  point?: number;
+}
+
+export interface DecoratedChartScene extends ChartScene {
+  textRuns: ChartTextRun[];
+  rules: ChartRule[];
+  legendKeys: ChartLegendKey[];
+}
+
+export type DecoratedChartResult =
+  | { kind: "scene"; scene: DecoratedChartScene }
+  | { kind: "unsupported"; reason: string };
+
+export interface ChartDecorationOptions {
+  measure: (text: string, role: ChartTextRole) => ChartTextMetrics;
+  formatTick?: (value: number) => string;
+}
+
+const PAD = 8;
+const GAP = 4;
+const KEY = 10;
+
+function unsupported(reason: string): DecoratedChartResult {
+  return { kind: "unsupported", reason };
+}
+
+function defaultTick(value: number): string {
+  return String(Number(value.toPrecision(4)));
+}
+
+function metrics(
+  options: ChartDecorationOptions,
+  text: string,
+  role: ChartTextRole,
+): ChartTextMetrics {
+  const m = options.measure(text, role);
+  if (
+    ![m.width, m.ascent, m.descent].every(Number.isFinite) ||
+    m.width < 0 ||
+    m.ascent < 0 ||
+    m.descent < 0 ||
+    m.ascent + m.descent <= 0
+  ) {
+    throw new Error("invalid-chart-text-metrics");
+  }
+  return m;
+}
+
+function lineHeight(
+  options: ChartDecorationOptions,
+  role: ChartTextRole,
+  texts: string[],
+): number {
+  return Math.max(
+    ...["Mg", ...texts].map((text) => {
+      const m = metrics(options, text, role);
+      return m.ascent + m.descent;
+    }),
+  );
+}
+
+function maxWidth(
+  options: ChartDecorationOptions,
+  role: ChartTextRole,
+  texts: string[],
+): number {
+  return Math.max(0, ...texts.map((text) => metrics(options, text, role).width));
+}
+
+/** Fit a measured run in its reserved cell; preserve the original label. */
+function run(
+  options: ChartDecorationOptions,
+  role: ChartTextRole,
+  fullText: string,
+  cell: ChartBox,
+  align: "left" | "center" | "right",
+): ChartTextRun | undefined {
+  if (cell.width <= 0 || cell.height <= 0) return undefined;
+  let text = fullText;
+  let m = metrics(options, text, role);
+  if (m.width > cell.width) {
+    const chars = Array.from(fullText);
+    const ellipsis = "…";
+    if (metrics(options, ellipsis, role).width > cell.width) return undefined;
+    // Bound work even for very long strings. The final measured candidate
+    // is checked rather than relying on a character-count approximation.
+    let low = 0;
+    let high = Math.min(chars.length, 4096);
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      const candidate = chars.slice(0, mid).join("") + ellipsis;
+      if (metrics(options, candidate, role).width <= cell.width) low = mid;
+      else high = mid - 1;
+    }
+    text = chars.slice(0, low).join("") + ellipsis;
+    m = metrics(options, text, role);
+  }
+  const height = m.ascent + m.descent;
+  if (height > cell.height || m.width > cell.width) return undefined;
+  const x =
+    cell.x +
+    (align === "right"
+      ? cell.width - m.width
+      : align === "center"
+        ? (cell.width - m.width) / 2
+        : 0);
+  const y = cell.y + (cell.height - height) / 2;
+  return {
+    role,
+    text,
+    fullText,
+    box: { x, y, width: m.width, height },
+    baseline: y + m.ascent,
+  };
+}
+
+function append(
+  scene: DecoratedChartScene,
+  text: ChartTextRun | undefined,
+): void {
+  if (text) scene.textRuns.push(text);
+}
+
+/**
+ * Shared decorated geometry. The caller injects the same font measurements
+ * for both output backends; no independent Canvas/PDF text layout is needed.
+ * The first pass obtains semantic labels, the second reserves measured cells
+ * and recomputes the plot. Unsupported or cramped layouts stay opaque.
+ */
+export function layoutDecoratedChart(
+  model: NativeChartModel,
+  width: number,
+  height: number,
+  options: ChartDecorationOptions,
+): DecoratedChartResult {
+  try {
+    const first = layoutNativeChart(model, width, height);
+    if (first.kind !== "scene") return first;
+    const base = first.scene;
+    const format = options.formatTick ?? defaultTick;
+    const tickTexts = base.ticks.map((tick) => format(tick.value));
+    const categoryTexts = base.categories.map((category) => category.text);
+    const legendTexts = base.legend.map((entry) => entry.text);
+    const th = lineHeight(options, "tick", tickTexts);
+    const ch = lineHeight(options, "category", categoryTexts);
+    const lh = Math.max(KEY, lineHeight(options, "legend", legendTexts));
+    const titleHeight = base.title
+      ? lineHeight(options, "title", [base.title])
+      : 0;
+    let left = PAD;
+    let right = width - PAD;
+    let top = PAD + (titleHeight ? titleHeight + GAP : 0);
+    let bottom = height - PAD;
+
+    const legendPos = model.legendPosition ?? "b";
+    if (!["b", "t", "l", "r", "tr"].includes(legendPos)) {
+      return unsupported("unsupported-legend-position");
+    }
+    const side = ["l", "r", "tr"].includes(legendPos);
+    let legendBox: ChartBox | undefined;
+    let legendColumns = 1;
+    let legendCellWidth = 0;
+    if (base.legend.length) {
+      const maxLegendWidth = maxWidth(options, "legend", legendTexts);
+      const desired = maxLegendWidth + KEY + 3 * GAP;
+      if (side) {
+        legendCellWidth = Math.min(desired, (right - left) * 0.4);
+        const legendHeight = base.legend.length * (lh + GAP) - GAP;
+        if (legendHeight > bottom - top) {
+          return unsupported("legend-does-not-fit");
+        }
+        legendBox = {
+          x: legendPos === "l" ? left : right - legendCellWidth,
+          y: legendPos === "tr" ? top : top + (bottom - top - legendHeight) / 2,
+          width: legendCellWidth,
+          height: legendHeight,
+        };
+        if (legendPos === "l") left += legendCellWidth + GAP;
+        else right -= legendCellWidth + GAP;
+      } else {
+        legendCellWidth = Math.min(desired, right - left);
+        legendColumns = Math.max(1, Math.floor((right - left) / legendCellWidth));
+        const rows = Math.ceil(base.legend.length / legendColumns);
+        const legendHeight = rows * (lh + GAP) - GAP;
+        legendBox = {
+          x: left,
+          y: legendPos === "t" ? top : bottom - legendHeight,
+          width: right - left,
+          height: legendHeight,
+        };
+        if (legendPos === "t") top += legendHeight + GAP;
+        else bottom -= legendHeight + GAP;
+      }
+    }
+
+    const contentLeft = left;
+    if (base.orientation === "vertical") {
+      left += Math.min(maxWidth(options, "tick", tickTexts), width * 0.3) + GAP;
+      top += th / 2;
+      bottom -= Math.max(ch + GAP, th / 2);
+    } else if (base.orientation === "horizontal") {
+      left += Math.max(
+        Math.min(maxWidth(options, "category", categoryTexts), width * 0.35) + GAP,
+        Math.min(maxWidth(options, "tick", tickTexts) / 2, width * 0.15),
+      );
+      right -= Math.min(maxWidth(options, "tick", tickTexts) / 2, width * 0.15);
+      bottom -= th + GAP;
+    }
+
+    const second = layoutNativeChart(model, width, height, {
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+    });
+    if (second.kind !== "scene") return second;
+    const scene: DecoratedChartScene = {
+      ...second.scene,
+      textRuns: [],
+      rules: [],
+      legendKeys: [],
+    };
+    const p = scene.plot;
+    if (scene.title) {
+      append(scene, run(options, "title", scene.title, {
+        x: PAD, y: PAD, width: width - 2 * PAD, height: titleHeight,
+      }, "center"));
+    }
+    if (legendBox) {
+      for (const [i, entry] of scene.legend.entries()) {
+        const x = legendBox.x + (i % legendColumns) * legendCellWidth;
+        const y = legendBox.y + Math.floor(i / legendColumns) * (lh + GAP);
+        const text = run(options, "legend", entry.text, {
+          x: x + KEY + GAP,
+          y,
+          width: legendCellWidth - KEY - 2 * GAP,
+          height: lh,
+        }, "left");
+        if (!text) return unsupported("legend-label-does-not-fit");
+        scene.legendKeys.push({
+          box: { x, y: y + (lh - KEY) / 2, width: KEY, height: KEY },
+          series: entry.series,
+          ...(entry.point === undefined ? {} : { point: entry.point }),
+        });
+        scene.textRuns.push({
+          ...text,
+          series: entry.series,
+          ...(entry.point === undefined ? {} : { point: entry.point }),
+        });
+      }
+    }
+    if (scene.orientation === "radial") return { kind: "scene", scene };
+    const horizontal = scene.orientation === "horizontal";
+    const x2 = p.x + p.width;
+    const y2 = p.y + p.height;
+    scene.rules.push(
+      { kind: "axis", from: { x: p.x, y: p.y }, to: { x: p.x, y: y2 } },
+      { kind: "axis", from: { x: p.x, y: y2 }, to: { x: x2, y: y2 } },
+    );
+    const tickSpan = (horizontal ? p.width : p.height) / Math.max(1, scene.ticks.length - 1);
+    for (const tick of scene.ticks) {
+      const pos = tick.position;
+      scene.rules.push({
+        kind: "grid",
+        from: horizontal ? { x: pos, y: p.y } : { x: p.x, y: pos },
+        to: horizontal ? { x: pos, y: y2 } : { x: x2, y: pos },
+      });
+      const cellWidth = Math.min(tickSpan - GAP, pos * 2, (width - pos) * 2);
+      if (!horizontal && th > tickSpan) continue;
+      append(scene, run(options, "tick", format(tick.value), horizontal
+        ? { x: pos - cellWidth / 2, y: y2 + GAP, width: cellWidth, height: th }
+        : { x: contentLeft, y: pos - th / 2, width: p.x - contentLeft - GAP, height: th },
+        horizontal ? "center" : "right"));
+    }
+    const slot = (horizontal ? p.height : p.width) / scene.categories.length;
+    for (const category of scene.categories) {
+      if (horizontal && slot < ch) continue;
+      append(scene, run(options, "category", category.text, horizontal
+        ? { x: contentLeft, y: category.position - ch / 2, width: p.x - contentLeft - GAP, height: ch }
+        : { x: category.position - slot / 2, y: y2 + GAP, width: slot - GAP, height: ch },
+        horizontal ? "right" : "center"));
+    }
+    return { kind: "scene", scene };
+  } catch (error) {
+    return unsupported(error instanceof Error ? error.message : "chart-layout-failed");
+  }
+}

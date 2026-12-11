@@ -57,6 +57,17 @@ B2 PR CI and OOXML Compatibility passed on f6ebe19. Object Transform
 Qualification still failed in WebKit because its frame sampler captured
 two frames against a four-frame floor; do not waive that gate.
 
+## C2 decorated layout (draft)
+
+The new decoration adapter accepts shared text metrics and optional tick
+formatting, reserves chart-local title/legend/axis cells, and requests the
+same C1 geometry with measured plot bounds. It emits text boxes/baselines,
+legend keys and grid/axis rules for both renderers. Long labels may be
+ellipsized, with full text retained. Unsupported or cramped legend layouts
+fail closed. This is still a pure module: no production Canvas/PDF wiring,
+no Word visual parity claim, no full theme/axis formatting support.
+Seven focused tests are added; CI qualification is pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

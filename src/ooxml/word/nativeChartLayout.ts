@@ -131,6 +131,7 @@ export function layoutNativeChart(
   model: NativeChartModel,
   width: number,
   height: number,
+  plotOverride?: ChartBox,
 ): ChartLayoutResult {
   if (
     !finite(width) ||
@@ -176,12 +177,23 @@ export function layoutNativeChart(
   const top = model.title ? 32 : 12;
   const left = isRadial ? 12 : 48;
   const bottom = isRadial ? 12 : 28;
-  const plot = {
+  const plot = plotOverride ?? {
     x: left,
     y: top,
     width: width - left - 12,
     height: height - top - bottom,
   };
+  if (
+    ![plot.x, plot.y, plot.width, plot.height].every(Number.isFinite) ||
+    plot.x < 0 ||
+    plot.y < 0 ||
+    plot.width < 24 ||
+    plot.height < 24 ||
+    plot.x + plot.width > width ||
+    plot.y + plot.height > height
+  ) {
+    return unsupported("invalid-plot-bounds");
+  }
   const scene: ChartScene = {
     bounds: { x: 0, y: 0, width, height },
     plot,
