@@ -35,6 +35,8 @@ for the floating image (180×90, rotation 0, DPR 1, zoom 100%):
 | Playwright touch project: `object-transform.touch.spec.ts` | **3 passed** |
 | Playwright Firefox (`playwright.object-xbrowser.config.ts`): `object-interaction` + `object-transform` | **14 passed** |
 | Playwright WebKit (same config): `object-interaction` + `object-transform` | **14 passed** |
+| **Real Safari 27.0.1** (this Mac, DPR 2) via `osascript` + JavaScript-from-Apple-Events against the local build (`dist-app` served on 127.0.0.1:4317, fixture injected pre-boot): handle/knob precision at 0° and 45°, mid-resize overlay/cursor/cleanup | **all measurements exact** (see §3); screenshots in §4 |
+| `safaridriver` session creation | blocked: "Allow Remote Automation" is off in Safari settings (session creation times out), so trusted-input driving was not available; see §6 |
 
 ## 3. Geometry precision measurements
 
@@ -51,6 +53,9 @@ rotated/zoomed (subpixel rendering of rotated 28px buttons).
 | Handles + knob after rotating ≈45° (committed rotation read from snapshot) | not measurable as a set (2px systematic error + cursor wrong) | within 1px budget on all 8 handles and the knob |
 | 150% editor zoom, DPR 2 context | not measured | within 1px budget (knob offset scales with zoomed content: 36 client px = 24 layout px) |
 | Mid-resize overlay vs pointer-derived frame (SE drag, NW corner invariant) | overlay displaced −632px/−218px (surface origin), clipped invisible | NW corner fixed ≤1.5px, width/height follow pointer ≤1.5px at every sampled step (inside object / outside object / over text) |
+| **Real Safari 27.0.1, DPR 2** (osascript-driven): 8 handles at rotation 0 | — | **0.00px max axis error**; knob 0.00px; anchor badge 22×22 with glyph |
+| **Real Safari 27.0.1, DPR 2**: handles + knob after rotating to exactly 45° | — | **0.00px max axis error** on all 8 handles and the knob |
+| **Real Safari 27.0.1, DPR 2**: mid-resize steps (inside / outside / over text) | — | overlay exactly pointer-derived (NW err 0.00, w/h exact at all steps); computed cursor `nwse-resize` over canvas/text; owned cursor rule installed during, removed after `pointerup` |
 
 ## 4. Mid-gesture evidence
 
@@ -78,6 +83,9 @@ Screenshots (in [`object-interaction-evidence/`](./object-interaction-evidence/)
 - `anchor-drag-target.png` — destination paragraph dashed highlight and
   valid-state anchor badge during the drag.
 - `zoom150-dpr2-selected.png` — selection at 150% zoom on a 2× display.
+- `safari-selected.png` / `safari-mid-resize.png` — real Safari 27 (DPR 2)
+  selection and mid-resize states, cropped from full-screen captures of the
+  osascript-driven window (anchor badge at the crop's left edge).
 
 ## 5. Performance
 
@@ -90,11 +98,20 @@ and adds no per-move layout reads. The commit-order swap is O(1).
 
 ## 6. Known limitations and unverified scenarios
 
-- **Real Safari was not tested.** WebKit coverage is Playwright's WebKit
-  build, which is not equivalent to Safari on macOS (noted honestly per the
-  mission brief). Capture/cursor behavior there is reasoned from the spec
-  (guarded `setPointerCapture` calls, `lostpointercapture` cleanup), not
-  observed.
+- **Real Safari was tested via osascript, with one honest caveat.**
+  Safari 27.0.1 on this Mac was driven through AppleScript JavaScript
+  (`AllowJavaScriptFromAppleEvents` is enabled) against the local build:
+  layout, CSS transforms, hit-test geometry, computed cursors and the owned
+  cursor rule are all real Safari rendering (§3). The events were synthetic
+  (untrusted `PointerEvent`s dispatched from JS), so DOM pointer-capture
+  *retargeting* could not be proven in Safari — capture calls with a
+  synthetic pointer id are correctly rejected by the engine and swallowed
+  by the guarded helpers, with window listeners carrying the gesture.
+  Trusted-input retargeting is proven in Chromium instead. `safaridriver`
+  could not create a session (Safari's "Allow Remote Automation" is off;
+  creation times out), so no trusted-input Safari drag was performed.
+  Playwright WebKit results above remain separate evidence, not a Safari
+  substitute.
 - **Two simultaneous editor instances** are verified at the store seam
   (`interactionCursor.test.ts`: two scoped stores never see each other's
   previews/epochs) and by construction (one store per `OasisEditorApp`,
