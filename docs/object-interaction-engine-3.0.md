@@ -225,6 +225,13 @@ document reflows, or the pointer leaves the object.
   two-editor browser mount test (isolation is unit-verified at the store
   seam; see validation report limitations).
 
+> **3.1 addendum:** the two-editor browser mount test now exists
+> (`object-interaction-two-editors.spec.ts`, incl. dispose-mid-gesture),
+> the preview-store fallback's scope is documented in
+> `object-interaction-engine-3.1-hardening.md` §12, and an editor-scoped
+> interaction coordinator now guarantees single-gesture ownership.
+> See the 3.1 hardening document.
+
 ## 4. Extension strategy
 
 New object kinds plug into the same seams: an adapter

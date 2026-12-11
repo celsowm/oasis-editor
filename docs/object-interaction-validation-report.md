@@ -36,7 +36,7 @@ for the floating image (180×90, rotation 0, DPR 1, zoom 100%):
 | Playwright Firefox (`playwright.object-xbrowser.config.ts`): `object-interaction` + `object-transform` | **14 passed** |
 | Playwright WebKit (same config): `object-interaction` + `object-transform` | **14 passed** |
 | **Real Safari 27.0.1** (this Mac, DPR 2) via `osascript` + JavaScript-from-Apple-Events against the local build (`dist-app` served on 127.0.0.1:4317, fixture injected pre-boot): handle/knob precision at 0° and 45°, mid-resize overlay/cursor/cleanup | **all measurements exact** (see §3); screenshots in §4 |
-| `safaridriver` session creation | blocked: "Allow Remote Automation" is off in Safari settings (session creation times out), so trusted-input driving was not available; see §6 |
+| `safaridriver` session creation | blocked: session creation times out at exactly 30s; see §6 (corrected in 3.1: the Remote Automation setting was in fact ON; the authenticated `safaridriver --enable` step was outstanding) |
 
 ## 3. Geometry precision measurements
 
@@ -108,10 +108,16 @@ and adds no per-move layout reads. The commit-order swap is O(1).
   synthetic pointer id are correctly rejected by the engine and swallowed
   by the guarded helpers, with window listeners carrying the gesture.
   Trusted-input retargeting is proven in Chromium instead. `safaridriver`
-  could not create a session (Safari's "Allow Remote Automation" is off;
-  creation times out), so no trusted-input Safari drag was performed.
-  Playwright WebKit results above remain separate evidence, not a Safari
-  substitute.
+  could not create a session (creation times out at exactly 30s), so no
+  trusted-input Safari drag was performed. Playwright WebKit results
+  above remain separate evidence, not a Safari substitute.
+
+  > **3.1 correction (2026-12-11):** the blocker was misdiagnosed in the
+  > original text. "Allow Remote Automation" was verified **enabled**
+  > (`AllowRemoteAutomation=true`, set 2026-10-27, before the running
+  > Safari instance started). The outstanding step is the authenticated
+  > `safaridriver --enable` (tty password), which cannot be completed by
+  > an agent. See `object-interaction-engine-3.1-validation.md` §6.
 - **Two simultaneous editor instances** are verified at the store seam
   (`interactionCursor.test.ts`: two scoped stores never see each other's
   previews/epochs) and by construction (one store per `OasisEditorApp`,
