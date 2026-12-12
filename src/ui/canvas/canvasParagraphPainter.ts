@@ -17,6 +17,7 @@ import { createEditorLogger } from "@/utils/logger.js";
 import { CANVAS_MUTED_MARK_COLOR } from "./canvasTheme.js";
 import { resolveListPrefix } from "./listNumbering.js";
 import { paintTextBox } from "./canvasTextBoxPainter.js";
+import { tryPaintNativeChart } from "./canvasNativeChartPainter.js";
 import { resolveTextBoxRenderHeight } from "./textBoxRenderHeight.js";
 import { resolveInlineObjectRect } from "./canvasInlineReaders.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
@@ -438,28 +439,30 @@ export function drawParagraph(
             objectWidth: object.width,
             objectHeight: object.height,
           });
-          ctx.save();
-          ctx.fillStyle = "#f1f5f9";
-          ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
-          ctx.strokeStyle = "#64748b";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
-          if (rect.width > 36 && rect.height > 20) {
-            ctx.beginPath();
-            ctx.rect(rect.left, rect.top, rect.width, rect.height);
-            ctx.clip();
-            ctx.fillStyle = "#334155";
-            ctx.font = "12px sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(
-              "Preserved " + object.objectKind,
-              rect.left + rect.width / 2,
-              rect.top + rect.height / 2,
-              Math.max(1, rect.width - 8),
-            );
+          if (!tryPaintNativeChart(ctx, state, object, rect)) {
+            ctx.save();
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
+            if (rect.width > 36 && rect.height > 20) {
+              ctx.beginPath();
+              ctx.rect(rect.left, rect.top, rect.width, rect.height);
+              ctx.clip();
+              ctx.fillStyle = "#334155";
+              ctx.font = "12px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(
+                "Preserved " + object.objectKind,
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2,
+                Math.max(1, rect.width - 8),
+              );
+            }
+            ctx.restore();
           }
-          ctx.restore();
         }
       } else if (fragment.math) {
         const slot = slotByOffset.get(fragment.startOffset);

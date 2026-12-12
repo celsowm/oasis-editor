@@ -1,0 +1,96 @@
+# OX-021 — Native charts: execution and qualification plan
+
+Baseline: main @ a862a8c271bd2b0c4ecf89e2287dec68270e716b. Status: B1/B2 PR CI and OOXML Compatibility passed; C1 draft.
+The initial implementation introduces a bounded indexed chart-cache model.
+It does not change the production importer, renderer, public APIs or OOXML
+capability claims until integration and evidence are available.
+
+## Design contracts
+
+- Use the existing opaque source-backed representation and OPC closure.
+  Never replace the source XML or embedded workbook merely by importing.
+- Preserve sparse point indices, explicit nulls, zero, formula references,
+  series identity/order and chart/axis/relationship identity. Do not zip
+  independently filtered arrays. Unsupported chart families, combinations,
+  multi-level categories and uncached references remain opaque.
+- Resolve each chart through its owning story's relationships and each workbook
+  through its chart part's relationships; no automatic network access.
+- Keep chart model separate from immutable source provenance; chart commands
+  commit atomically, with undo/redo and explicit deletion semantics.
+- Share scene primitives between Canvas, hit testing and PDF. Use Object
+  Interaction Engine 3.1 for object bounds, transforms, anchors and gestures.
+- No workbook mutation until a source-preserving, transaction-safe adapter
+  can update cache points and workbook cells consistently.
+
+## Slices and exit gates
+
+| Slice | Deliverable | Exit evidence |
+| --- | --- | --- |
+| B1 | Indexed cache parser and model | Sparse/invalid/alternate-prefix fixtures; no production wiring |
+| B2 | Owning-story OPC resolver and typed projection adapter | Multiple charts, alternate paths, shared workbook, external target refusal |
+| C | Shared deterministic chart geometry | Axes, scales, legends, labels, blank points, positive/negative values; measured fixtures |
+| D | Canvas/PDF rendering | Same scene bounds and text; vector PDF and searchable labels |
+| E | Object interaction integration | Inline/floating selection, resize, anchor, rotation, undo, cancellation across engines |
+| F | Fresh chart creation and insertion UI | Valid chart XML, relationship closure and source-backed round trip |
+| G | Data editor and atomic commands | Stable series identities, validation, keyboard navigation, undo/redo |
+| H | Embedded workbook synchronization | Preserve unrelated XLSX parts; update values/caches atomically; reject unsupported formulas |
+| I | Styles and contextual ribbon | Theme-aware colors, title/legend/axes editing, chart type changes |
+| J | Conformance and qualification | OPC/SDK validator, mutation corpus, browser and PDF evidence; licensed Word oracle when available |
+
+First support column/bar, line, pie/doughnut, area and scatter. Add stacking,
+combination charts and other families only after explicit qualification.
+The initial parser recognizes chart kinds but does not certify visual support.
+
+## C1 implementation boundary
+
+The pure layout module produces local-pixel rectangles, line segments,
+markers and circular/annular sectors for clustered bars/columns, standard
+lines, pie and single-series doughnut charts. A single geometry model can
+be consumed by Canvas/PDF adapters later. Sparse indices, zero baselines,
+negative Cartesian values, line gaps and finite numeric scales are covered
+by new tests pending CI. Title, legend and category labels are semantic
+data, not measured text layout. Auto scales are provisional; explicit axes,
+tick formatting, theme styles, clipping, stacking, scatter/area and Word
+fidelity remain unqualified. No production wiring or capability upgrade.
+
+B2 PR CI and OOXML Compatibility passed on f6ebe19. Object Transform
+Qualification still failed in WebKit because its frame sampler captured
+two frames against a four-frame floor; do not waive that gate.
+
+## C2 decorated layout (draft)
+
+The new decoration adapter accepts shared text metrics and optional tick
+formatting, reserves chart-local title/legend/axis cells, and requests the
+same C1 geometry with measured plot bounds. It emits text boxes/baselines,
+legend keys and grid/axis rules for both renderers. Long labels may be
+ellipsized, with full text retained. Unsupported or cramped legend layouts
+fail closed. This is still a pure module: no production Canvas/PDF wiring,
+no Word visual parity claim, no full theme/axis formatting support.
+Seven focused tests are added; CI qualification is pending.
+
+## D1 read-only Canvas preview (draft)
+
+C2 PR CI and OOXML Compatibility passed on 35505df; WebKit Object
+Transform Qualification remains red. D1 wires the existing inline opaque
+run painter to the decorated chart scene when the source inventory has
+exactly one matching original fragment and signature. Ambiguous stories,
+floating charts, external relationships and unsupported geometry retain the
+placeholder. The preview uses a provisional palette and browser font
+widths, not Word theme/style parity. Source XML and embedded workbooks
+are unchanged. PDF remains on its existing path until D2. New unit tests
+cover shared geometry, text baselines, doughnut arcs, state restoration
+and conservative source identity. No capability claim is upgraded yet.
+
+## Required regression corpus
+
+Sparse and reordered cache points; empty versus zero; malformed or duplicate
+indices; multiple chart references in a story; chart relationship paths that
+are not conventional; shared workbook and style parts; unsupported chart
+families; existing opaque clipboard fixtures; source-backed unrelated edits;
+create/edit/export/reimport; cross-story copy; external links never fetched.
+Use licensed or synthetic fixtures, never institutional documents.
+
+Before merging run the AGENTS.md gates, plus check:imports, OOXML audit,
+evidence and report --require-evidence. Keep capability statuses unchanged
+until the relevant production path is exercised. The current environment
+cannot run the repository's local gates; this slice is intentionally draft.
