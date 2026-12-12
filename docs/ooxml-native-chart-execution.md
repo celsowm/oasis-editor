@@ -81,6 +81,21 @@ are unchanged. PDF remains on its existing path until D2. New unit tests
 cover shared geometry, text baselines, doughnut arcs, state restoration
 and conservative source identity. No capability claim is upgraded yet.
 
+## D2 vector PDF preview (draft)
+
+D1 PR CI, PDF regression and OOXML Compatibility passed on 4e4e066.
+Object Transform Qualification remains red. D2 wires the existing PDF
+opaque-fragment path to the same decorated scene and preview palette as
+Canvas. Rectangles, lines, markers and sectors use the native PDF writer;
+circular paths use cubic Bezier segments with opposite winding for holes.
+Text uses PDF font resources and shared baseline coordinates. Both backends
+now request chart metrics from the existing font metrics provider, with
+provisional Arial/Arimo font selection and a deterministic missing-glyph
+fallback. No measured cross-backend or Word visual parity is claimed.
+The same conservative inline identity checks apply to PDF. Font embedding,
+complex-script shaping, style fidelity and browser/PDF integration evidence
+still require qualification. Original chart XML and workbooks remain intact.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

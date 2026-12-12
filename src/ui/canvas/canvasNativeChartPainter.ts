@@ -7,10 +7,14 @@ import {
 } from "@/ooxml/word/nativeChartDecorations.js";
 import type { ChartPrimitive } from "@/ooxml/word/nativeChartLayout.js";
 import { resolveNativeChartRun } from "@/ooxml/word/nativeChartSource.js";
-import { chartPreviewColor } from "@/ooxml/word/nativeChartPreviewStyle.js";
+import {
+  chartPreviewColor,
+  chartPreviewFontSize,
+  measureChartPreviewText,
+} from "@/ooxml/word/nativeChartPreviewStyle.js";
 
 function font(role: ChartTextRole): string {
-  return role === "title" ? "600 14px sans-serif" : "11px sans-serif";
+  return `${role === "title" ? "700" : "400"} ${chartPreviewFontSize(role)}px Arimo, Arial, sans-serif`;
 }
 
 function paintPrimitive(
@@ -144,16 +148,7 @@ export function tryPaintNativeChart(
       rect.width,
       rect.height,
       {
-        measure(text, role) {
-          ctx.font = font(role);
-          const m = ctx.measureText(text);
-          const size = role === "title" ? 14 : 11;
-          return {
-            width: m.width,
-            ascent: size * 0.8,
-            descent: size * 0.2,
-          };
-        },
+        measure: measureChartPreviewText,
       },
     );
     if (layout.kind !== "scene") return false;
