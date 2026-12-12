@@ -1,4 +1,5 @@
 import { DOMParser } from "@xmldom/xmldom";
+import type { EditorOpaqueRunData } from "@/core/model/types/nodes.js";
 import type {
   EditorDocxOpaqueObject,
   EditorDocxSourcePackage,
@@ -144,4 +145,27 @@ export function resolveNativeCharts(
   return (source.opaqueObjects ?? [])
     .filter((object) => object.kind === "chart")
     .map((object) => resolveNativeChart(source, object));
+}
+
+/**
+ * Conservative bridge for render fragments which do not carry story identity.
+ * Never guess an owner when identical XML occurs in multiple stories.
+ */
+export function resolveNativeChartRun(
+  source: EditorDocxSourcePackage | undefined,
+  run: EditorOpaqueRunData,
+): NativeChartResolution {
+  if (!source || run.objectKind !== "chart" || run.placement !== "inline") {
+    return { kind: "opaque", reason: "unsupported-chart-run" };
+  }
+  const matches = (source.opaqueObjects ?? []).filter(
+    (object) =>
+      object.kind === "chart" &&
+      object.signature === run.signature &&
+      object.fragmentXml === run.fragmentXml,
+  );
+  if (matches.length !== 1) {
+    return { kind: "opaque", reason: "ambiguous-or-missing-chart-owner" };
+  }
+  return resolveNativeChart(source, matches[0]!);
 }

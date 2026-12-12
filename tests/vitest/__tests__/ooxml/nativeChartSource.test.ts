@@ -4,7 +4,7 @@ import type {
   EditorOpcPart,
 } from "@/core/model/types/docxSourcePackage.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
-import { resolveNativeCharts } from "@/ooxml/word/nativeChartSource.js";
+import { resolveNativeChartRun, resolveNativeCharts } from "@/ooxml/word/nativeChartSource.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -86,5 +86,26 @@ describe("native chart source graph (OX-021 B2)", () => {
     const source = fixture();
     source.parts["payloads/shared.xlsx"]!.contentType = "application/octet-stream";
     expect(resolveNativeCharts(source).every(result => result.kind === "opaque")).toBe(true);
+  });
+});
+
+describe("native chart render identity", () => {
+  it("refuses ambiguous story-local relationships rather than showing the wrong chart", () => {
+    const source = fixture();
+    const object = source.opaqueObjects![0]!;
+    const run = {
+      objectKind: object.kind,
+      fragmentXml: object.fragmentXml,
+      signature: object.signature,
+      relationshipIds: object.relationshipIds,
+      width: 400, height: 300, placement: "inline" as const,
+    };
+    expect(resolveNativeChartRun(source, run).kind).toBe("opaque");
+    source.opaqueObjects = [object];
+    expect(resolveNativeChartRun(source, run)).toMatchObject({
+      kind: "projected",
+      object: { chartPath: "graphs/a.xml" },
+    });
+    expect(resolveNativeChartRun(source, { ...run, placement: "anchor" }).kind).toBe("opaque");
   });
 });

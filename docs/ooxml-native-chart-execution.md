@@ -68,6 +68,19 @@ fail closed. This is still a pure module: no production Canvas/PDF wiring,
 no Word visual parity claim, no full theme/axis formatting support.
 Seven focused tests are added; CI qualification is pending.
 
+## D1 read-only Canvas preview (draft)
+
+C2 PR CI and OOXML Compatibility passed on 35505df; WebKit Object
+Transform Qualification remains red. D1 wires the existing inline opaque
+run painter to the decorated chart scene when the source inventory has
+exactly one matching original fragment and signature. Ambiguous stories,
+floating charts, external relationships and unsupported geometry retain the
+placeholder. The preview uses a provisional palette and browser font
+widths, not Word theme/style parity. Source XML and embedded workbooks
+are unchanged. PDF remains on its existing path until D2. New unit tests
+cover shared geometry, text baselines, doughnut arcs, state restoration
+and conservative source identity. No capability claim is upgraded yet.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate
