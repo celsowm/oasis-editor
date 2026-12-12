@@ -96,6 +96,30 @@ The same conservative inline identity checks apply to PDF. Font embedding,
 complex-script shaping, style fidelity and browser/PDF integration evidence
 still require qualification. Original chart XML and workbooks remain intact.
 
+## E1 object-frame mutation planner (draft)
+
+D2 PR CI, OOXML Compatibility and PDF Size/Reader Regression passed on
+98ea351; Object Transform Qualification is still red. The shared object
+scene currently admits images/text boxes only. Do not pretend a chart is
+an image or expose a handle that cannot persist its operation.
+
+E1 plans an extent-only resize of a uniquely identified main-story inline
+chart from the existing ObjectFrame contract. It quantizes logical CSS
+pixels to EMU, honors resize/aspect locks, and reverse-projects the two
+attributes to prove the original expanded-name signature is recoverable.
+The chart part, workbook and relationship closure stay untouched.
+No source state is modified. Four focused tests cover the planner.
+
+E2 must introduce a narrowly scoped source-backed mutation intent and
+export audit (reject unrelated markup/part changes, stale identity,
+duplicate intents and unauthorized moves). E3 must register chart
+placements in the existing object scene with explicit capability gates
+for selection and resize, route gestures through existing history and
+preview transactions, and prove save/reopen plus undo/redo. E4 must
+separately qualify anchored placement, wrap and rotation semantics; do
+not write an unsupported a:xfrm into a chart graphic frame. No editor
+resize handle or mutation command is enabled by E1 alone.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate
