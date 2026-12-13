@@ -432,6 +432,7 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                 // are not locked; otherwise the marker is a read-only cue.
                 const canReanchor = (): boolean =>
                   marker().zone === "main" &&
+                  !marker().chart &&
                   !marker().locked &&
                   !layout().readOnly;
                 return (

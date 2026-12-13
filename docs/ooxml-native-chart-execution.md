@@ -331,6 +331,21 @@ the exact one-character selection range. Visual browser qualification,
 anchor marker, move/resize authorization and pending-intent preview
 remain open.
 
+## E4c2 floating chart anchor marker (draft)
+
+E4c1 completed all eleven workflows, including WebKit Object Transform.
+Reuse the existing canvas selection geometry and anchor glyph for
+qualified floating charts. Resolve the exact one-character selected
+run and its painted page/column occurrence; use the owner paragraph's
+first line, not the chart frame. Hide the marker if the owning segment
+is absent. Read the actual locked state from the original anchor XML.
+A distinct chart marker class/data attribute identifies the object,
+and the existing marker controller is explicitly disabled for charts
+until chart reanchor transactions are implemented. Unlocked markers
+remain display-only and must not show a false lock glyph.
+Round-trip tests cover locked/unlocked, stale owner, collapsed selection,
+and missing scene entries. New CI and browser visual evidence pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

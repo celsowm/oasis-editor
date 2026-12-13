@@ -19,6 +19,7 @@ import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { resolveLineFlowBox } from "@/core/geometry/lineFlow.js";
 import { collectFloatingChartPlacements } from "@/ui/canvas/canvasChartPlacements.js";
 import { buildObjectScene } from "@/layoutProjection/objectScene.js";
+import { computeCanvasSelectionGeometry } from "@/ui/canvas/CanvasSelectionGeometry.js";
 import { resolveCanvasSurfaceHitAtPoint } from "@/ui/canvas/CanvasHitTestService.js";
 import type { CanvasLayoutSnapshot, CanvasSnapshotParagraph } from "@/ui/canvas/canvasSnapshotTypes.js";
 import { getPageColumnRects } from "@/core/model.js";
@@ -657,5 +658,62 @@ describe("floating chart selection (OX-021 E4c1)", () => {
     expect(pierced?.chart?.top).toBe(320);
     expect(pierced?.chart?.startOffset).toBe(0);
     expect(pierced?.chart?.endOffset).toBe(1);
+  });
+});
+
+describe("floating chart anchor marker (OX-021 E4c2)", () => {
+  it.each([false, true])("uses the owner line and preserves locked=%s", async (locked) => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const p = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = p.runs.findIndex(r => r.kind === "opaque");
+    const offset = p.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const selected = { ...initial, selection: { anchor: paragraphOffsetToPosition(p, offset), focus: paragraphOffsetToPosition(p, offset + 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "page", vertical: "page", x: 40, y: 20,
+      wrap: "front", relativeHeight: 4,
+      distances: { top: 0, right: 0, bottom: 0, left: 0 },
+      locked, allowOverlap: true,
+    };
+    const next = anchorSelectedNativeChart(selected, placement);
+    const reopened = createEditorStateFromDocument(await importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(next.document)));
+    const layout = projectDocumentLayout(reopened.document);
+    const page = layout.pages.find(p => p.blocks.some(b => b.layout?.fragments.some(f => f.floatingChart)))!;
+    const block = page.blocks.find(b => b.layout?.fragments.some(f => f.floatingChart))!;
+    if (block.sourceBlock.type !== "paragraph") throw Error("Expected owner paragraph");
+    const paragraph = block.sourceBlock;
+    const charts = buildObjectScene(collectFloatingChartPlacements(page, reopened.document, { left: 150, top: 300 }));
+    expect(charts).toHaveLength(1);
+    const entry = charts[0]!;
+    const state = { ...reopened, selection: { anchor: paragraphOffsetToPosition(paragraph, entry.startOffset), focus: paragraphOffsetToPosition(paragraph, entry.endOffset) } };
+    const segment: CanvasSnapshotParagraph = {
+      paragraph, paragraphId: paragraph.id, paragraphIndex: 0,
+      zone: "main", pageIndex: page.index, columnIndex: entry.columnIndex,
+      startOffset: 0, endOffset: 1, textLength: 1,
+      left: 246, top: 396, width: 624, height: 20,
+      lines: [{ startOffset: 0, endOffset: 1, top: 396, height: 20,
+        slots: [{ offset: 0, left: 250, top: 396, height: 20 },
+                { offset: 1, left: 250, top: 396, height: 20 }] }],
+    };
+    const snapshot: CanvasLayoutSnapshot = {
+      surfaceRect: { left: 100, top: 100 } as DOMRect,
+      pages: [{ index: page.index, left: 150, top: 300, width: page.pageSettings.width, height: page.pageSettings.height, bodyTop: 96, bodyBottom: 960 }],
+      paragraphs: [segment], paragraphsById: new Map([[paragraph.id, [segment]]]),
+      inlineCharts: [], floatingCharts: charts, inlineImages: [], floatingImages: [],
+      inlineTextBoxes: [], floatingTextBoxes: [], floatingTables: [], unsupportedRegions: [],
+    };
+    const marker = computeCanvasSelectionGeometry(snapshot, state).floatingAnchor;
+    expect(marker).toEqual({
+      paragraphId: paragraph.id, pageIndex: page.index, zone: "main",
+      left: 150, top: 296, height: 20, textBox: false, chart: true, locked,
+    });
+    expect(computeCanvasSelectionGeometry({
+      ...snapshot, paragraphsById: new Map([[paragraph.id, [{ ...segment, pageIndex: page.index + 1 }]]]),
+    }, state).floatingAnchor).toBeNull();
+    expect(computeCanvasSelectionGeometry({
+      ...snapshot, floatingCharts: [],
+    }, state).floatingAnchor).toBeNull();
+    expect(computeCanvasSelectionGeometry(snapshot, {
+      ...state, selection: { anchor: state.selection.anchor, focus: state.selection.anchor },
+    }).floatingAnchor).toBeNull();
   });
 });

@@ -84,8 +84,10 @@ export function FloatingAnchorMarkerOverlay(props: {
     class: "oasis-editor-floating-anchor",
     classList: {
       "oasis-editor-floating-anchor-textbox": props.box.textBox,
+      "oasis-editor-floating-anchor-chart": Boolean(props.box.chart),
     },
     "data-locked": props.box.locked ? "true" : "false",
+    "data-object-kind": props.box.chart ? "chart" : props.box.textBox ? "textBox" : "image",
     "data-draggable": props.onPointerDown ? "true" : "false",
     "data-page-index": props.box.pageIndex,
     "data-zone": props.box.zone,
