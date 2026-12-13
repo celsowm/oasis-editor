@@ -20,6 +20,7 @@ import type {
 import type { EditorReviewActivity } from "./documentReviewActivity.js";
 import type { EditorNamedStyle } from "./styles.js";
 import type { EditorDocxSourcePackage } from "./docxSourcePackage.js";
+import type { NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 
 export interface EditorPageMargins {
   top: number;
@@ -323,6 +324,16 @@ export interface EditorDocument {
     runId: string;
     cx: number;
     cy: number;
+  }>;
+  /** Pending inline-to-anchor conversion; original run remains unchanged
+   * until a source-preserving export applies the authorized container edit. */
+  nativeChartAnchorIntent?: Readonly<{
+    ownerPath: string;
+    ordinal: number;
+    signature: string;
+    paragraphId: string;
+    runId: string;
+    placement: NativeChartAnchorPlacement;
   }>;
   opaqueDeletionIntents?: ReadonlyArray<{
     ownerPath: string;

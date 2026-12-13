@@ -82,6 +82,7 @@ import { getParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
 import { resizeSelectedNativeChart } from "@/core/commands/nativeChartResize.js";
 import { createNativeChartResizeAdapter } from "@/app/controllers/nativeChartResizeAdapter.js";
 import { cloneEditorState } from "@/core/cloneState.js";
+import { anchorSelectedNativeChart } from "@/core/commands/nativeChartAnchor.js";
 import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
 
 async function docxFixture(): Promise<ArrayBuffer> {
@@ -215,5 +216,48 @@ describe("native chart anchor planning (OX-021 E4a)", () => {
     const { run } = fixture();
     expect(readNativeChartAnchor(run)).toBeUndefined();
     expect(readNativeChartAnchor({ ...run, signature: "stale" })).toBeUndefined();
+  });
+});
+
+describe("native chart anchor export transaction (OX-021 E4b1)", () => {
+  it("persists an authorized anchor and preserves chart dependencies", async () => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const paragraph = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = paragraph.runs.findIndex(r => r.kind === "opaque");
+    const offset = paragraph.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(paragraph, offset), focus: paragraphOffsetToPosition(paragraph, offset + 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "column", vertical: "paragraph", x: 12, y: 8,
+      wrap: "square", relativeHeight: 4,
+      distances: { top: 2, right: 4, bottom: 2, left: 4 },
+      locked: false, allowOverlap: true,
+    };
+    const before = JSON.stringify(state.document.sourcePackage);
+    const next = anchorSelectedNativeChart(state, placement);
+    expect(next.document.nativeChartAnchorIntent?.placement).toEqual(placement);
+    expect(JSON.stringify(next.document.sourcePackage)).toBe(before);
+    expect(resizeSelectedNativeChart(next, frame)).toBe(next);
+    const output = await exportEditorDocumentToDocxPreservingSource(next.document);
+    const captured = await captureDocxSourcePackage(output);
+    expect(captured.opaqueObjects![0]!.geometry).toMatchObject({
+      placement: "anchor", wrap: "wrapSquare", widthEmu: 3810000, heightEmu: 2857500,
+    });
+    for (const path of ["word/charts/chart1.xml", "word/embeddings/data.xlsx"]) {
+      expect(captured.parts[path]!.data).toBe(state.document.sourcePackage!.parts[path]!.data);
+      expect(captured.parts[path]!.relationships).toEqual(state.document.sourcePackage!.parts[path]!.relationships);
+    }
+    const reopened = createEditorStateFromDocument(await importDocxInWorker(output));
+    const run = getParagraphs(reopened).flatMap(p => p.runs).find(r => r.kind === "opaque");
+    expect(run?.kind === "opaque" && readNativeChartAnchor(run.opaque)).toEqual(placement);
+    expect(reopened.document.nativeChartAnchorIntent).toBeUndefined();
+    expect(state.document.nativeChartAnchorIntent).toBeUndefined();
+    await expect(exportEditorDocumentToDocxPreservingSource({
+      ...next.document,
+      nativeChartAnchorIntent: { ...next.document.nativeChartAnchorIntent!, runId: "stale" },
+    })).rejects.toThrow();
+    await expect(exportEditorDocumentToDocxPreservingSource({
+      ...next.document,
+      nativeChartAnchorIntent: { ...next.document.nativeChartAnchorIntent!, placement: { ...placement, x: Infinity } },
+    })).rejects.toThrow();
   });
 });

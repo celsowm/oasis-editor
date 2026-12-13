@@ -168,6 +168,7 @@ export function planNativeChartAnchor(
 ): AnchorResult {
   try {
     if (!source) fail("missing-source");
+    if (typeof placement.locked !== "boolean" || typeof placement.allowOverlap !== "boolean") fail("invalid-anchor-boolean");
     const resolved = resolveNativeChartRun(source, run);
     if (resolved.kind !== "projected") fail(resolved.reason);
     if (resolved.object.ownerPath !== source.mainDocumentPart)

@@ -183,6 +183,21 @@ E4a. Do not insert picture-style a:xfrm into a chart graphic frame.
 Four focused tests are added; OOXML SDK and browser qualification remain
 pending.
 
+## E4b1 source-backed anchor export transaction (draft)
+
+All 11 E4a workflows passed on bdd6b23, including Object Transform.
+E4b1 adds a single pending anchor intent, re-derives the conversion
+from the original package on export, checks identity and conflicts,
+audits all original opaque objects before mutation and all expected
+objects/closures afterward. The original run and chart/workbook parts
+remain unchanged in memory. The existing same-owner chart replacement
+audit is reused; resize and anchor intents are mutually exclusive.
+The integration test exercises DOCX export/reimport and rejects stale
+identity and invalid offsets. The command is intentionally not
+registered in the ribbon or interaction runtime: before E4b2, the
+editor does not lay out or paint anchored charts correctly. No visual
+floating behavior or rotation is claimed.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

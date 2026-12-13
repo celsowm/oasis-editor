@@ -17,6 +17,7 @@ export function getResizableNativeChart(state: EditorState): SelectedObjectRun |
     state.trackChangesEnabled ||
     doc.settings?.documentProtection?.enforcement ||
     doc.opaqueRelocationIntent ||
+    doc.nativeChartAnchorIntent ||
     doc.opaqueDeletionIntents?.length
   ) return null;
   const selected = getSelectedObjectRun(

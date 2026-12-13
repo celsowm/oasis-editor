@@ -31,6 +31,7 @@ export function validateNativeChartResizeIntent(
   if (
     document.opaqueDeletionIntents?.length ||
     document.opaqueRelocationIntent ||
+    document.nativeChartAnchorIntent ||
     document.settings?.documentProtection?.enforcement ||
     intent.ownerPath !== source.mainDocumentPart ||
     !Number.isSafeInteger(intent.cx) ||
