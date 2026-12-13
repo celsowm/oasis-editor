@@ -543,6 +543,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       canEditComment: commentComposer.canEditId,
       canReplyComment: commentComposer.canReplyId,
       selectedImageBox,
+      selectedChartBox: interaction.selectedChartBox,
+      onChartResizeStart: interaction.startChartResize,
       selectedFloatingAnchor,
       selectedTextBoxBox,
       selectedTableBox,

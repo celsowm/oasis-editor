@@ -439,6 +439,16 @@ export function drawParagraph(
             objectWidth: object.width,
             objectHeight: object.height,
           });
+          const preview = object.objectKind === "chart"
+            ? previewStore.for(fragment.paragraphId, fragment.startOffset)
+            : null;
+          if (preview?.frame) {
+            const { width, height } = preview.frame;
+            rect.left += (rect.width - width) / 2 + preview.dx;
+            rect.top += (rect.height - height) / 2 + preview.dy;
+            rect.width = width;
+            rect.height = height;
+          }
           if (!tryPaintNativeChart(ctx, state, object, rect)) {
             ctx.save();
             ctx.fillStyle = "#f1f5f9";

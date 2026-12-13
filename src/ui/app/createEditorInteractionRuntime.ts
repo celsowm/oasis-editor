@@ -7,6 +7,11 @@ import {
   getSelectedTextBoxRun,
   setSelectedFloatingTextBoxOffset,
 } from "@/core/commands/textBox.js";
+import { createResizeSession } from "@/app/controllers/createResizeSession.js";
+import { createNativeChartResizeAdapter } from "@/app/controllers/nativeChartResizeAdapter.js";
+import { getResizableNativeChart } from "@/core/commands/nativeChartResize.js";
+import { resolvePlacedInstance } from "@/layoutProjection/objectScene.js";
+import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import { cloneEditorState } from "@/core/cloneState.js";
 import type {
   EditorEditingZone,
@@ -632,6 +637,61 @@ function createEditorInteractionRuntimeImpl(
     return resolveSurfaceHitAtPoint(clientX, clientY)?.position ?? null;
   };
 
+  const chartSnapshot = () => {
+    const surface = surfaceRef();
+    return surface ? canvasSnapshotProvider.getCanvasLayoutSnapshot({
+      surface, state, documentLayout: documentLayout(), zoomFactor: zoomFactor(),
+    }) : null;
+  };
+  const selectedChartBox = () => {
+    // Track the same layout/caret lifecycle as the other overlay accessors.
+    caretBox();
+    const selected = getResizableNativeChart(state);
+    if (!selected || selected.run.kind !== "opaque" || deps.isReadOnly()) return null;
+    const snapshot = chartSnapshot();
+    if (!snapshot) return null;
+    const entry = resolvePlacedInstance(
+      (snapshot.inlineCharts ?? []).filter(
+        (o) => o.paragraphId === selected.paragraph.id && o.startOffset === selected.offset,
+      ),
+      { pageIndex: deps.caretHint()?.pageIndex },
+    );
+    if (!entry) return null;
+    const preview = deps.dragPreviewStore?.for(entry.paragraphId, entry.startOffset);
+    const bounds = entry.bounds;
+    const width = preview?.frame?.width ?? bounds.width;
+    const height = preview?.frame?.height ?? bounds.height;
+    return {
+      paragraphId: entry.paragraphId,
+      startOffset: entry.startOffset,
+      left: bounds.left - snapshot.surfaceRect.left + (bounds.width - width) / 2 + (preview?.dx ?? 0),
+      top: bounds.top - snapshot.surfaceRect.top + (bounds.height - height) / 2 + (preview?.dy ?? 0),
+      width,
+      height,
+    };
+  };
+  const chartResize = createResizeSession(
+    createNativeChartResizeAdapter((_state, paragraphId) => {
+      const width = chartSnapshot()?.paragraphsById.get(paragraphId)?.[0]?.width;
+      return Math.min(4096, width ?? 4096);
+    }),
+    {
+      state, applyState, updateHistoryState, cloneState, focusInput, logger,
+      zoomFactor, dragPreviewStore: deps.dragPreviewStore,
+      interactionCoordinator: deps.interactionCoordinator,
+    },
+  );
+  const startChartResize = (direction: ResizeHandleDirection, event: PointerEvent): void => {
+    const box = selectedChartBox();
+    if (!box || deps.isReadOnly()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    chartResize.start(box.paragraphId, box.startOffset, direction, event, cloneState(state), {
+      center: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+      width: box.width, height: box.height, rotationDeg: 0,
+    });
+  };
+
   const imageOps = createEditorImageOperations({
     state,
     surfaceRef,
@@ -724,6 +784,7 @@ function createEditorInteractionRuntimeImpl(
   // test disposing mid-rotate caught the stranded cursor rule). Stop is
   // teardown-only: it never writes canonical state or history.
   onCleanup((): void => {
+    chartResize.stop();
     imageOps.stopImageDrag();
     imageOps.stopImageResize();
     imageOps.stopImageRotate();
@@ -753,6 +814,8 @@ function createEditorInteractionRuntimeImpl(
   return {
     selectedImageRun,
     selectedTextBoxRun,
+    selectedChartBox,
+    startChartResize,
     anchorMarkerDrag,
     anchorDragTarget,
     anchorDragActive,

@@ -149,6 +149,20 @@ rotation yet; E3b must connect the qualified E2 command to history
 and preview transactions with explicit capability gates. Three scene
 tests are added; browser qualification remains pending.
 
+## E3b inline resize handles (draft)
+
+E3a PR CI and OOXML Compatibility passed on 1cb0751; WebKit Object
+Transform Qualification remains red. E3b reuses the editor-scoped shared
+resize session, preview store, canonical frame solver and undo transaction.
+The chart adapter validates candidate dimensions against the source-backed
+E1 planner before preview and commits through E2. Rejected writes do not
+create history entries in the preview commit path. The existing handle
+overlay is reused without rotation or body-drag callbacks. Inline reflow
+on commit is intentional. Aspect-locked invalid candidates are refused
+rather than persisted. One pending chart resize intent remains the E2
+limit. Browser gesture, visual parity and save/reopen qualification are
+pending; no capability registry upgrade is made.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

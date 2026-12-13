@@ -72,6 +72,8 @@ export interface ResizeSessionAdapter {
     centerShift: { x: number; y: number } | undefined,
     delta: ResizeSessionDelta,
   ) => EditorState;
+  /** Optional source-backed gate for candidate dimensions before preview. */
+  canPreviewResize?: (state: EditorState, width: number, height: number) => boolean;
   /** Current rotation (degrees) of the selected object; `0` when absent. */
   getRotation?: (state: EditorState) => number;
   /** Maximum width (px) the object may grow to in its paragraph context. */
@@ -267,6 +269,9 @@ export function createResizeSession(
       return;
     }
 
+    if (adapter.canPreviewResize && !adapter.canPreviewResize(withSelection(deps.state, selection), width, height)) {
+      return;
+    }
     resize.lastWidth = width;
     resize.lastHeight = height;
     resize.lastCenter = nextFrame.center;
@@ -345,20 +350,22 @@ export function createResizeSession(
             resize.paragraphOffset,
           );
           if (selection) {
-            deps.applyState(
-              adapter.applyResize(
-                withSelection(deps.state, selection),
-                resize.lastWidth,
-                resize.lastHeight,
-                resize.handleDirection,
-                resize.lastCenter,
-                {
-                  width: resize.lastWidth - resize.startWidth,
-                  height: resize.lastHeight - resize.startHeight,
-                },
-              ),
+            const selectedState = withSelection(deps.state, selection);
+            const next = adapter.applyResize(
+              selectedState,
+              resize.lastWidth,
+              resize.lastHeight,
+              resize.handleDirection,
+              resize.lastCenter,
+              {
+                width: resize.lastWidth - resize.startWidth,
+                height: resize.lastHeight - resize.startHeight,
+              },
             );
-            applied = true;
+            if (next !== selectedState) {
+              deps.applyState(next);
+              applied = true;
+            }
           } else {
             deps.logger.warn(`${adapter.label} resize:commit-skipped`, {
               paragraphId: resize.paragraphId,
