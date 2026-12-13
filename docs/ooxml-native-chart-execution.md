@@ -311,6 +311,26 @@ changes, unequal columns, wrap collision solving and combined drawing
 layers remain unqualified. Pending anchor conversion and UI controls
 remain disabled. New CI and visual qualification pending.
 
+## E4c1 floating chart hit testing and selection outline (draft)
+
+E4b3b completed ten of eleven workflows; the WebKit Object Transform
+job failed resize p95 (228 ms vs 100 ms) and a rotation geometry
+assertion (70 vs 2.5). Chromium/Firefox and PR CI passed. No threshold
+was relaxed. Chart-only page traversal now exits early when the source
+inventory contains no anchored chart, reducing unrelated work; this
+is not proof of a fix for the WebKit failures.
+
+The canvas snapshot collects floating chart placements from the same
+physical-page scene used by the painters, translating once into
+screen-anchored unscaled space. Front charts win body drawing hits;
+behind charts require Alt/pierce. Page-relative charts in margins
+select their source main-story run. A selected qualified anchor shows
+a noninteractive outline, without resize/rotate/drag handles.
+Tests exercise imported front/behind chart hits at 150% zoom and
+the exact one-character selection range. Visual browser qualification,
+anchor marker, move/resize authorization and pending-intent preview
+remain open.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

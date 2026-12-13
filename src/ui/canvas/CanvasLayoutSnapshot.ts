@@ -8,6 +8,7 @@ import {
   type EditorEditingZone,
 } from "@/core/model.js";
 import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
+import { collectFloatingChartPlacements } from "./canvasChartPlacements.js";
 import { buildObjectScene } from "@/layoutProjection/objectScene.js";
 import { FOOTNOTE_MARKER_GUTTER_PX } from "@/layoutProjection/index.js";
 import {
@@ -106,6 +107,7 @@ export function buildCanvasLayoutSnapshot(
   const snapshotPages: CanvasSnapshotPage[] = [];
   const snapshotParagraphs: CanvasSnapshotParagraph[] = [];
   const chartPlacements: PlacedObjectPlacement[] = [];
+  const floatingChartPlacements: PlacedObjectPlacement[] = [];
   const inlineImages: CanvasSnapshotInlineImage[] = [];
   const floatingImages: CanvasSnapshotFloatingImage[] = [];
   const inlineTextBoxes: CanvasSnapshotInlineTextBox[] = [];
@@ -149,6 +151,7 @@ export function buildCanvasLayoutSnapshot(
       footnoteSeparatorTop: page.footnoteSeparatorTop,
     };
     snapshotPages.push(snapshotPage);
+    floatingChartPlacements.push(...collectFloatingChartPlacements(page, state.document, pageRect));
 
     const contentLeft =
       pageRect.left +
@@ -279,6 +282,7 @@ export function buildCanvasLayoutSnapshot(
     paragraphs: snapshotParagraphs,
     paragraphsById,
     inlineCharts: buildObjectScene(chartPlacements),
+    floatingCharts: buildObjectScene(floatingChartPlacements),
     inlineImages,
     floatingImages,
     inlineTextBoxes,

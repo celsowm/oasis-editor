@@ -60,6 +60,7 @@ export interface OasisEditorEditorOverlayProps {
   canReplyComment?: (commentId: string) => boolean;
   selectedImageBox: Accessor<SelectedImageBox | null>;
   selectedChartBox?: Accessor<import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null>;
+  selectedFloatingChartBox?: Accessor<import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null>;
   onChartResizeStart?: (direction: ResizeHandleDirection, event: PointerEvent) => void;
   /** Anchor marker for a selected floating object (OT-04). */
   selectedFloatingAnchor?: Accessor<FloatingAnchorBox | null>;

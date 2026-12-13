@@ -17,6 +17,10 @@ import { tracksClearChartExclusions } from "@/layoutProjection/columnFlow.js";
 import { createEditorParagraphFromRuns } from "@/core/editorState.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { resolveLineFlowBox } from "@/core/geometry/lineFlow.js";
+import { collectFloatingChartPlacements } from "@/ui/canvas/canvasChartPlacements.js";
+import { buildObjectScene } from "@/layoutProjection/objectScene.js";
+import { resolveCanvasSurfaceHitAtPoint } from "@/ui/canvas/CanvasHitTestService.js";
+import type { CanvasLayoutSnapshot, CanvasSnapshotParagraph } from "@/ui/canvas/canvasSnapshotTypes.js";
 import { getPageColumnRects } from "@/core/model.js";
 import { planNativeChartAnchor, readNativeChartAnchor, type NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 
@@ -600,5 +604,58 @@ describe("fixed-page cross-column chart wrapping (OX-021 E4b3b)", () => {
     expect(tracksClearChartExclusions(tracks, seed.seeds, undefined)).toBe(true);
     const refused = projectBlocksLayout({ ...context, balanceTrailingColumns: true });
     expect(refused.flatMap(p => p.blocks).flatMap(b => b.layout?.fragments ?? []).some(f => f.floatingChart)).toBe(false);
+  });
+});
+
+describe("floating chart selection (OX-021 E4c1)", () => {
+  it.each(["front", "behind"] as const)("uses page paint geometry and %s hit priority at 150% zoom", async (wrap) => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const p = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = p.runs.findIndex(r => r.kind === "opaque");
+    const offset = p.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(p, offset), focus: paragraphOffsetToPosition(p, offset + 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "page", vertical: "page", x: 40, y: 20,
+      wrap, relativeHeight: 4,
+      distances: { top: 0, right: 0, bottom: 0, left: 0 },
+      locked: false, allowOverlap: true,
+    };
+    const next = anchorSelectedNativeChart(state, placement);
+    const reopened = createEditorStateFromDocument(await importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(next.document)));
+    const layout = projectDocumentLayout(reopened.document);
+    const page = layout.pages.find(p => p.blocks.some(b => b.layout?.fragments.some(f => f.floatingChart)))!;
+    const block = page.blocks.find(b => b.layout?.fragments.some(f => f.floatingChart))!;
+    if (block.sourceBlock.type !== "paragraph") throw Error("Expected paragraph");
+    const origin = { left: 150, top: 300 };
+    const floatingCharts = buildObjectScene(collectFloatingChartPlacements(page, reopened.document, origin));
+    expect(floatingCharts).toHaveLength(1);
+    expect(floatingCharts[0]!.bounds).toEqual({ left: 190, top: 320, width: 400, height: 300 });
+    const paragraph: CanvasSnapshotParagraph = {
+      paragraph: block.sourceBlock, paragraphId: block.sourceBlock.id, paragraphIndex: 0,
+      zone: "main", pageIndex: page.index, columnIndex: block.columnIndex,
+      startOffset: 0, endOffset: 1, textLength: 1,
+      left: 246, top: 396, width: 624, height: 20, lines: [],
+    };
+    const snapshot: CanvasLayoutSnapshot = {
+      surfaceRect: { left: 100, top: 100 } as DOMRect,
+      pages: [{ index: page.index, ...origin, width: page.pageSettings.width, height: page.pageSettings.height, bodyTop: 96, bodyBottom: 960, footerTop: 960 }],
+      paragraphs: [paragraph], paragraphsById: new Map([[paragraph.paragraphId, [paragraph]]]),
+      inlineCharts: [], floatingCharts, inlineImages: [], floatingImages: [],
+      inlineTextBoxes: [], floatingTextBoxes: [], floatingTables: [], unsupportedRegions: [],
+    };
+    const input = {
+      snapshot, state: reopened, zoomFactor: 1.5,
+      clientX: 100 + (200 - 100) * 1.5,
+      clientY: 100 + (330 - 100) * 1.5,
+    };
+    const ordinary = resolveCanvasSurfaceHitAtPoint(input);
+    expect(Boolean(ordinary?.chart)).toBe(wrap === "front");
+    const pierced = resolveCanvasSurfaceHitAtPoint({ ...input, pierce: true });
+    expect(pierced?.zone).toBe("main");
+    expect(pierced?.chart?.paragraphId).toBe(paragraph.paragraphId);
+    expect(pierced?.chart?.pageIndex).toBe(page.index);
+    expect(pierced?.chart?.top).toBe(320);
+    expect(pierced?.chart?.startOffset).toBe(0);
+    expect(pierced?.chart?.endOffset).toBe(1);
   });
 });

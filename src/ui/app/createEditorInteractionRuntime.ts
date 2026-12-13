@@ -33,6 +33,7 @@ import { createEditorAnchorMarkerDrag } from "@/app/controllers/useEditorAnchorM
 import { useEditorInteractionWiring } from "./useEditorInteractionWiring.js";
 import { createEditorFormatPainter } from "./createEditorFormatPainter.js";
 import type { createEditorDocumentRuntime } from "./createEditorDocumentRuntime.js";
+import { getSelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
 import {
@@ -670,6 +671,29 @@ function createEditorInteractionRuntimeImpl(
       height,
     };
   };
+  const selectedFloatingChartBox = () => {
+    caretBox();
+    if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main") return null;
+    const selected = getSelectedObjectRun(state, (run) =>
+      run.kind === "opaque" && run.opaque.objectKind === "chart" && run.opaque.placement === "anchor",
+    );
+    if (!selected) return null;
+    const snapshot = chartSnapshot();
+    if (!snapshot) return null;
+    const entry = resolvePlacedInstance(
+      (snapshot.floatingCharts ?? []).filter(
+        (object) => object.paragraphId === selected.paragraph.id && object.startOffset === selected.offset,
+      ),
+      { pageIndex: deps.caretHint()?.pageIndex },
+    );
+    if (!entry) return null;
+    return {
+      left: entry.bounds.left - snapshot.surfaceRect.left,
+      top: entry.bounds.top - snapshot.surfaceRect.top,
+      width: entry.bounds.width,
+      height: entry.bounds.height,
+    };
+  };
   const chartResize = createResizeSession(
     createNativeChartResizeAdapter((_state, paragraphId) => {
       const width = chartSnapshot()?.paragraphsById.get(paragraphId)?.[0]?.width;
@@ -815,6 +839,7 @@ function createEditorInteractionRuntimeImpl(
     selectedImageRun,
     selectedTextBoxRun,
     selectedChartBox,
+    selectedFloatingChartBox,
     startChartResize,
     anchorMarkerDrag,
     anchorDragTarget,

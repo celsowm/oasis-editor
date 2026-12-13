@@ -64,6 +64,7 @@ export interface EditorViewOverlayInput {
   canReplyComment?: (commentId: string) => boolean;
   selectedImageBox: Accessor<SelectedImageBox | null>;
   selectedChartBox?: OasisEditorEditorOverlayProps["selectedChartBox"];
+  selectedFloatingChartBox?: OasisEditorEditorOverlayProps["selectedFloatingChartBox"];
   onChartResizeStart?: OasisEditorEditorOverlayProps["onChartResizeStart"];
   selectedFloatingAnchor?: Accessor<FloatingAnchorBox | null>;
   selectedTextBoxBox: Accessor<SelectedTextBoxBox | null>;
@@ -203,6 +204,7 @@ export function buildEditorViewProps(
     canReplyComment: overlayInput.canReplyComment,
     selectedImageBox: overlayInput.selectedImageBox,
     selectedChartBox: overlayInput.selectedChartBox,
+    selectedFloatingChartBox: overlayInput.selectedFloatingChartBox,
     onChartResizeStart: overlayInput.onChartResizeStart,
     selectedFloatingAnchor: overlayInput.selectedFloatingAnchor,
     selectedTextBoxBox: overlayInput.selectedTextBoxBox,

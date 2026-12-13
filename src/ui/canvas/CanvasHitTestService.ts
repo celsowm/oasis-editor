@@ -433,6 +433,58 @@ export function resolveCanvasSurfaceHitAtPoint(
   }
 
   const zone = resolveZoneFromPage(page, clientY);
+  const resolveChartHit = (chart: ReturnType<typeof hitTestPlacedObjects>): SurfaceHit | null => {
+    if (chart) {
+      const segment = snapshot.paragraphsById.get(chart.paragraphId)?.find(
+        (p) =>
+          p.pageIndex === chart.pageIndex &&
+          p.zone === chart.zone &&
+          p.columnIndex === chart.columnIndex &&
+          chart.startOffset >= p.startOffset &&
+          chart.endOffset <= p.endOffset,
+      );
+      if (segment) {
+        const position = paragraphOffsetToPosition(segment.paragraph, chart.startOffset);
+        return {
+          zone: segment.zone,
+          paragraphId: chart.paragraphId,
+          paragraphOffset: chart.startOffset,
+          position,
+          source: "canvas-layout",
+          resolvedFromParagraph: true,
+          caretViewport: {
+            left: chart.bounds.left,
+            top: chart.bounds.top,
+            height: chart.bounds.height,
+          },
+          chart: {
+            paragraphId: chart.paragraphId,
+            paragraphOffset: chart.startOffset,
+            startOffset: chart.startOffset,
+            endOffset: chart.endOffset,
+            ...chart.bounds,
+            pageIndex: chart.pageIndex,
+          },
+        };
+      }
+    }
+  
+  
+    return null;
+  };
+
+  // Page-level front charts paint above body text and drawing blocks.
+  // Alt+click can pierce behind-text charts; ordinary clicks cannot.
+  // A page-relative chart can extend into the margins, but its selection
+  // still belongs to the source body paragraph.
+  if ((state.activeZone ?? "main") === "main") {
+    const floatingChartHit = resolveChartHit(hitTestPlacedObjects(
+      (snapshot.floatingCharts ?? []).filter((object) => object.pageIndex === page.index),
+      { x: clientX, y: clientY },
+      { includeBehindText: pierce },
+    ));
+    if (floatingChartHit) return floatingChartHit;
+  }
   const textBoxHit = resolveTextBoxAtPoint(
     snapshot,
     page.index,
@@ -551,47 +603,13 @@ export function resolveCanvasSurfaceHitAtPoint(
     }
   }
 
-  // Charts are inline, below existing front-floating object hit priorities.
-  const chart = hitTestPlacedObjects(
+  const inlineChartHit = resolveChartHit(hitTestPlacedObjects(
     (snapshot.inlineCharts ?? []).filter(
       (object) => object.pageIndex === page.index && object.zone === zone,
     ),
     { x: clientX, y: clientY },
-  );
-  if (chart) {
-    const segment = snapshot.paragraphsById.get(chart.paragraphId)?.find(
-      (p) =>
-        p.pageIndex === chart.pageIndex &&
-        p.zone === chart.zone &&
-        p.columnIndex === chart.columnIndex &&
-        chart.startOffset >= p.startOffset &&
-        chart.endOffset <= p.endOffset,
-    );
-    if (segment) {
-      const position = paragraphOffsetToPosition(segment.paragraph, chart.startOffset);
-      return {
-        zone,
-        paragraphId: chart.paragraphId,
-        paragraphOffset: chart.startOffset,
-        position,
-        source: "canvas-layout",
-        resolvedFromParagraph: true,
-        caretViewport: {
-          left: chart.bounds.left,
-          top: chart.bounds.top,
-          height: chart.bounds.height,
-        },
-        chart: {
-          paragraphId: chart.paragraphId,
-          paragraphOffset: chart.startOffset,
-          startOffset: chart.startOffset,
-          endOffset: chart.endOffset,
-          ...chart.bounds,
-          pageIndex: chart.pageIndex,
-        },
-      };
-    }
-  }
+  ));
+  if (inlineChartHit) return inlineChartHit;
 
   const zoneParagraphs = snapshot.paragraphs.filter(
     (paragraph): boolean =>

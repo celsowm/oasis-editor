@@ -231,7 +231,7 @@ export function collectBodyFloatingCharts(
   document: EditorDocument,
 ): ReadonlyMap<string, ReadonlyMap<string, FloatingNativeChart>> {
   const result = new Map<string, ReadonlyMap<string, FloatingNativeChart>>();
-  if (!document.sourcePackage?.opaqueObjects?.length) return result;
+  if (!hasImportedFloatingCharts(document)) return result;
   const sections = getDocumentSections(document);
   for (const section of sections) {
     const settings = section.pageSettings;
@@ -369,10 +369,17 @@ function splitChartPaintLayers(entries: readonly PlacedChartPaint[]): { behind: 
  * per physical page, not once per column, so a front chart in column one
  * cannot be overpainted by text in column two.
  */
+export function hasImportedFloatingCharts(document: EditorDocument): boolean {
+  return document.sourcePackage?.opaqueObjects?.some(
+    (object) => object.kind === "chart" && object.geometry?.placement === "anchor",
+  ) ?? false;
+}
+
 export function collectPageChartPaint(
   page: EditorLayoutPage,
   document: EditorDocument,
 ): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
+  if (!hasImportedFloatingCharts(document)) return { behind: [], front: [] };
   const settings = page.pageSettings;
   const marginLeft = settings.margins.left + settings.margins.gutter;
   const bodyTop = page.bodyTop ?? getPageBodyTop(settings);

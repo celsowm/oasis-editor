@@ -1,8 +1,11 @@
 import type {
   EditorDocxSourcePackage,
+  EditorDocument,
+  EditorLayoutPage,
   EditorOpaqueRunData,
 } from "@/core/model.js";
 import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
+import { collectPageChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
 import { resolveNativeChartRun } from "@/ooxml/word/nativeChartSource.js";
 import { resolveInlineObjectRect } from "./canvasInlineReaders.js";
 
@@ -82,4 +85,30 @@ export function collectInlineChartPlacements(
     }
   }
   return placements;
+}
+
+/** Reuse physical-page paint ordering and translate exactly once into the
+ * snapshot's screen-anchored, unscaled coordinate system. No second layout
+ * of reference origins or text exclusions is performed here. */
+export function collectFloatingChartPlacements(
+  page: EditorLayoutPage,
+  document: EditorDocument,
+  origin: { left: number; top: number },
+): PlacedObjectPlacement[] {
+  const layers = collectPageChartPaint(page, document);
+  return [...layers.behind, ...layers.front].map(({ entry }) => ({
+    kind: "chart",
+    floating: true,
+    paragraphId: entry.object.paragraphId,
+    startOffset: entry.object.startOffset,
+    endOffset: entry.object.endOffset,
+    zone: entry.object.zone,
+    pageIndex: entry.object.pageIndex,
+    columnIndex: entry.object.columnIndex,
+    behindDoc: entry.object.behindDoc,
+    left: origin.left + entry.object.bounds.left,
+    top: origin.top + entry.object.bounds.top,
+    width: entry.object.bounds.width,
+    height: entry.object.bounds.height,
+  }));
 }
