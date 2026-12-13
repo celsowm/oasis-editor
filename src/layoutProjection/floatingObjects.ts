@@ -7,7 +7,7 @@ import type {
   EditorTextBoxData,
   EditorTableFloatingLayout,
 } from "@/core/model.js";
-import { placeFloatingNativeChart, floatingChartExclusions } from "./floatingNativeCharts.js";
+import { placeFloatingNativeChart, floatingChartExclusions, isFixedPageSquareChart } from "./floatingNativeCharts.js";
 import { EMU_PER_PX, PX_PER_POINT } from "@/core/units.js";
 import {
   contourToPage,
@@ -292,6 +292,10 @@ export function collectParagraphFloatingExclusions(options: {
 
   for (const fragment of fragments) {
     if (fragment.floatingChart) {
+      // Fixed page anchors are seeded by the physical-page column driver.
+      // Local registration would apply the exclusion a second time at a
+      // different (paragraph-relative) origin.
+      if (isFixedPageSquareChart(fragment.floatingChart)) continue;
       const entry = placeFloatingNativeChart(fragment.floatingChart, {
         pageLeft: 0, pageTop: 0, marginLeft: 0, marginTop: 0,
         columnLeft: 0, paragraphTop: 0,

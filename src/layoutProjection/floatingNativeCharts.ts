@@ -4,6 +4,7 @@ import type {
   EditorLayoutLine,
   EditorLayoutBlock,
   EditorLayoutPage,
+  EditorPageSettings,
   EditorOpaqueRunData,
 } from "@/core/model.js";
 import { getDocumentSections, getPageContentWidth, getPageColumnRects, getPageBodyTop, resolveEffectiveParagraphStyle } from "@/core/model.js";
@@ -178,6 +179,8 @@ export function floatingChartExclusions(
     left: number;
     top: number;
     contentWidth: number;
+    /** Physical-page projection: intersect all columns, not just the anchor track. */
+    crossColumn?: boolean;
   },
 ): FloatingExclusionRect[] {
   if (
@@ -192,7 +195,7 @@ export function floatingChartExclusions(
     const p = chart.placement;
     if (
       object.pageIndex !== context.pageIndex ||
-      object.columnIndex !== context.columnIndex ||
+      (!context.crossColumn && object.columnIndex !== context.columnIndex) ||
       (p.wrap !== "square" && p.wrap !== "topAndBottom")
     ) continue;
     const d = p.distances;
@@ -229,7 +232,8 @@ export function collectBodyFloatingCharts(
 ): ReadonlyMap<string, ReadonlyMap<string, FloatingNativeChart>> {
   const result = new Map<string, ReadonlyMap<string, FloatingNativeChart>>();
   if (!document.sourcePackage?.opaqueObjects?.length) return result;
-  for (const section of getDocumentSections(document)) {
+  const sections = getDocumentSections(document);
+  for (const section of sections) {
     const settings = section.pageSettings;
     const multiColumn = (settings.columns?.count ?? 1) > 1;
     const width = getPageContentWidth(settings);
@@ -247,8 +251,16 @@ export function collectBodyFloatingCharts(
       const p = chart.placement;
       const excludesText = p.wrap === "square" || p.wrap === "topAndBottom";
       const bodyHeight = settings.height - settings.margins.top - settings.margins.bottom;
-      // Only local exclusions are supported by the current track paginator.
-      if (excludesText && (
+      // Cross-column wrapping is initially limited to fixed page/margin
+      // square anchors in an isolated, equal-width section. The track
+      // driver must qualify its second pass before any such chart paints.
+      const crossColumn = multiColumn && isFixedPageSquareChart(chart) &&
+        sections.length === 1 && settings.columns?.equalWidth !== false &&
+        !document.settings?.mirrorMargins && !document.footnotes && !document.endnotes &&
+        ![section.header, section.firstPageHeader, section.evenPageHeader,
+          section.footer, section.firstPageFooter, section.evenPageFooter].some((story) => story?.length) &&
+        section.blocks.every((b) => b.type === "paragraph");
+      if (excludesText && !crossColumn && (
         multiColumn || p.horizontal !== "column" || p.vertical !== "paragraph"
       )) continue;
       const horizontalLimit = p.horizontal === "page" ? settings.width
@@ -390,4 +402,59 @@ export function collectPageChartPaint(
     entries.push(...layers.behind, ...layers.front);
   }
   return splitChartPaintLayers(entries);
+}
+
+/** Fixed reference geometry is independent of the anchor paragraph's reflow. */
+export function isFixedPageSquareChart(chart: FloatingNativeChart): boolean {
+  const p = chart.placement;
+  return p.wrap === "square" && p.horizontal !== "column" && p.vertical !== "paragraph";
+}
+
+/**
+ * Convert first-pass column tracks on one physical page to per-track seeds.
+ * The same page origin is used by the page paint collector. Return undefined
+ * for duplicates or malformed placement rather than inventing a mapping.
+ */
+export function buildCrossColumnChartSeeds(
+  tracks: readonly EditorLayoutPage[],
+  settings: EditorPageSettings,
+): { seeds: Map<number, FloatingExclusionRect[]>; identities: string[] } | undefined {
+  const rects = getPageColumnRects(settings);
+  if (rects.length < 2 || tracks.length > rects.length) return undefined;
+  const entries: FloatingChartSceneEntry[] = [];
+  const identities = new Set<string>();
+  const bodyTop = getPageBodyTop(settings);
+  const marginLeft = settings.margins.left + settings.margins.gutter;
+  for (const [columnIndex, track] of tracks.entries()) {
+    for (const block of track.blocks) {
+      for (const fragment of block.layout?.fragments ?? []) {
+        const chart = fragment.floatingChart;
+        if (!chart || !isFixedPageSquareChart(chart)) continue;
+        const identity = fragment.paragraphId + ":" + fragment.runId;
+        if (identities.has(identity)) return undefined;
+        identities.add(identity);
+        const entry = placeFloatingNativeChart(chart, {
+          pageLeft: 0, pageTop: 0, marginLeft,
+          marginTop: settings.margins.top, columnLeft: rects[columnIndex]!.left,
+          paragraphTop: bodyTop,
+        }, {
+          paragraphId: fragment.paragraphId,
+          sourceRunId: "native-chart:" + fragment.runId,
+          startOffset: fragment.startOffset, pageIndex: 0, columnIndex,
+        });
+        if (!entry) return undefined;
+        entries.push(entry);
+      }
+    }
+  }
+  if (!identities.size) return undefined;
+  const seeds = new Map<number, FloatingExclusionRect[]>();
+  for (const [index, rect] of rects.entries()) {
+    const exclusions = floatingChartExclusions(entries, {
+      pageIndex: 0, columnIndex: index, crossColumn: true,
+      left: rect.left, top: bodyTop, contentWidth: rect.width,
+    });
+    if (exclusions.length) seeds.set(index, exclusions);
+  }
+  return { seeds, identities: [...identities].sort() };
 }

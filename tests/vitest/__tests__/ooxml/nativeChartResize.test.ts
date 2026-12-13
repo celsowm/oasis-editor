@@ -10,7 +10,11 @@ import {
   collectParagraphChartPaint,
   collectBlockListChartPaint,
   collectPageChartPaint,
+  buildCrossColumnChartSeeds,
 } from "@/layoutProjection/floatingNativeCharts.js";
+import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
+import { tracksClearChartExclusions } from "@/layoutProjection/columnFlow.js";
+import { createEditorParagraphFromRuns } from "@/core/editorState.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { resolveLineFlowBox } from "@/core/geometry/lineFlow.js";
 import { getPageColumnRects } from "@/core/model.js";
@@ -538,5 +542,63 @@ describe("physical page chart references (OX-021 E4b3a)", () => {
     expect(layers.front[1]!.entry.object.bounds.left).toBe(settings.margins.left + settings.margins.gutter + 40);
     expect(layers.front[0]!.entry.object.bounds.top).toBe(settings.margins.top + 20);
     expect(layers.front[1]!.entry.object.bounds.top).toBe(settings.margins.top + 20);
+  });
+});
+
+describe("fixed-page cross-column chart wrapping (OX-021 E4b3b)", () => {
+  it("seeds both columns, reflows the text and refuses an unstable layout", async () => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const p = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = p.runs.findIndex(r => r.kind === "opaque");
+    const offset = p.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const selected = { ...initial, selection: { anchor: paragraphOffsetToPosition(p, offset), focus: paragraphOffsetToPosition(p, offset + 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "page", vertical: "margin", x: 350, y: 0,
+      wrap: "square", relativeHeight: 4,
+      distances: { top: 0, right: 0, bottom: 0, left: 0 },
+      locked: false, allowOverlap: true,
+    };
+    const next = anchorSelectedNativeChart(selected, placement);
+    const reopened = createEditorStateFromDocument(await importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(next.document)));
+    const paragraph = getParagraphs(reopened).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const run = paragraph.runs.find(r => r.kind === "opaque")!;
+    if (run.kind !== "opaque") throw Error("Missing chart");
+    const chart = projectFloatingNativeChart(reopened.document.sourcePackage, run.opaque)!;
+    expect(chart).toBeDefined();
+    const text = createEditorParagraphFromRuns([{ text: "short text" }]);
+    text.style = { ...text.style, pageBreakBefore: true, spacingBefore: 0, spacingAfter: 0 };
+    const settings = {
+      width: 1000, height: 1000,
+      margins: { top: 96, bottom: 96, left: 96, right: 96, header: 48, footer: 48, gutter: 0 },
+      columns: { count: 2, space: 40 },
+    };
+    const context = {
+      blocks: [paragraph, text],
+      pageSettings: settings,
+      maxPageHeight: 800,
+      balanceTrailingColumns: false,
+      projectionContext: {
+        hyphenationSignature: "",
+        floatingCharts: new Map([[paragraph.id, new Map([[run.id, chart]])]]),
+      },
+    };
+    const pages = projectBlocksLayout(context);
+    expect(pages).toHaveLength(1);
+    const page = pages[0]!;
+    const anchor = page.blocks.find(b => b.sourceBlock.id === paragraph.id)!;
+    const second = page.blocks.find(b => b.sourceBlock.id === text.id)!;
+    expect(anchor.layout?.fragments.some(f => f.floatingChart)).toBe(true);
+    expect(second.columnIndex).toBe(1);
+    const tracks = [0, 1].map(columnIndex => ({
+      ...page, blocks: page.blocks.filter(b => b.columnIndex === columnIndex),
+    }));
+    const seed = buildCrossColumnChartSeeds(tracks, settings)!;
+    expect(seed.seeds.size).toBe(2);
+    expect(seed.seeds.get(0)![0]!.x).toBe(254);
+    expect(seed.seeds.get(1)![0]!.x).toBe(-170);
+    expect(second.layout!.lines[0]!.slots[0]!.left).toBeGreaterThanOrEqual(230);
+    expect(tracksClearChartExclusions(tracks, seed.seeds, undefined)).toBe(true);
+    const refused = projectBlocksLayout({ ...context, balanceTrailingColumns: true });
+    expect(refused.flatMap(p => p.blocks).flatMap(b => b.layout?.fragments ?? []).some(f => f.floatingChart)).toBe(false);
   });
 });

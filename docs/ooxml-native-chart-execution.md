@@ -292,6 +292,25 @@ Global ordering against other drawing kinds, pending anchor intent,
 collision handling and interactive anchor controls remain open.
 New browser/PDF qualification pending.
 
+## E4b3b bounded cross-column square exclusions (draft)
+
+Ten E4b3a workflows had passed, including Object Transform; PR CI
+was still running. For fixed page/margin square anchors in an isolated
+equal-width column section, derive track-local exclusions from the
+physical-page chart rectangle, seed the second track pass, and verify
+that anchor identities survive and text spans clear the exclusions.
+Accept only one physical page, no balancing, no split paragraphs,
+no tables or reservations, and no mirrored margins/header/footer/note
+dependencies. If the postcondition fails, remove the derived fixed
+chart projection and rerun the ordinary opaque layout. No local
+paragraph-relative exclusion is registered for fixed page anchors.
+The test exercises actual column pagination and an explicit fallback.
+
+This is deliberately not general cross-page reflow. Page membership
+changes, unequal columns, wrap collision solving and combined drawing
+layers remain unqualified. Pending anchor conversion and UI controls
+remain disabled. New CI and visual qualification pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

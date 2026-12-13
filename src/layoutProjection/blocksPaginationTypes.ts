@@ -6,6 +6,7 @@ import type {
   EditorPageSettings,
 } from "@/core/model.js";
 import type { ITextMeasurer } from "@/core/engine.js";
+import type { FloatingExclusionRect } from "./floatingObjects.js";
 import type { LayoutProjectionContext } from "./paragraphPagination.js";
 
 export interface ProjectBlocksLayoutContext {
@@ -32,4 +33,6 @@ export interface ProjectBlocksLayoutContext {
    */
   balanceTrailingColumns?: boolean;
   projectionContext?: LayoutProjectionContext;
+  /** Internal track-local seeds from a physical-page chart projection. */
+  trackExclusionSeeds?: ReadonlyMap<number, FloatingExclusionRect[]>;
 }

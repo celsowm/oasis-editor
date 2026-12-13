@@ -2,8 +2,12 @@ import type {
   EditorBlockNode,
   EditorLayoutBlock,
   EditorLayoutPage,
+  EditorNamedStyle,
 } from "@/core/model.js";
-import { getPageContentWidth, getPageColumnRects } from "@/core/model.js";
+import { getPageContentWidth, getPageColumnRects, resolveEffectiveParagraphStyle } from "@/core/model.js";
+import { buildCrossColumnChartSeeds, isFixedPageSquareChart } from "./floatingNativeCharts.js";
+import { getParagraphBorderInsets } from "./paragraphBorders.js";
+import type { FloatingExclusionRect } from "./floatingObjects.js";
 import type { ProjectBlocksLayoutContext } from "./blocksPaginationTypes.js";
 
 const MAX_COLUMN_BALANCE_ITERATIONS = 100;
@@ -33,9 +37,11 @@ export function projectColumnedBlocksLayout(
     getPageColumnRects(pageSettings)[0]?.width ??
     getPageContentWidth(pageSettings);
 
+  let projectionContext = context.projectionContext;
   const runTracks = (
     blocks: EditorBlockNode[],
     trackHeight: number,
+    trackExclusionSeeds?: ReadonlyMap<number, FloatingExclusionRect[]>,
   ): EditorLayoutPage[] =>
     runTrackLayout({
       ...context,
@@ -45,10 +51,43 @@ export function projectColumnedBlocksLayout(
       pageOffset: 0,
       existingPages: [],
       reservedHeightByPageIndex: undefined,
+      projectionContext,
+      trackExclusionSeeds,
     });
 
   // Pass 1: flow everything into full-height column tracks.
   let tracks = runTracks(context.blocks, maxPageHeight);
+  const fixedCandidates = context.blocks.some((block) =>
+    [...(projectionContext?.floatingCharts?.get(block.id)?.values() ?? [])].some(isFixedPageSquareChart),
+  );
+  if (fixedCandidates) {
+    // Bounded first slice: one physical page, no balancing/shared section,
+    // equal widths, no tables or paragraph splits. Refuse a result whose
+    // anchors or text flow do not satisfy the second-pass geometry.
+    const seed = context.balanceTrailingColumns === false && existingPages.length === 0 &&
+      pageSettings.columns?.equalWidth !== false && !context.reservedHeightByPageIndex?.size &&
+      context.blocks.every((block) => block.type === "paragraph")
+      ? buildCrossColumnChartSeeds(tracks, pageSettings) : undefined;
+    const reflowed = seed ? runTracks(context.blocks, maxPageHeight, seed.seeds) : undefined;
+    const confirmed = reflowed ? buildCrossColumnChartSeeds(reflowed, pageSettings) : undefined;
+    if (seed && reflowed && confirmed &&
+      JSON.stringify(seed.identities) === JSON.stringify(confirmed.identities) &&
+      reflowed.every((track) => track.height <= maxPageHeight + 0.01) &&
+      tracksClearChartExclusions(reflowed, seed.seeds, context.styles)
+    ) {
+      tracks = reflowed;
+    } else {
+      // Restore the original opaque layout for all unqualified fixed anchors.
+      // Do not leave a zero-advance anchor with an unverified wrap.
+      const filtered = new Map(
+        [...(projectionContext?.floatingCharts ?? [])].map(([id, runs]) =>
+          [id, new Map([...runs].filter(([, chart]) => !isFixedPageSquareChart(chart)))] as const,
+        ),
+      );
+      if (projectionContext) projectionContext = { ...projectionContext, floatingCharts: filtered };
+      tracks = runTracks(context.blocks, maxPageHeight);
+    }
+  }
 
   // Balance the trailing physical page. Word does this only before a continuous
   // section break (the caller clears balanceTrailingColumns otherwise), and only when it starts at a clean block
@@ -134,4 +173,38 @@ export function projectColumnedBlocksLayout(
   }
 
   return pages;
+}
+
+/** Conservative postcondition: every nonempty text span lies outside each
+ * seeded chart rectangle, and no split paragraph carries a stale track
+ * exclusion. An indented/full-width or migrated layout can fail closed. */
+export function tracksClearChartExclusions(
+  tracks: readonly EditorLayoutPage[],
+  seeds: ReadonlyMap<number, FloatingExclusionRect[]>,
+  styles: Record<string, EditorNamedStyle> | undefined,
+): boolean {
+  const seen = new Set<string>();
+  for (const [index, track] of tracks.entries()) {
+    let top = 0;
+    for (const block of track.blocks) {
+      if (block.sourceBlock.type !== "paragraph" || !block.layout) return false;
+      if (seen.has(block.sourceBlock.id) || (block.layout.startOffset ?? 0) !== 0) return false;
+      seen.add(block.sourceBlock.id);
+      const style = resolveEffectiveParagraphStyle(block.sourceBlock.style, styles);
+      const textTop = top + (style.spacingBefore ?? 0) + getParagraphBorderInsets(style).top;
+      for (const line of block.layout.lines) {
+        const left = Math.min(...line.slots.map((slot) => slot.left));
+        const right = Math.max(...line.slots.map((slot) => slot.left));
+        if (!Number.isFinite(left) || !Number.isFinite(right)) return false;
+        if (right - left < 0.01) continue;
+        for (const e of seeds.get(index) ?? []) {
+          const y = textTop + line.top;
+          if (y >= e.y + e.height || y + line.height <= e.y) continue;
+          if (e.wrap === "topAndBottom" || (left < e.x + e.width - 0.01 && right > e.x + 0.01)) return false;
+        }
+      }
+      top += Math.max(0, block.estimatedHeight);
+    }
+  }
+  return true;
 }
