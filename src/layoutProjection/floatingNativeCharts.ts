@@ -218,7 +218,7 @@ export function floatingChartExclusions(
   return exclusions;
 }
 
-/** Production subset: simple single-column, body-story square/front/behind wrap.
+/** Production subset: simple single-column, body-story square/front/behind and bounded top-and-bottom wrap.
  * All other anchor modes retain their existing opaque fallback. Require
  * enough free horizontal space and exclude negative offsets and collisions
  * that need the page-wide placement solver. */
@@ -241,12 +241,22 @@ export function collectBodyFloatingCharts(
       const p = chart.placement;
       if (
         p.horizontal !== "column" || p.vertical !== "paragraph" ||
-        !["square", "front", "behind"].includes(p.wrap) || !p.allowOverlap ||
+        !["square", "front", "behind", "topAndBottom"].includes(p.wrap) || !p.allowOverlap ||
         p.x < p.distances.left || p.y < p.distances.top ||
         p.x + chart.width + p.distances.right > width - (p.wrap === "square" ? 24 : 0) ||
         p.y + chart.height + p.distances.bottom > section.pageSettings.height -
           section.pageSettings.margins.top - section.pageSettings.margins.bottom
       ) continue;
+      // The first top-and-bottom slice is an anchor-only paragraph whose
+      // exclusion starts at its top. Keep complex split anchors opaque until
+      // page-local recomposition is implemented. Reserve room for its caret.
+      if (p.wrap === "topAndBottom" && (
+        block.runs.some((r) => r.id !== run.id && r.text.length > 0) ||
+        Math.abs(p.y - p.distances.top) > 0.001 ||
+        p.y + chart.height + p.distances.bottom + 64 >
+          section.pageSettings.height - section.pageSettings.margins.top -
+          section.pageSettings.margins.bottom
+      )) continue;
       const scene = layoutDecoratedChart(chart.chart, chart.width, chart.height, { measure: measureChartPreviewText });
       if (scene.kind !== "scene") continue;
       result.set(block.id, new Map([[run.id, chart]]));

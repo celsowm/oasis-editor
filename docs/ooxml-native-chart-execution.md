@@ -252,6 +252,24 @@ rebasing may discard forcedTop. Page-relative offsets, multiple
 columns, collision handling, pending intents and browser parity
 remain open. Do not enable anchor UI yet.
 
+## E4b2b2b vertical exclusion and segment span (draft)
+
+The 0bff8b7 CI was running at implementation time. The previous
+036b86c run had nine successful workflows and Object Transform failed.
+The composer now consumes forcedTop on both initial and later bands,
+recomputing after each blocking exclusion with a monotonic bound.
+Segment height uses visual span instead of summing bands; first
+segments retain their leading gap and continuation segments rebase
+vertical caret/baseline coordinates. Tests cover stacked exclusions,
+empty paragraphs, shared bands, and an imported chart round trip.
+
+Enable only the bounded anchor-only top-and-bottom chart subset:
+column/paragraph explicit offsets, single-column body, exclusion
+starting at paragraph top and conservative page-height allowance.
+Complex mixed-text/split anchors remain opaque. This is not a general
+page-relative exclusion solver or cross-page recomposition. Full
+regression qualification and browser/PDF visual evidence are pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

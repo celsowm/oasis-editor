@@ -708,7 +708,13 @@ export function getParagraphSegmentHeight(
   allowSpacingBefore = true,
   allowSpacingAfter = true,
 ): number {
-  const lineHeights = lines.reduce((sum, line): number => sum + line.height, 0);
+  // Visual span, not a sum: full-width wrapping may create vertical gaps,
+  // while through-wrap can put multiple writable fragments on one band.
+  const origin = isFirstSegment ? 0 : (lines[0]?.top ?? 0);
+  const lineHeights = lines.reduce(
+    (bottom, line): number => Math.max(bottom, line.top + line.height - origin),
+    0,
+  );
   const paragraphStyle = getEffectiveParagraphStyle(paragraph, styles);
   const spacingBefore =
     isFirstSegment && allowSpacingBefore
@@ -780,7 +786,7 @@ export function createParagraphSegmentLayout(
   const startOffset = segmentLines[0]?.startOffset ?? 0;
   const endOffset =
     segmentLines[segmentLines.length - 1]?.endOffset ?? startOffset;
-  const topOffset = segmentLines[0]?.top ?? 0;
+  const topOffset = startLineIndex === 0 ? 0 : (segmentLines[0]?.top ?? 0);
 
   return {
     paragraphId: layout.paragraphId,
@@ -796,6 +802,7 @@ export function createParagraphSegmentLayout(
       ...line,
       index,
       top: line.top - topOffset,
+      ...(line.baseline === undefined ? {} : { baseline: line.baseline - topOffset }),
       slots: line.slots.map(
         (
           slot,
@@ -808,6 +815,7 @@ export function createParagraphSegmentLayout(
         } => ({
           ...slot,
           top: slot.top - topOffset,
+          ...(slot.baseline === undefined ? {} : { baseline: slot.baseline - topOffset }),
         }),
       ),
     })),

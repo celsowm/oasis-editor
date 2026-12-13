@@ -455,3 +455,31 @@ describe("floating chart block-list layers (OX-021 E4b2b2a)", () => {
     expect(layers.front[0]!.entry.object.bounds.top - layers.front[1]!.entry.object.bounds.top).toBeCloseTo(50);
   });
 });
+
+describe("bounded top-and-bottom chart wrapping (OX-021 E4b2b2b)", () => {
+  it("keeps the exclusion gap in the paginated anchor-only paragraph", async () => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const paragraph = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = paragraph.runs.findIndex(r => r.kind === "opaque");
+    const offset = paragraph.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(paragraph, offset), focus: paragraphOffsetToPosition(paragraph, offset + 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "column", vertical: "paragraph", x: 12, y: 2,
+      wrap: "topAndBottom", relativeHeight: 4,
+      distances: { top: 2, right: 4, bottom: 6, left: 4 },
+      locked: false, allowOverlap: true,
+    };
+    const next = anchorSelectedNativeChart(state, placement);
+    const reopened = await importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(next.document));
+    const layout = projectDocumentLayout(reopened);
+    const page = layout.pages.find(p => p.blocks.some(b => b.layout?.fragments.some(f => f.floatingChart)))!;
+    expect(page).toBeDefined();
+    const block = page.blocks.find(b => b.layout?.fragments.some(f => f.floatingChart))!;
+    expect(block.layout!.lines[0]!.top).toBe(308);
+    expect(block.estimatedHeight).toBeGreaterThanOrEqual(308 + block.layout!.lines[0]!.height);
+    const layers = collectBlockListChartPaint(page.blocks, reopened, 100, 200, page.index);
+    expect(layers.front).toHaveLength(1);
+    expect(layers.front[0]!.entry.object.bounds.height).toBe(300);
+    expect(layers.front[0]!.entry.chart.placement.wrap).toBe("topAndBottom");
+  });
+});
