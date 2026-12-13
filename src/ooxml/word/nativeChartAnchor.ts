@@ -6,7 +6,7 @@ import type {
 } from "@/core/model.js";
 import { EMU_PER_PX } from "@/core/units.js";
 import { projectOpaqueRunElement } from "./opaqueObjects.js";
-import { resolveNativeChartRun } from "./nativeChartSource.js";
+import { resolveNativeChart, resolveNativeChartRun } from "./nativeChartSource.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const WP =
@@ -277,4 +277,111 @@ export function planNativeChartAnchor(
   } catch (error) {
     return { kind: "unsupported", reason: error instanceof Error ? error.message : "chart-anchor-failed" };
   }
+}
+
+/**
+ * Plan a same-owner movement of an imported, explicit-offset anchor.
+ * This is not reanchoring: wp:anchor@locked protects paragraph ownership,
+ * while a:graphicFrameLocks@noMove protects the geometry.
+ * Mutate only the two posOffset text nodes and prove the reverse operation
+ * recovers the original signature. Preserve all other XML and OPC parts.
+ */
+export function planNativeChartMove(
+  source: EditorDocxSourcePackage | undefined,
+  run: EditorOpaqueRunData,
+  x: number,
+  y: number,
+): AnchorResult {
+  try {
+    if (!source || run.placement !== "anchor") fail("unsupported-chart-run");
+    const matches = (source.opaqueObjects ?? []).filter((object) =>
+      object.kind === "chart" && object.ownerPath === source.mainDocumentPart &&
+      object.signature === run.signature && object.fragmentXml === run.fragmentXml &&
+      object.geometry?.placement === "anchor",
+    );
+    // Do not resolve a duplicate in another story by guessing the main owner.
+    if (matches.length !== 1 || (source.opaqueObjects ?? []).filter(
+      (object) => object.signature === run.signature,
+    ).length !== 1) fail("ambiguous-or-missing-chart-owner");
+    const resolved = resolveNativeChart(source, matches[0]!);
+    if (resolved.kind !== "projected") fail(resolved.reason);
+    const original = readNativeChartAnchor(run);
+    if (!original || !original.allowOverlap) fail("unsupported-anchor-placement");
+    const root = parse(run);
+    const anchor = one(root, WP, "anchor");
+    for (const lock of Array.from(root.getElementsByTagNameNS(A, "graphicFrameLocks"))) {
+      if (["1", "true", "on"].includes(lock.getAttribute("noMove") ?? ""))
+        fail("chart-move-locked");
+    }
+    const graphicData = one(one(anchor, A, "graphic"), A, "graphicData");
+    one(graphicData, C, "chart");
+    if (children(graphicData).length !== 1 || graphicData.getAttribute("uri") !== C)
+      fail("unsupported-chart-graphic");
+    const extent = one(anchor, WP, "extent");
+    if (integer(extent.getAttribute("cx"), 1, 2147483647) / EMU_PER_PX !== run.width ||
+        integer(extent.getAttribute("cy"), 1, 2147483647) / EMU_PER_PX !== run.height)
+      fail("stale-chart-extent");
+    const h = one(one(anchor, WP, "positionH"), WP, "posOffset");
+    const v = one(one(anchor, WP, "positionV"), WP, "posOffset");
+    const offsetNode = (el: XmlElement) => {
+      if (el.childNodes.length !== 1 || el.firstChild?.nodeType !== 3)
+        fail("unsupported-offset-content");
+      return el.firstChild!;
+    };
+    const hText = offsetNode(h);
+    const vText = offsetNode(v);
+    const oldX = hText.nodeValue;
+    const oldY = vText.nodeValue;
+    const nextX = emu(x);
+    const nextY = emu(y);
+    if (nextX === emu(original.x) && nextY === emu(original.y))
+      fail("unchanged-chart-position");
+    hText.nodeValue = String(nextX);
+    vText.nodeValue = String(nextY);
+    const anchoredRun = projectOpaqueRunElement(root);
+    if (!anchoredRun || anchoredRun.placement !== "anchor" ||
+        anchoredRun.width !== run.width || anchoredRun.height !== run.height ||
+        JSON.stringify(anchoredRun.relationshipIds) !== JSON.stringify(run.relationshipIds))
+      fail("anchor-reprojection-failed");
+    const actual = readNativeChartAnchor(anchoredRun);
+    if (!actual || JSON.stringify(actual) !== JSON.stringify({
+      ...original, x: nextX / EMU_PER_PX, y: nextY / EMU_PER_PX,
+    })) fail("unexpected-anchor-change");
+    hText.nodeValue = oldX;
+    vText.nodeValue = oldY;
+    if (projectOpaqueRunElement(root)?.signature !== run.signature)
+      fail("chart-payload-changed");
+    return {
+      kind: "planned",
+      plan: {
+        original: { ownerPath: resolved.object.ownerPath, ordinal: resolved.object.ordinal, signature: run.signature },
+        anchoredRun,
+        placement: actual,
+        chartPath: resolved.object.chartPath,
+        ...(resolved.object.workbookPath ? { workbookPath: resolved.object.workbookPath } : {}),
+      },
+    };
+  } catch (error) {
+    return { kind: "unsupported", reason: error instanceof Error ? error.message : "chart-move-failed" };
+  }
+}
+
+/** Re-derive the only two authorized chart anchor operations at export. */
+export function planNativeChartAnchorEdit(
+  source: EditorDocxSourcePackage | undefined,
+  run: EditorOpaqueRunData,
+  placement: NativeChartAnchorPlacement,
+): AnchorResult {
+  if (run.placement === "inline") return planNativeChartAnchor(source, run, placement);
+  const original = readNativeChartAnchor(run);
+  if (!original ||
+      original.horizontal !== placement.horizontal || original.vertical !== placement.vertical ||
+      original.wrap !== placement.wrap || original.relativeHeight !== placement.relativeHeight ||
+      original.locked !== placement.locked || original.allowOverlap !== placement.allowOverlap ||
+      original.distances.top !== placement.distances.top ||
+      original.distances.right !== placement.distances.right ||
+      original.distances.bottom !== placement.distances.bottom ||
+      original.distances.left !== placement.distances.left)
+    return { kind: "unsupported", reason: "unsupported-anchor-property-change" };
+  return planNativeChartMove(source, run, placement.x, placement.y);
 }

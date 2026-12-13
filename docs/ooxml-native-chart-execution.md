@@ -346,6 +346,23 @@ remain display-only and must not show a false lock glyph.
 Round-trip tests cover locked/unlocked, stale owner, collapsed selection,
 and missing scene entries. New CI and browser visual evidence pending.
 
+## E4c3a same-owner chart movement transaction (draft)
+
+E4c2 PR CI and OOXML passed; nine of eleven workflows were green.
+Proofing WASM failed dependency installation (exit 100); WebKit
+Object Transform resize p95 was 112 ms against the unchanged 100 ms
+bound. Implement a source-backed movement planner that changes only
+explicit positionH/positionV posOffset text nodes, reverse-proves the
+original signature, rejects noMove locks, ambiguous inventory,
+invalid offsets and changes to other anchor properties. Anchor locked
+is an ownership lock, not a geometry lock. Existing anchor intent
+and preservation audit re-derive the edit during export. Repeated
+moves replace the intent; returning to the original position cancels
+it. Tests cover preservation, repeat edits, cloned history state,
+reimport and tampered intent. No drag or live layout preview yet;
+the original model remains immutable and full UI undo/redo is not
+qualified. New CI pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

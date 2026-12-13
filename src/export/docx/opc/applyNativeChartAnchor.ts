@@ -12,7 +12,7 @@ import {
   projectOpaqueRunElement,
 } from "@/ooxml/word/opaqueObjects.js";
 import type { NativeChartAnchorPlan } from "@/ooxml/word/nativeChartAnchor.js";
-import { planNativeChartAnchor } from "@/ooxml/word/nativeChartAnchor.js";
+import { planNativeChartAnchorEdit } from "@/ooxml/word/nativeChartAnchor.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
@@ -45,7 +45,7 @@ export function validateNativeChartAnchorIntent(
     selected.run.sdtWrappers?.length ||
     findParagraphLocation(document, selected.paragraph.id)?.zone !== "main"
   ) throw Error("Chart anchor target was moved, copied or removed");
-  const result = planNativeChartAnchor(source, selected.run.opaque, intent.placement);
+  const result = planNativeChartAnchorEdit(source, selected.run.opaque, intent.placement);
   if (
     result.kind !== "planned" ||
     result.plan.original.ownerPath !== intent.ownerPath ||

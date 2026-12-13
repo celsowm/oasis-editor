@@ -325,7 +325,7 @@ export interface EditorDocument {
     cx: number;
     cy: number;
   }>;
-  /** Pending inline-to-anchor conversion; original run remains unchanged
+  /** Pending inline-to-anchor conversion or same-owner anchor offset edit; original run remains unchanged
    * until a source-preserving export applies the authorized container edit. */
   nativeChartAnchorIntent?: Readonly<{
     ownerPath: string;

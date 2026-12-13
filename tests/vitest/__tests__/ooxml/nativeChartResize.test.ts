@@ -23,7 +23,7 @@ import { computeCanvasSelectionGeometry } from "@/ui/canvas/CanvasSelectionGeome
 import { resolveCanvasSurfaceHitAtPoint } from "@/ui/canvas/CanvasHitTestService.js";
 import type { CanvasLayoutSnapshot, CanvasSnapshotParagraph } from "@/ui/canvas/canvasSnapshotTypes.js";
 import { getPageColumnRects } from "@/core/model.js";
-import { planNativeChartAnchor, readNativeChartAnchor, type NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
+import { planNativeChartAnchor, planNativeChartMove, planNativeChartAnchorEdit, readNativeChartAnchor, type NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
@@ -103,7 +103,7 @@ import { getParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
 import { resizeSelectedNativeChart } from "@/core/commands/nativeChartResize.js";
 import { createNativeChartResizeAdapter } from "@/app/controllers/nativeChartResizeAdapter.js";
 import { cloneEditorState } from "@/core/cloneState.js";
-import { anchorSelectedNativeChart } from "@/core/commands/nativeChartAnchor.js";
+import { anchorSelectedNativeChart, moveSelectedNativeChart } from "@/core/commands/nativeChartAnchor.js";
 import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
 
 async function docxFixture(): Promise<ArrayBuffer> {
@@ -715,5 +715,66 @@ describe("floating chart anchor marker (OX-021 E4c2)", () => {
     expect(computeCanvasSelectionGeometry(snapshot, {
       ...state, selection: { anchor: state.selection.anchor, focus: state.selection.anchor },
     }).floatingAnchor).toBeNull();
+  });
+});
+
+describe("native chart movement transaction (OX-021 E4c3a)", () => {
+  async function reopenAnchor() {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const p = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const selected = { ...initial, selection: { anchor: paragraphOffsetToPosition(p, 0), focus: paragraphOffsetToPosition(p, 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "page", vertical: "margin", x: 40, y: 20,
+      wrap: "front", relativeHeight: 4,
+      distances: { top: 2, right: 4, bottom: 6, left: 8 },
+      locked: true, allowOverlap: true,
+    };
+    const anchored = anchorSelectedNativeChart(selected, placement);
+    const reopened = createEditorStateFromDocument(await importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(anchored.document)));
+    const paragraph = getParagraphs(reopened).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const run = paragraph.runs.find(r => r.kind === "opaque")!;
+    if (run.kind !== "opaque") throw Error("Expected chart");
+    return { state: { ...reopened, selection: { anchor: paragraphOffsetToPosition(paragraph, 0), focus: paragraphOffsetToPosition(paragraph, 1) } }, run: run.opaque, placement };
+  }
+
+  it("changes only offsets, preserves lock and package bytes, and stages repeat moves immutably", async () => {
+    const { state, run, placement } = await reopenAnchor();
+    const snapshot = JSON.stringify(state.document);
+    const plan = planNativeChartMove(state.document.sourcePackage, run, 120, 75);
+    expect(plan.kind).toBe("planned");
+    if (plan.kind !== "planned") throw Error(plan.reason);
+    expect(plan.plan.placement).toEqual({ ...placement, x: 120, y: 75 });
+    expect(plan.plan.anchoredRun.fragmentXml).toBe(run.fragmentXml
+      .replace(">381000</wp:posOffset>", ">1143000</wp:posOffset>")
+      .replace(">190500</wp:posOffset>", ">714375</wp:posOffset>"));
+    const moved = moveSelectedNativeChart(state, 120, 75);
+    expect(moved.document.nativeChartAnchorIntent?.placement).toEqual(plan.plan.placement);
+    const movedAgain = moveSelectedNativeChart(moved, 135, 90);
+    expect(movedAgain.document.nativeChartAnchorIntent?.placement).toMatchObject({ x: 135, y: 90 });
+    expect(JSON.stringify(state.document)).toBe(snapshot);
+    expect(moveSelectedNativeChart(movedAgain, 40, 20).document.nativeChartAnchorIntent).toBeUndefined();
+    expect(cloneEditorState(movedAgain).document.nativeChartAnchorIntent).toEqual(movedAgain.document.nativeChartAnchorIntent);
+    const out = await exportEditorDocumentToDocxPreservingSource(movedAgain.document);
+    const reopened = await importDocxInWorker(out);
+    const nextRun = getParagraphs(createEditorStateFromDocument(reopened)).flatMap(p => p.runs).find(r => r.kind === "opaque");
+    if (nextRun?.kind !== "opaque") throw Error("Expected moved chart");
+    expect(readNativeChartAnchor(nextRun.opaque)).toEqual({ ...placement, x: 135, y: 90 });
+    for (const path of ["word/charts/chart1.xml", "word/embeddings/data.xlsx"]) {
+      expect(reopened.sourcePackage!.parts[path]!.data).toBe(state.document.sourcePackage!.parts[path]!.data);
+    }
+  });
+
+  it("rejects no-op, non-finite offsets, changed properties and ambiguous source", async () => {
+    const { state, run, placement } = await reopenAnchor();
+    expect(moveSelectedNativeChart(state, 40, 20)).toBe(state);
+    expect(moveSelectedNativeChart(state, Infinity, 20)).toBe(state);
+    expect(planNativeChartAnchorEdit(state.document.sourcePackage, run, { ...placement, wrap: "behind", x: 50 }).kind).toBe("unsupported");
+    const source = state.document.sourcePackage!;
+    expect(planNativeChartMove({ ...source, opaqueObjects: [...source.opaqueObjects!, { ...source.opaqueObjects![0]!, ordinal: 99 }] }, run, 50, 20).kind).toBe("unsupported");
+    const moved = moveSelectedNativeChart(state, 50, 20);
+    await expect(exportEditorDocumentToDocxPreservingSource({
+      ...moved.document,
+      nativeChartAnchorIntent: { ...moved.document.nativeChartAnchorIntent!, placement: { ...placement, horizontal: "column", x: 50 } },
+    })).rejects.toThrow();
   });
 });
