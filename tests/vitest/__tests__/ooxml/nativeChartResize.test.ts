@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EditorDocxSourcePackage, EditorOpaqueRunData } from "@/core/model.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
 import { planNativeChartResize } from "@/ooxml/word/nativeChartResize.js";
+import { planNativeChartAnchor, readNativeChartAnchor, type NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
@@ -162,5 +163,57 @@ describe("native chart resize gesture adapter (OX-021 E3b)", () => {
     expect(adapter.getSelected(collapsed)).toBeNull();
     expect(adapter.canPreviewResize?.(collapsed, 500, 375)).toBe(false);
     expect(adapter.applyResize(collapsed, 500, 375, "se", undefined, { width: 100, height: 75 })).toBe(collapsed);
+  });
+});
+
+describe("native chart anchor planning (OX-021 E4a)", () => {
+  const placement: NativeChartAnchorPlacement = {
+    horizontal: "column", vertical: "paragraph", x: 12, y: -8,
+    wrap: "square", relativeHeight: 4,
+    distances: { top: 2, right: 4, bottom: 2, left: 4 },
+    locked: false, allowOverlap: true,
+  };
+
+  it("converts an inline container without changing the chart or workbook", () => {
+    const { source, run } = fixture();
+    const before = JSON.stringify({ source, run });
+    const result = planNativeChartAnchor(source, run, placement);
+    if (result.kind !== "planned") throw Error(result.reason);
+    expect(result.plan.anchoredRun).toMatchObject({
+      placement: "anchor", width: 400, height: 300, relationshipIds: ["rId1"],
+    });
+    expect(result.plan.placement).toEqual(placement);
+    expect(readNativeChartAnchor(result.plan.anchoredRun)).toEqual(placement);
+    expect(result.plan.anchoredRun.fragmentXml).toContain('r:id="rId1"');
+    expect(result.plan.chartPath).toBe("word/charts/chart1.xml");
+    expect(result.plan.workbookPath).toBe("word/embeddings/data.xlsx");
+    expect(JSON.stringify({ source, run })).toBe(before);
+  });
+
+  it("round trips the four rectangular wrap modes", () => {
+    const { source, run } = fixture();
+    for (const wrap of ["square", "topAndBottom", "front", "behind"] as const) {
+      const result = planNativeChartAnchor(source, run, { ...placement, wrap });
+      expect(result.kind).toBe("planned");
+      if (result.kind === "planned") {
+        expect(readNativeChartAnchor(result.plan.anchoredRun)?.wrap).toBe(wrap);
+      }
+    }
+  });
+
+  it("rejects invalid offsets and movement-locked or ambiguous source objects", () => {
+    const { source, run } = fixture();
+    expect(planNativeChartAnchor(source, run, { ...placement, x: Infinity }).kind).toBe("unsupported");
+    expect(planNativeChartAnchor(source, run, { ...placement, distances: { ...placement.distances, left: -1 } }).kind).toBe("unsupported");
+    const locked = fixture('noMove="1"');
+    expect(planNativeChartAnchor(locked.source, locked.run, placement)).toEqual({ kind: "unsupported", reason: "chart-move-locked" });
+    source.opaqueObjects!.push({ ...source.opaqueObjects![0]!, ordinal: 1 });
+    expect(planNativeChartAnchor(source, run, placement).kind).toBe("unsupported");
+  });
+
+  it("does not infer an anchor for an inline or stale fragment", () => {
+    const { run } = fixture();
+    expect(readNativeChartAnchor(run)).toBeUndefined();
+    expect(readNativeChartAnchor({ ...run, signature: "stale" })).toBeUndefined();
   });
 });

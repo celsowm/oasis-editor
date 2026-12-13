@@ -163,6 +163,26 @@ rather than persisted. One pending chart resize intent remains the E2
 limit. Browser gesture, visual parity and save/reopen qualification are
 pending; no capability registry upgrade is made.
 
+## E4a floating chart placement planner (draft)
+
+The E3b CI was still running when this slice started. E4a adds a strict
+reader for explicit-offset anchors and a source-backed inline-to-anchor
+planner. Supported reference spaces are column/page/margin horizontally
+and paragraph/page/margin vertically. Supported rectangular wrapping is
+square (both sides), top-and-bottom, in front and behind text. Distances,
+z-order, lock and overlap are represented explicitly. The conversion
+preserves the existing extent, docPr, graphic-frame properties and chart
+relationship; reverse projection proves the original fragment signature.
+Unknown container extensions, ambiguous identities, locked movement,
+non-finite offsets, polygon wrap and alignment anchors are not guessed.
+
+This is a planning/read layer only. E4b needs a source mutation intent
+and export audit, floating layout and shared scene/painter integration.
+No anchor UI, production floating rendering, or rotation is enabled by
+E4a. Do not insert picture-style a:xfrm into a chart graphic frame.
+Four focused tests are added; OOXML SDK and browser qualification remain
+pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

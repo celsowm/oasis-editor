@@ -1,0 +1,279 @@
+import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
+import type {
+  EditorDocxOpaqueObject,
+  EditorDocxSourcePackage,
+  EditorOpaqueRunData,
+} from "@/core/model.js";
+import { EMU_PER_PX } from "@/core/units.js";
+import { projectOpaqueRunElement } from "./opaqueObjects.js";
+import { resolveNativeChartRun } from "./nativeChartSource.js";
+
+const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const WP =
+  "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+const C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+const XMLNS = "http://www.w3.org/2000/xmlns/";
+
+export type ChartWrap = "square" | "topAndBottom" | "front" | "behind";
+
+export interface NativeChartAnchorPlacement {
+  horizontal: "column" | "page" | "margin";
+  vertical: "paragraph" | "page" | "margin";
+  x: number;
+  y: number;
+  wrap: ChartWrap;
+  relativeHeight: number;
+  distances: { top: number; right: number; bottom: number; left: number };
+  locked: boolean;
+  allowOverlap: boolean;
+}
+
+export interface NativeChartAnchorPlan {
+  original: Pick<EditorDocxOpaqueObject, "ownerPath" | "ordinal" | "signature">;
+  anchoredRun: EditorOpaqueRunData;
+  placement: NativeChartAnchorPlacement;
+  chartPath: string;
+  workbookPath?: string;
+}
+
+type AnchorResult =
+  | { kind: "planned"; plan: NativeChartAnchorPlan }
+  | { kind: "unsupported"; reason: string };
+
+function fail(reason: string): never {
+  throw Error(reason);
+}
+
+function children(root: XmlElement): XmlElement[] {
+  return Array.from(root.childNodes).filter(
+    (n): n is XmlElement => n.nodeType === 1,
+  );
+}
+
+function direct(root: XmlElement, ns: string, local: string): XmlElement[] {
+  return children(root).filter(
+    (n) => n.namespaceURI === ns && n.localName === local,
+  );
+}
+
+function one(root: XmlElement, ns: string, local: string): XmlElement {
+  const matches = direct(root, ns, local);
+  if (matches.length !== 1) fail("ambiguous-" + local);
+  return matches[0]!;
+}
+
+function parse(run: EditorOpaqueRunData): XmlElement {
+  if (
+    run.objectKind !== "chart" ||
+    run.fragmentXml.length > 4_000_000 ||
+    /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(run.fragmentXml)
+  ) fail("unsafe-chart-fragment");
+  const root = new DOMParser({
+    onError: (): never => fail("malformed-chart-fragment"),
+  }).parseFromString(run.fragmentXml, "application/xml").documentElement;
+  if (!root || root.namespaceURI !== W || root.localName !== "drawing")
+    fail("unsupported-chart-wrapper");
+  if (projectOpaqueRunElement(root)?.signature !== run.signature)
+    fail("stale-chart-fragment");
+  return root;
+}
+
+function integer(raw: string | null, min: number, max: number): number {
+  if (raw === null || !/^[+-]?\d+$/.test(raw)) fail("invalid-anchor-number");
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < min || value > max)
+    fail("invalid-anchor-number");
+  return value;
+}
+
+function bool(raw: string | null): boolean {
+  if (raw === "1" || raw === "true") return true;
+  if (raw === "0" || raw === "false") return false;
+  return fail("invalid-anchor-boolean");
+}
+
+function emu(px: number, unsigned = false): number {
+  if (!Number.isFinite(px)) fail("invalid-anchor-offset");
+  const value = Math.round(px * EMU_PER_PX);
+  return integer(String(value), unsigned ? 0 : -2147483648, 2147483647);
+}
+
+/** Read the explicit-offset subset. No defaults for unsupported placement. */
+export function readNativeChartAnchor(
+  run: EditorOpaqueRunData,
+): NativeChartAnchorPlacement | undefined {
+  try {
+    const root = parse(run);
+    const anchor = one(root, WP, "anchor");
+    if (children(root).length !== 1 || bool(anchor.getAttribute("simplePos")))
+      return undefined;
+    const h = one(anchor, WP, "positionH");
+    const v = one(anchor, WP, "positionV");
+    const horizontal = h.getAttribute("relativeFrom");
+    const vertical = v.getAttribute("relativeFrom");
+    if (horizontal !== "column" && horizontal !== "page" && horizontal !== "margin")
+      return undefined;
+    if (vertical !== "paragraph" && vertical !== "page" && vertical !== "margin")
+      return undefined;
+    if (children(h).length !== 1 || children(v).length !== 1) return undefined;
+    const x = integer(one(h, WP, "posOffset").textContent, -2147483648, 2147483647);
+    const y = integer(one(v, WP, "posOffset").textContent, -2147483648, 2147483647);
+    const wraps = children(anchor).filter(
+      (el) => el.namespaceURI === WP && el.localName?.startsWith("wrap"),
+    );
+    if (wraps.length !== 1) return undefined;
+    const behind = bool(anchor.getAttribute("behindDoc"));
+    const w = wraps[0]!;
+    let wrap: ChartWrap;
+    if (w.localName === "wrapNone") wrap = behind ? "behind" : "front";
+    else if (!behind && w.localName === "wrapSquare" && w.getAttribute("wrapText") === "bothSides")
+      wrap = "square";
+    else if (!behind && w.localName === "wrapTopAndBottom") wrap = "topAndBottom";
+    else return undefined;
+    // Wrap-level distance overrides and polygon geometry are intentionally
+    // not approximated by the rectangular chart placement model.
+    if (children(w).length || Array.from(w.attributes).some(
+      (attr) => attr.namespaceURI !== XMLNS && attr.localName !== "wrapText",
+    )) return undefined;
+    const distance = (name: string): number =>
+      integer(anchor.getAttribute(name) ?? "0", 0, 2147483647) / EMU_PER_PX;
+    return {
+      horizontal,
+      vertical,
+      x: x / EMU_PER_PX,
+      y: y / EMU_PER_PX,
+      wrap,
+      relativeHeight: integer(anchor.getAttribute("relativeHeight"), 0, 4294967295),
+      distances: { top: distance("distT"), right: distance("distR"), bottom: distance("distB"), left: distance("distL") },
+      locked: bool(anchor.getAttribute("locked")),
+      allowOverlap: bool(anchor.getAttribute("allowOverlap")),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * E4a: convert a simple original inline chart container into an anchor.
+ * Existing graphic content, drawing properties, extent and relationship IDs
+ * are carried unchanged. No source mutation or authorization of export.
+ * Coordinates are explicit offsets in the selected reference spaces, not
+ * inferred absolute page coordinates. Rotation is intentionally unsupported.
+ */
+export function planNativeChartAnchor(
+  source: EditorDocxSourcePackage | undefined,
+  run: EditorOpaqueRunData,
+  placement: NativeChartAnchorPlacement,
+): AnchorResult {
+  try {
+    if (!source) fail("missing-source");
+    const resolved = resolveNativeChartRun(source, run);
+    if (resolved.kind !== "projected") fail(resolved.reason);
+    if (resolved.object.ownerPath !== source.mainDocumentPart)
+      fail("unsupported-chart-owner");
+    const root = parse(run);
+    const inline = one(root, WP, "inline");
+    if (children(root).length !== 1) fail("unsupported-chart-wrapper");
+    const payload = children(inline);
+    const sequence = payload.map((node) =>
+      node.namespaceURI === WP ? node.localName : node.namespaceURI === A && node.localName === "graphic" ? "graphic" : "?",
+    ).join(",");
+    if (!/^extent,(?:effectExtent,)?docPr,(?:cNvGraphicFramePr,)?graphic$/.test(sequence))
+      fail("unsupported-inline-content");
+    const graphic = one(inline, A, "graphic");
+    const graphicData = one(graphic, A, "graphicData");
+    one(graphicData, C, "chart");
+    if (children(graphicData).length !== 1 || graphicData.getAttribute("uri") !== C)
+      fail("unsupported-chart-graphic");
+    for (const lock of Array.from(root.getElementsByTagNameNS(A, "graphicFrameLocks"))) {
+      if (["1", "true", "on"].includes(lock.getAttribute("noMove") ?? ""))
+        fail("chart-move-locked");
+    }
+    if (Array.from(inline.attributes).some(
+      (attr) => attr.namespaceURI !== XMLNS &&
+        (attr.namespaceURI || !["distT", "distB", "distL", "distR"].includes(attr.name)),
+    )) fail("unsupported-inline-attributes");
+    const extent = one(inline, WP, "extent");
+    integer(extent.getAttribute("cx"), 1, 2147483647);
+    integer(extent.getAttribute("cy"), 1, 2147483647);
+    const doc = root.ownerDocument!;
+    const element = (name: string): XmlElement => doc.createElementNS(WP, "wp:" + name);
+    const anchor = element("anchor");
+    const attrs: Record<string, string> = {
+      distT: String(emu(placement.distances.top, true)),
+      distR: String(emu(placement.distances.right, true)),
+      distB: String(emu(placement.distances.bottom, true)),
+      distL: String(emu(placement.distances.left, true)),
+      simplePos: "0",
+      relativeHeight: String(integer(String(placement.relativeHeight), 0, 4294967295)),
+      behindDoc: placement.wrap === "behind" ? "1" : "0",
+      locked: placement.locked ? "1" : "0",
+      layoutInCell: "1",
+      allowOverlap: placement.allowOverlap ? "1" : "0",
+    };
+    for (const attr of Array.from(inline.attributes)) {
+      if (attr.namespaceURI === XMLNS)
+        anchor.setAttributeNS(XMLNS, attr.name, attr.value);
+    }
+    for (const [key, value] of Object.entries(attrs)) anchor.setAttribute(key, value);
+    const simple = element("simplePos");
+    simple.setAttribute("x", "0");
+    simple.setAttribute("y", "0");
+    anchor.appendChild(simple);
+    const position = (name: string, reference: string, offset: number): void => {
+      const el = element(name);
+      el.setAttribute("relativeFrom", reference);
+      const value = element("posOffset");
+      value.appendChild(doc.createTextNode(String(emu(offset))));
+      el.appendChild(value);
+      anchor.appendChild(el);
+    };
+    position("positionH", placement.horizontal, placement.x);
+    position("positionV", placement.vertical, placement.y);
+    const wrap = element(
+      placement.wrap === "square" ? "wrapSquare" :
+      placement.wrap === "topAndBottom" ? "wrapTopAndBottom" : "wrapNone",
+    );
+    if (placement.wrap === "square") wrap.setAttribute("wrapText", "bothSides");
+    if (!["square", "topAndBottom", "front", "behind"].includes(placement.wrap))
+      fail("unsupported-chart-wrap");
+    for (const node of Array.from(inline.childNodes)) {
+      if (node.nodeType === 1 && (node as XmlElement).localName === "docPr")
+        anchor.appendChild(wrap);
+      anchor.appendChild(node.cloneNode(true));
+    }
+    root.replaceChild(anchor, inline);
+    const anchoredRun = projectOpaqueRunElement(root);
+    if (!anchoredRun || anchoredRun.placement !== "anchor" ||
+      anchoredRun.width !== run.width || anchoredRun.height !== run.height ||
+      JSON.stringify(anchoredRun.relationshipIds) !== JSON.stringify(run.relationshipIds))
+      fail("anchor-reprojection-failed");
+    const actual = readNativeChartAnchor(anchoredRun);
+    if (!actual) fail("unsupported-anchor-result");
+    // Prove that extracting the preserved payload and restoring only the
+    // original container recovers the original expanded-name signature.
+    const reversed = inline.cloneNode(false) as XmlElement;
+    for (const node of Array.from(anchor.childNodes)) {
+      if (node === simple || node === wrap ||
+        (node.nodeType === 1 && ["positionH", "positionV"].includes((node as XmlElement).localName ?? "")))
+        continue;
+      reversed.appendChild(node.cloneNode(true));
+    }
+    root.replaceChild(reversed, anchor);
+    if (projectOpaqueRunElement(root)?.signature !== run.signature)
+      fail("chart-payload-changed");
+    return {
+      kind: "planned",
+      plan: {
+        original: { ownerPath: resolved.object.ownerPath, ordinal: resolved.object.ordinal, signature: run.signature },
+        anchoredRun,
+        placement: actual,
+        chartPath: resolved.object.chartPath,
+        ...(resolved.object.workbookPath ? { workbookPath: resolved.object.workbookPath } : {}),
+      },
+    };
+  } catch (error) {
+    return { kind: "unsupported", reason: error instanceof Error ? error.message : "chart-anchor-failed" };
+  }
+}
