@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { EditorDocxSourcePackage, EditorOpaqueRunData } from "@/core/model.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
 import { planNativeChartResize } from "@/ooxml/word/nativeChartResize.js";
+import {
+  projectFloatingNativeChart,
+  placeFloatingNativeChart,
+  orderFloatingChartLayer,
+  floatingChartExclusions,
+} from "@/layoutProjection/floatingNativeCharts.js";
+import { resolveLineFlowBox } from "@/core/geometry/lineFlow.js";
 import { planNativeChartAnchor, readNativeChartAnchor, type NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -259,5 +266,88 @@ describe("native chart anchor export transaction (OX-021 E4b1)", () => {
       ...next.document,
       nativeChartAnchorIntent: { ...next.document.nativeChartAnchorIntent!, placement: { ...placement, x: Infinity } },
     })).rejects.toThrow();
+  });
+});
+
+describe("floating chart layout projection (OX-021 E4b2a)", () => {
+  const origins = {
+    pageLeft: 100, pageTop: 200, marginLeft: 150, marginTop: 250,
+    columnLeft: 450, paragraphTop: 350,
+  };
+  const occurrence = {
+    paragraphId: "p", sourceRunId: "r", startOffset: 4,
+    pageIndex: 1, columnIndex: 1,
+  };
+  const placement: NativeChartAnchorPlacement = {
+    horizontal: "column", vertical: "paragraph", x: 10, y: 20,
+    wrap: "square", relativeHeight: 4,
+    distances: { top: 2, right: 4, bottom: 6, left: 8 },
+    locked: false, allowOverlap: true,
+  };
+
+  function projected() {
+    const { source, run } = fixture();
+    const plan = planNativeChartAnchor(source, run, placement);
+    if (plan.kind !== "planned") throw Error(plan.reason);
+    const original = source.opaqueObjects![0]!;
+    const anchored = plan.plan.anchoredRun;
+    source.opaqueObjects = [{
+      ...original, signature: anchored.signature, fragmentXml: anchored.fragmentXml,
+      geometry: { ...original.geometry!, placement: "anchor", wrap: "wrapSquare" },
+    }];
+    const chart = projectFloatingNativeChart(source, anchored);
+    if (!chart) throw Error("Unresolved chart anchor");
+    return { chart, source, run: anchored };
+  }
+
+  it("resolves chart provenance and distinguishes column, margin and page", () => {
+    const { chart } = projected();
+    const column = placeFloatingNativeChart(chart, origins, occurrence)!;
+    expect(column.object.bounds).toEqual({ left: 460, top: 370, width: 400, height: 300 });
+    const margin = placeFloatingNativeChart({
+      ...chart, placement: { ...placement, horizontal: "margin", vertical: "margin" },
+    }, origins, occurrence)!;
+    expect(margin.object.bounds).toMatchObject({ left: 160, top: 270 });
+    const page = placeFloatingNativeChart({
+      ...chart, placement: { ...placement, horizontal: "page", vertical: "page" },
+    }, origins, occurrence)!;
+    expect(page.object.bounds).toMatchObject({ left: 110, top: 220 });
+    expect(column.object.kind).toBe("chart");
+    expect(column.object.floating).toBe(true);
+  });
+
+  it("projects wrapping distances into paragraph-local exclusions", () => {
+    const { chart } = projected();
+    const entry = placeFloatingNativeChart(chart, origins, occurrence)!;
+    const context = { pageIndex: 1, columnIndex: 1, left: 450, top: 350, contentWidth: 600 };
+    const exclusions = floatingChartExclusions([entry], context);
+    expect(exclusions).toEqual([{ x: 2, y: 18, width: 412, height: 308, wrap: "square", sourceRunId: "r" }]);
+    expect(floatingChartExclusions([entry], { ...context, pageIndex: 2 })).toEqual([]);
+    expect(floatingChartExclusions([entry], { ...context, columnIndex: 0 })).toEqual([]);
+    // Reuse the actual paragraph flow solver with a plain paragraph.
+    const paragraph = { id: "p", type: "paragraph" as const, runs: [] };
+    const flow = resolveLineFlowBox({ paragraph, contentWidth: 600, isFirstLine: false, lineTop: 30, lineHeight: 20, exclusions });
+    expect(flow.left).toBe(414);
+    expect(flow.width).toBe(186);
+  });
+
+  it("forces a full-width exclusion below the chart and isolates paint layers", () => {
+    const { chart } = projected();
+    const wide = placeFloatingNativeChart({ ...chart, width: 800, placement: { ...placement, x: 0 } }, origins, occurrence)!;
+    const behind = placeFloatingNativeChart({ ...chart, placement: { ...placement, wrap: "behind" } }, origins, occurrence)!;
+    const front = placeFloatingNativeChart({ ...chart, placement: { ...placement, wrap: "front", relativeHeight: 2 } }, origins, occurrence)!;
+    const context = { pageIndex: 1, columnIndex: 1, left: 450, top: 350, contentWidth: 600 };
+    expect(floatingChartExclusions([wide, behind, front], context)).toEqual([
+      { x: -8, y: 18, width: 812, height: 308, wrap: "topAndBottom", sourceRunId: "r" },
+    ]);
+    expect(orderFloatingChartLayer([wide, behind, front], true)).toEqual([behind]);
+    expect(orderFloatingChartLayer([wide, behind, front], false)).toEqual([front, wide]);
+  });
+
+  it("refuses ambiguous sources and nonfinite geometry", () => {
+    const { source, run, chart } = projected();
+    source.opaqueObjects!.push({ ...source.opaqueObjects![0]!, ordinal: 1 });
+    expect(projectFloatingNativeChart(source, run)).toBeUndefined();
+    expect(placeFloatingNativeChart(chart, { ...origins, pageTop: NaN }, occurrence)).toBeUndefined();
   });
 });

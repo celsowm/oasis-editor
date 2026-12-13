@@ -198,6 +198,24 @@ registered in the ribbon or interaction runtime: before E4b2, the
 editor does not lay out or paint anchored charts correctly. No visual
 floating behavior or rotation is claimed.
 
+## E4b2a floating chart layout projection (draft)
+
+E4b1 OOXML and PDF workflows passed; Object Transform failed again and
+PR CI was still running at the time of this commit. This slice resolves
+imported, uniquely owned main-story chart anchors into a typed chart
+projection and the canonical placed-object scene. Explicit page, margin,
+column and paragraph origins avoid conflating multi-column geometry.
+The same scene entry produces paragraph-local wrap exclusions including
+distances and full-width blocking, and deterministic front/behind layer
+ordering. Tests exercise the actual line-flow solver and provenance.
+
+The projection is not yet wired to the production paginator or painters.
+E4b2b must qualify the zero-advance anchor token, page/column-wide wrap
+propagation, the shared placement in both Canvas and PDF, and the pending
+anchor intent. Collision handling for non-overlap and cross-story/table
+placements is still open. Do not expose the anchor command until those
+paths are qualified. No rotation or native Word visual parity claim.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate
