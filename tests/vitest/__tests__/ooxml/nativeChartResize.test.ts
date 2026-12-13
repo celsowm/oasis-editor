@@ -72,3 +72,61 @@ describe("native chart resize plan (OX-021 E1)", () => {
     expect(planNativeChartResize(source, run, frame).kind).toBe("unsupported");
   });
 });
+
+import JSZip from "jszip";
+import { importDocxInWorker } from "@/import/docx/importDocxInWorker.js";
+import { captureDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
+import { createEditorStateFromDocument } from "@/core/editorState.js";
+import { getParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
+import { resizeSelectedNativeChart } from "@/core/commands/nativeChartResize.js";
+import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
+
+async function docxFixture(): Promise<ArrayBuffer> {
+  const { source } = fixture();
+  const zip = new JSZip();
+  const P = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const CT = "http://schemas.openxmlformats.org/package/2006/content-types";
+  const rel = (id: string, type: string, target: string) => `<Relationship Id="${id}" Type="${R}/${type}" Target="${target}"/>`;
+  const rels = (body: string) => `<Relationships xmlns="${P}">${body}</Relationships>`;
+  zip.file("[Content_Types].xml", `<Types xmlns="${CT}"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/><Override PartName="/word/embeddings/data.xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/></Types>`);
+  zip.file("_rels/.rels", rels(rel("rIdOffice", "officeDocument", "word/document.xml")));
+  for (const part of Object.values(source.parts)) {
+    zip.file(part.path, part.data, { base64: part.encoding === "base64" });
+  }
+  zip.file("word/_rels/document.xml.rels", rels(rel("rId1", "chart", "charts/chart1.xml")));
+  zip.file("word/charts/_rels/chart1.xml.rels", rels(rel("rId2", "package", "../embeddings/data.xlsx")));
+  return zip.generateAsync({ type: "arraybuffer" });
+}
+
+describe("native chart transactional resize (OX-021 E2)", () => {
+  it("preserves original source and persists dimensions through DOCX export/reimport", async () => {
+    const doc = await importDocxInWorker(await docxFixture());
+    const initial = createEditorStateFromDocument(doc);
+    const p = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = p.runs.findIndex(r => r.kind === "opaque");
+    const offset = p.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(p, offset), focus: paragraphOffsetToPosition(p, offset + 1) } };
+    const before = JSON.stringify(state.document.sourcePackage);
+    const next = resizeSelectedNativeChart(state, frame);
+    expect(next).not.toBe(state);
+    expect(next.document.nativeChartResizeIntent).toMatchObject({ cx: 4762500, cy: 3571875 });
+    expect(JSON.stringify(next.document.sourcePackage)).toBe(before);
+    const second = resizeSelectedNativeChart(next, { ...frame, width: 600, height: 450 });
+    expect(second.document.nativeChartResizeIntent?.cx).toBe(5715000);
+    const out = await exportEditorDocumentToDocxPreservingSource(second.document);
+    const captured = await captureDocxSourcePackage(out);
+    expect(captured.opaqueObjects![0]!.geometry).toMatchObject({ widthEmu: 5715000, heightEmu: 4286250 });
+    for (const path of ["word/charts/chart1.xml", "word/embeddings/data.xlsx"]) {
+      expect(captured.parts[path]!.data).toBe(doc.sourcePackage!.parts[path]!.data);
+    }
+    const reopened = createEditorStateFromDocument(await importDocxInWorker(out));
+    const run = getParagraphs(reopened).flatMap(p => p.runs).find(r => r.kind === "opaque");
+    expect(run?.kind === "opaque" && run.opaque.width).toBe(600);
+    expect(reopened.document.nativeChartResizeIntent).toBeUndefined();
+    expect(state.document.nativeChartResizeIntent).toBeUndefined();
+    await expect(exportEditorDocumentToDocxPreservingSource({
+      ...second.document,
+      nativeChartResizeIntent: { ...second.document.nativeChartResizeIntent!, cx: 952500 },
+    })).rejects.toThrow();
+  });
+});

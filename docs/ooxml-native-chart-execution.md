@@ -120,6 +120,21 @@ separately qualify anchored placement, wrap and rotation semantics; do
 not write an unsupported a:xfrm into a chart graphic frame. No editor
 resize handle or mutation command is enabled by E1 alone.
 
+## E2 source-backed resize transaction (draft)
+
+E1 passed PR CI and OOXML Compatibility on 85df11c. E2 keeps the
+original run XML/signature and stores changed layout dimensions plus one
+immutable resize intent in the document. The command supports repeated
+resizes of that same selected main-story chart only. Export re-derives
+the plan from the original inventory, verifies model identity and
+dimensions, runs the normal opaque audit, patches only the two extent
+attributes on the actual OPC story, and re-audits the exact expected
+signature and dependency bytes. Conflicting opaque operations fail closed.
+The fixture exercises export/reimport and stale-intent rejection; CI
+and history/gesture qualification remain pending. Same-paragraph
+reordering relative to ordinary text is not independently audited.
+No UI controls are enabled yet.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

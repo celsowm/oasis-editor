@@ -407,6 +407,10 @@ export function auditOpaqueObjectPreservation(
     >;
     expected: EditorDocxOpaqueObject;
   },
+  resize?: {
+    original: Pick<EditorDocxOpaqueObject, "ownerPath" | "ordinal" | "signature">;
+    expected: EditorDocxOpaqueObject;
+  },
 ): EditorDocxDiagnostic[] {
   const before = inspectDocxOpaqueObjects(source),
     after = inspectDocxOpaqueObjects(output);
@@ -454,10 +458,35 @@ export function auditOpaqueObjectPreservation(
         "Relocation must identify one original object and cannot be combined with deletion.",
     });
   }
+  const resized = resize && before.objects.find(
+    (o) =>
+      o.ownerPath === resize.original.ownerPath &&
+      o.ordinal === resize.original.ordinal &&
+      o.signature === resize.original.signature,
+  );
+  if (
+    resize &&
+    (!resized || resized.kind !== "chart" ||
+      resized.ownerPath !== source.mainDocumentPart ||
+      resize.expected.ownerPath !== resized.ownerPath ||
+      resize.expected.ordinal !== resized.ordinal ||
+      resize.expected.kind !== "chart" ||
+      relocation || intents.length)
+  ) {
+    issues.push({
+      level: "error",
+      code: "native-chart-resize-intent-invalid",
+      message: "Resize must identify one original main-story chart.",
+    });
+  }
   const used = new Set<number>();
   for (const prior of before.objects) {
     const object =
-      relocation && prior === original ? relocation.expected : prior;
+      relocation && prior === original
+        ? relocation.expected
+        : resize && prior === resized
+          ? resize.expected
+          : prior;
     // Authorized removals must actually disappear. The unmatched-output
     // check below rejects resurrection as well as duplicates and relocation.
     if (deleted.has(prior)) continue;
@@ -466,7 +495,8 @@ export function auditOpaqueObjectPreservation(
         !used.has(i) &&
         other.ownerPath === object.ownerPath &&
         other.kind === object.kind &&
-        other.signature === object.signature,
+        other.signature === object.signature &&
+        (!resize || prior !== resized || other.ordinal === object.ordinal),
     );
     if (index < 0) {
       issues.push({

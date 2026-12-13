@@ -313,6 +313,17 @@ export interface EditorDocument {
     signature: string;
     destinationOwner: string;
   }>;
+  /** One pending, source-backed chart extent edit. The source fragment stays
+   * immutable; the model dimensions and this intent travel with history. */
+  nativeChartResizeIntent?: Readonly<{
+    ownerPath: string;
+    ordinal: number;
+    signature: string;
+    paragraphId: string;
+    runId: string;
+    cx: number;
+    cy: number;
+  }>;
   opaqueDeletionIntents?: ReadonlyArray<{
     ownerPath: string;
     ordinal: number;
