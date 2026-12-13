@@ -21,7 +21,7 @@ import {
 import { drawBorderBox, type CanvasBorderEdge } from "./canvasBorders.js";
 import { drawTable } from "./canvasTablePainter.js";
 import { resolveCanvasTableWidth } from "./CanvasTableLayout.js";
-import { collectParagraphChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
+import { collectBlockListChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
 import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import { drawFloatingTextBoxesForParagraph } from "./canvasTextBoxPainter.js";
@@ -127,6 +127,12 @@ export function renderBlockList(
   /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
   dragPreviewStore?: DragPreviewStore,
 ): void {
+  const chartLayers = pageSettings
+    ? collectBlockListChartPaint(blocks, state.document, originX, originY, pageIndex)
+    : undefined;
+  for (const { entry, scene } of chartLayers?.behind ?? []) {
+    paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
+  }
   let cursorY = originY;
   for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
     const block = blocks[blockIndex]!;
@@ -235,12 +241,6 @@ export function renderBlockList(
         });
       }
 
-      if (pageSettings) {
-        for (const { entry, scene } of collectParagraphChartPaint(block.layout.lines, originX, textTop, pageIndex)) {
-          paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
-        }
-      }
-
       // `w:between`: a horizontal border drawn at the bottom of this paragraph
       // when the next sibling paragraph (same page, different id) also defines a
       // matching `between` edge. Word suppresses it across page breaks; since
@@ -322,6 +322,9 @@ export function renderBlockList(
       );
     }
     cursorY += Math.max(0, block.estimatedHeight);
+  }
+  for (const { entry, scene } of chartLayers?.front ?? []) {
+    paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
   }
 }
 

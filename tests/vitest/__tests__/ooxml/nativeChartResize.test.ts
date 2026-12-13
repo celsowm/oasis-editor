@@ -8,6 +8,7 @@ import {
   orderFloatingChartLayer,
   floatingChartExclusions,
   collectParagraphChartPaint,
+  collectBlockListChartPaint,
 } from "@/layoutProjection/floatingNativeCharts.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { resolveLineFlowBox } from "@/core/geometry/lineFlow.js";
@@ -389,5 +390,68 @@ describe("production floating chart body projection (OX-021 E4b2b1)", () => {
     const paint = collectParagraphChartPaint(block!.layout!.lines, 100, 200, 0);
     expect(paint).toHaveLength(1);
     expect(paint[0]!.entry.object.bounds).toEqual({ left: 112, top: 208, width: 400, height: 300 });
+  });
+});
+
+describe("floating chart block-list layers (OX-021 E4b2b2a)", () => {
+  const placement: NativeChartAnchorPlacement = {
+    horizontal: "column", vertical: "paragraph", x: 12, y: 8,
+    wrap: "front", relativeHeight: 4,
+    distances: { top: 2, right: 4, bottom: 2, left: 4 },
+    locked: false, allowOverlap: true,
+  };
+
+  async function reopen(wrap: NativeChartAnchorPlacement["wrap"]) {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const paragraph = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = paragraph.runs.findIndex(r => r.kind === "opaque");
+    const offset = paragraph.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(paragraph, offset), focus: paragraphOffsetToPosition(paragraph, offset + 1) } };
+    const next = anchorSelectedNativeChart(state, { ...placement, wrap });
+    return importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(next.document));
+  }
+
+  it.each(["front", "behind"] as const)("projects %s charts without text exclusions", async (wrap) => {
+    const doc = await reopen(wrap);
+    const layout = projectDocumentLayout(doc);
+    const page = layout.pages.find(p => p.blocks.some(b => b.layout?.fragments.some(f => f.floatingChart)))!;
+    expect(page).toBeDefined();
+    const layers = collectBlockListChartPaint(page.blocks, doc, 100, 200, page.index);
+    expect(layers[wrap]).toHaveLength(1);
+    expect(layers[wrap === "front" ? "behind" : "front"]).toHaveLength(0);
+    const paint = layers[wrap][0]!;
+    expect(paint.entry.object.behindDoc).toBe(wrap === "behind");
+    expect(floatingChartExclusions([paint.entry], {
+      pageIndex: page.index, left: 100, top: 200, contentWidth: 600,
+    })).toEqual([]);
+  });
+
+  it("sorts front charts by z-order across different blocks, without losing origins", async () => {
+    const doc = await reopen("front");
+    const layout = projectDocumentLayout(doc);
+    const block = layout.pages.flatMap(p => p.blocks).find(b => b.layout?.fragments.some(f => f.floatingChart))!;
+    expect(block).toBeDefined();
+    const clone = (id: string, relativeHeight: number, estimatedHeight: number) => ({
+      ...block,
+      blockId: id,
+      estimatedHeight,
+      layout: {
+        ...block.layout!,
+        lines: block.layout!.lines.map(l => ({
+          ...l, fragments: l.fragments.map(f => ({
+            ...f, paragraphId: id, runId: id,
+            floatingChart: f.floatingChart ? {
+              ...f.floatingChart,
+              placement: { ...f.floatingChart.placement, relativeHeight },
+            } : undefined,
+          })),
+        })),
+      },
+    });
+    const layers = collectBlockListChartPaint([
+      clone("high", 10, 50), clone("low", 1, 60),
+    ], doc, 100, 200, 0);
+    expect(layers.front.map(p => p.entry.sourceRunId)).toEqual(["low", "high"]);
+    expect(layers.front[0]!.entry.object.bounds.top - layers.front[1]!.entry.object.bounds.top).toBeCloseTo(50);
   });
 });

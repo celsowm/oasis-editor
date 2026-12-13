@@ -2,9 +2,10 @@ import type {
   EditorDocxSourcePackage,
   EditorDocument,
   EditorLayoutLine,
+  EditorLayoutBlock,
   EditorOpaqueRunData,
 } from "@/core/model.js";
-import { getDocumentSections, getPageContentWidth } from "@/core/model.js";
+import { getDocumentSections, getPageContentWidth, resolveEffectiveParagraphStyle } from "@/core/model.js";
 import { layoutDecoratedChart } from "@/ooxml/word/nativeChartDecorations.js";
 import { measureChartPreviewText } from "@/ooxml/word/nativeChartPreviewStyle.js";
 import type { DecoratedChartScene } from "@/ooxml/word/nativeChartDecorations.js";
@@ -15,6 +16,7 @@ import { resolveNativeChart } from "@/ooxml/word/nativeChartSource.js";
 import type { FloatingExclusionRect } from "./floatingObjects.js";
 import type { PlacedObject } from "./objectScene.js";
 import { buildPlacedObject } from "./objectScene.js";
+import { getParagraphBorderInsets } from "./paragraphBorders.js";
 
 export interface FloatingNativeChart {
   chart: NativeChartModel;
@@ -216,7 +218,7 @@ export function floatingChartExclusions(
   return exclusions;
 }
 
-/** First production subset: simple single-column, body-story square wrap.
+/** Production subset: simple single-column, body-story square/front/behind wrap.
  * All other anchor modes retain their existing opaque fallback. Require
  * enough free horizontal space and exclude negative offsets and collisions
  * that need the page-wide placement solver. */
@@ -239,9 +241,9 @@ export function collectBodyFloatingCharts(
       const p = chart.placement;
       if (
         p.horizontal !== "column" || p.vertical !== "paragraph" ||
-        p.wrap !== "square" || !p.allowOverlap ||
+        !["square", "front", "behind"].includes(p.wrap) || !p.allowOverlap ||
         p.x < p.distances.left || p.y < p.distances.top ||
-        p.x + chart.width + p.distances.right > width - 24 ||
+        p.x + chart.width + p.distances.right > width - (p.wrap === "square" ? 24 : 0) ||
         p.y + chart.height + p.distances.bottom > section.pageSettings.height -
           section.pageSettings.margins.top - section.pageSettings.margins.bottom
       ) continue;
@@ -284,4 +286,36 @@ export function collectParagraphChartPaint(
     }
   }
   return entries;
+}
+
+/**
+ * Collect a block-list's charts before painting any of its text. All chart
+ * layers share the same canonical origins and deterministic z-order. In
+ * production these lists are single-column body stories; unqualified
+ * headers, notes and table cells never carry a floatingChart fragment.
+ */
+export function collectBlockListChartPaint(
+  blocks: readonly EditorLayoutBlock[],
+  document: EditorDocument,
+  originX: number,
+  originY: number,
+  pageIndex: number,
+): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
+  const entries: PlacedChartPaint[] = [];
+  let cursorY = originY;
+  for (const block of blocks) {
+    if (block.sourceBlock.type === "paragraph" && block.layout &&
+        block.layout.lines.some((line) => line.fragments.some((f) => f.floatingChart))) {
+      const style = resolveEffectiveParagraphStyle(block.sourceBlock.style, document.styles);
+      const spacingBefore = block.layout.startOffset === 0 ? (style.spacingBefore ?? 0) : 0;
+      const textTop = cursorY + spacingBefore + getParagraphBorderInsets(style).top;
+      entries.push(...collectParagraphChartPaint(block.layout.lines, originX, textTop, pageIndex));
+    }
+    cursorY += Math.max(0, block.estimatedHeight);
+  }
+  const byEntry = new Map(entries.map((paint) => [paint.entry, paint]));
+  const placed = entries.map((paint) => paint.entry);
+  const layer = (behind: boolean): PlacedChartPaint[] =>
+    orderFloatingChartLayer(placed, behind).map((entry) => byEntry.get(entry)!);
+  return { behind: layer(true), front: layer(false) };
 }

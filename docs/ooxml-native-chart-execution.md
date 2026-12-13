@@ -233,6 +233,25 @@ dropping their objects. Pending conversion, page-wide ordering/collision
 and cross-page or multicolumn visual fidelity are not qualified; no
 anchor controls enabled. Browser and PDF rendering qualification pending.
 
+## E4b2b2a chart block-list paint layers (draft)
+
+On 036b86c, typecheck, unit tests, OOXML Compatibility and application
+build passed; browser workflows were still running. Expand the eligible
+single-column imported chart subset to front/behind text. Collect all
+chart paint entries before painting each body block list, sort by
+relativeHeight and source ordinal, paint behind entries before text
+and front entries after text. Canvas and PDF share the collection.
+This provides chart-to-chart ordering, not global interleaving with
+images, text boxes, headers or watermarks. The PDF chart paragraph
+uses the same spacing-before origin as Canvas. Regression tests cover
+both non-excluding layers and ordering across blocks.
+
+Top-and-bottom remains gated: segment height currently sums line
+heights rather than preserving vertical gaps, and first-segment
+rebasing may discard forcedTop. Page-relative offsets, multiple
+columns, collision handling, pending intents and browser parity
+remain open. Do not enable anchor UI yet.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate
