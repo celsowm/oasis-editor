@@ -42,12 +42,13 @@ export async function drawBlockList(
   listOrdinals: Map<string, string>,
   pageSettings?: EditorPageSettings,
   onParagraphDrawn?: (paragraphId: string, topPx: number) => void,
+  paintCharts = true,
 ): Promise<void> {
   if (!blocks || blocks.length === 0) {
     return;
   }
 
-  const chartLayers = pageSettings
+  const chartLayers = pageSettings && paintCharts
     ? collectBlockListChartPaint(blocks, document, originX, originY, pageIndex)
     : undefined;
   for (const { entry, scene } of chartLayers?.behind ?? []) {

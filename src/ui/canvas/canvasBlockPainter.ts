@@ -126,8 +126,9 @@ export function renderBlockList(
   pageSettings?: EditorPageSettings,
   /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
   dragPreviewStore?: DragPreviewStore,
+  paintCharts = true,
 ): void {
-  const chartLayers = pageSettings
+  const chartLayers = pageSettings && paintCharts
     ? collectBlockListChartPaint(blocks, state.document, originX, originY, pageIndex)
     : undefined;
   for (const { entry, scene } of chartLayers?.behind ?? []) {

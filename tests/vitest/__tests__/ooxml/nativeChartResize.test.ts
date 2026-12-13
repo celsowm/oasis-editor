@@ -9,9 +9,11 @@ import {
   floatingChartExclusions,
   collectParagraphChartPaint,
   collectBlockListChartPaint,
+  collectPageChartPaint,
 } from "@/layoutProjection/floatingNativeCharts.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { resolveLineFlowBox } from "@/core/geometry/lineFlow.js";
+import { getPageColumnRects } from "@/core/model.js";
 import { planNativeChartAnchor, readNativeChartAnchor, type NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -481,5 +483,60 @@ describe("bounded top-and-bottom chart wrapping (OX-021 E4b2b2b)", () => {
     expect(layers.front).toHaveLength(1);
     expect(layers.front[0]!.entry.object.bounds.height).toBe(300);
     expect(layers.front[0]!.entry.chart.placement.wrap).toBe("topAndBottom");
+  });
+});
+
+describe("physical page chart references (OX-021 E4b3a)", () => {
+  it("renders page and margin relative anchors in the reopened document", async () => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const paragraph = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = paragraph.runs.findIndex(r => r.kind === "opaque");
+    const offset = paragraph.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(paragraph, offset), focus: paragraphOffsetToPosition(paragraph, offset + 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "page", vertical: "margin", x: 40, y: 20,
+      wrap: "front", relativeHeight: 4,
+      distances: { top: 0, right: 0, bottom: 0, left: 0 },
+      locked: false, allowOverlap: true,
+    };
+    const next = anchorSelectedNativeChart(state, placement);
+    const reopened = await importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(next.document));
+    const layout = projectDocumentLayout(reopened);
+    const page = layout.pages.find(p => p.blocks.some(b => b.layout?.fragments.some(f => f.floatingChart)))!;
+    expect(page).toBeDefined();
+    const scene = collectPageChartPaint(page, reopened);
+    expect(scene.front).toHaveLength(1);
+    expect(scene.front[0]!.entry.object.bounds.left).toBe(40);
+    expect(scene.front[0]!.entry.object.bounds.top).toBe(page.pageSettings.margins.top + 20);
+
+    // Exercise a physical two-column page independently of track balancing.
+    // Keep the imported anchor and clone only derived layout fragments.
+    const block = page.blocks.find(b => b.layout?.fragments.some(f => f.floatingChart))!;
+    const settings = { ...page.pageSettings, width: 1400, columns: { count: 2, space: 40 } };
+    const copy = (id: string, columnIndex: number, horizontal: NativeChartAnchorPlacement["horizontal"], relativeHeight: number) => ({
+      ...block, blockId: id, columnIndex,
+      layout: {
+        ...block.layout!,
+        lines: block.layout!.lines.map(line => ({
+          ...line, fragments: line.fragments.map(f => ({
+            ...f, paragraphId: id, runId: id,
+            floatingChart: f.floatingChart ? {
+              ...f.floatingChart, placement: { ...f.floatingChart.placement, horizontal, relativeHeight },
+            } : undefined,
+          })),
+        })),
+      },
+    });
+    const physical = {
+      ...page, pageSettings: settings, bodyTop: settings.margins.top + 50,
+      blocks: [copy("first", 0, "margin", 9), copy("second", 1, "column", 1)],
+    };
+    const layers = collectPageChartPaint(physical, reopened);
+    expect(layers.front.map(p => p.entry.sourceRunId)).toEqual(["second", "first"]);
+    expect(layers.front.map(p => p.entry.object.columnIndex)).toEqual([1, 0]);
+    expect(layers.front[0]!.entry.object.bounds.left).toBe(getPageColumnRects(settings)[1]!.left + 40);
+    expect(layers.front[1]!.entry.object.bounds.left).toBe(settings.margins.left + settings.margins.gutter + 40);
+    expect(layers.front[0]!.entry.object.bounds.top).toBe(settings.margins.top + 20);
+    expect(layers.front[1]!.entry.object.bounds.top).toBe(settings.margins.top + 20);
   });
 });

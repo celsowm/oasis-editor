@@ -270,6 +270,28 @@ Complex mixed-text/split anchors remain opaque. This is not a general
 page-relative exclusion solver or cross-page recomposition. Full
 regression qualification and browser/PDF visual evidence are pending.
 
+## E4b3a physical-page chart layers and explicit reference origins (draft)
+
+All eleven workflows passed on 4effd39, including Object Transform.
+Collect the chart scene once per physical page, sorting across column
+tracks. Both Canvas and PDF suppress their per-block-list chart pass
+when the page owns the layers. Page origin, static margin origin,
+column origin and paragraph origin remain separate; the body top may
+be displaced by header content. Enable explicit page/margin/column
+and page/margin/paragraph offsets for front/behind imported body
+charts, including multi-column pages. The rectangular non-excluding
+subset requires allowOverlap and conservative bounds. Existing local
+square and anchor-only top-and-bottom eligibility remains unchanged.
+Tests exercise reopened anchors, cross-column ordering and distinct
+reference origins.
+
+Excluding page-relative and multi-column anchors still require
+page-local recomposition and wrap propagation. The cross-column
+test uses derived layout blocks, not a Word visual comparison.
+Global ordering against other drawing kinds, pending anchor intent,
+collision handling and interactive anchor controls remain open.
+New browser/PDF qualification pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

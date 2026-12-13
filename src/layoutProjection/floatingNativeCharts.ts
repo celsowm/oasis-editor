@@ -3,9 +3,10 @@ import type {
   EditorDocument,
   EditorLayoutLine,
   EditorLayoutBlock,
+  EditorLayoutPage,
   EditorOpaqueRunData,
 } from "@/core/model.js";
-import { getDocumentSections, getPageContentWidth, resolveEffectiveParagraphStyle } from "@/core/model.js";
+import { getDocumentSections, getPageContentWidth, getPageColumnRects, getPageBodyTop, resolveEffectiveParagraphStyle } from "@/core/model.js";
 import { layoutDecoratedChart } from "@/ooxml/word/nativeChartDecorations.js";
 import { measureChartPreviewText } from "@/ooxml/word/nativeChartPreviewStyle.js";
 import type { DecoratedChartScene } from "@/ooxml/word/nativeChartDecorations.js";
@@ -218,7 +219,8 @@ export function floatingChartExclusions(
   return exclusions;
 }
 
-/** Production subset: simple single-column, body-story square/front/behind and bounded top-and-bottom wrap.
+/** Production subset: body-story non-excluding anchors across columns and
+ * single-column local square and bounded top-and-bottom wrap.
  * All other anchor modes retain their existing opaque fallback. Require
  * enough free horizontal space and exclude negative offsets and collisions
  * that need the page-wide placement solver. */
@@ -228,8 +230,12 @@ export function collectBodyFloatingCharts(
   const result = new Map<string, ReadonlyMap<string, FloatingNativeChart>>();
   if (!document.sourcePackage?.opaqueObjects?.length) return result;
   for (const section of getDocumentSections(document)) {
-    if ((section.pageSettings.columns?.count ?? 1) !== 1) continue;
-    const width = getPageContentWidth(section.pageSettings);
+    const settings = section.pageSettings;
+    const multiColumn = (settings.columns?.count ?? 1) > 1;
+    const width = getPageContentWidth(settings);
+    const minColumnWidth = multiColumn
+      ? Math.min(...getPageColumnRects(settings).map((rect) => rect.width))
+      : width;
     for (const block of section.blocks) {
       if (block.type !== "paragraph") continue;
       const candidates = block.runs.filter((r) => r.kind === "opaque" && r.opaque.placement === "anchor" && r.opaque.objectKind === "chart");
@@ -239,13 +245,20 @@ export function collectBodyFloatingCharts(
       const chart = projectFloatingNativeChart(document.sourcePackage, run.opaque);
       if (!chart) continue;
       const p = chart.placement;
+      const excludesText = p.wrap === "square" || p.wrap === "topAndBottom";
+      const bodyHeight = settings.height - settings.margins.top - settings.margins.bottom;
+      // Only local exclusions are supported by the current track paginator.
+      if (excludesText && (
+        multiColumn || p.horizontal !== "column" || p.vertical !== "paragraph"
+      )) continue;
+      const horizontalLimit = p.horizontal === "page" ? settings.width
+        : p.horizontal === "margin" ? width : minColumnWidth;
+      const verticalLimit = p.vertical === "page" ? settings.height : bodyHeight;
       if (
-        p.horizontal !== "column" || p.vertical !== "paragraph" ||
-        !["square", "front", "behind", "topAndBottom"].includes(p.wrap) || !p.allowOverlap ||
+        !p.allowOverlap ||
         p.x < p.distances.left || p.y < p.distances.top ||
-        p.x + chart.width + p.distances.right > width - (p.wrap === "square" ? 24 : 0) ||
-        p.y + chart.height + p.distances.bottom > section.pageSettings.height -
-          section.pageSettings.margins.top - section.pageSettings.margins.bottom
+        p.x + chart.width + p.distances.right > horizontalLimit - (p.wrap === "square" ? 24 : 0) ||
+        p.y + chart.height + p.distances.bottom > verticalLimit
       ) continue;
       // The first top-and-bottom slice is an anchor-only paragraph whose
       // exclusion starts at its top. Keep complex split anchors opaque until
@@ -276,6 +289,8 @@ export function collectParagraphChartPaint(
   originX: number,
   originY: number,
   pageIndex: number,
+  referenceOrigins?: Pick<ChartReferenceOrigins, "pageLeft" | "pageTop" | "marginLeft" | "marginTop">,
+  columnIndex?: number,
 ): PlacedChartPaint[] {
   const entries: PlacedChartPaint[] = [];
   const seen = new Set<string>();
@@ -285,11 +300,11 @@ export function collectParagraphChartPaint(
       if (!chart || seen.has(fragment.runId)) continue;
       seen.add(fragment.runId);
       const entry = placeFloatingNativeChart(chart, {
-        pageLeft: 0, pageTop: 0, marginLeft: 0, marginTop: 0,
+        ...(referenceOrigins ?? { pageLeft: 0, pageTop: 0, marginLeft: originX, marginTop: originY }),
         columnLeft: originX, paragraphTop: originY,
       }, {
         paragraphId: fragment.paragraphId, sourceRunId: fragment.runId,
-        startOffset: fragment.startOffset, pageIndex,
+        startOffset: fragment.startOffset, pageIndex, columnIndex,
       });
       const scene = layoutDecoratedChart(chart.chart, chart.width, chart.height, { measure: measureChartPreviewText });
       if (entry && scene.kind === "scene") entries.push({ entry, scene: scene.scene });
@@ -310,6 +325,8 @@ export function collectBlockListChartPaint(
   originX: number,
   originY: number,
   pageIndex: number,
+  referenceOrigins?: Pick<ChartReferenceOrigins, "pageLeft" | "pageTop" | "marginLeft" | "marginTop">,
+  columnIndex?: number,
 ): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
   const entries: PlacedChartPaint[] = [];
   let cursorY = originY;
@@ -319,13 +336,58 @@ export function collectBlockListChartPaint(
       const style = resolveEffectiveParagraphStyle(block.sourceBlock.style, document.styles);
       const spacingBefore = block.layout.startOffset === 0 ? (style.spacingBefore ?? 0) : 0;
       const textTop = cursorY + spacingBefore + getParagraphBorderInsets(style).top;
-      entries.push(...collectParagraphChartPaint(block.layout.lines, originX, textTop, pageIndex));
+      entries.push(...collectParagraphChartPaint(block.layout.lines, originX, textTop, pageIndex, referenceOrigins, columnIndex));
     }
     cursorY += Math.max(0, block.estimatedHeight);
   }
+  return splitChartPaintLayers(entries);
+}
+
+function splitChartPaintLayers(entries: readonly PlacedChartPaint[]): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
   const byEntry = new Map(entries.map((paint) => [paint.entry, paint]));
   const placed = entries.map((paint) => paint.entry);
   const layer = (behind: boolean): PlacedChartPaint[] =>
     orderFloatingChartLayer(placed, behind).map((entry) => byEntry.get(entry)!);
   return { behind: layer(true), front: layer(false) };
+}
+
+/**
+ * Physical-page chart scene. Column tracks restart at bodyTop, while page
+ * and margin references remain invariant across those tracks. Call once
+ * per physical page, not once per column, so a front chart in column one
+ * cannot be overpainted by text in column two.
+ */
+export function collectPageChartPaint(
+  page: EditorLayoutPage,
+  document: EditorDocument,
+): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
+  const settings = page.pageSettings;
+  const marginLeft = settings.margins.left + settings.margins.gutter;
+  const bodyTop = page.bodyTop ?? getPageBodyTop(settings);
+  const refs = { pageLeft: 0, pageTop: 0, marginLeft, marginTop: settings.margins.top };
+  const entries: PlacedChartPaint[] = [];
+  if (page.blocks.some((block) => block.columnIndex !== undefined)) {
+    const rects = getPageColumnRects(settings);
+    const columns = new Map<number, EditorLayoutBlock[]>();
+    for (const block of page.blocks) {
+      const column = block.columnIndex ?? 0;
+      const bucket = columns.get(column) ?? [];
+      bucket.push(block);
+      columns.set(column, bucket);
+    }
+    for (const [column, blocks] of columns) {
+      const rect = rects[column] ?? rects[0];
+      if (!rect) continue;
+      const layers = collectBlockListChartPaint(
+        blocks, document, rect.left, bodyTop, page.index, refs, column,
+      );
+      entries.push(...layers.behind, ...layers.front);
+    }
+  } else {
+    const layers = collectBlockListChartPaint(
+      page.blocks, document, marginLeft, bodyTop, page.index, refs,
+    );
+    entries.push(...layers.behind, ...layers.front);
+  }
+  return splitChartPaintLayers(entries);
 }
