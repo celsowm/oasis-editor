@@ -79,6 +79,8 @@ import { captureDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
 import { createEditorStateFromDocument } from "@/core/editorState.js";
 import { getParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
 import { resizeSelectedNativeChart } from "@/core/commands/nativeChartResize.js";
+import { createNativeChartResizeAdapter } from "@/app/controllers/nativeChartResizeAdapter.js";
+import { cloneEditorState } from "@/core/cloneState.js";
 import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
 
 async function docxFixture(): Promise<ArrayBuffer> {
@@ -128,5 +130,37 @@ describe("native chart transactional resize (OX-021 E2)", () => {
       ...second.document,
       nativeChartResizeIntent: { ...second.document.nativeChartResizeIntent!, cx: 952500 },
     })).rejects.toThrow();
+  });
+});
+
+describe("native chart resize gesture adapter (OX-021 E3b)", () => {
+  it("qualifies the selected chart, rejects invalid candidates and keeps the history snapshot immutable", async () => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const paragraph = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = paragraph.runs.findIndex(r => r.kind === "opaque");
+    const offset = paragraph.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = {
+      ...initial,
+      selection: {
+        anchor: paragraphOffsetToPosition(paragraph, offset),
+        focus: paragraphOffsetToPosition(paragraph, offset + 1),
+      },
+    };
+    const adapter = createNativeChartResizeAdapter(() => 700);
+    const history = cloneEditorState(state);
+    expect(adapter.getSelected(state)).toEqual({ width: 400, height: 300 });
+    expect(adapter.canPreviewResize?.(state, 500, 375)).toBe(true);
+    expect(adapter.canPreviewResize?.(state, 0, 375)).toBe(false);
+    expect(adapter.canPreviewResize?.(state, 500, Infinity)).toBe(false);
+    expect(adapter.applyResize(state, 400, 300, "se", undefined, { width: 0, height: 0 })).toBe(state);
+    const next = adapter.applyResize(state, 500, 375, "se", undefined, { width: 100, height: 75 });
+    expect(adapter.getSelected(next)).toEqual({ width: 500, height: 375 });
+    expect(next.document.nativeChartResizeIntent?.cx).toBe(4762500);
+    expect(adapter.getSelected(history)).toEqual({ width: 400, height: 300 });
+    expect(history.document.nativeChartResizeIntent).toBeUndefined();
+    const collapsed = { ...state, selection: { anchor: state.selection.anchor, focus: state.selection.anchor } };
+    expect(adapter.getSelected(collapsed)).toBeNull();
+    expect(adapter.canPreviewResize?.(collapsed, 500, 375)).toBe(false);
+    expect(adapter.applyResize(collapsed, 500, 375, "se", undefined, { width: 100, height: 75 })).toBe(collapsed);
   });
 });
