@@ -6,6 +6,7 @@ import type {
   EditorState,
   EditorTextBoxData,
 } from "@/core/model.js";
+import type { PlacedObject } from "@/layoutProjection/objectScene.js";
 import type { CanvasUnsupportedReason } from "./CanvasTableLayout.js";
 import type { VerticalRenderMode } from "./verticalText.js";
 
@@ -172,6 +173,8 @@ export interface CanvasLayoutSnapshot {
   pages: CanvasSnapshotPage[];
   paragraphs: CanvasSnapshotParagraph[];
   paragraphsById: Map<string, CanvasSnapshotParagraph[]>;
+  /** Qualified inline charts, in canonical object-scene coordinates. */
+  inlineCharts?: PlacedObject[];
   inlineImages: CanvasSnapshotInlineImage[];
   floatingImages: CanvasSnapshotFloatingImage[];
   inlineTextBoxes: CanvasSnapshotInlineTextBox[];

@@ -135,6 +135,20 @@ and history/gesture qualification remain pending. Same-paragraph
 reordering relative to ordinary text is not independently audited.
 No UI controls are enabled yet.
 
+## E3a chart scene and selection (draft)
+
+E2 is already present on a53f847; PR CI and OOXML Compatibility passed.
+E3a registers supported, uniquely resolved main-story inline chart
+occurrences as a distinct chart kind in the canonical object scene.
+The collector uses the existing inline rectangle, paragraph border
+insets and exact layout slot. The pointer path hit-tests chart bounds
+and selects its replacement character without starting an image drag.
+Table-cell, field-display remapped and anchored placements remain
+outside this slice. There is no resize handle, floating gesture, or
+rotation yet; E3b must connect the qualified E2 command to history
+and preview transactions with explicit capability gates. Three scene
+tests are added; browser qualification remains pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

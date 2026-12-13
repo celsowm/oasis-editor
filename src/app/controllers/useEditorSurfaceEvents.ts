@@ -825,7 +825,8 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       hit.resolvedFromParagraph &&
       hit.insideTextLine &&
       !hit.image &&
-      !hit.textBox
+      !hit.textBox &&
+      !hit.chart
     ) {
       const next = resolveTocLinkNavigation(
         state,
@@ -843,7 +844,7 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     }
     // Dragging selected text to move it is a mouse/pen gesture: with a finger
     // the same motion is a scroll, and there is no modifier to tell them apart.
-    if (!isTouch(event) && deps.textDrag?.tryStartTextDrag(event, hit)) {
+    if (!hit.chart && !isTouch(event) && deps.textDrag?.tryStartTextDrag(event, hit)) {
       dragAnchor = null;
       stopDragging();
       deps.focusInputAfterPointerSelection();
@@ -855,6 +856,27 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
 
     if (isZoneTransition) {
       handleZoneTransitionDown(state, hit, clickDetail);
+      return;
+    }
+    if (hit.chart && paragraph) {
+      // Select the replacement character, never enter an image drag session.
+      const start = paragraphOffsetToPosition(paragraph, hit.chart.startOffset);
+      const end = paragraphOffsetToPosition(paragraph, hit.chart.endOffset);
+      dragAnchor = null;
+      applyWithZone(
+        state,
+        hit.zone,
+        setSelection(state, { anchor: start, focus: end }),
+        start,
+      );
+      reportObjectInstanceHint(
+        hit,
+        hit.chart.startOffset,
+        hit.chart.top,
+        hit.chart.pageIndex,
+      );
+      stopDragging();
+      deps.focusInputAfterPointerSelection();
       return;
     }
     if (hit.textBox) {

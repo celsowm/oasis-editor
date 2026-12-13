@@ -28,6 +28,9 @@ import {
   collectInlineImagesFromLines,
   collectInlineTextBoxesFromLines,
 } from "./canvasInlineReaders.js";
+import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
+import { getParagraphBorderInsets } from "@/layoutProjection/index.js";
+import { collectInlineChartPlacements } from "./canvasChartPlacements.js";
 import { toSnapshotLines } from "./canvasSnapshotLines.js";
 import type {
   CanvasLayoutSnapshot,
@@ -59,6 +62,7 @@ export interface SnapshotWalkContext {
   pageRect: PageRect;
   paragraphIndexById: Map<string, number>;
   snapshotParagraphs: CanvasSnapshotParagraph[];
+  chartPlacements?: PlacedObjectPlacement[];
   inlineImages: CanvasSnapshotInlineImage[];
   floatingImages: CanvasSnapshotFloatingImage[];
   inlineTextBoxes: CanvasSnapshotInlineTextBox[];
@@ -248,6 +252,20 @@ export function collectSnapshotParagraph(
       block.layout.displayOffsetMap,
     ),
   });
+  if (ctx.chartPlacements && !block.layout.displayOffsetMap) {
+    ctx.chartPlacements.push(
+      ...collectInlineChartPlacements({
+        source: state.document.sourcePackage,
+        lines: block.layout.lines,
+        paragraphId,
+        pageIndex: page.index,
+        columnIndex: block.columnIndex,
+        zone,
+        originLeft: blockContentLeft,
+        originTop: lineTopOffset + getParagraphBorderInsets(paragraphStyle).top,
+      }),
+    );
+  }
   inlineImages.push(
     ...collectInlineImagesFromLines({
       lines: block.layout.lines,

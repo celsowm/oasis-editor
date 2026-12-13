@@ -5,6 +5,7 @@ import {
   type EditorPosition,
   type EditorState,
 } from "@/core/model.js";
+import { hitTestPlacedObjects } from "@/layoutProjection/objectScene.js";
 import { VERTICAL_HIT_WEIGHT } from "@/core/layoutConstants.js";
 import type {
   CanvasLayoutSnapshot,
@@ -53,6 +54,7 @@ export interface SurfaceHit {
   insideTextLine?: boolean;
   tableCellAnchorPosition?: EditorPosition;
   caretViewport?: { left: number; top: number; height: number };
+  chart?: SurfaceHitImage;
   image?: SurfaceHitImage;
   textBox?: SurfaceHitTextBox;
 }
@@ -544,6 +546,48 @@ export function resolveCanvasSurfaceHitAtPoint(
           width: imageHit.width,
           height: imageHit.height,
           pageIndex: page.index,
+        },
+      };
+    }
+  }
+
+  // Charts are inline, below existing front-floating object hit priorities.
+  const chart = hitTestPlacedObjects(
+    (snapshot.inlineCharts ?? []).filter(
+      (object) => object.pageIndex === page.index && object.zone === zone,
+    ),
+    { x: clientX, y: clientY },
+  );
+  if (chart) {
+    const segment = snapshot.paragraphsById.get(chart.paragraphId)?.find(
+      (p) =>
+        p.pageIndex === chart.pageIndex &&
+        p.zone === chart.zone &&
+        p.columnIndex === chart.columnIndex &&
+        chart.startOffset >= p.startOffset &&
+        chart.endOffset <= p.endOffset,
+    );
+    if (segment) {
+      const position = paragraphOffsetToPosition(segment.paragraph, chart.startOffset);
+      return {
+        zone,
+        paragraphId: chart.paragraphId,
+        paragraphOffset: chart.startOffset,
+        position,
+        source: "canvas-layout",
+        resolvedFromParagraph: true,
+        caretViewport: {
+          left: chart.bounds.left,
+          top: chart.bounds.top,
+          height: chart.bounds.height,
+        },
+        chart: {
+          paragraphId: chart.paragraphId,
+          paragraphOffset: chart.startOffset,
+          startOffset: chart.startOffset,
+          endOffset: chart.endOffset,
+          ...chart.bounds,
+          pageIndex: chart.pageIndex,
         },
       };
     }
