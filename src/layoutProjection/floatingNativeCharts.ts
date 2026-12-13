@@ -1,7 +1,13 @@
 import type {
   EditorDocxSourcePackage,
+  EditorDocument,
+  EditorLayoutLine,
   EditorOpaqueRunData,
 } from "@/core/model.js";
+import { getDocumentSections, getPageContentWidth } from "@/core/model.js";
+import { layoutDecoratedChart } from "@/ooxml/word/nativeChartDecorations.js";
+import { measureChartPreviewText } from "@/ooxml/word/nativeChartPreviewStyle.js";
+import type { DecoratedChartScene } from "@/ooxml/word/nativeChartDecorations.js";
 import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
 import type { NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 import { readNativeChartAnchor } from "@/ooxml/word/nativeChartAnchor.js";
@@ -208,4 +214,74 @@ export function floatingChartExclusions(
     });
   }
   return exclusions;
+}
+
+/** First production subset: simple single-column, body-story square wrap.
+ * All other anchor modes retain their existing opaque fallback. Require
+ * enough free horizontal space and exclude negative offsets and collisions
+ * that need the page-wide placement solver. */
+export function collectBodyFloatingCharts(
+  document: EditorDocument,
+): ReadonlyMap<string, ReadonlyMap<string, FloatingNativeChart>> {
+  const result = new Map<string, ReadonlyMap<string, FloatingNativeChart>>();
+  if (!document.sourcePackage?.opaqueObjects?.length) return result;
+  for (const section of getDocumentSections(document)) {
+    if ((section.pageSettings.columns?.count ?? 1) !== 1) continue;
+    const width = getPageContentWidth(section.pageSettings);
+    for (const block of section.blocks) {
+      if (block.type !== "paragraph") continue;
+      const candidates = block.runs.filter((r) => r.kind === "opaque" && r.opaque.placement === "anchor" && r.opaque.objectKind === "chart");
+      if (candidates.length !== 1) continue;
+      const run = candidates[0]!;
+      if (run.kind !== "opaque" || run.revision || run.sdtWrappers?.length) continue;
+      const chart = projectFloatingNativeChart(document.sourcePackage, run.opaque);
+      if (!chart) continue;
+      const p = chart.placement;
+      if (
+        p.horizontal !== "column" || p.vertical !== "paragraph" ||
+        p.wrap !== "square" || !p.allowOverlap ||
+        p.x < p.distances.left || p.y < p.distances.top ||
+        p.x + chart.width + p.distances.right > width - 24 ||
+        p.y + chart.height + p.distances.bottom > section.pageSettings.height -
+          section.pageSettings.margins.top - section.pageSettings.margins.bottom
+      ) continue;
+      const scene = layoutDecoratedChart(chart.chart, chart.width, chart.height, { measure: measureChartPreviewText });
+      if (scene.kind !== "scene") continue;
+      result.set(block.id, new Map([[run.id, chart]]));
+    }
+  }
+  return result;
+}
+
+export interface PlacedChartPaint {
+  entry: FloatingChartSceneEntry;
+  scene: DecoratedChartScene;
+}
+
+/** Shared render projection for the qualified body paragraph subset. */
+export function collectParagraphChartPaint(
+  lines: readonly EditorLayoutLine[],
+  originX: number,
+  originY: number,
+  pageIndex: number,
+): PlacedChartPaint[] {
+  const entries: PlacedChartPaint[] = [];
+  const seen = new Set<string>();
+  for (const line of lines) {
+    for (const fragment of line.fragments) {
+      const chart = fragment.floatingChart;
+      if (!chart || seen.has(fragment.runId)) continue;
+      seen.add(fragment.runId);
+      const entry = placeFloatingNativeChart(chart, {
+        pageLeft: 0, pageTop: 0, marginLeft: 0, marginTop: 0,
+        columnLeft: originX, paragraphTop: originY,
+      }, {
+        paragraphId: fragment.paragraphId, sourceRunId: fragment.runId,
+        startOffset: fragment.startOffset, pageIndex,
+      });
+      const scene = layoutDecoratedChart(chart.chart, chart.width, chart.height, { measure: measureChartPreviewText });
+      if (entry && scene.kind === "scene") entries.push({ entry, scene: scene.scene });
+    }
+  }
+  return entries;
 }

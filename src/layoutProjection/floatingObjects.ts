@@ -7,6 +7,7 @@ import type {
   EditorTextBoxData,
   EditorTableFloatingLayout,
 } from "@/core/model.js";
+import { placeFloatingNativeChart, floatingChartExclusions } from "./floatingNativeCharts.js";
 import { EMU_PER_PX, PX_PER_POINT } from "@/core/units.js";
 import {
   contourToPage,
@@ -290,6 +291,21 @@ export function collectParagraphFloatingExclusions(options: {
   const exclusions: FloatingExclusionRect[] = [];
 
   for (const fragment of fragments) {
+    if (fragment.floatingChart) {
+      const entry = placeFloatingNativeChart(fragment.floatingChart, {
+        pageLeft: 0, pageTop: 0, marginLeft: 0, marginTop: 0,
+        columnLeft: 0, paragraphTop: 0,
+      }, {
+        paragraphId: fragment.paragraphId,
+        sourceRunId: "native-chart:" + fragment.runId,
+        startOffset: fragment.startOffset,
+        pageIndex: 0,
+      });
+      if (entry) exclusions.push(...floatingChartExclusions([entry], {
+        pageIndex: 0, left: 0, top: 0, contentWidth,
+      }));
+      continue;
+    }
     const textBox = fragment.textBox;
     const image = fragment.image;
     const floating = textBox?.floating ?? image?.floating;

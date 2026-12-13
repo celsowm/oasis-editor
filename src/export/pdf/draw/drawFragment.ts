@@ -280,6 +280,7 @@ export async function drawFragmentText(
   drawers: BlockDrawers,
 ): Promise<void> {
   if (fragment.opaque) {
+    if (fragment.floatingChart) return;
     const slot = line.slots.find((c) => c.offset === fragment.startOffset);
     if (!slot) return;
     const x = originX + slot.left,

@@ -8,6 +8,7 @@ import type {
   EditorTextBoxData,
   EditorOpaqueRunData,
 } from "./nodes.js";
+import type { FloatingNativeChart } from "@/layoutProjection/floatingNativeCharts.js";
 import type { EditorMathExpression } from "./math.js";
 import type { EditorPageSettings } from "./document.js";
 import type {
@@ -46,6 +47,8 @@ export interface EditorLayoutFragment {
   textBox?: EditorTextBoxData;
   math?: EditorMathExpression;
   opaque?: EditorOpaqueRunData;
+  /** Qualified, derived floating chart; never persisted in the editor model. */
+  floatingChart?: FloatingNativeChart;
   revision?: EditorRevision;
   chars: EditorLayoutFragmentChar[];
 }

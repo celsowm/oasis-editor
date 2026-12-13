@@ -16,6 +16,8 @@ import { drawFloatingImagesForParagraph } from "./drawFragment.js";
 import { drawTableBlock } from "./drawTable.js";
 import { drawFloatingTextBoxesForParagraph } from "./drawTextBoxShape.js";
 import { resolveCanvasTableWidth } from "@/ui/canvas/CanvasTableLayout.js";
+import { collectParagraphChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
+import { drawNativeChartSceneToPdf } from "./drawNativeChart.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import { pxToPt } from "@/export/pdf/units.js";
 import { borderDashArray } from "./borderDash.js";
@@ -141,6 +143,11 @@ export async function drawBlockList(
             drawers: blockDrawers,
             layer: "front",
           });
+        }
+        if (pageSettings) {
+          for (const { entry, scene } of collectParagraphChartPaint(block.layout.lines, originX, textTop, pageIndex)) {
+            drawNativeChartSceneToPdf(writer, fontRegistry, pageIndex, scene, entry.object.bounds.left, entry.object.bounds.top);
+          }
         }
         break;
       }

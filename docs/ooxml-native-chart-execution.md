@@ -216,6 +216,23 @@ anchor intent. Collision handling for non-overlap and cross-story/table
 placements is still open. Do not expose the anchor command until those
 paths are qualified. No rotation or native Word visual parity claim.
 
+## E4b2b1 production body paragraph integration (draft)
+
+E4b2a OOXML Compatibility and PDF regressions passed; PR CI was
+running at the start of this slice. Fix the paginated fragment path
+which omitted opaque data during construction and slicing. Qualify a
+narrow imported anchor subset: top-level single-column body paragraphs,
+explicit column/paragraph offsets, rectangular square wrap, allowOverlap,
+one chart per paragraph, nonnegative expanded origin and enough width.
+Only qualified derived fragments become zero-advance anchor tokens.
+The existing paragraph exclusion collector and track propagate chart
+exclusions; stale measured geometry is bypassed while chart flow applies.
+Canvas and PDF consume the same shared paragraph chart paint projection.
+Unsupported placements keep the opaque fallback rather than silently
+dropping their objects. Pending conversion, page-wide ordering/collision
+and cross-page or multicolumn visual fidelity are not qualified; no
+anchor controls enabled. Browser and PDF rendering qualification pending.
+
 ## Required regression corpus
 
 Sparse and reordered cache points; empty versus zero; malformed or duplicate

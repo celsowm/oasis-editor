@@ -7,7 +7,9 @@ import {
   placeFloatingNativeChart,
   orderFloatingChartLayer,
   floatingChartExclusions,
+  collectParagraphChartPaint,
 } from "@/layoutProjection/floatingNativeCharts.js";
+import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { resolveLineFlowBox } from "@/core/geometry/lineFlow.js";
 import { planNativeChartAnchor, readNativeChartAnchor, type NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
 
@@ -349,5 +351,43 @@ describe("floating chart layout projection (OX-021 E4b2a)", () => {
     source.opaqueObjects!.push({ ...source.opaqueObjects![0]!, ordinal: 1 });
     expect(projectFloatingNativeChart(source, run)).toBeUndefined();
     expect(placeFloatingNativeChart(chart, { ...origins, pageTop: NaN }, occurrence)).toBeUndefined();
+  });
+});
+
+describe("production floating chart body projection (OX-021 E4b2b1)", () => {
+  it("keeps native inline opaque fragments in paginated lines", async () => {
+    const doc = await importDocxInWorker(await docxFixture());
+    const layout = projectDocumentLayout(doc);
+    const fragments = layout.pages.flatMap(p => p.blocks.flatMap(b => b.layout?.lines.flatMap(l => l.fragments) ?? []));
+    expect(fragments.some(f => f.opaque?.objectKind === "chart")).toBe(true);
+  });
+
+  it("projects a reopened qualified anchor into a zero-advance fragment and shared paint geometry", async () => {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const paragraph = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const index = paragraph.runs.findIndex(r => r.kind === "opaque");
+    const offset = paragraph.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+    const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(paragraph, offset), focus: paragraphOffsetToPosition(paragraph, offset + 1) } };
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "column", vertical: "paragraph", x: 12, y: 8,
+      wrap: "square", relativeHeight: 4,
+      distances: { top: 2, right: 4, bottom: 2, left: 4 },
+      locked: false, allowOverlap: true,
+    };
+    const next = anchorSelectedNativeChart(state, placement);
+    const out = await exportEditorDocumentToDocxPreservingSource(next.document);
+    const doc = await importDocxInWorker(out);
+    const layout = projectDocumentLayout(doc);
+    const blocks = layout.pages.flatMap(p => p.blocks);
+    const block = blocks.find(b => b.layout?.lines.some(l => l.fragments.some(f => f.floatingChart)));
+    expect(block).toBeDefined();
+    const line = block!.layout!.lines.find(l => l.fragments.some(f => f.floatingChart))!;
+    const fragment = line.fragments.find(f => f.floatingChart)!;
+    const a = line.slots.find(s => s.offset === fragment.startOffset)!;
+    const b = line.slots.find(s => s.offset === fragment.endOffset)!;
+    expect(b.left).toBeCloseTo(a.left);
+    const paint = collectParagraphChartPaint(block!.layout!.lines, 100, 200, 0);
+    expect(paint).toHaveLength(1);
+    expect(paint[0]!.entry.object.bounds).toEqual({ left: 112, top: 208, width: 400, height: 300 });
   });
 });

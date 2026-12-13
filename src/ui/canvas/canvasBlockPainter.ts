@@ -21,6 +21,8 @@ import {
 import { drawBorderBox, type CanvasBorderEdge } from "./canvasBorders.js";
 import { drawTable } from "./canvasTablePainter.js";
 import { resolveCanvasTableWidth } from "./CanvasTableLayout.js";
+import { collectParagraphChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
+import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import { drawFloatingTextBoxesForParagraph } from "./canvasTextBoxPainter.js";
 import { drawDropCapForParagraph } from "./canvasDropCapPainter.js";
@@ -231,6 +233,12 @@ export function renderBlockList(
           layer: "front",
           dragPreviewStore,
         });
+      }
+
+      if (pageSettings) {
+        for (const { entry, scene } of collectParagraphChartPaint(block.layout.lines, originX, textTop, pageIndex)) {
+          paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
+        }
       }
 
       // `w:between`: a horizontal border drawn at the bottom of this paragraph

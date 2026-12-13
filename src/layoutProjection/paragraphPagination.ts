@@ -13,6 +13,7 @@ import {
   getRunField,
   getRunImage,
   getRunMath,
+  getRunOpaque,
   getRunTextBox,
   resolveEffectiveParagraphStyle,
   resolveEffectiveTextStyleForParagraph,
@@ -32,6 +33,7 @@ import {
   type FloatingExclusionRect,
   type ResolveTextBoxHeight,
 } from "./floatingObjects.js";
+import type { FloatingNativeChart } from "./floatingNativeCharts.js";
 import { resolveDropCapExclusion } from "./dropCapExclusion.js";
 import { DEFAULT_FONT_SIZE_PX as DEFAULT_FONT_SIZE } from "@/core/units.js";
 import { VERTICAL_HIT_WEIGHT } from "@/core/layoutConstants.js";
@@ -44,6 +46,8 @@ export interface LayoutProjectionContext {
   justifySpaceShrink?: boolean;
   /** Body cache-refresh pass only; default render retains legacy projection. */
   cachedPageFields?: boolean;
+  /** Body-only imported chart projection, keyed by paragraph and run identity. */
+  floatingCharts?: ReadonlyMap<string, ReadonlyMap<string, FloatingNativeChart>>;
 }
 
 export const EMPTY_PROJECTION_CONTEXT: LayoutProjectionContext = {
@@ -130,6 +134,8 @@ function sliceFragmentToRange(
     image: fragment.image ? { ...fragment.image } : undefined,
     textBox: fragment.textBox ? { ...fragment.textBox } : undefined,
     math: fragment.math,
+    opaque: fragment.opaque,
+    floatingChart: fragment.floatingChart,
     revision: fragment.revision ? { ...fragment.revision } : undefined,
     chars,
   };
@@ -261,7 +267,9 @@ export function projectParagraphLayout(
   const cacheKey = `${dependsOnPageIndex ? (pageIndex ?? "") : ""}:${
     dependsOnTotalPages ? (totalPages ?? "") : ""
   }:${contentWidth ?? ""}:${defaultTabStop ?? ""}:${context.hyphenationSignature}:${context.cachedPageFields ? "cached-fields" : ""}`;
-  let cacheForParagraph = paragraphLayoutCache.get(paragraph);
+  const charts = context.floatingCharts?.get(paragraph.id);
+  const hasCharts = Boolean(charts?.size);
+  let cacheForParagraph = hasCharts ? undefined : paragraphLayoutCache.get(paragraph);
   if (cacheForParagraph) {
     const cached = cacheForParagraph.get(cacheKey);
     if (cached) {
@@ -322,6 +330,8 @@ export function projectParagraphLayout(
             image: runImage ? { ...runImage } : undefined,
             textBox: runTextBox ? { ...runTextBox } : undefined,
             math: getRunMath(run),
+            opaque: getRunOpaque(run),
+            floatingChart: charts?.get(run.id),
             revision: run.revision ? { ...run.revision } : undefined,
             chars,
           };
@@ -366,6 +376,7 @@ export function projectParagraphLayout(
     0,
   );
 
+  if (hasCharts) return result;
   if (!cacheForParagraph) {
     cacheForParagraph = new Map();
     paragraphLayoutCache.set(paragraph, cacheForParagraph);
@@ -404,7 +415,7 @@ export function projectParagraphLayoutWithExclusions(
   }
 
   const hasFloatingObject = preliminary.fragments.some(
-    (f): boolean => (f.textBox?.floating ?? f.image?.floating) !== undefined,
+    (f): boolean => Boolean(f.floatingChart || f.textBox?.floating || f.image?.floating),
   );
   if (
     !hasFloatingObject &&

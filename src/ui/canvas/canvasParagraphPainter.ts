@@ -427,6 +427,7 @@ export function drawParagraph(
       }
 
       if (fragment.opaque) {
+        if (fragment.floatingChart) continue;
         const slot = slotByOffset.get(fragment.startOffset);
         if (slot) {
           const object = fragment.opaque;
