@@ -24,11 +24,49 @@ describe("chart and SmartArt projection (OX-021/022 slice A)", () => {
       kind: "chart",
       relationshipId: "rId5",
     });
-    expect(findChartOrDiagramReference(story(`<dgm:relIds dgm:data="rId6"/>`))).toEqual({
-      kind: "diagram",
-      relationshipId: "rId6",
-    });
+    expect(
+      findChartOrDiagramReference(
+        story('<dgm:relIds r:dm="rId6" r:lo="rId7" r:qs="rId8" r:cs="rId9"/>'),
+      ),
+    ).toEqual({ kind: "diagram", relationshipId: "rId6" });
     expect(findChartOrDiagramReference(story(""))).toBeUndefined();
+  });
+
+  it("finds the first chart or diagram after unrelated drawings", () => {
+    const firstDrawing = story("<a:sp/>");
+    const secondDrawing = story('<dgm:relIds r:dm="rId12"/>');
+    const thirdDrawing = story('<c:chart r:id="rId13"/>');
+    const paragraph = (xml: string): string =>
+      xml.slice(xml.indexOf("<w:p>"), xml.indexOf("</w:body>"));
+    const xml = firstDrawing.replace(
+      "</w:body>",
+      paragraph(secondDrawing) + paragraph(thirdDrawing) + "</w:body>",
+    );
+    expect(findChartOrDiagramReference(xml)).toEqual({
+      kind: "diagram",
+      relationshipId: "rId12",
+    });
+    expect(
+      findChartOrDiagramReference(
+        firstDrawing.replace("</w:body>", paragraph(thirdDrawing) + "</w:body>"),
+      ),
+    ).toEqual({ kind: "chart", relationshipId: "rId13" });
+  });
+
+  it("resolves diagram data by namespace rather than literal prefix", () => {
+    expect(
+      findChartOrDiagramReference(
+        story(`<dgm:relIds xmlns:rel="${R}" rel:dm="rId10"/>`),
+      ),
+    ).toEqual({ kind: "diagram", relationshipId: "rId10" });
+  });
+
+  it("does not treat layout or nonstandard diagram attributes as data ids", () => {
+    expect(
+      findChartOrDiagramReference(
+        story('<dgm:relIds dgm:data="wrong" r:lo="rId8"/>'),
+      ),
+    ).toEqual({ kind: "diagram" });
   });
 
   it("projects cached chart series without editing the workbook", () => {

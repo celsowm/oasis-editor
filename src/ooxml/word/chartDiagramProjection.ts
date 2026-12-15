@@ -77,27 +77,26 @@ export function findChartOrDiagramReference(storyXml: string):
   | undefined {
   const document = parse(storyXml);
   if (!document) return undefined;
-  const drawing = Array.from(
+  for (const drawing of Array.from(
     document.getElementsByTagNameNS(WORD_NS, "drawing"),
-  )[0];
-  if (!drawing) return undefined;
-  const chart = first(drawing, C, "chart");
-  if (chart) {
-    return {
-      kind: "chart",
-      ...(chart.getAttributeNS(R, "id")
-        ? { relationshipId: chart.getAttributeNS(R, "id")! }
-        : {}),
-    };
-  }
-  const relIds = first(drawing, DG, "relIds");
-  if (relIds) {
-    return {
-      kind: "diagram",
-      ...(relIds.getAttributeNS(DG, "data")
-        ? { relationshipId: relIds.getAttributeNS(DG, "data")! }
-        : {}),
-    };
+  )) {
+    const chart = first(drawing, C, "chart");
+    if (chart) {
+      const relationshipId = chart.getAttributeNS(R, "id");
+      return {
+        kind: "chart",
+        ...(relationshipId ? { relationshipId } : {}),
+      };
+    }
+    const relIds = first(drawing, DG, "relIds");
+    if (relIds) {
+      // CT_RelIds attributes belong to the relationships namespace.
+      const relationshipId = relIds.getAttributeNS(R, "dm");
+      return {
+        kind: "diagram",
+        ...(relationshipId ? { relationshipId } : {}),
+      };
+    }
   }
   return undefined;
 }
