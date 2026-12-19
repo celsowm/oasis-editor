@@ -377,7 +377,7 @@ evidence and report --require-evidence. Keep capability statuses unchanged
 until the relevant production path is exercised. Per-slice draft notes above
 remain in place until their own qualification evidence is recorded.
 
-## E4c3b interactive floating chart movement (local gates passed; CI pending)
+## E4c3b interactive floating chart movement (qualified; CI green)
 
 E4c3a staged the source-backed movement transaction but left it unreachable.
 This slice is the interaction half: pressing a qualified floating chart arms
@@ -417,6 +417,13 @@ Local qualification for E4c3b: `npm run typecheck`, `npm run lint`,
 (31 passed), `npm run check:imports`
 (1,036 modules, zero cycles), `npm run audit:ribbon`, `npm run ooxml:audit`,
 `npm run ooxml:evidence`, and `npm run ooxml:report -- --evidence
-test-results/ooxml/vitest.json --require-evidence` all passed. CI will
-provide the browser and workflow qualification; this local slice makes no
-Safari or visual-parity claim.
+test-results/ooxml/vitest.json --require-evidence` all passed.
+
+`4fa2915` adds no-behavior-change hot-path guards so Canvas hit testing,
+snapshot building and painting skip chart scene collection entirely when a
+document has no opaque source objects. All 28 PR checks passed on the
+resulting head: every workflow, Chromium, Firefox and WebKit Object Transform
+Qualification (after rerunning runner-timing flakes without changing any test
+threshold), OOXML evidential audits and the chart browser suites. This
+qualifies the committed feature and workflows; manual visual review and Word
+visual parity remain unclaimed.
