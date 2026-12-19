@@ -456,31 +456,52 @@ function selectedChartAnchorMarker(
   state: EditorState,
   hint?: CaretVisualHint,
 ): FloatingAnchorBox | null {
-  if ((state.activeZone ?? "main") !== "main" || !snapshot.floatingCharts?.length) return null;
-  const selected = getSelectedObjectRun(state, (run) =>
-    run.kind === "opaque" && run.opaque.objectKind === "chart" &&
-    run.opaque.placement === "anchor",
+  if (
+    (state.activeZone ?? "main") !== "main" ||
+    !snapshot.floatingCharts?.length
+  )
+    return null;
+  const selected = getSelectedObjectRun(
+    state,
+    (run) =>
+      run.kind === "opaque" &&
+      run.opaque.objectKind === "chart" &&
+      run.opaque.placement === "anchor",
   );
   if (!selected || selected.run.kind !== "opaque") return null;
   const placement = readNativeChartAnchor(selected.run.opaque);
   if (!placement) return null;
   const entry = resolvePlacedInstance(
-    snapshot.floatingCharts.filter((object) =>
-      object.kind === "chart" && object.floating && object.zone === "main" &&
-      object.paragraphId === selected.paragraph.id &&
-      object.startOffset === selected.offset && object.endOffset === selected.offset + 1,
+    snapshot.floatingCharts.filter(
+      (object) =>
+        object.kind === "chart" &&
+        object.floating &&
+        object.zone === "main" &&
+        object.paragraphId === selected.paragraph.id &&
+        object.startOffset === selected.offset &&
+        object.endOffset === selected.offset + 1,
     ),
-    hint && hint.paragraphId === selected.paragraph.id ? {
-      pageIndex: hint.pageIndex, columnIndex: hint.columnIndex,
-      tableCellKey: hint.tableCellKey, top: hint.top,
-    } : undefined,
+    hint && hint.paragraphId === selected.paragraph.id
+      ? {
+          pageIndex: hint.pageIndex,
+          columnIndex: hint.columnIndex,
+          tableCellKey: hint.tableCellKey,
+          top: hint.top,
+        }
+      : undefined,
   );
   if (!entry) return null;
-  const segment = snapshot.paragraphsById.get(entry.paragraphId)?.find((candidate) =>
-    candidate.zone === "main" && candidate.pageIndex === entry.pageIndex &&
-    candidate.columnIndex === entry.columnIndex && !candidate.tableCell &&
-    candidate.startOffset <= entry.startOffset && candidate.endOffset >= entry.endOffset,
-  );
+  const segment = snapshot.paragraphsById
+    .get(entry.paragraphId)
+    ?.find(
+      (candidate) =>
+        candidate.zone === "main" &&
+        candidate.pageIndex === entry.pageIndex &&
+        candidate.columnIndex === entry.columnIndex &&
+        !candidate.tableCell &&
+        candidate.startOffset <= entry.startOffset &&
+        candidate.endOffset >= entry.endOffset,
+    );
   if (!segment) return null;
   const line = segment.lines[0];
   return {

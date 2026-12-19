@@ -47,7 +47,10 @@ export interface LayoutProjectionContext {
   /** Body cache-refresh pass only; default render retains legacy projection. */
   cachedPageFields?: boolean;
   /** Body-only imported chart projection, keyed by paragraph and run identity. */
-  floatingCharts?: ReadonlyMap<string, ReadonlyMap<string, FloatingNativeChart>>;
+  floatingCharts?: ReadonlyMap<
+    string,
+    ReadonlyMap<string, FloatingNativeChart>
+  >;
 }
 
 export const EMPTY_PROJECTION_CONTEXT: LayoutProjectionContext = {
@@ -269,7 +272,9 @@ export function projectParagraphLayout(
   }:${contentWidth ?? ""}:${defaultTabStop ?? ""}:${context.hyphenationSignature}:${context.cachedPageFields ? "cached-fields" : ""}`;
   const charts = context.floatingCharts?.get(paragraph.id);
   const hasCharts = Boolean(charts?.size);
-  let cacheForParagraph = hasCharts ? undefined : paragraphLayoutCache.get(paragraph);
+  let cacheForParagraph = hasCharts
+    ? undefined
+    : paragraphLayoutCache.get(paragraph);
   if (cacheForParagraph) {
     const cached = cacheForParagraph.get(cacheKey);
     if (cached) {
@@ -414,8 +419,8 @@ export function projectParagraphLayoutWithExclusions(
     return preliminary;
   }
 
-  const hasFloatingObject = preliminary.fragments.some(
-    (f): boolean => Boolean(f.floatingChart || f.textBox?.floating || f.image?.floating),
+  const hasFloatingObject = preliminary.fragments.some((f): boolean =>
+    Boolean(f.floatingChart || f.textBox?.floating || f.image?.floating),
   );
   if (
     !hasFloatingObject &&
@@ -802,7 +807,9 @@ export function createParagraphSegmentLayout(
       ...line,
       index,
       top: line.top - topOffset,
-      ...(line.baseline === undefined ? {} : { baseline: line.baseline - topOffset }),
+      ...(line.baseline === undefined
+        ? {}
+        : { baseline: line.baseline - topOffset }),
       slots: line.slots.map(
         (
           slot,
@@ -815,7 +822,9 @@ export function createParagraphSegmentLayout(
         } => ({
           ...slot,
           top: slot.top - topOffset,
-          ...(slot.baseline === undefined ? {} : { baseline: slot.baseline - topOffset }),
+          ...(slot.baseline === undefined
+            ? {}
+            : { baseline: slot.baseline - topOffset }),
         }),
       ),
     })),

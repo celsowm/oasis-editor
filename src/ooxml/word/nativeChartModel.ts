@@ -231,8 +231,10 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const grouping = attr(child(group, "grouping"));
     const legend = child(chart, "legend");
     const legendPosition = legend && attr(child(legend, "legendPos"));
-    const externalDataRelationshipId =
-      child(root, "externalData")?.getAttributeNS(R, "id");
+    const externalDataRelationshipId = child(
+      root,
+      "externalData",
+    )?.getAttributeNS(R, "id");
     return {
       kind: "projected",
       chart: {

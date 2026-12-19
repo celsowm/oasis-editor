@@ -8,7 +8,19 @@ import type {
   EditorTextBoxData,
   EditorOpaqueRunData,
 } from "./nodes.js";
-import type { FloatingNativeChart } from "@/layoutProjection/floatingNativeCharts.js";
+import type { NativeChartAnchorPlacement } from "./nativeChart.js";
+import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
+
+export interface FloatingNativeChart {
+  chart: NativeChartModel;
+  placement: NativeChartAnchorPlacement;
+  width: number;
+  height: number;
+  chartPath: string;
+  ownerPath: string;
+  ordinal: number;
+}
+
 import type { EditorMathExpression } from "./math.js";
 import type { EditorPageSettings } from "./document.js";
 import type {

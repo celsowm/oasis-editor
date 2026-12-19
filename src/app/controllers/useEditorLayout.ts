@@ -395,6 +395,9 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     for (const entry of snapshot.floatingTextBoxes) visit(entry);
     for (const entry of snapshot.inlineImages) visit(entry);
     for (const entry of snapshot.inlineTextBoxes) visit(entry);
+    // Inline charts are deliberately not patched here: their painter and
+    // `selectedChartBox` already read the preview store directly, so a
+    // snapshot patch would double-apply the delta.
   };
   const dragPreviewStore: DragPreviewStore =
     props.dragPreviewStore ?? defaultDragPreviewStore();

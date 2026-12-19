@@ -232,16 +232,27 @@ export function composeMeasuredParagraphLines(
   ): { top: number; flow: LineFlowBox } => {
     let bandTop = initialTop;
     let flow = resolveLineFlowBox({
-      paragraph, styles, contentWidth: width, isFirstLine,
-      lineTop: bandTop, lineHeight, exclusions,
+      paragraph,
+      styles,
+      contentWidth: width,
+      isFirstLine,
+      lineTop: bandTop,
+      lineHeight,
+      exclusions,
     });
     for (let i = 0; i < exclusions.length; i += 1) {
       const forced = flow.forcedTop;
-      if (forced === undefined || !Number.isFinite(forced) || forced <= bandTop) break;
+      if (forced === undefined || !Number.isFinite(forced) || forced <= bandTop)
+        break;
       bandTop = forced;
       flow = resolveLineFlowBox({
-        paragraph, styles, contentWidth: width, isFirstLine,
-        lineTop: bandTop, lineHeight, exclusions,
+        paragraph,
+        styles,
+        contentWidth: width,
+        isFirstLine,
+        lineTop: bandTop,
+        lineHeight,
+        exclusions,
       });
     }
     return { top: bandTop, flow };

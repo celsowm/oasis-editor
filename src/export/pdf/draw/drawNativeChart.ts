@@ -154,23 +154,21 @@ export function drawNativeChartSceneToPdf(
             lineWidth: pxToPt(2),
           });
         } else {
-          const segments = chartRadialPath(p).map(
-            (s): OasisPdfPathSegment => {
-              if (s.type === "close") return s;
-              if (s.type === "cubic") {
-                return {
-                  type: "cubic",
-                  x: xx(s.x),
-                  y: yy(s.y),
-                  x1: xx(s.x1),
-                  y1: yy(s.y1),
-                  x2: xx(s.x2),
-                  y2: yy(s.y2),
-                };
-              }
-              return { type: s.type, x: xx(s.x), y: yy(s.y) };
-            },
-          );
+          const segments = chartRadialPath(p).map((s): OasisPdfPathSegment => {
+            if (s.type === "close") return s;
+            if (s.type === "cubic") {
+              return {
+                type: "cubic",
+                x: xx(s.x),
+                y: yy(s.y),
+                x1: xx(s.x1),
+                y1: yy(s.y1),
+                x2: xx(s.x2),
+                y2: yy(s.y2),
+              };
+            }
+            return { type: s.type, x: xx(s.x), y: yy(s.y) };
+          });
           writer.drawPath(pageIndex, { segments, fill: color });
         }
       }

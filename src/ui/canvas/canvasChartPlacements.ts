@@ -53,14 +53,16 @@ export function collectInlineChartPlacements(
         !Number.isFinite(run.height) ||
         run.width <= 0 ||
         run.height <= 0
-      ) continue;
+      )
+        continue;
       const slot = line.slots.find((s) => s.offset === fragment.startOffset);
       if (!slot) continue;
       const resolved = resolveNativeChartRun(options.source, run);
       if (
         resolved.kind !== "projected" ||
         resolved.object.ownerPath !== options.source.mainDocumentPart
-      ) continue;
+      )
+        continue;
       const rect = resolveInlineObjectRect({
         originLeft: options.originLeft,
         originTop: options.originTop,

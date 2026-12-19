@@ -73,7 +73,11 @@ export interface ResizeSessionAdapter {
     delta: ResizeSessionDelta,
   ) => EditorState;
   /** Optional source-backed gate for candidate dimensions before preview. */
-  canPreviewResize?: (state: EditorState, width: number, height: number) => boolean;
+  canPreviewResize?: (
+    state: EditorState,
+    width: number,
+    height: number,
+  ) => boolean;
   /** Current rotation (degrees) of the selected object; `0` when absent. */
   getRotation?: (state: EditorState) => number;
   /** Maximum width (px) the object may grow to in its paragraph context. */
@@ -269,7 +273,14 @@ export function createResizeSession(
       return;
     }
 
-    if (adapter.canPreviewResize && !adapter.canPreviewResize(withSelection(deps.state, selection), width, height)) {
+    if (
+      adapter.canPreviewResize &&
+      !adapter.canPreviewResize(
+        withSelection(deps.state, selection),
+        width,
+        height,
+      )
+    ) {
       return;
     }
     resize.lastWidth = width;

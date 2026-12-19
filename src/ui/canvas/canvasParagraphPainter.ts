@@ -440,9 +440,10 @@ export function drawParagraph(
             objectWidth: object.width,
             objectHeight: object.height,
           });
-          const preview = object.objectKind === "chart"
-            ? previewStore.for(fragment.paragraphId, fragment.startOffset)
-            : null;
+          const preview =
+            object.objectKind === "chart"
+              ? previewStore.for(fragment.paragraphId, fragment.startOffset)
+              : null;
           if (preview?.frame) {
             const { width, height } = preview.frame;
             rect.left += (rect.width - width) / 2 + preview.dx;

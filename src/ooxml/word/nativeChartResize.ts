@@ -105,18 +105,14 @@ export function planNativeChartResize(
       return refuse("unsupported-chart-wrapper");
     }
     const placements = direct(root, WP, "inline");
-    if (
-      placements.length !== 1 ||
-      direct(root, WP, "anchor").length !== 0
-    ) {
+    if (placements.length !== 1 || direct(root, WP, "anchor").length !== 0) {
       return refuse("unsupported-chart-placement");
     }
     const inline = placements[0]!;
     const extents = direct(inline, WP, "extent");
     const graphic = direct(inline, A, "graphic");
-    const data = graphic.length === 1
-      ? direct(graphic[0]!, A, "graphicData")
-      : [];
+    const data =
+      graphic.length === 1 ? direct(graphic[0]!, A, "graphicData") : [];
     if (
       extents.length !== 1 ||
       data.length !== 1 ||
@@ -127,7 +123,9 @@ export function planNativeChartResize(
     }
     // Respect the drawing's explicit aspect lock rather than silently
     // changing proportions on an object that may be protected by Word.
-    const locks = Array.from(root.getElementsByTagNameNS(A, "graphicFrameLocks"));
+    const locks = Array.from(
+      root.getElementsByTagNameNS(A, "graphicFrameLocks"),
+    );
     if (
       locks.some((lock) =>
         ["1", "true", "on"].includes(lock.getAttribute("noResize") ?? ""),
@@ -187,10 +185,14 @@ export function planNativeChartResize(
         resizedRun,
         extentEmu: { cx, cy },
         chartPath: identity.chartPath,
-        ...(identity.workbookPath ? { workbookPath: identity.workbookPath } : {}),
+        ...(identity.workbookPath
+          ? { workbookPath: identity.workbookPath }
+          : {}),
       },
     };
   } catch (error) {
-    return refuse(error instanceof Error ? error.message : "chart-resize-failed");
+    return refuse(
+      error instanceof Error ? error.message : "chart-resize-failed",
+    );
   }
 }

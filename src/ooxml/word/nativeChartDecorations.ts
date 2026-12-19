@@ -99,7 +99,10 @@ function maxWidth(
   role: ChartTextRole,
   texts: string[],
 ): number {
-  return Math.max(0, ...texts.map((text) => metrics(options, text, role).width));
+  return Math.max(
+    0,
+    ...texts.map((text) => metrics(options, text, role).width),
+  );
 }
 
 /** Fit a measured run in its reserved cell; preserve the original label. */
@@ -214,7 +217,10 @@ export function layoutDecoratedChart(
         else right -= legendCellWidth + GAP;
       } else {
         legendCellWidth = Math.min(desired, right - left);
-        legendColumns = Math.max(1, Math.floor((right - left) / legendCellWidth));
+        legendColumns = Math.max(
+          1,
+          Math.floor((right - left) / legendCellWidth),
+        );
         const rows = Math.ceil(base.legend.length / legendColumns);
         const legendHeight = rows * (lh + GAP) - GAP;
         legendBox = {
@@ -235,7 +241,8 @@ export function layoutDecoratedChart(
       bottom -= Math.max(ch + GAP, th / 2);
     } else if (base.orientation === "horizontal") {
       left += Math.max(
-        Math.min(maxWidth(options, "category", categoryTexts), width * 0.35) + GAP,
+        Math.min(maxWidth(options, "category", categoryTexts), width * 0.35) +
+          GAP,
         Math.min(maxWidth(options, "tick", tickTexts) / 2, width * 0.15),
       );
       right -= Math.min(maxWidth(options, "tick", tickTexts) / 2, width * 0.15);
@@ -257,20 +264,38 @@ export function layoutDecoratedChart(
     };
     const p = scene.plot;
     if (scene.title) {
-      append(scene, run(options, "title", scene.title, {
-        x: PAD, y: PAD, width: width - 2 * PAD, height: titleHeight,
-      }, "center"));
+      append(
+        scene,
+        run(
+          options,
+          "title",
+          scene.title,
+          {
+            x: PAD,
+            y: PAD,
+            width: width - 2 * PAD,
+            height: titleHeight,
+          },
+          "center",
+        ),
+      );
     }
     if (legendBox) {
       for (const [i, entry] of scene.legend.entries()) {
         const x = legendBox.x + (i % legendColumns) * legendCellWidth;
         const y = legendBox.y + Math.floor(i / legendColumns) * (lh + GAP);
-        const text = run(options, "legend", entry.text, {
-          x: x + KEY + GAP,
-          y,
-          width: legendCellWidth - KEY - 2 * GAP,
-          height: lh,
-        }, "left");
+        const text = run(
+          options,
+          "legend",
+          entry.text,
+          {
+            x: x + KEY + GAP,
+            y,
+            width: legendCellWidth - KEY - 2 * GAP,
+            height: lh,
+          },
+          "left",
+        );
         if (!text) return unsupported("legend-label-does-not-fit");
         scene.legendKeys.push({
           box: { x, y: y + (lh - KEY) / 2, width: KEY, height: KEY },
@@ -292,7 +317,8 @@ export function layoutDecoratedChart(
       { kind: "axis", from: { x: p.x, y: p.y }, to: { x: p.x, y: y2 } },
       { kind: "axis", from: { x: p.x, y: y2 }, to: { x: x2, y: y2 } },
     );
-    const tickSpan = (horizontal ? p.width : p.height) / Math.max(1, scene.ticks.length - 1);
+    const tickSpan =
+      (horizontal ? p.width : p.height) / Math.max(1, scene.ticks.length - 1);
     for (const tick of scene.ticks) {
       const pos = tick.position;
       scene.rules.push({
@@ -302,21 +328,59 @@ export function layoutDecoratedChart(
       });
       const cellWidth = Math.min(tickSpan - GAP, pos * 2, (width - pos) * 2);
       if (!horizontal && th > tickSpan) continue;
-      append(scene, run(options, "tick", format(tick.value), horizontal
-        ? { x: pos - cellWidth / 2, y: y2 + GAP, width: cellWidth, height: th }
-        : { x: contentLeft, y: pos - th / 2, width: p.x - contentLeft - GAP, height: th },
-        horizontal ? "center" : "right"));
+      append(
+        scene,
+        run(
+          options,
+          "tick",
+          format(tick.value),
+          horizontal
+            ? {
+                x: pos - cellWidth / 2,
+                y: y2 + GAP,
+                width: cellWidth,
+                height: th,
+              }
+            : {
+                x: contentLeft,
+                y: pos - th / 2,
+                width: p.x - contentLeft - GAP,
+                height: th,
+              },
+          horizontal ? "center" : "right",
+        ),
+      );
     }
     const slot = (horizontal ? p.height : p.width) / scene.categories.length;
     for (const category of scene.categories) {
       if (horizontal && slot < ch) continue;
-      append(scene, run(options, "category", category.text, horizontal
-        ? { x: contentLeft, y: category.position - ch / 2, width: p.x - contentLeft - GAP, height: ch }
-        : { x: category.position - slot / 2, y: y2 + GAP, width: slot - GAP, height: ch },
-        horizontal ? "right" : "center"));
+      append(
+        scene,
+        run(
+          options,
+          "category",
+          category.text,
+          horizontal
+            ? {
+                x: contentLeft,
+                y: category.position - ch / 2,
+                width: p.x - contentLeft - GAP,
+                height: ch,
+              }
+            : {
+                x: category.position - slot / 2,
+                y: y2 + GAP,
+                width: slot - GAP,
+                height: ch,
+              },
+          horizontal ? "right" : "center",
+        ),
+      );
     }
     return { kind: "scene", scene };
   } catch (error) {
-    return unsupported(error instanceof Error ? error.message : "chart-layout-failed");
+    return unsupported(
+      error instanceof Error ? error.message : "chart-layout-failed",
+    );
   }
 }

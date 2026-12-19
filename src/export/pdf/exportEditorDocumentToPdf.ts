@@ -177,7 +177,14 @@ export async function exportEditorDocumentToPdf(
     const bodyTop = page.bodyTop ?? getPageBodyTop(page.pageSettings);
     const chartLayers = collectPageChartPaint(page, document);
     for (const { entry, scene } of chartLayers.behind) {
-      drawNativeChartSceneToPdf(writer, fontRegistry, pageIndex, scene, entry.object.bounds.left, entry.object.bounds.top);
+      drawNativeChartSceneToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        scene,
+        entry.object.bounds.left,
+        entry.object.bounds.top,
+      );
     }
     const hasColumns = page.blocks.some(
       (block): boolean => block.columnIndex !== undefined,
@@ -237,7 +244,14 @@ export async function exportEditorDocumentToPdf(
       );
     }
     for (const { entry, scene } of chartLayers.front) {
-      drawNativeChartSceneToPdf(writer, fontRegistry, pageIndex, scene, entry.object.bounds.left, entry.object.bounds.top);
+      drawNativeChartSceneToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        scene,
+        entry.object.bounds.left,
+        entry.object.bounds.top,
+      );
     }
     await drawBlockList(
       writer,

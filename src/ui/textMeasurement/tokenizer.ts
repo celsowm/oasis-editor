@@ -100,7 +100,9 @@ export function buildMeasuredChars(
 
       if (char.char === "\uFFFC" && fragment.opaque) {
         width = fragment.floatingChart ? 0 : fragment.opaque.width;
-        objectHeight = fragment.floatingChart ? undefined : fragment.opaque.height;
+        objectHeight = fragment.floatingChart
+          ? undefined
+          : fragment.opaque.height;
       } else if (char.char === "\uFFFC" && fragment.image) {
         width = fragment.image.floating ? 0 : fragment.image.width;
         objectHeight = fragment.image.floating

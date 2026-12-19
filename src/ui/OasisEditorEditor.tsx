@@ -612,7 +612,9 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
 
             <ResizeHandlesOverlay
               box={() => overlays().selectedChartBox?.() ?? null}
-              readOnly={Boolean(layout().readOnly) || !overlays().onChartResizeStart}
+              readOnly={
+                Boolean(layout().readOnly) || !overlays().onChartResizeStart
+              }
               variantClass="oasis-editor-chart-selection-overlay"
               onResizeStart={(direction, event): void => {
                 overlays().onChartResizeStart?.(direction, event);

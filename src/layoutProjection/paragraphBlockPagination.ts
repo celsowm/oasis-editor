@@ -207,9 +207,14 @@ export function paginateParagraphBlock(
     })),
     params.projectionContext ?? EMPTY_PROJECTION_CONTEXT,
   );
-  const hasChartFlow = projectedParagraphLayout.fragments.some((f) => f.floatingChart) ||
-    track.floatingExclusions.some((e) => e.sourceRunId.startsWith("native-chart:"));
-  const measuredParagraphLayout = hasChartFlow ? undefined : measuredParagraphLayouts?.[sourceBlock.id];
+  const hasChartFlow =
+    projectedParagraphLayout.fragments.some((f) => f.floatingChart) ||
+    track.floatingExclusions.some((e) =>
+      e.sourceRunId.startsWith("native-chart:"),
+    );
+  const measuredParagraphLayout = hasChartFlow
+    ? undefined
+    : measuredParagraphLayouts?.[sourceBlock.id];
   const measuredHeights = hasChartFlow ? undefined : cachedMeasuredHeights;
   const paragraphLayout =
     measuredParagraphLayout &&

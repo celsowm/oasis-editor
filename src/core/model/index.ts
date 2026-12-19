@@ -9,6 +9,11 @@
 
 // ---- Types (data) ----
 export type {
+  ChartWrap,
+  NativeChartAnchorPlacement,
+} from "./types/nativeChart.js";
+
+export type {
   EditorUnderlineStyle,
   EditorLigatures,
   EditorNumberSpacing,
@@ -196,6 +201,7 @@ export type {
   TableCellBlockPosition,
   EditorLayoutPage,
   EditorLayoutDocument,
+  FloatingNativeChart,
 } from "./types/layout.js";
 
 export type { EditorState, ReviewDisplayMode } from "./editorState.js";

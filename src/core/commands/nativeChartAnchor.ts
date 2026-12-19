@@ -1,7 +1,10 @@
 import type { EditorState } from "@/core/model.js";
 import { getActiveZone, getDocumentParagraphs } from "@/core/model.js";
-import type { NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
-import { planNativeChartAnchorEdit, readNativeChartAnchor } from "@/ooxml/word/nativeChartAnchor.js";
+import type { NativeChartAnchorPlacement } from "@/core/model.js";
+import {
+  planNativeChartAnchorEdit,
+  readNativeChartAnchor,
+} from "@/ooxml/word/nativeChartAnchor.js";
 import { getSelectedObjectRun } from "./selectedObjectRun.js";
 
 /**
@@ -20,7 +23,8 @@ export function anchorSelectedNativeChart(
     doc.opaqueDeletionIntents?.length ||
     doc.opaqueRelocationIntent ||
     doc.nativeChartResizeIntent
-  ) return state;
+  )
+    return state;
   const selected = getSelectedObjectRun(
     state,
     (run) => run.kind === "opaque" && run.opaque.objectKind === "chart",
@@ -30,13 +34,20 @@ export function anchorSelectedNativeChart(
     selected.run.kind !== "opaque" ||
     selected.run.revision ||
     selected.run.sdtWrappers?.length
-  ) return state;
+  )
+    return state;
   const run = selected.run;
   const matches = getDocumentParagraphs(doc).flatMap((p) =>
-    p.runs.filter((r) => r.kind === "opaque" && r.opaque.signature === run.opaque.signature),
+    p.runs.filter(
+      (r) => r.kind === "opaque" && r.opaque.signature === run.opaque.signature,
+    ),
   );
   if (matches.length !== 1) return state;
-  const result = planNativeChartAnchorEdit(doc.sourcePackage, run.opaque, placement);
+  const result = planNativeChartAnchorEdit(
+    doc.sourcePackage,
+    run.opaque,
+    placement,
+  );
   if (result.kind !== "planned") return state;
   const plan = result.plan;
   const prior = doc.nativeChartAnchorIntent;
@@ -47,7 +58,8 @@ export function anchorSelectedNativeChart(
       prior.ordinal !== plan.original.ordinal ||
       prior.paragraphId !== selected.paragraph.id ||
       prior.runId !== run.id)
-  ) return state;
+  )
+    return state;
   return {
     ...state,
     document: {
@@ -71,28 +83,49 @@ export function moveSelectedNativeChart(
   x: number,
   y: number,
 ): EditorState {
-  const selected = getSelectedObjectRun(state, (run) =>
-    run.kind === "opaque" && run.opaque.objectKind === "chart" &&
-    run.opaque.placement === "anchor",
+  const selected = getSelectedObjectRun(
+    state,
+    (run) =>
+      run.kind === "opaque" &&
+      run.opaque.objectKind === "chart" &&
+      run.opaque.placement === "anchor",
   );
   if (!selected || selected.run.kind !== "opaque") return state;
   const original = readNativeChartAnchor(selected.run.opaque);
   if (!original) return state;
   const prior = state.document.nativeChartAnchorIntent;
-  if (prior && (prior.paragraphId !== selected.paragraph.id ||
-      prior.runId !== selected.run.id || prior.signature !== selected.run.opaque.signature))
+  if (
+    prior &&
+    (prior.paragraphId !== selected.paragraph.id ||
+      prior.runId !== selected.run.id ||
+      prior.signature !== selected.run.opaque.signature)
+  )
     return state;
   if (prior && x === prior.placement.x && y === prior.placement.y) return state;
   // Returning to the source position cancels a previously staged move.
   if (prior && x === original.x && y === original.y) {
-    if (getActiveZone(state) !== "main" || state.trackChangesEnabled ||
-        state.document.settings?.documentProtection?.enforcement ||
-        state.document.opaqueDeletionIntents?.length || state.document.opaqueRelocationIntent ||
-        state.document.nativeChartResizeIntent || selected.run.revision || selected.run.sdtWrappers?.length)
+    if (
+      getActiveZone(state) !== "main" ||
+      state.trackChangesEnabled ||
+      state.document.settings?.documentProtection?.enforcement ||
+      state.document.opaqueDeletionIntents?.length ||
+      state.document.opaqueRelocationIntent ||
+      state.document.nativeChartResizeIntent ||
+      selected.run.revision ||
+      selected.run.sdtWrappers?.length
+    )
       return state;
-    const proof = planNativeChartAnchorEdit(state.document.sourcePackage, selected.run.opaque, prior.placement);
-    if (proof.kind !== "planned" || proof.plan.original.ownerPath !== prior.ownerPath ||
-        proof.plan.original.ordinal !== prior.ordinal) return state;
+    const proof = planNativeChartAnchorEdit(
+      state.document.sourcePackage,
+      selected.run.opaque,
+      prior.placement,
+    );
+    if (
+      proof.kind !== "planned" ||
+      proof.plan.original.ownerPath !== prior.ownerPath ||
+      proof.plan.original.ordinal !== prior.ordinal
+    )
+      return state;
     const { nativeChartAnchorIntent: _cancelled, ...document } = state.document;
     return { ...state, document };
   }

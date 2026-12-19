@@ -105,6 +105,14 @@ export interface UseEditorSurfaceEventsProps {
       event: PointerEvent,
     ) => void;
   };
+  /** Floating native chart body drag (OX-021 E4c3b); absent keeps select-only. */
+  chartMoveOps?: {
+    startFloatingChartMove: (
+      paragraphId: string,
+      startOffset: number,
+      event: PointerEvent & { currentTarget: HTMLElement },
+    ) => void;
+  };
   clearPendingCaretTextStyle: () => void;
   /** Called after the final pointer selection has been committed to EditorState. */
   onSelectionFinalized?: () => void;
@@ -844,7 +852,11 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     }
     // Dragging selected text to move it is a mouse/pen gesture: with a finger
     // the same motion is a scroll, and there is no modifier to tell them apart.
-    if (!hit.chart && !isTouch(event) && deps.textDrag?.tryStartTextDrag(event, hit)) {
+    if (
+      !hit.chart &&
+      !isTouch(event) &&
+      deps.textDrag?.tryStartTextDrag(event, hit)
+    ) {
       dragAnchor = null;
       stopDragging();
       deps.focusInputAfterPointerSelection();
@@ -877,6 +889,18 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       );
       stopDragging();
       deps.focusInputAfterPointerSelection();
+      // A qualified floating chart press also arms the E4c3b move gesture;
+      // an inline chart stays click-to-select (its resize handles own E3b).
+      // Touch keeps select-only: a finger's press-to-select path resolves on
+      // pointerup, where no move/up pair can follow for the gesture.
+      if (hit.chart.floating && !isTouch(event) && deps.chartMoveOps) {
+        deps.chartMoveOps.startFloatingChartMove(
+          hit.chart.paragraphId,
+          hit.chart.startOffset,
+          event as PointerEvent & { currentTarget: HTMLElement },
+        );
+        return;
+      }
       return;
     }
     if (hit.textBox) {

@@ -374,5 +374,49 @@ Use licensed or synthetic fixtures, never institutional documents.
 
 Before merging run the AGENTS.md gates, plus check:imports, OOXML audit,
 evidence and report --require-evidence. Keep capability statuses unchanged
-until the relevant production path is exercised. The current environment
-cannot run the repository's local gates; this slice is intentionally draft.
+until the relevant production path is exercised. Per-slice draft notes above
+remain in place until their own qualification evidence is recorded.
+
+## E4c3b interactive floating chart movement (local gates passed; CI pending)
+
+E4c3a staged the source-backed movement transaction but left it unreachable.
+This slice is the interaction half: pressing a qualified floating chart arms
+a same-owner move gesture, and dropping it commits that transaction once.
+
+The gesture reuses the Engine 3.0 transient preview: while the pointer is
+down, only the total page-space delta is recorded in the editor-scoped drag
+preview store. Canvas chart layers use `applyChartPaintPreview`, and the
+selected floating-chart outline reads the same delta. Pointer capture keeps
+the gesture attached if the pointer leaves the chart. Canonical state and
+history stay untouched during preview. Pointerup computes the new explicit
+offsets from the anchor read at gesture start, clears the preview before the
+single committing write (mirroring the floating image drag commit order) and
+records one history entry. Escape, pointercancel, a lost capture and a window
+blur cancel with no canonical write.
+
+For the commit to be visible without a save/reopen round trip,
+`collectBodyFloatingCharts` now projects a matching staged
+`nativeChartAnchorIntent` placement, so a moved chart repaints at its new
+offsets while the run fragment and the chart/workbook parts stay immutable
+(the export layer still re-derives the plan from the original package).
+Re-export and re-import keep producing the moved anchor (covered by the
+E4c3a corpus).
+
+Floating layout, wrapping and page/margin reference origins stay as
+qualified in E4b/E4b3b: the gesture only changes `wp:posOffset` text, so a
+move never invents a new reference space. Deliberately not in this slice:
+cross-page reanchoring (that changes the owner paragraph, not the geometry),
+snapping, autoscroll, rotation, live wrap reflow during preview, and full
+UI undo/redo qualification beyond the single gesture entry (undo itself
+remains ordinary history). Touch keeps press-to-select only; a finger's press
+resolves on pointerup, where no move/up pair can follow. Browser visual
+qualification and CI are pending; no capability registry upgrade is made.
+
+Local qualification for E4c3b: `npm run typecheck`, `npm run lint`,
+`npx vitest run --project core` (2,954 passed, 4 skipped), the complete UI suite (120 files, 691 passed), and the chart OOXML suite
+(31 passed), `npm run check:imports`
+(1,036 modules, zero cycles), `npm run audit:ribbon`, `npm run ooxml:audit`,
+`npm run ooxml:evidence`, and `npm run ooxml:report -- --evidence
+test-results/ooxml/vitest.json --require-evidence` all passed. CI will
+provide the browser and workflow qualification; this local slice makes no
+Safari or visual-parity claim.

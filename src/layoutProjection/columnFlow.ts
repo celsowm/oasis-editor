@@ -4,8 +4,15 @@ import type {
   EditorLayoutPage,
   EditorNamedStyle,
 } from "@/core/model.js";
-import { getPageContentWidth, getPageColumnRects, resolveEffectiveParagraphStyle } from "@/core/model.js";
-import { buildCrossColumnChartSeeds, isFixedPageSquareChart } from "./floatingNativeCharts.js";
+import {
+  getPageContentWidth,
+  getPageColumnRects,
+  resolveEffectiveParagraphStyle,
+} from "@/core/model.js";
+import {
+  buildCrossColumnChartSeeds,
+  isFixedPageSquareChart,
+} from "./floatingNativeCharts.js";
 import { getParagraphBorderInsets } from "./paragraphBorders.js";
 import type { FloatingExclusionRect } from "./floatingObjects.js";
 import type { ProjectBlocksLayoutContext } from "./blocksPaginationTypes.js";
@@ -58,20 +65,34 @@ export function projectColumnedBlocksLayout(
   // Pass 1: flow everything into full-height column tracks.
   let tracks = runTracks(context.blocks, maxPageHeight);
   const fixedCandidates = context.blocks.some((block) =>
-    [...(projectionContext?.floatingCharts?.get(block.id)?.values() ?? [])].some(isFixedPageSquareChart),
+    [
+      ...(projectionContext?.floatingCharts?.get(block.id)?.values() ?? []),
+    ].some(isFixedPageSquareChart),
   );
   if (fixedCandidates) {
     // Bounded first slice: one physical page, no balancing/shared section,
     // equal widths, no tables or paragraph splits. Refuse a result whose
     // anchors or text flow do not satisfy the second-pass geometry.
-    const seed = context.balanceTrailingColumns === false && existingPages.length === 0 &&
-      pageSettings.columns?.equalWidth !== false && !context.reservedHeightByPageIndex?.size &&
+    const seed =
+      context.balanceTrailingColumns === false &&
+      existingPages.length === 0 &&
+      pageSettings.columns?.equalWidth !== false &&
+      !context.reservedHeightByPageIndex?.size &&
       context.blocks.every((block) => block.type === "paragraph")
-      ? buildCrossColumnChartSeeds(tracks, pageSettings) : undefined;
-    const reflowed = seed ? runTracks(context.blocks, maxPageHeight, seed.seeds) : undefined;
-    const confirmed = reflowed ? buildCrossColumnChartSeeds(reflowed, pageSettings) : undefined;
-    if (seed && reflowed && confirmed &&
-      JSON.stringify(seed.identities) === JSON.stringify(confirmed.identities) &&
+        ? buildCrossColumnChartSeeds(tracks, pageSettings)
+        : undefined;
+    const reflowed = seed
+      ? runTracks(context.blocks, maxPageHeight, seed.seeds)
+      : undefined;
+    const confirmed = reflowed
+      ? buildCrossColumnChartSeeds(reflowed, pageSettings)
+      : undefined;
+    if (
+      seed &&
+      reflowed &&
+      confirmed &&
+      JSON.stringify(seed.identities) ===
+        JSON.stringify(confirmed.identities) &&
       reflowed.every((track) => track.height <= maxPageHeight + 0.01) &&
       tracksClearChartExclusions(reflowed, seed.seeds, context.styles)
     ) {
@@ -80,11 +101,18 @@ export function projectColumnedBlocksLayout(
       // Restore the original opaque layout for all unqualified fixed anchors.
       // Do not leave a zero-advance anchor with an unverified wrap.
       const filtered = new Map(
-        [...(projectionContext?.floatingCharts ?? [])].map(([id, runs]) =>
-          [id, new Map([...runs].filter(([, chart]) => !isFixedPageSquareChart(chart)))] as const,
+        [...(projectionContext?.floatingCharts ?? [])].map(
+          ([id, runs]) =>
+            [
+              id,
+              new Map(
+                [...runs].filter(([, chart]) => !isFixedPageSquareChart(chart)),
+              ),
+            ] as const,
         ),
       );
-      if (projectionContext) projectionContext = { ...projectionContext, floatingCharts: filtered };
+      if (projectionContext)
+        projectionContext = { ...projectionContext, floatingCharts: filtered };
       tracks = runTracks(context.blocks, maxPageHeight);
     }
   }
@@ -188,10 +216,18 @@ export function tracksClearChartExclusions(
     let top = 0;
     for (const block of track.blocks) {
       if (block.sourceBlock.type !== "paragraph" || !block.layout) return false;
-      if (seen.has(block.sourceBlock.id) || (block.layout.startOffset ?? 0) !== 0) return false;
+      if (
+        seen.has(block.sourceBlock.id) ||
+        (block.layout.startOffset ?? 0) !== 0
+      )
+        return false;
       seen.add(block.sourceBlock.id);
-      const style = resolveEffectiveParagraphStyle(block.sourceBlock.style, styles);
-      const textTop = top + (style.spacingBefore ?? 0) + getParagraphBorderInsets(style).top;
+      const style = resolveEffectiveParagraphStyle(
+        block.sourceBlock.style,
+        styles,
+      );
+      const textTop =
+        top + (style.spacingBefore ?? 0) + getParagraphBorderInsets(style).top;
       for (const line of block.layout.lines) {
         const left = Math.min(...line.slots.map((slot) => slot.left));
         const right = Math.max(...line.slots.map((slot) => slot.left));
@@ -200,7 +236,11 @@ export function tracksClearChartExclusions(
         for (const e of seeds.get(index) ?? []) {
           const y = textTop + line.top;
           if (y >= e.y + e.height || y + line.height <= e.y) continue;
-          if (e.wrap === "topAndBottom" || (left < e.x + e.width - 0.01 && right > e.x + 0.01)) return false;
+          if (
+            e.wrap === "topAndBottom" ||
+            (left < e.x + e.width - 0.01 && right > e.x + 0.01)
+          )
+            return false;
         }
       }
       top += Math.max(0, block.estimatedHeight);

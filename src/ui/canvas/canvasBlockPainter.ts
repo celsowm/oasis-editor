@@ -21,13 +21,17 @@ import {
 import { drawBorderBox, type CanvasBorderEdge } from "./canvasBorders.js";
 import { drawTable } from "./canvasTablePainter.js";
 import { resolveCanvasTableWidth } from "./CanvasTableLayout.js";
-import { collectBlockListChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
+import {
+  collectBlockListChartPaint,
+  applyChartPaintPreview,
+} from "@/layoutProjection/floatingNativeCharts.js";
 import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import { drawFloatingTextBoxesForParagraph } from "./canvasTextBoxPainter.js";
 import { drawDropCapForParagraph } from "./canvasDropCapPainter.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
 import type { DragPreviewStore } from "./dragPreview.js";
+import { defaultDragPreviewStore } from "./dragPreview.js";
 
 /**
  * The concrete block painters threaded through the canvas paint pipeline so
@@ -128,11 +132,33 @@ export function renderBlockList(
   dragPreviewStore?: DragPreviewStore,
   paintCharts = true,
 ): void {
-  const chartLayers = pageSettings && paintCharts
-    ? collectBlockListChartPaint(blocks, state.document, originX, originY, pageIndex)
+  const collectedChartLayers =
+    pageSettings && paintCharts
+      ? collectBlockListChartPaint(
+          blocks,
+          state.document,
+          originX,
+          originY,
+          pageIndex,
+        )
+      : undefined;
+  const chartPreview = (dragPreviewStore ?? defaultDragPreviewStore()).get();
+  const chartLayers = collectedChartLayers
+    ? {
+        behind: applyChartPaintPreview(
+          collectedChartLayers.behind,
+          chartPreview,
+        ),
+        front: applyChartPaintPreview(collectedChartLayers.front, chartPreview),
+      }
     : undefined;
   for (const { entry, scene } of chartLayers?.behind ?? []) {
-    paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
+    paintNativeChartScene(
+      ctx,
+      scene,
+      entry.object.bounds.left,
+      entry.object.bounds.top,
+    );
   }
   let cursorY = originY;
   for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
@@ -325,7 +351,12 @@ export function renderBlockList(
     cursorY += Math.max(0, block.estimatedHeight);
   }
   for (const { entry, scene } of chartLayers?.front ?? []) {
-    paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
+    paintNativeChartScene(
+      ctx,
+      scene,
+      entry.object.bounds.left,
+      entry.object.bounds.top,
+    );
   }
 }
 

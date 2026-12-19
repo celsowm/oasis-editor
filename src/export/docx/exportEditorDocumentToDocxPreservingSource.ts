@@ -84,7 +84,8 @@ export async function exportEditorDocumentToDocxPreservingSource(
   options: DocxSourcePreservationOptions = {},
 ): Promise<ArrayBuffer> {
   if (!document.sourcePackage) {
-    if (document.nativeChartResizeIntent || document.nativeChartAnchorIntent) throw Error("Chart mutation source missing");
+    if (document.nativeChartResizeIntent || document.nativeChartAnchorIntent)
+      throw Error("Chart mutation source missing");
     return exportEditorDocumentToDocx(document);
   }
 
@@ -124,11 +125,21 @@ export async function exportEditorDocumentToDocxPreservingSource(
       await import("@/import/docx/opc/sourcePackage.js");
     let outputPackage = await captureDocxSourcePackage(output);
     if (resize) {
-      output = await applyNativeChartResize(output, source, outputPackage, resize);
+      output = await applyNativeChartResize(
+        output,
+        source,
+        outputPackage,
+        resize,
+      );
       outputPackage = await captureDocxSourcePackage(output);
     }
     if (anchor) {
-      output = await applyNativeChartAnchor(output, source, outputPackage, anchor);
+      output = await applyNativeChartAnchor(
+        output,
+        source,
+        outputPackage,
+        anchor,
+      );
       outputPackage = await captureDocxSourcePackage(output);
     }
     const diagnostics = auditOpaqueObjectPreservation(
@@ -136,7 +147,11 @@ export async function exportEditorDocumentToDocxPreservingSource(
       outputPackage,
       document.opaqueDeletionIntents,
       plan ? expectedOpaqueRelocation(source, plan) : undefined,
-      resize ? expectedNativeChartResize(source, resize) : anchor ? expectedNativeChartAnchor(source, anchor) : undefined,
+      resize
+        ? expectedNativeChartResize(source, resize)
+        : anchor
+          ? expectedNativeChartAnchor(source, anchor)
+          : undefined,
     );
     if (diagnostics.length)
       throw new OpaqueObjectPreservationError(diagnostics);
@@ -165,7 +180,8 @@ export async function exportEditorDocumentToDocxBlobPreservingSource(
   options: DocxSourcePreservationOptions = {},
 ): Promise<Blob> {
   if (!document.sourcePackage) {
-    if (document.nativeChartResizeIntent || document.nativeChartAnchorIntent) throw Error("Chart mutation source missing");
+    if (document.nativeChartResizeIntent || document.nativeChartAnchorIntent)
+      throw Error("Chart mutation source missing");
     return exportEditorDocumentToDocxBlob(document);
   }
   const buffer = await exportEditorDocumentToDocxPreservingSource(

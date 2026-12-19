@@ -408,7 +408,10 @@ export function auditOpaqueObjectPreservation(
     expected: EditorDocxOpaqueObject;
   },
   resize?: {
-    original: Pick<EditorDocxOpaqueObject, "ownerPath" | "ordinal" | "signature">;
+    original: Pick<
+      EditorDocxOpaqueObject,
+      "ownerPath" | "ordinal" | "signature"
+    >;
     expected: EditorDocxOpaqueObject;
   },
 ): EditorDocxDiagnostic[] {
@@ -458,20 +461,24 @@ export function auditOpaqueObjectPreservation(
         "Relocation must identify one original object and cannot be combined with deletion.",
     });
   }
-  const resized = resize && before.objects.find(
-    (o) =>
-      o.ownerPath === resize.original.ownerPath &&
-      o.ordinal === resize.original.ordinal &&
-      o.signature === resize.original.signature,
-  );
+  const resized =
+    resize &&
+    before.objects.find(
+      (o) =>
+        o.ownerPath === resize.original.ownerPath &&
+        o.ordinal === resize.original.ordinal &&
+        o.signature === resize.original.signature,
+    );
   if (
     resize &&
-    (!resized || resized.kind !== "chart" ||
+    (!resized ||
+      resized.kind !== "chart" ||
       resized.ownerPath !== source.mainDocumentPart ||
       resize.expected.ownerPath !== resized.ownerPath ||
       resize.expected.ordinal !== resized.ordinal ||
       resize.expected.kind !== "chart" ||
-      relocation || intents.length)
+      relocation ||
+      intents.length)
   ) {
     issues.push({
       level: "error",

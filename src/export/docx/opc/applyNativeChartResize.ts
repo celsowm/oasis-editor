@@ -36,7 +36,8 @@ export function validateNativeChartResizeIntent(
     intent.ownerPath !== source.mainDocumentPart ||
     !Number.isSafeInteger(intent.cx) ||
     !Number.isSafeInteger(intent.cy)
-  ) throw Error("Invalid or conflicting chart resize intent");
+  )
+    throw Error("Invalid or conflicting chart resize intent");
   const matches = getDocumentParagraphs(document).flatMap((p) =>
     p.runs.flatMap((r) =>
       r.kind === "opaque" && r.opaque.signature === intent.signature
@@ -52,7 +53,8 @@ export function validateNativeChartResizeIntent(
     selected.run.revision ||
     selected.run.sdtWrappers?.length ||
     findParagraphLocation(document, selected.paragraph.id)?.zone !== "main"
-  ) throw Error("Chart resize target was moved, copied or removed");
+  )
+    throw Error("Chart resize target was moved, copied or removed");
   const plan = planNativeChartResize(source, selected.run.opaque, {
     center: { x: 0, y: 0 },
     width: intent.cx / EMU_PER_PX,
@@ -67,16 +69,21 @@ export function validateNativeChartResizeIntent(
     plan.plan.extentEmu.cy !== intent.cy ||
     plan.plan.resizedRun.width !== selected.run.opaque.width ||
     plan.plan.resizedRun.height !== selected.run.opaque.height
-  ) throw Error("Stale or invalid chart resize dimensions");
+  )
+    throw Error("Stale or invalid chart resize dimensions");
   return plan.plan;
 }
 
 export function expectedNativeChartResize(
   source: EditorDocxSourcePackage,
   plan: NativeChartResizePlan,
-): { original: NativeChartResizePlan["original"]; expected: EditorDocxOpaqueObject } {
+): {
+  original: NativeChartResizePlan["original"];
+  expected: EditorDocxOpaqueObject;
+} {
   const original = source.opaqueObjects?.find(
-    (o) => o.ownerPath === plan.original.ownerPath &&
+    (o) =>
+      o.ownerPath === plan.original.ownerPath &&
       o.ordinal === plan.original.ordinal &&
       o.signature === plan.original.signature,
   );
@@ -106,7 +113,8 @@ export async function applyNativeChartResize(
   const diagnostics = auditOpaqueObjectPreservation(source, outputPackage);
   if (diagnostics.length) throw new OpaqueObjectPreservationError(diagnostics);
   const object = outputPackage.opaqueObjects?.find(
-    (o) => o.ownerPath === plan.original.ownerPath &&
+    (o) =>
+      o.ownerPath === plan.original.ownerPath &&
       o.ordinal === plan.original.ordinal &&
       o.signature === plan.original.signature,
   );
@@ -117,7 +125,9 @@ export async function applyNativeChartResize(
   if (!xml || /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))
     throw Error("Missing or unsafe resize story");
   const doc = new DOMParser({
-    onError: (): never => { throw Error("Malformed resize story"); },
+    onError: (): never => {
+      throw Error("Malformed resize story");
+    },
   }).parseFromString(xml, "application/xml");
   const drawings = Array.from(doc.getElementsByTagNameNS(W, "drawing"));
   const matches = drawings.filter(

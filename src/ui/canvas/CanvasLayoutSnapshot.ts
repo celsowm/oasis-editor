@@ -151,7 +151,9 @@ export function buildCanvasLayoutSnapshot(
       footnoteSeparatorTop: page.footnoteSeparatorTop,
     };
     snapshotPages.push(snapshotPage);
-    floatingChartPlacements.push(...collectFloatingChartPlacements(page, state.document, pageRect));
+    floatingChartPlacements.push(
+      ...collectFloatingChartPlacements(page, state.document, pageRect),
+    );
 
     const contentLeft =
       pageRect.left +

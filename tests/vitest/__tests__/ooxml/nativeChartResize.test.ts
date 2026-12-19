@@ -11,6 +11,9 @@ import {
   collectBlockListChartPaint,
   collectPageChartPaint,
   buildCrossColumnChartSeeds,
+  collectBodyFloatingCharts,
+  applyChartPaintPreview,
+  offsetPlacedChartPaint,
 } from "@/layoutProjection/floatingNativeCharts.js";
 import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
 import { tracksClearChartExclusions } from "@/layoutProjection/columnFlow.js";
@@ -776,5 +779,75 @@ describe("native chart movement transaction (OX-021 E4c3a)", () => {
       ...moved.document,
       nativeChartAnchorIntent: { ...moved.document.nativeChartAnchorIntent!, placement: { ...placement, horizontal: "column", x: 50 } },
     })).rejects.toThrow();
+  });
+});
+
+describe("floating chart move gesture (OX-021 E4c3b)", () => {
+  async function reopenMove(x: number, y: number) {
+    const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+    const p = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const placement: NativeChartAnchorPlacement = {
+      horizontal: "page", vertical: "margin", x: 40, y: 20,
+      wrap: "front", relativeHeight: 4,
+      distances: { top: 0, right: 0, bottom: 0, left: 0 },
+      locked: false, allowOverlap: true,
+    };
+    const selected = { ...initial, selection: { anchor: paragraphOffsetToPosition(p, 0), focus: paragraphOffsetToPosition(p, 1) } };
+    const anchored = anchorSelectedNativeChart(selected, placement);
+    const reopened = createEditorStateFromDocument(await importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(anchored.document)));
+    const paragraph = getParagraphs(reopened).find(p => p.runs.some(r => r.kind === "opaque"))!;
+    const run = paragraph.runs.find(r => r.kind === "opaque")!;
+    if (run.kind !== "opaque") throw Error("Expected chart");
+    const state = { ...reopened, selection: { anchor: paragraphOffsetToPosition(paragraph, 0), focus: paragraphOffsetToPosition(paragraph, 1) } };
+    return { moved: moveSelectedNativeChart(state, x, y), fragmentXml: run.opaque.fragmentXml, placement };
+  }
+
+  it("repaints a staged move at the new offsets and keeps the run XML immutable", async () => {
+    const { moved, fragmentXml, placement } = await reopenMove(120, 75);
+    const projected = collectBodyFloatingCharts(moved.document);
+    const chart = [...projected.values()][0]?.values().next().value;
+    expect(chart?.placement).toMatchObject({ x: 120, y: 75 });
+    // The staged intent, not a mutated fragment, drives the layout.
+    const run = getParagraphs(moved).find(p => p.runs.some(r => r.kind === "opaque"))!
+      .runs.find(r => r.kind === "opaque")!;
+    if (run.kind !== "opaque") throw Error("Expected chart");
+    expect(run.opaque.fragmentXml).toBe(fragmentXml);
+    const exported = await exportEditorDocumentToDocxPreservingSource(moved.document);
+    const reopened = await importDocxInWorker(exported);
+    const movedRun = getParagraphs(createEditorStateFromDocument(reopened)).flatMap(p => p.runs).find(r => r.kind === "opaque");
+    if (movedRun?.kind !== "opaque") throw Error("Expected moved chart");
+    expect(readNativeChartAnchor(movedRun.opaque)).toEqual({ ...placement, x: 120, y: 75 });
+  });
+
+  it("shifts only the previewed chart paint", async () => {
+    const doc = await (async () => {
+      const initial = createEditorStateFromDocument(await importDocxInWorker(await docxFixture()));
+      const paragraph = getParagraphs(initial).find(p => p.runs.some(r => r.kind === "opaque"))!;
+      const index = paragraph.runs.findIndex(r => r.kind === "opaque");
+      const offset = paragraph.runs.slice(0, index).reduce((n, r) => n + r.text.length, 0);
+      const state = { ...initial, selection: { anchor: paragraphOffsetToPosition(paragraph, offset), focus: paragraphOffsetToPosition(paragraph, offset + 1) } };
+      const next = anchorSelectedNativeChart(state, {
+        horizontal: "column", vertical: "paragraph", x: 12, y: 8,
+        wrap: "front", relativeHeight: 4,
+        distances: { top: 2, right: 4, bottom: 2, left: 4 },
+        locked: false, allowOverlap: true,
+      });
+      return importDocxInWorker(await exportEditorDocumentToDocxPreservingSource(next.document));
+    })();
+    const page = projectDocumentLayout(doc).pages.find(p => p.blocks.some(b => b.layout?.fragments.some(f => f.floatingChart)))!;
+    const paints = collectBlockListChartPaint(page.blocks, doc, 100, 200, page.index).front;
+    expect(paints).toHaveLength(1);
+    const paint = paints[0]!;
+    const identity = { paragraphId: paint.entry.object.paragraphId, startOffset: paint.entry.object.startOffset };
+    const bounds = paint.entry.object.bounds;
+    // No preview leaves geometry untouched.
+    expect(applyChartPaintPreview(paints, null)[0]!.entry.object.bounds).toEqual(bounds);
+    // A non-matching run never shifts.
+    expect(applyChartPaintPreview(paints, { ...identity, startOffset: identity.startOffset + 1, dx: 10, dy: 10 })[0]!.entry.object.bounds).toEqual(bounds);
+    // The matching run shifts and the original paint is not mutated.
+    const shifted = applyChartPaintPreview(paints, { ...identity, dx: 32, dy: -12 })[0]!;
+    expect(shifted.entry.object.bounds).toEqual({ ...bounds, left: bounds.left + 32, top: bounds.top - 12 });
+    expect(paint.entry.object.bounds).toEqual(bounds);
+    expect(offsetPlacedChartPaint(paint, 0, 0)).toBe(paint);
   });
 });

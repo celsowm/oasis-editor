@@ -121,7 +121,9 @@ function projectColumnTrackLayout(
   // Exactly two passes run — never a retry loop — and pass 2's result stands
   // even if reflow shifts an anchor (deterministic fallback).
   const seeds = context.trackExclusionSeeds;
-  const firstPass = runPass(seeds ? (index) => seeds.get(index) ?? [] : undefined);
+  const firstPass = runPass(
+    seeds ? (index) => seeds.get(index) ?? [] : undefined,
+  );
   if (seeds || !firstPass.track.hasUpwardExclusion) {
     return firstPass.pages;
   }

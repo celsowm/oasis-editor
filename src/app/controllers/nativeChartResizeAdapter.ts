@@ -10,11 +10,19 @@ function frame(width: number, height: number) {
   return { center: { x: 0, y: 0 }, width, height, rotationDeg: 0 };
 }
 
-export function canResizeChartTo(state: EditorState, width: number, height: number): boolean {
+export function canResizeChartTo(
+  state: EditorState,
+  width: number,
+  height: number,
+): boolean {
   const selected = getResizableNativeChart(state);
   return Boolean(
     selected?.run.kind === "opaque" &&
-      planNativeChartResize(state.document.sourcePackage, selected.run.opaque, frame(width, height)).kind === "planned",
+    planNativeChartResize(
+      state.document.sourcePackage,
+      selected.run.opaque,
+      frame(width, height),
+    ).kind === "planned",
   );
 }
 

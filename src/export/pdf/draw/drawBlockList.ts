@@ -48,11 +48,25 @@ export async function drawBlockList(
     return;
   }
 
-  const chartLayers = pageSettings && paintCharts
-    ? collectBlockListChartPaint(blocks, document, originX, originY, pageIndex)
-    : undefined;
+  const chartLayers =
+    pageSettings && paintCharts
+      ? collectBlockListChartPaint(
+          blocks,
+          document,
+          originX,
+          originY,
+          pageIndex,
+        )
+      : undefined;
   for (const { entry, scene } of chartLayers?.behind ?? []) {
-    drawNativeChartSceneToPdf(writer, fontRegistry, pageIndex, scene, entry.object.bounds.left, entry.object.bounds.top);
+    drawNativeChartSceneToPdf(
+      writer,
+      fontRegistry,
+      pageIndex,
+      scene,
+      entry.object.bounds.left,
+      entry.object.bounds.top,
+    );
   }
   const contentTop = originY;
   let cursorY = originY;
@@ -68,7 +82,9 @@ export async function drawBlockList(
           document.styles,
         );
         const spacingBefore =
-          block.layout.startOffset === 0 && (cursorY > originY || block.layout.fragments.some((f) => f.floatingChart))
+          block.layout.startOffset === 0 &&
+          (cursorY > originY ||
+            block.layout.fragments.some((f) => f.floatingChart))
             ? (paragraphStyle.spacingBefore ?? 0)
             : 0;
         const boxTop = cursorY + spacingBefore;
@@ -252,6 +268,13 @@ export async function drawBlockList(
     cursorY += Math.max(0, block.estimatedHeight);
   }
   for (const { entry, scene } of chartLayers?.front ?? []) {
-    drawNativeChartSceneToPdf(writer, fontRegistry, pageIndex, scene, entry.object.bounds.left, entry.object.bounds.top);
+    drawNativeChartSceneToPdf(
+      writer,
+      fontRegistry,
+      pageIndex,
+      scene,
+      entry.object.bounds.left,
+      entry.object.bounds.top,
+    );
   }
 }

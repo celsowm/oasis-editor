@@ -1,8 +1,5 @@
 import type { EditorState } from "@/core/model.js";
-import {
-  getActiveZone,
-  getParagraphs,
-} from "@/core/model.js";
+import { getActiveZone, getParagraphs } from "@/core/model.js";
 import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
 import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
 import type { SelectedObjectRun } from "./selectedObjectRun.js";
@@ -10,7 +7,9 @@ import { getSelectedObjectRun } from "./selectedObjectRun.js";
 import { planNativeChartResize } from "@/ooxml/word/nativeChartResize.js";
 
 /** Eligibility shared by the command and gesture adapter. */
-export function getResizableNativeChart(state: EditorState): SelectedObjectRun | null {
+export function getResizableNativeChart(
+  state: EditorState,
+): SelectedObjectRun | null {
   const doc = state.document;
   if (
     getActiveZone(state) !== "main" ||
@@ -19,7 +18,8 @@ export function getResizableNativeChart(state: EditorState): SelectedObjectRun |
     doc.opaqueRelocationIntent ||
     doc.nativeChartAnchorIntent ||
     doc.opaqueDeletionIntents?.length
-  ) return null;
+  )
+    return null;
   const selected = getSelectedObjectRun(
     state,
     (run) => run.kind === "opaque" && run.opaque.objectKind === "chart",
@@ -29,7 +29,8 @@ export function getResizableNativeChart(state: EditorState): SelectedObjectRun |
     selected.run.kind !== "opaque" ||
     selected.run.revision ||
     selected.run.sdtWrappers?.length
-  ) return null;
+  )
+    return null;
   const result = planNativeChartResize(doc.sourcePackage, selected.run.opaque, {
     center: { x: 0, y: 0 },
     width: selected.run.opaque.width,
@@ -46,7 +47,8 @@ export function getResizableNativeChart(state: EditorState): SelectedObjectRun |
       pending.ordinal !== plan.original.ordinal ||
       pending.paragraphId !== selected.paragraph.id ||
       pending.runId !== selected.run.id)
-  ) return null;
+  )
+    return null;
   return selected;
 }
 
@@ -57,11 +59,18 @@ export function resizeSelectedNativeChart(
 ): EditorState {
   const selected = getResizableNativeChart(state);
   if (!selected || selected.run.kind !== "opaque") return state;
-  const result = planNativeChartResize(state.document.sourcePackage, selected.run.opaque, frame);
+  const result = planNativeChartResize(
+    state.document.sourcePackage,
+    selected.run.opaque,
+    frame,
+  );
   if (result.kind !== "planned") return state;
   const plan = result.plan;
   const { width, height } = plan.resizedRun;
-  if (width === selected.run.opaque.width && height === selected.run.opaque.height)
+  if (
+    width === selected.run.opaque.width &&
+    height === selected.run.opaque.height
+  )
     return state;
   const run = {
     ...selected.run,
@@ -69,7 +78,10 @@ export function resizeSelectedNativeChart(
   };
   const paragraphs = getParagraphs(state).map((p) =>
     p.id === selected.paragraph.id
-      ? { ...p, runs: p.runs.map((r, i) => i === selected.runIndex ? run : r) }
+      ? {
+          ...p,
+          runs: p.runs.map((r, i) => (i === selected.runIndex ? run : r)),
+        }
       : p,
   );
   const next = cloneStateWithParagraphs(state, paragraphs, state.selection);

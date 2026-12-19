@@ -20,7 +20,7 @@ import type {
 import type { EditorReviewActivity } from "./documentReviewActivity.js";
 import type { EditorNamedStyle } from "./styles.js";
 import type { EditorDocxSourcePackage } from "./docxSourcePackage.js";
-import type { NativeChartAnchorPlacement } from "@/ooxml/word/nativeChartAnchor.js";
+import type { NativeChartAnchorPlacement } from "./nativeChart.js";
 
 export interface EditorPageMargins {
   top: number;

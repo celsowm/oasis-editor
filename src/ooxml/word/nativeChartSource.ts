@@ -5,10 +5,7 @@ import type {
   EditorDocxSourcePackage,
   EditorOpcPart,
 } from "@/core/model/types/docxSourcePackage.js";
-import {
-  parseNativeChart,
-  type NativeChartModel,
-} from "./nativeChartModel.js";
+import { parseNativeChart, type NativeChartModel } from "./nativeChartModel.js";
 
 const C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -46,7 +43,8 @@ function resolveInternal(
   const matches = (ownedPart(source, ownerPath)?.relationships ?? []).filter(
     (rel) => rel.id === id,
   );
-  if (matches.length !== 1) throw new Error("missing-or-ambiguous-relationship");
+  if (matches.length !== 1)
+    throw new Error("missing-or-ambiguous-relationship");
   const rel = matches[0]!;
   if (rel.type !== relationshipType) throw new Error("wrong-relationship-type");
   if (rel.targetMode === "External") throw new Error("external-relationship");

@@ -20,7 +20,11 @@ import {
   renderFootnoteBlockList,
 } from "./canvasBlockPainter.js";
 import type { DragPreviewStore } from "./dragPreview.js";
-import { collectPageChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
+import { defaultDragPreviewStore } from "./dragPreview.js";
+import {
+  collectPageChartPaint,
+  applyChartPaintPreview,
+} from "@/layoutProjection/floatingNativeCharts.js";
 import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 
 export function resolveCanvasFooterZoneTop(
@@ -306,9 +310,21 @@ export function createCanvasPageRenderer(options: {
 
     ctx.save();
     ctx.globalAlpha = bodyAlpha;
-    const chartLayers = collectPageChartPaint(page, state.document);
+    const collectedChartLayers = collectPageChartPaint(page, state.document);
+    const chartPreview = (
+      options.dragPreviewStore ?? defaultDragPreviewStore()
+    ).get();
+    const chartLayers = {
+      behind: applyChartPaintPreview(collectedChartLayers.behind, chartPreview),
+      front: applyChartPaintPreview(collectedChartLayers.front, chartPreview),
+    };
     for (const { entry, scene } of chartLayers.behind) {
-      paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
+      paintNativeChartScene(
+        ctx,
+        scene,
+        entry.object.bounds.left,
+        entry.object.bounds.top,
+      );
     }
     if (
       columnRects &&
@@ -356,7 +372,12 @@ export function createCanvasPageRenderer(options: {
       );
     }
     for (const { entry, scene } of chartLayers.front) {
-      paintNativeChartScene(ctx, scene, entry.object.bounds.left, entry.object.bounds.top);
+      paintNativeChartScene(
+        ctx,
+        scene,
+        entry.object.bounds.left,
+        entry.object.bounds.top,
+      );
     }
     ctx.restore();
 

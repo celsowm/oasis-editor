@@ -4,9 +4,14 @@ import type {
   EditorDocxSourcePackage,
   EditorOpaqueRunData,
 } from "@/core/model.js";
+import type { ChartWrap, NativeChartAnchorPlacement } from "@/core/model.js";
+export type { ChartWrap, NativeChartAnchorPlacement } from "@/core/model.js";
 import { EMU_PER_PX } from "@/core/units.js";
 import { projectOpaqueRunElement } from "./opaqueObjects.js";
-import { resolveNativeChart, resolveNativeChartRun } from "./nativeChartSource.js";
+import {
+  resolveNativeChart,
+  resolveNativeChartRun,
+} from "./nativeChartSource.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const WP =
@@ -14,20 +19,6 @@ const WP =
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const XMLNS = "http://www.w3.org/2000/xmlns/";
-
-export type ChartWrap = "square" | "topAndBottom" | "front" | "behind";
-
-export interface NativeChartAnchorPlacement {
-  horizontal: "column" | "page" | "margin";
-  vertical: "paragraph" | "page" | "margin";
-  x: number;
-  y: number;
-  wrap: ChartWrap;
-  relativeHeight: number;
-  distances: { top: number; right: number; bottom: number; left: number };
-  locked: boolean;
-  allowOverlap: boolean;
-}
 
 export interface NativeChartAnchorPlan {
   original: Pick<EditorDocxOpaqueObject, "ownerPath" | "ordinal" | "signature">;
@@ -68,7 +59,8 @@ function parse(run: EditorOpaqueRunData): XmlElement {
     run.objectKind !== "chart" ||
     run.fragmentXml.length > 4_000_000 ||
     /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(run.fragmentXml)
-  ) fail("unsafe-chart-fragment");
+  )
+    fail("unsafe-chart-fragment");
   const root = new DOMParser({
     onError: (): never => fail("malformed-chart-fragment"),
   }).parseFromString(run.fragmentXml, "application/xml").documentElement;
@@ -112,13 +104,29 @@ export function readNativeChartAnchor(
     const v = one(anchor, WP, "positionV");
     const horizontal = h.getAttribute("relativeFrom");
     const vertical = v.getAttribute("relativeFrom");
-    if (horizontal !== "column" && horizontal !== "page" && horizontal !== "margin")
+    if (
+      horizontal !== "column" &&
+      horizontal !== "page" &&
+      horizontal !== "margin"
+    )
       return undefined;
-    if (vertical !== "paragraph" && vertical !== "page" && vertical !== "margin")
+    if (
+      vertical !== "paragraph" &&
+      vertical !== "page" &&
+      vertical !== "margin"
+    )
       return undefined;
     if (children(h).length !== 1 || children(v).length !== 1) return undefined;
-    const x = integer(one(h, WP, "posOffset").textContent, -2147483648, 2147483647);
-    const y = integer(one(v, WP, "posOffset").textContent, -2147483648, 2147483647);
+    const x = integer(
+      one(h, WP, "posOffset").textContent,
+      -2147483648,
+      2147483647,
+    );
+    const y = integer(
+      one(v, WP, "posOffset").textContent,
+      -2147483648,
+      2147483647,
+    );
     const wraps = children(anchor).filter(
       (el) => el.namespaceURI === WP && el.localName?.startsWith("wrap"),
     );
@@ -127,15 +135,24 @@ export function readNativeChartAnchor(
     const w = wraps[0]!;
     let wrap: ChartWrap;
     if (w.localName === "wrapNone") wrap = behind ? "behind" : "front";
-    else if (!behind && w.localName === "wrapSquare" && w.getAttribute("wrapText") === "bothSides")
+    else if (
+      !behind &&
+      w.localName === "wrapSquare" &&
+      w.getAttribute("wrapText") === "bothSides"
+    )
       wrap = "square";
-    else if (!behind && w.localName === "wrapTopAndBottom") wrap = "topAndBottom";
+    else if (!behind && w.localName === "wrapTopAndBottom")
+      wrap = "topAndBottom";
     else return undefined;
     // Wrap-level distance overrides and polygon geometry are intentionally
     // not approximated by the rectangular chart placement model.
-    if (children(w).length || Array.from(w.attributes).some(
-      (attr) => attr.namespaceURI !== XMLNS && attr.localName !== "wrapText",
-    )) return undefined;
+    if (
+      children(w).length ||
+      Array.from(w.attributes).some(
+        (attr) => attr.namespaceURI !== XMLNS && attr.localName !== "wrapText",
+      )
+    )
+      return undefined;
     const distance = (name: string): number =>
       integer(anchor.getAttribute(name) ?? "0", 0, 2147483647) / EMU_PER_PX;
     return {
@@ -144,8 +161,17 @@ export function readNativeChartAnchor(
       x: x / EMU_PER_PX,
       y: y / EMU_PER_PX,
       wrap,
-      relativeHeight: integer(anchor.getAttribute("relativeHeight"), 0, 4294967295),
-      distances: { top: distance("distT"), right: distance("distR"), bottom: distance("distB"), left: distance("distL") },
+      relativeHeight: integer(
+        anchor.getAttribute("relativeHeight"),
+        0,
+        4294967295,
+      ),
+      distances: {
+        top: distance("distT"),
+        right: distance("distR"),
+        bottom: distance("distB"),
+        left: distance("distL"),
+      },
       locked: bool(anchor.getAttribute("locked")),
       allowOverlap: bool(anchor.getAttribute("allowOverlap")),
     };
@@ -168,7 +194,11 @@ export function planNativeChartAnchor(
 ): AnchorResult {
   try {
     if (!source) fail("missing-source");
-    if (typeof placement.locked !== "boolean" || typeof placement.allowOverlap !== "boolean") fail("invalid-anchor-boolean");
+    if (
+      typeof placement.locked !== "boolean" ||
+      typeof placement.allowOverlap !== "boolean"
+    )
+      fail("invalid-anchor-boolean");
     const resolved = resolveNativeChartRun(source, run);
     if (resolved.kind !== "projected") fail(resolved.reason);
     if (resolved.object.ownerPath !== source.mainDocumentPart)
@@ -177,29 +207,50 @@ export function planNativeChartAnchor(
     const inline = one(root, WP, "inline");
     if (children(root).length !== 1) fail("unsupported-chart-wrapper");
     const payload = children(inline);
-    const sequence = payload.map((node) =>
-      node.namespaceURI === WP ? node.localName : node.namespaceURI === A && node.localName === "graphic" ? "graphic" : "?",
-    ).join(",");
-    if (!/^extent,(?:effectExtent,)?docPr,(?:cNvGraphicFramePr,)?graphic$/.test(sequence))
+    const sequence = payload
+      .map((node) =>
+        node.namespaceURI === WP
+          ? node.localName
+          : node.namespaceURI === A && node.localName === "graphic"
+            ? "graphic"
+            : "?",
+      )
+      .join(",");
+    if (
+      !/^extent,(?:effectExtent,)?docPr,(?:cNvGraphicFramePr,)?graphic$/.test(
+        sequence,
+      )
+    )
       fail("unsupported-inline-content");
     const graphic = one(inline, A, "graphic");
     const graphicData = one(graphic, A, "graphicData");
     one(graphicData, C, "chart");
-    if (children(graphicData).length !== 1 || graphicData.getAttribute("uri") !== C)
+    if (
+      children(graphicData).length !== 1 ||
+      graphicData.getAttribute("uri") !== C
+    )
       fail("unsupported-chart-graphic");
-    for (const lock of Array.from(root.getElementsByTagNameNS(A, "graphicFrameLocks"))) {
+    for (const lock of Array.from(
+      root.getElementsByTagNameNS(A, "graphicFrameLocks"),
+    )) {
       if (["1", "true", "on"].includes(lock.getAttribute("noMove") ?? ""))
         fail("chart-move-locked");
     }
-    if (Array.from(inline.attributes).some(
-      (attr) => attr.namespaceURI !== XMLNS &&
-        (attr.namespaceURI || !["distT", "distB", "distL", "distR"].includes(attr.name)),
-    )) fail("unsupported-inline-attributes");
+    if (
+      Array.from(inline.attributes).some(
+        (attr) =>
+          attr.namespaceURI !== XMLNS &&
+          (attr.namespaceURI ||
+            !["distT", "distB", "distL", "distR"].includes(attr.name)),
+      )
+    )
+      fail("unsupported-inline-attributes");
     const extent = one(inline, WP, "extent");
     integer(extent.getAttribute("cx"), 1, 2147483647);
     integer(extent.getAttribute("cy"), 1, 2147483647);
     const doc = root.ownerDocument!;
-    const element = (name: string): XmlElement => doc.createElementNS(WP, "wp:" + name);
+    const element = (name: string): XmlElement =>
+      doc.createElementNS(WP, "wp:" + name);
     const anchor = element("anchor");
     const attrs: Record<string, string> = {
       distT: String(emu(placement.distances.top, true)),
@@ -207,7 +258,9 @@ export function planNativeChartAnchor(
       distB: String(emu(placement.distances.bottom, true)),
       distL: String(emu(placement.distances.left, true)),
       simplePos: "0",
-      relativeHeight: String(integer(String(placement.relativeHeight), 0, 4294967295)),
+      relativeHeight: String(
+        integer(String(placement.relativeHeight), 0, 4294967295),
+      ),
       behindDoc: placement.wrap === "behind" ? "1" : "0",
       locked: placement.locked ? "1" : "0",
       layoutInCell: "1",
@@ -217,12 +270,17 @@ export function planNativeChartAnchor(
       if (attr.namespaceURI === XMLNS)
         anchor.setAttributeNS(XMLNS, attr.name, attr.value);
     }
-    for (const [key, value] of Object.entries(attrs)) anchor.setAttribute(key, value);
+    for (const [key, value] of Object.entries(attrs))
+      anchor.setAttribute(key, value);
     const simple = element("simplePos");
     simple.setAttribute("x", "0");
     simple.setAttribute("y", "0");
     anchor.appendChild(simple);
-    const position = (name: string, reference: string, offset: number): void => {
+    const position = (
+      name: string,
+      reference: string,
+      offset: number,
+    ): void => {
       const el = element(name);
       el.setAttribute("relativeFrom", reference);
       const value = element("posOffset");
@@ -233,8 +291,11 @@ export function planNativeChartAnchor(
     position("positionH", placement.horizontal, placement.x);
     position("positionV", placement.vertical, placement.y);
     const wrap = element(
-      placement.wrap === "square" ? "wrapSquare" :
-      placement.wrap === "topAndBottom" ? "wrapTopAndBottom" : "wrapNone",
+      placement.wrap === "square"
+        ? "wrapSquare"
+        : placement.wrap === "topAndBottom"
+          ? "wrapTopAndBottom"
+          : "wrapNone",
     );
     if (placement.wrap === "square") wrap.setAttribute("wrapText", "bothSides");
     if (!["square", "topAndBottom", "front", "behind"].includes(placement.wrap))
@@ -246,9 +307,14 @@ export function planNativeChartAnchor(
     }
     root.replaceChild(anchor, inline);
     const anchoredRun = projectOpaqueRunElement(root);
-    if (!anchoredRun || anchoredRun.placement !== "anchor" ||
-      anchoredRun.width !== run.width || anchoredRun.height !== run.height ||
-      JSON.stringify(anchoredRun.relationshipIds) !== JSON.stringify(run.relationshipIds))
+    if (
+      !anchoredRun ||
+      anchoredRun.placement !== "anchor" ||
+      anchoredRun.width !== run.width ||
+      anchoredRun.height !== run.height ||
+      JSON.stringify(anchoredRun.relationshipIds) !==
+        JSON.stringify(run.relationshipIds)
+    )
       fail("anchor-reprojection-failed");
     const actual = readNativeChartAnchor(anchoredRun);
     if (!actual) fail("unsupported-anchor-result");
@@ -256,8 +322,14 @@ export function planNativeChartAnchor(
     // original container recovers the original expanded-name signature.
     const reversed = inline.cloneNode(false) as XmlElement;
     for (const node of Array.from(anchor.childNodes)) {
-      if (node === simple || node === wrap ||
-        (node.nodeType === 1 && ["positionH", "positionV"].includes((node as XmlElement).localName ?? "")))
+      if (
+        node === simple ||
+        node === wrap ||
+        (node.nodeType === 1 &&
+          ["positionH", "positionV"].includes(
+            (node as XmlElement).localName ?? "",
+          ))
+      )
         continue;
       reversed.appendChild(node.cloneNode(true));
     }
@@ -267,15 +339,24 @@ export function planNativeChartAnchor(
     return {
       kind: "planned",
       plan: {
-        original: { ownerPath: resolved.object.ownerPath, ordinal: resolved.object.ordinal, signature: run.signature },
+        original: {
+          ownerPath: resolved.object.ownerPath,
+          ordinal: resolved.object.ordinal,
+          signature: run.signature,
+        },
         anchoredRun,
         placement: actual,
         chartPath: resolved.object.chartPath,
-        ...(resolved.object.workbookPath ? { workbookPath: resolved.object.workbookPath } : {}),
+        ...(resolved.object.workbookPath
+          ? { workbookPath: resolved.object.workbookPath }
+          : {}),
       },
     };
   } catch (error) {
-    return { kind: "unsupported", reason: error instanceof Error ? error.message : "chart-anchor-failed" };
+    return {
+      kind: "unsupported",
+      reason: error instanceof Error ? error.message : "chart-anchor-failed",
+    };
   }
 }
 
@@ -294,32 +375,49 @@ export function planNativeChartMove(
 ): AnchorResult {
   try {
     if (!source || run.placement !== "anchor") fail("unsupported-chart-run");
-    const matches = (source.opaqueObjects ?? []).filter((object) =>
-      object.kind === "chart" && object.ownerPath === source.mainDocumentPart &&
-      object.signature === run.signature && object.fragmentXml === run.fragmentXml &&
-      object.geometry?.placement === "anchor",
+    const matches = (source.opaqueObjects ?? []).filter(
+      (object) =>
+        object.kind === "chart" &&
+        object.ownerPath === source.mainDocumentPart &&
+        object.signature === run.signature &&
+        object.fragmentXml === run.fragmentXml &&
+        object.geometry?.placement === "anchor",
     );
     // Do not resolve a duplicate in another story by guessing the main owner.
-    if (matches.length !== 1 || (source.opaqueObjects ?? []).filter(
-      (object) => object.signature === run.signature,
-    ).length !== 1) fail("ambiguous-or-missing-chart-owner");
+    if (
+      matches.length !== 1 ||
+      (source.opaqueObjects ?? []).filter(
+        (object) => object.signature === run.signature,
+      ).length !== 1
+    )
+      fail("ambiguous-or-missing-chart-owner");
     const resolved = resolveNativeChart(source, matches[0]!);
     if (resolved.kind !== "projected") fail(resolved.reason);
     const original = readNativeChartAnchor(run);
-    if (!original || !original.allowOverlap) fail("unsupported-anchor-placement");
+    if (!original || !original.allowOverlap)
+      fail("unsupported-anchor-placement");
     const root = parse(run);
     const anchor = one(root, WP, "anchor");
-    for (const lock of Array.from(root.getElementsByTagNameNS(A, "graphicFrameLocks"))) {
+    for (const lock of Array.from(
+      root.getElementsByTagNameNS(A, "graphicFrameLocks"),
+    )) {
       if (["1", "true", "on"].includes(lock.getAttribute("noMove") ?? ""))
         fail("chart-move-locked");
     }
     const graphicData = one(one(anchor, A, "graphic"), A, "graphicData");
     one(graphicData, C, "chart");
-    if (children(graphicData).length !== 1 || graphicData.getAttribute("uri") !== C)
+    if (
+      children(graphicData).length !== 1 ||
+      graphicData.getAttribute("uri") !== C
+    )
       fail("unsupported-chart-graphic");
     const extent = one(anchor, WP, "extent");
-    if (integer(extent.getAttribute("cx"), 1, 2147483647) / EMU_PER_PX !== run.width ||
-        integer(extent.getAttribute("cy"), 1, 2147483647) / EMU_PER_PX !== run.height)
+    if (
+      integer(extent.getAttribute("cx"), 1, 2147483647) / EMU_PER_PX !==
+        run.width ||
+      integer(extent.getAttribute("cy"), 1, 2147483647) / EMU_PER_PX !==
+        run.height
+    )
       fail("stale-chart-extent");
     const h = one(one(anchor, WP, "positionH"), WP, "posOffset");
     const v = one(one(anchor, WP, "positionV"), WP, "posOffset");
@@ -339,14 +437,26 @@ export function planNativeChartMove(
     hText.nodeValue = String(nextX);
     vText.nodeValue = String(nextY);
     const anchoredRun = projectOpaqueRunElement(root);
-    if (!anchoredRun || anchoredRun.placement !== "anchor" ||
-        anchoredRun.width !== run.width || anchoredRun.height !== run.height ||
-        JSON.stringify(anchoredRun.relationshipIds) !== JSON.stringify(run.relationshipIds))
+    if (
+      !anchoredRun ||
+      anchoredRun.placement !== "anchor" ||
+      anchoredRun.width !== run.width ||
+      anchoredRun.height !== run.height ||
+      JSON.stringify(anchoredRun.relationshipIds) !==
+        JSON.stringify(run.relationshipIds)
+    )
       fail("anchor-reprojection-failed");
     const actual = readNativeChartAnchor(anchoredRun);
-    if (!actual || JSON.stringify(actual) !== JSON.stringify({
-      ...original, x: nextX / EMU_PER_PX, y: nextY / EMU_PER_PX,
-    })) fail("unexpected-anchor-change");
+    if (
+      !actual ||
+      JSON.stringify(actual) !==
+        JSON.stringify({
+          ...original,
+          x: nextX / EMU_PER_PX,
+          y: nextY / EMU_PER_PX,
+        })
+    )
+      fail("unexpected-anchor-change");
     hText.nodeValue = oldX;
     vText.nodeValue = oldY;
     if (projectOpaqueRunElement(root)?.signature !== run.signature)
@@ -354,15 +464,24 @@ export function planNativeChartMove(
     return {
       kind: "planned",
       plan: {
-        original: { ownerPath: resolved.object.ownerPath, ordinal: resolved.object.ordinal, signature: run.signature },
+        original: {
+          ownerPath: resolved.object.ownerPath,
+          ordinal: resolved.object.ordinal,
+          signature: run.signature,
+        },
         anchoredRun,
         placement: actual,
         chartPath: resolved.object.chartPath,
-        ...(resolved.object.workbookPath ? { workbookPath: resolved.object.workbookPath } : {}),
+        ...(resolved.object.workbookPath
+          ? { workbookPath: resolved.object.workbookPath }
+          : {}),
       },
     };
   } catch (error) {
-    return { kind: "unsupported", reason: error instanceof Error ? error.message : "chart-move-failed" };
+    return {
+      kind: "unsupported",
+      reason: error instanceof Error ? error.message : "chart-move-failed",
+    };
   }
 }
 
@@ -372,16 +491,25 @@ export function planNativeChartAnchorEdit(
   run: EditorOpaqueRunData,
   placement: NativeChartAnchorPlacement,
 ): AnchorResult {
-  if (run.placement === "inline") return planNativeChartAnchor(source, run, placement);
+  if (run.placement === "inline")
+    return planNativeChartAnchor(source, run, placement);
   const original = readNativeChartAnchor(run);
-  if (!original ||
-      original.horizontal !== placement.horizontal || original.vertical !== placement.vertical ||
-      original.wrap !== placement.wrap || original.relativeHeight !== placement.relativeHeight ||
-      original.locked !== placement.locked || original.allowOverlap !== placement.allowOverlap ||
-      original.distances.top !== placement.distances.top ||
-      original.distances.right !== placement.distances.right ||
-      original.distances.bottom !== placement.distances.bottom ||
-      original.distances.left !== placement.distances.left)
-    return { kind: "unsupported", reason: "unsupported-anchor-property-change" };
+  if (
+    !original ||
+    original.horizontal !== placement.horizontal ||
+    original.vertical !== placement.vertical ||
+    original.wrap !== placement.wrap ||
+    original.relativeHeight !== placement.relativeHeight ||
+    original.locked !== placement.locked ||
+    original.allowOverlap !== placement.allowOverlap ||
+    original.distances.top !== placement.distances.top ||
+    original.distances.right !== placement.distances.right ||
+    original.distances.bottom !== placement.distances.bottom ||
+    original.distances.left !== placement.distances.left
+  )
+    return {
+      kind: "unsupported",
+      reason: "unsupported-anchor-property-change",
+    };
   return planNativeChartMove(source, run, placement.x, placement.y);
 }
