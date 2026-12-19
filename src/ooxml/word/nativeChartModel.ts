@@ -35,6 +35,16 @@ export interface ChartSeriesModel {
   categories?: ChartCache<string>;
   xValues?: ChartCache<number>;
   values: ChartCache<number>;
+  /** Series number format code, used when the value axis has none. */
+  formatCode?: string;
+}
+
+export type ChartLabelPosition = "t" | "b" | "l" | "r" | "ctr";
+
+export interface ChartDataLabelModel {
+  showValue: boolean;
+  position?: ChartLabelPosition;
+  formatCode?: string;
 }
 
 export interface NativeChartModel {
@@ -46,6 +56,18 @@ export interface NativeChartModel {
   externalDataRelationshipId?: string;
   axisIds: string[];
   series: ChartSeriesModel[];
+  /** Value-axis or series number format code, e.g. `#,##0.00` or `0%`. */
+  numberFormat?: string;
+  /** Chart-type data-label settings; absent when labels are not requested. */
+  dataLabels?: ChartDataLabelModel;
+  /** Pie/doughnut first slice displacement in degrees (0..360). */
+  firstSliceAngle?: number;
+  /** Doughnut hole diameter as a percentage of the outer diameter (10..90). */
+  holeSize?: number;
+  /** Whether `c:varyColors` requests per-point colours. */
+  varyColors?: boolean;
+  /** Scatter series style: marker, line, lineMarker, smooth or smoothMarker. */
+  scatterStyle?: string;
 }
 
 export type NativeChartParseResult =
@@ -60,6 +82,50 @@ const SUPPORTED_KINDS = new Set<string>([
   "areaChart",
   "scatterChart",
 ]);
+
+const LABEL_POSITIONS = new Set<string>(["t", "b", "l", "r", "ctr"]);
+const MAX_FORMAT_CODE = 128;
+
+function truthyAttr(element: XmlElement | undefined): boolean {
+  if (!element) return false;
+  const value = element.getAttribute("val");
+  return value == null || !/^(?:0|false)$/i.test(value.trim());
+}
+
+function formatCode(element: XmlElement | undefined): string | undefined {
+  const code = element?.getAttribute("formatCode")?.trim();
+  return code && code.length <= MAX_FORMAT_CODE ? code : undefined;
+}
+
+function dataLabelsModel(group: XmlElement): ChartDataLabelModel | undefined {
+  const labels = child(group, "dLbls");
+  if (!labels) return undefined;
+  if (truthyAttr(child(labels, "delete"))) return undefined;
+  const showValue = truthyAttr(child(labels, "showVal"));
+  if (!showValue) return undefined;
+  const position = attr(child(labels, "dLblPos"));
+  const code = formatCode(child(labels, "numFmt"));
+  return {
+    showValue: true,
+    ...(position && LABEL_POSITIONS.has(position)
+      ? { position: position as ChartLabelPosition }
+      : {}),
+    ...(code ? { formatCode: code } : {}),
+  };
+}
+
+function boundedInteger(
+  element: XmlElement | undefined,
+  min: number,
+  max: number,
+): number | undefined {
+  const raw = attr(element);
+  if (raw == null || !/^-?\d+$/.test(raw.trim())) return undefined;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= min && value <= max
+    ? value
+    : undefined;
+}
 
 function children(parent: XmlElement, name?: string): XmlElement[] {
   const result: XmlElement[] = [];
@@ -162,6 +228,7 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
   if (!values || (kind === "scatterChart" && !x)) {
     throw new Error("missing-series-values");
   }
+  const seriesFormat = formatCode(child(element, "numFmt"));
   return {
     index,
     order,
@@ -169,6 +236,7 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     ...(categories ? { categories: cache(categories, (value) => value) } : {}),
     ...(x ? { xValues: cache(x, numeric) } : {}),
     values: cache(values, numeric),
+    ...(seriesFormat ? { formatCode: seriesFormat } : {}),
   };
 }
 
@@ -235,6 +303,38 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
       root,
       "externalData",
     )?.getAttributeNS(R, "id");
+    const groupAxisIds = children(group, "axId").map((axis) =>
+      String(unsigned(attr(axis), 0xffffffff)),
+    );
+    const matchingValueAxes =
+      kind !== "pieChart" && kind !== "doughnutChart"
+        ? children(plot, "valAx").filter((axis) =>
+            groupAxisIds.includes(
+              String(unsigned(attr(child(axis, "axId")), 0xffffffff)),
+            ),
+          )
+        : [];
+    // Scatter axes come in x-then-y order; value labels follow the y axis.
+    const valueAxis =
+      kind === "scatterChart" ? matchingValueAxes.at(-1) : matchingValueAxes[0];
+    const numberFormat =
+      formatCode(valueAxis && child(valueAxis, "numFmt")) ??
+      series
+        .map((item) => item.formatCode)
+        .find((code): code is string => Boolean(code));
+    const dataLabels = dataLabelsModel(group);
+    const firstSliceAngle =
+      kind === "pieChart" || kind === "doughnutChart"
+        ? boundedInteger(child(group, "firstSliceAng"), 0, 360)
+        : undefined;
+    const holeSize =
+      kind === "doughnutChart"
+        ? boundedInteger(child(group, "holeSize"), 10, 90)
+        : undefined;
+    const varyNode = child(group, "varyColors");
+    const varyColors = varyNode ? truthyAttr(varyNode) : undefined;
+    const scatterStyle =
+      kind === "scatterChart" ? attr(child(group, "scatterStyle")) : undefined;
     return {
       kind: "projected",
       chart: {
@@ -244,9 +344,18 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         ...(grouping ? { grouping } : {}),
         ...(legendPosition ? { legendPosition } : {}),
         ...(externalDataRelationshipId ? { externalDataRelationshipId } : {}),
-        axisIds: children(group, "axId").map((axis) =>
-          String(unsigned(attr(axis), 0xffffffff)),
-        ),
+        ...(numberFormat ? { numberFormat } : {}),
+        ...(dataLabels ? { dataLabels } : {}),
+        ...(firstSliceAngle === undefined ? {} : { firstSliceAngle }),
+        ...(holeSize === undefined ? {} : { holeSize }),
+        ...(varyColors === undefined ? {} : { varyColors }),
+        ...(scatterStyle &&
+        ["marker", "line", "lineMarker", "smooth", "smoothMarker"].includes(
+          scatterStyle,
+        )
+          ? { scatterStyle }
+          : {}),
+        axisIds: groupAxisIds,
         series,
       },
     };

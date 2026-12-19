@@ -122,4 +122,63 @@ describe("native chart model (OX-021 B core)", () => {
     expect(parseNativeChart('<chartSpace xmlns="urn:foreign"/>').kind).toBe("opaque");
     expect(parseNativeChart('<!DOCTYPE q:chartSpace>' + xml(bar(series(values(point(0, "1")))))).kind).toBe("opaque");
   });
+
+  it("parses number formats, data labels and radial configuration", () => {
+    const withAxes = `<q:chartSpace xmlns:q="${C}" xmlns:a="${A}" xmlns:r="${R}"><q:chart><q:plotArea>
+      <q:barChart><q:barDir val="col"/><q:grouping val="percentStacked"/><q:varyColors val="0"/>
+        <q:dLbls><q:numFmt formatCode="0.0%" sourceLinked="0"/><q:dLblPos val="ctr"/><q:showVal val="1"/></q:dLbls>
+        ${series(values(point(0, "1")))}
+        <q:axId val="10"/><q:axId val="20"/>
+      </q:barChart>
+      <q:valAx><q:axId val="20"/><q:numFmt formatCode="#,##0.00" sourceLinked="1"/></q:valAx>
+    </q:plotArea><q:legend><q:legendPos val="b"/></q:legend></q:chart></q:chartSpace>`;
+    expect(parseNativeChart(withAxes)).toMatchObject({
+      kind: "projected",
+      chart: {
+        grouping: "percentStacked",
+        numberFormat: "#,##0.00",
+        varyColors: false,
+        dataLabels: { showValue: true, position: "ctr", formatCode: "0.0%" },
+      },
+    });
+    const deleted = withAxes.replace('<q:showVal val="1"/>', '<q:delete val="1"/><q:showVal val="1"/>');
+    // The projected object omits dataLabels rather than exposing undefined.
+    const deletedChart = parseNativeChart(deleted);
+    if (deletedChart.kind === "projected") {
+      expect(deletedChart.chart.dataLabels).toBeUndefined();
+    }
+    const linkedLabels = withAxes.replace(
+      '<q:numFmt formatCode="0.0%" sourceLinked="0"/>',
+      '<q:numFmt formatCode="0.0%" sourceLinked="1"/>',
+    );
+    expect(parseNativeChart(linkedLabels)).toMatchObject({
+      kind: "projected",
+      chart: { dataLabels: { formatCode: "0.0%" } },
+    });
+    const radial = xml(`<q:doughnutChart><q:firstSliceAng val="90"/><q:holeSize val="25"/>${series(values(point(0, "1")))}</q:doughnutChart>`);
+    expect(parseNativeChart(radial)).toMatchObject({
+      kind: "projected",
+      chart: { firstSliceAngle: 90, holeSize: 25 },
+    });
+  });
+
+  it("uses a series number format when the value axis has none", () => {
+    const model = xml(bar(series(`<q:numFmt formatCode="0.0%" sourceLinked="0"/>` + values(point(0, "1")))));
+    expect(parseNativeChart(model)).toMatchObject({
+      kind: "projected",
+      chart: { numberFormat: "0.0%", series: [{ formatCode: "0.0%" }] },
+    });
+  });
+
+  it("parses scatter style and ignores unknown values", () => {
+    const model = xml(`<q:scatterChart><q:scatterStyle val="marker"/>${series('<q:xVal><q:numLit><q:pt idx="0"><q:v>1</q:v></q:pt></q:numLit></q:xVal><q:yVal><q:numLit><q:pt idx="0"><q:v>2</q:v></q:pt></q:numLit></q:yVal>')}</q:scatterChart>`);
+    expect(parseNativeChart(model)).toMatchObject({
+      kind: "projected",
+      chart: { kind: "scatterChart", scatterStyle: "marker" },
+    });
+    expect(parseNativeChart(model.replace('val="marker"', 'val="d3"'))).toMatchObject({
+      kind: "projected",
+      chart: { kind: "scatterChart" },
+    });
+  });
 });

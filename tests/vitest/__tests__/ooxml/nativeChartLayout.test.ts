@@ -94,13 +94,97 @@ describe("native chart layout (OX-021 C1)", () => {
   });
 
   it("rejects unsupported families, grouping, bounds and negative radial data", () => {
-    const stacked = chart();
-    stacked.grouping = "stacked";
-    for (const model of [stacked, chart("scatterChart"), chart("areaChart"), chart("pieChart"), chart("pieChart", [0, 0, 0])]) {
+    const badGrouping = chart();
+    badGrouping.grouping = "stacked3d";
+    const scatterGrouping = chart("scatterChart");
+    scatterGrouping.grouping = "stacked";
+    for (const model of [
+      badGrouping,
+      scatterGrouping,
+      chart("pieChart", [0, 0, 0]),
+    ]) {
       expect(layoutNativeChart(model, 400, 300).kind).toBe("unsupported");
     }
     expect(layoutNativeChart(chart(), NaN, 300).kind).toBe("unsupported");
     expect(layoutNativeChart(chart(), 10, 300).kind).toBe("unsupported");
+  });
+
+  it("stacks bars and percent-stacks series around the same zero baseline", () => {
+    const model = chart("barChart", [10, 20]);
+    model.grouping = "stacked";
+    model.series.push({ ...model.series[0]!, index: 8, order: 1, values: { count: 2, points: [{ index: 0, value: 5 }, { index: 1, value: -10 }] } });
+    const s = scene(model);
+    const rects = s.primitives.filter((p) => p.kind === "rect");
+    expect(rects).toHaveLength(4);
+    expect(rects[2]!.box.y).toBeCloseTo(rects[0]!.box.y - rects[2]!.box.height);
+    expect(rects[3]!.box.y).toBeCloseTo(rects[1]!.box.y + rects[1]!.box.height);
+    const percent = chart("barChart", [10, 20]);
+    percent.grouping = "percentStacked";
+    percent.series.push({ ...percent.series[0]!, index: 8, order: 1, values: { count: 2, points: [{ index: 0, value: 10 }, { index: 1, value: 0 }] } });
+    const ps = scene(percent);
+    expect(ps.ticks.every((tick) => tick.value >= -1 && tick.value <= 1)).toBe(true);
+    const prects = ps.primitives.filter((p) => p.kind === "rect");
+    expect(prects[0]!.box.height + prects[2]!.box.height).toBeCloseTo(
+      prects[1]!.box.height + prects[3]!.box.height,
+    );
+    expect(prects[2]!.box.y).toBeCloseTo(
+      prects[0]!.box.y - prects[2]!.box.height,
+    );
+  });
+
+  it("lays out stacked lines and split filled areas", () => {
+    const model = chart("lineChart", [1, 2, null, 4, 5]);
+    model.grouping = "stacked";
+    model.series.push({ ...model.series[0]!, index: 8, order: 1, values: { count: 5, points: [{ index: 0, value: 3 }, { index: 1, value: 4 }, { index: 3, value: 6 }, { index: 4, value: 7 }] } });
+    const s = scene(model);
+    expect(s.primitives.filter((p) => p.kind === "line")).toHaveLength(4);
+    const area = chart("areaChart", [1, 2, null, 4, 5]);
+    const as = scene(area);
+    const polygons = as.primitives.filter((p) => p.kind === "polygon");
+    expect(polygons).toHaveLength(2);
+    expect(as.primitives.some((p) => p.kind === "marker")).toBe(false);
+  });
+
+  it("positions scatter points and ticks from independent x and y caches", () => {
+    const model: NativeChartModel = {
+      kind: "scatterChart",
+      legendPosition: "r",
+      axisIds: [],
+      scatterStyle: "marker",
+      series: [{
+        index: 0, order: 0, name: "Pairs",
+        xValues: { count: 3, points: [{ index: 0, value: -1 }, { index: 1, value: 2 }, { index: 2, value: 4 }] },
+        values: { count: 3, points: [{ index: 0, value: 5 }, { index: 1, value: -2 }, { index: 2, value: 8 }] },
+      }],
+    };
+    const s = scene(model);
+    expect(s.xTicks).toHaveLength(5);
+    expect(s.ticks).toHaveLength(5);
+    expect(s.categories).toEqual([]);
+    const markers = s.primitives.filter((p) => p.kind === "marker");
+    expect(markers.map((p) => p.point)).toEqual([0, 1, 2]);
+    expect(markers[1]!.center.y).toBeGreaterThan(markers[0]!.center.y);
+    expect(s.primitives.some((p) => p.kind === "line")).toBe(false);
+  });
+
+  it("records raw values for stacked data labels and rotates radial slices", () => {
+    const model = chart("barChart", [10, 20]);
+    model.grouping = "percentStacked";
+    model.dataLabels = { showValue: true, position: "t" };
+    model.series.push({ ...model.series[0]!, index: 8, order: 1, values: { count: 2, points: [{ index: 0, value: 30 }, { index: 1, value: 20 }] } });
+    const s = scene(model);
+    expect(s.dataLabels.map((label) => label.value)).toEqual([10, 20, 30, 20]);
+    expect(s.dataLabels.every((label) => label.position === "t")).toBe(true);
+    const pie = chart("pieChart", [1, 1]);
+    pie.firstSliceAngle = 90;
+    pie.holeSize = 25;
+    const ps = scene(pie);
+    const sectors = ps.primitives.filter((p) => p.kind === "sector");
+    expect(sectors[0]!.startAngle).toBeCloseTo(0);
+    const doughnut = { ...pie, kind: "doughnutChart" as const };
+    const ds = scene(doughnut);
+    const dSector = ds.primitives.find((p) => p.kind === "sector")!;
+    if (dSector.kind === "sector") expect(dSector.innerRadius).toBeCloseTo(dSector.radius * 0.25);
   });
 
   it("bounds dense output before building geometry", () => {

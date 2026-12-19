@@ -427,3 +427,42 @@ Qualification (after rerunning runner-timing flakes without changing any test
 threshold), OOXML evidential audits and the chart browser suites. This
 qualifies the committed feature and workflows; manual visual review and Word
 visual parity remain unclaimed.
+
+## C3/D3 preview breadth (draft; unqualified)
+
+This slice extends the existing pure chart projection and shared preview
+scene; the source-backed XML/workbook path, importer, capability registry and
+qualified E-series interactions are unchanged.
+
+- `nativeChartModel` now reads bounded `c:numFmt` codes from the matching value
+  axis (the y axis for scatter), series fallback and chart-type `c:dLbls`
+  (`showVal`, `dLblPos`, delete, label `numFmt`), plus `c:firstSliceAng`,
+  `c:holeSize`, `c:varyColors` and `c:scatterStyle`. Combination charts,
+  unknown families, duplicate identities, malformed caches and out-of-range
+  values remain opaque. Scatter axes are resolved from the group's own axis
+  identifiers rather than assuming a single value axis.
+- `nativeChartNumberFormat` is a deterministic locale-independent subset for
+  decimal/grouping/percent/currency-literal/scientific codes with up to three
+  sections; malformed or unsupported codes fall back to four significant
+  digits. It is a preview formatter, not a full Excel number-format engine.
+- `nativeChartLayout` adds preview geometry for stacked and percent-stacked
+  bar/column, line and area charts, filled area polygons with gap splitting,
+  independent x/y scatter scales and scatter style markers/lines, and radial
+  first-slice rotation/doughnut hole size. Scatter `smooth*` styles draw
+  straight segments in preview. Stacked percent labels keep the original raw
+  values, and an implicit axis percent format is never applied to those raw
+  labels.
+- Decorations measure data-label cells with tick/category/legend text and fail
+  closed on invalid metrics; labels outside chart bounds are omitted. Canvas
+  and vector PDF paint filled area polygons and use the same text runs; data
+  labels marked inside are painted in contrast white. The preview still uses
+  provisional fonts, palette and auto ticks, does not apply theme or per-point
+  colours (`varyColors` is parsed only), and does not implement axis min/max,
+  trendlines, error bars, per-point overrides, data-label shapes or full
+  multi-level categories.
+
+Focused tests cover number-format sections and fallbacks, new chart-model
+fields, stacked/percent/area/scatter geometry, formatted ticks and raw stacked
+labels, scatter x ticks and shared Canvas/PDF polygon and data-label output.
+No Word visual parity, encoding, or new capability status is claimed; CI and
+visual qualification remain pending.

@@ -59,4 +59,29 @@ describe("native chart PDF painter (OX-021 D2)", () => {
     expect(() => drawNativeChartSceneToPdf(writer, new PdfFontRegistry(), page, scene("pieChart"), 0, 0)).toThrow("paint");
     expect(save.mock.calls.length).toBe(restore.mock.calls.length);
   });
+
+  it("draws area polygons and formatted data labels as vectors", () => {
+    const writer = new OasisPdfWriter();
+    const page = writer.addPage({ width: 600, height: 800 });
+    const paths = vi.spyOn(writer, "drawPath");
+    const text = vi.spyOn(writer, "drawText");
+    const result = layoutDecoratedChart({
+      kind: "areaChart",
+      legendPosition: "b",
+      axisIds: [],
+      numberFormat: "0.0",
+      dataLabels: { showValue: true, position: "t" },
+      series: [{
+        index: 0,
+        order: 0,
+        name: "Area",
+        values: { count: 2, points: [{ index: 0, value: 2 }, { index: 1, value: 4 }] },
+      }],
+    }, 400, 300, { measure: (value) => ({ width: value.length * 6, ascent: 9, descent: 3 }) });
+    if (result.kind !== "scene") throw Error(result.reason);
+    drawNativeChartSceneToPdf(writer, new PdfFontRegistry(), page, result.scene, 0, 0);
+    expect(paths).toHaveBeenCalledTimes(1);
+    expect(text).toHaveBeenCalledWith(page, expect.objectContaining({ text: "2.0" }));
+    expect(text).toHaveBeenCalledWith(page, expect.objectContaining({ text: "4.0" }));
+  });
 });

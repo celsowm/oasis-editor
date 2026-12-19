@@ -153,6 +153,17 @@ export function drawNativeChartSceneToPdf(
             stroke: color,
             lineWidth: pxToPt(2),
           });
+        } else if (p.kind === "polygon") {
+          if (p.points.length < 3) continue;
+          const segments: OasisPdfPathSegment[] = p.points.map(
+            (point, index) => ({
+              type: index === 0 ? "move" : "line",
+              x: xx(point.x),
+              y: yy(point.y),
+            }),
+          );
+          segments.push({ type: "close" });
+          writer.drawPath(pageIndex, { segments, fill: color });
         } else {
           const segments = chartRadialPath(p).map((s): OasisPdfPathSegment => {
             if (s.type === "close") return s;
@@ -186,7 +197,7 @@ export function drawNativeChartSceneToPdf(
       });
     }
     for (const text of scene.textRuns) {
-      const bold = text.role === "title";
+      const bold = text.role === "title" || text.role === "dataLabel";
       const face = fonts.resolveFontFace({
         fontFamily: CHART_PREVIEW_FONT,
         bold,
@@ -198,7 +209,7 @@ export function drawNativeChartSceneToPdf(
         text: text.text,
         fontSize: pxToPt(chartPreviewFontSize(text.role)),
         fontResourceName: face.writerResourceName,
-        color: "#1e293b",
+        color: text.inside ? "#ffffff" : "#1e293b",
         bold,
       });
     }

@@ -23,7 +23,7 @@ export function chartPreviewColor(series: number, point?: number): string {
 export const CHART_PREVIEW_FONT = "Arial";
 
 export function chartPreviewFontSize(role: ChartTextRole): number {
-  return role === "title" ? 14 : 11;
+  return role === "title" ? 14 : role === "dataLabel" ? 10 : 11;
 }
 
 /** Shared advances and baseline metrics, independent of a Canvas instance. */

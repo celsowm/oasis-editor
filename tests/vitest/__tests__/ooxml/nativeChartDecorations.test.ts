@@ -83,4 +83,57 @@ describe("native chart decorations (OX-021 C2)", () => {
     const many = { ...model, legendPosition: "r", series: Array.from({ length: 30 }, (_, index) => ({ ...model.series[0]!, index, order: index })) };
     expect(layoutDecoratedChart(many, 240, 120, options)).toEqual({ kind: "unsupported", reason: "legend-does-not-fit" });
   });
+
+  it("formats ticks and places measured data labels", () => {
+    const formatted = { ...model, numberFormat: "#,##0.00" };
+    const fs = scene(formatted);
+    expect(fs.textRuns.filter((run) => run.role === "tick")[0]?.fullText).toBe("-5.00");
+    expect(fs.textRuns.filter((run) => run.role === "tick").at(-1)?.fullText).toBe("20.00");
+    const withLabels = {
+      ...model,
+      numberFormat: "0.0",
+      dataLabels: { showValue: true, position: "t" as const, formatCode: "0.0%" },
+    };
+    const ls = scene(withLabels);
+    const labels = ls.textRuns.filter((run) => run.role === "dataLabel");
+    expect(labels.map((run) => run.fullText)).toEqual(["1000.0%", "-500.0%", "2000.0%"]);
+    expect(labels.every((run) => run.series === 5 && run.box.width > 0)).toBe(true);
+  });
+
+  it("formats percent-stacked axes without rescaling raw data labels", () => {
+    const percent: NativeChartModel = {
+      kind: "barChart",
+      grouping: "percentStacked",
+      legendPosition: "b",
+      axisIds: [],
+      dataLabels: { showValue: true, position: "t" },
+      series: [
+        { index: 0, order: 0, name: "A", values: { count: 2, points: [{ index: 0, value: 1 }, { index: 1, value: 2 }] } },
+        { index: 1, order: 1, name: "B", values: { count: 2, points: [{ index: 0, value: 1 }, { index: 1, value: 2 }] } },
+      ],
+    };
+    const s = scene(percent);
+    const ticks = s.textRuns.filter((run) => run.role === "tick");
+    expect(ticks[0]?.fullText).toBe("0%");
+    expect(ticks.at(-1)?.fullText).toBe("100%");
+    expect(s.textRuns.filter((run) => run.role === "dataLabel").map((run) => run.fullText)).toEqual(["1", "2", "1", "2"]);
+  });
+
+  it("draws independent scatter x-axis ticks instead of category labels", () => {
+    const scatter: NativeChartModel = {
+      kind: "scatterChart",
+      title: "Pairs",
+      legendPosition: "r",
+      axisIds: [],
+      numberFormat: "0.0",
+      series: [{
+        index: 0, order: 0, name: "S",
+        xValues: { count: 2, points: [{ index: 0, value: 1 }, { index: 1, value: 3 }] },
+        values: { count: 2, points: [{ index: 0, value: 2 }, { index: 1, value: 4 }] },
+      }],
+    };
+    const s = scene(scatter);
+    expect(s.textRuns.some((run) => run.role === "category")).toBe(false);
+    expect(s.textRuns.filter((run) => run.role === "tick").length).toBe(10);
+  });
 });

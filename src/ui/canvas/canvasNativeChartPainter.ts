@@ -14,7 +14,9 @@ import {
 } from "@/ooxml/word/nativeChartPreviewStyle.js";
 
 function font(role: ChartTextRole): string {
-  return `${role === "title" ? "700" : "400"} ${chartPreviewFontSize(role)}px Arimo, Arial, sans-serif`;
+  const weight =
+    role === "title" ? "700" : role === "dataLabel" ? "600" : "400";
+  return `${weight} ${chartPreviewFontSize(role)}px Arimo, Arial, sans-serif`;
 }
 
 function paintPrimitive(
@@ -40,6 +42,17 @@ function paintPrimitive(
       ctx.lineWidth = 2;
       ctx.stroke();
       break;
+    case "polygon": {
+      if (primitive.points.length < 3) break;
+      ctx.beginPath();
+      ctx.moveTo(primitive.points[0]!.x, primitive.points[0]!.y);
+      for (const point of primitive.points.slice(1)) {
+        ctx.lineTo(point.x, point.y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
     case "marker":
       ctx.beginPath();
       ctx.arc(
@@ -117,10 +130,10 @@ export function paintNativeChartScene(
       ctx.fillStyle = chartPreviewColor(key.series, key.point);
       ctx.fillRect(key.box.x, key.box.y, key.box.width, key.box.height);
     }
-    ctx.fillStyle = "#1e293b";
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     for (const text of scene.textRuns) {
+      ctx.fillStyle = text.inside ? "#ffffff" : "#1e293b";
       ctx.font = font(text.role);
       ctx.fillText(text.text, text.box.x, text.baseline);
     }

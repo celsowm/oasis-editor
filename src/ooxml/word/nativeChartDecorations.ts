@@ -5,8 +5,10 @@ import {
   type ChartScene,
   type ChartXY,
 } from "./nativeChartLayout.js";
+import { formatChartNumber } from "./nativeChartNumberFormat.js";
 
-export type ChartTextRole = "title" | "tick" | "category" | "legend";
+export type ChartTextRole =
+  "title" | "tick" | "category" | "legend" | "dataLabel";
 
 export interface ChartTextMetrics {
   width: number;
@@ -22,6 +24,8 @@ export interface ChartTextRun {
   baseline: number;
   series?: number;
   point?: number;
+  /** Data label placed over a filled mark, drawn in contrast colour. */
+  inside?: boolean;
 }
 
 export interface ChartRule {
@@ -59,8 +63,11 @@ function unsupported(reason: string): DecoratedChartResult {
   return { kind: "unsupported", reason };
 }
 
-function defaultTick(value: number): string {
-  return String(Number(value.toPrecision(4)));
+function tickFormat(model: NativeChartModel): string | undefined {
+  return (
+    model.numberFormat ??
+    (model.grouping === "percentStacked" ? "0%" : undefined)
+  );
 }
 
 function metrics(
@@ -159,6 +166,70 @@ function append(
   if (text) scene.textRuns.push(text);
 }
 
+function appendDataLabels(
+  scene: DecoratedChartScene,
+  model: NativeChartModel,
+  options: ChartDecorationOptions,
+  code: string | undefined,
+): void {
+  if (!model.dataLabels?.showValue) return;
+  const labelCode = model.dataLabels.formatCode ?? code;
+  for (const label of scene.dataLabels) {
+    const text = formatChartNumber(label.value, labelCode);
+    if (!text) continue;
+    let m: ChartTextMetrics;
+    try {
+      m = metrics(options, text, "dataLabel");
+    } catch {
+      return;
+    }
+    const height = m.ascent + m.descent;
+    const gap = 2;
+    let x: number;
+    let y: number;
+    switch (label.position) {
+      case "t":
+        x = label.x - m.width / 2;
+        y = label.y - gap - height;
+        break;
+      case "b":
+        x = label.x - m.width / 2;
+        y = label.y + gap;
+        break;
+      case "l":
+        x = label.x - gap - m.width;
+        y = label.y - height / 2;
+        break;
+      case "r":
+        x = label.x + gap;
+        y = label.y - height / 2;
+        break;
+      default:
+        x = label.x - m.width / 2;
+        y = label.y - height / 2;
+        break;
+    }
+    if (
+      x < 0 ||
+      y < 0 ||
+      x + m.width > scene.bounds.width ||
+      y + height > scene.bounds.height
+    ) {
+      continue;
+    }
+    scene.textRuns.push({
+      role: "dataLabel",
+      text,
+      fullText: text,
+      box: { x, y, width: m.width, height },
+      baseline: y + m.ascent,
+      series: label.series,
+      point: label.point,
+      ...(label.inside ? { inside: true } : {}),
+    });
+  }
+}
+
 /**
  * Shared decorated geometry. The caller injects the same font measurements
  * for both output backends; no independent Canvas/PDF text layout is needed.
@@ -175,7 +246,13 @@ export function layoutDecoratedChart(
     const first = layoutNativeChart(model, width, height);
     if (first.kind !== "scene") return first;
     const base = first.scene;
-    const format = options.formatTick ?? defaultTick;
+    const code = tickFormat(model);
+    const format =
+      options.formatTick ??
+      ((value: number): string => formatChartNumber(value, code));
+    // An implicit percent axis format must not turn raw label values into
+    // e.g. 1000%; data labels only reuse an explicit chart/series format.
+    const labelCode = model.numberFormat;
     const tickTexts = base.ticks.map((tick) => format(tick.value));
     const categoryTexts = base.categories.map((category) => category.text);
     const legendTexts = base.legend.map((entry) => entry.text);
@@ -309,7 +386,10 @@ export function layoutDecoratedChart(
         });
       }
     }
-    if (scene.orientation === "radial") return { kind: "scene", scene };
+    if (scene.orientation === "radial") {
+      appendDataLabels(scene, model, options, labelCode);
+      return { kind: "scene", scene };
+    }
     const horizontal = scene.orientation === "horizontal";
     const x2 = p.x + p.width;
     const y2 = p.y + p.height;
@@ -351,32 +431,62 @@ export function layoutDecoratedChart(
         ),
       );
     }
-    const slot = (horizontal ? p.height : p.width) / scene.categories.length;
-    for (const category of scene.categories) {
-      if (horizontal && slot < ch) continue;
-      append(
-        scene,
-        run(
-          options,
-          "category",
-          category.text,
-          horizontal
-            ? {
-                x: contentLeft,
-                y: category.position - ch / 2,
-                width: p.x - contentLeft - GAP,
-                height: ch,
-              }
-            : {
-                x: category.position - slot / 2,
-                y: y2 + GAP,
-                width: slot - GAP,
-                height: ch,
-              },
-          horizontal ? "right" : "center",
-        ),
-      );
+    const xTicks = scene.xTicks;
+    if (xTicks) {
+      const xTickSpan = p.width / Math.max(1, xTicks.length - 1);
+      for (const tick of xTicks) {
+        const pos = tick.position;
+        scene.rules.push({
+          kind: "grid",
+          from: { x: pos, y: p.y },
+          to: { x: pos, y: y2 },
+        });
+        const cellWidth = Math.min(xTickSpan - GAP, pos * 2, (width - pos) * 2);
+        append(
+          scene,
+          run(
+            options,
+            "tick",
+            format(tick.value),
+            {
+              x: pos - cellWidth / 2,
+              y: y2 + GAP,
+              width: cellWidth,
+              height: th,
+            },
+            "center",
+          ),
+        );
+      }
+    } else {
+      const slot = (horizontal ? p.height : p.width) / scene.categories.length;
+      for (const category of scene.categories) {
+        if (horizontal && slot < ch) continue;
+        append(
+          scene,
+          run(
+            options,
+            "category",
+            category.text,
+            horizontal
+              ? {
+                  x: contentLeft,
+                  y: category.position - ch / 2,
+                  width: p.x - contentLeft - GAP,
+                  height: ch,
+                }
+              : {
+                  x: category.position - slot / 2,
+                  y: y2 + GAP,
+                  width: slot - GAP,
+                  height: ch,
+                },
+            horizontal ? "right" : "center",
+          ),
+        );
+      }
     }
+    appendDataLabels(scene, model, options, labelCode);
     return { kind: "scene", scene };
   } catch (error) {
     return unsupported(

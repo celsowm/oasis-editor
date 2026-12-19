@@ -79,4 +79,31 @@ describe("native chart canvas painter (OX-021 D1)", () => {
     expect(chartPreviewColor(0)).toBe(chartPreviewColor(7));
     expect(chartPreviewColor(5, 1)).toBe(chartPreviewColor(1));
   });
+
+  it("fills area polygons and paints data labels through the shared scene", () => {
+    const ctx = context();
+    const result = layoutDecoratedChart(
+      {
+        kind: "areaChart",
+        legendPosition: "b",
+        axisIds: [],
+        dataLabels: { showValue: true, position: "t" },
+        series: [{
+          index: 2,
+          order: 0,
+          name: "Area",
+          values: { count: 2, points: [{ index: 0, value: 2 }, { index: 1, value: 4 }] },
+        }],
+      },
+      400,
+      300,
+      { measure: (text) => ({ width: text.length * 6, ascent: 9, descent: 3 }) },
+    );
+    if (result.kind !== "scene") throw Error(result.reason);
+    paintNativeChartScene(ctx as unknown as CanvasRenderingContext2D, result.scene, 0, 0);
+    expect(ctx.closePath).toHaveBeenCalled();
+    const labels = result.scene.textRuns.filter((run) => run.role === "dataLabel");
+    expect(labels.map((run) => run.fullText)).toEqual(["2", "4"]);
+    for (const label of labels) expect(ctx.fillText).toHaveBeenCalledWith(label.text, label.box.x, label.baseline);
+  });
 });
