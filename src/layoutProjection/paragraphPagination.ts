@@ -13,6 +13,7 @@ import {
   getRunField,
   getRunImage,
   getRunMath,
+  getRunOpaque,
   getRunTextBox,
   resolveEffectiveParagraphStyle,
   resolveEffectiveTextStyleForParagraph,
@@ -32,6 +33,7 @@ import {
   type FloatingExclusionRect,
   type ResolveTextBoxHeight,
 } from "./floatingObjects.js";
+import type { FloatingNativeChart } from "./floatingNativeCharts.js";
 import { resolveDropCapExclusion } from "./dropCapExclusion.js";
 import { DEFAULT_FONT_SIZE_PX as DEFAULT_FONT_SIZE } from "@/core/units.js";
 import { VERTICAL_HIT_WEIGHT } from "@/core/layoutConstants.js";
@@ -44,6 +46,11 @@ export interface LayoutProjectionContext {
   justifySpaceShrink?: boolean;
   /** Body cache-refresh pass only; default render retains legacy projection. */
   cachedPageFields?: boolean;
+  /** Body-only imported chart projection, keyed by paragraph and run identity. */
+  floatingCharts?: ReadonlyMap<
+    string,
+    ReadonlyMap<string, FloatingNativeChart>
+  >;
 }
 
 export const EMPTY_PROJECTION_CONTEXT: LayoutProjectionContext = {
@@ -130,6 +137,8 @@ function sliceFragmentToRange(
     image: fragment.image ? { ...fragment.image } : undefined,
     textBox: fragment.textBox ? { ...fragment.textBox } : undefined,
     math: fragment.math,
+    opaque: fragment.opaque,
+    floatingChart: fragment.floatingChart,
     revision: fragment.revision ? { ...fragment.revision } : undefined,
     chars,
   };
@@ -261,7 +270,11 @@ export function projectParagraphLayout(
   const cacheKey = `${dependsOnPageIndex ? (pageIndex ?? "") : ""}:${
     dependsOnTotalPages ? (totalPages ?? "") : ""
   }:${contentWidth ?? ""}:${defaultTabStop ?? ""}:${context.hyphenationSignature}:${context.cachedPageFields ? "cached-fields" : ""}`;
-  let cacheForParagraph = paragraphLayoutCache.get(paragraph);
+  const charts = context.floatingCharts?.get(paragraph.id);
+  const hasCharts = Boolean(charts?.size);
+  let cacheForParagraph = hasCharts
+    ? undefined
+    : paragraphLayoutCache.get(paragraph);
   if (cacheForParagraph) {
     const cached = cacheForParagraph.get(cacheKey);
     if (cached) {
@@ -322,6 +335,8 @@ export function projectParagraphLayout(
             image: runImage ? { ...runImage } : undefined,
             textBox: runTextBox ? { ...runTextBox } : undefined,
             math: getRunMath(run),
+            opaque: getRunOpaque(run),
+            floatingChart: charts?.get(run.id),
             revision: run.revision ? { ...run.revision } : undefined,
             chars,
           };
@@ -366,6 +381,7 @@ export function projectParagraphLayout(
     0,
   );
 
+  if (hasCharts) return result;
   if (!cacheForParagraph) {
     cacheForParagraph = new Map();
     paragraphLayoutCache.set(paragraph, cacheForParagraph);
@@ -403,8 +419,8 @@ export function projectParagraphLayoutWithExclusions(
     return preliminary;
   }
 
-  const hasFloatingObject = preliminary.fragments.some(
-    (f): boolean => (f.textBox?.floating ?? f.image?.floating) !== undefined,
+  const hasFloatingObject = preliminary.fragments.some((f): boolean =>
+    Boolean(f.floatingChart || f.textBox?.floating || f.image?.floating),
   );
   if (
     !hasFloatingObject &&
@@ -697,7 +713,13 @@ export function getParagraphSegmentHeight(
   allowSpacingBefore = true,
   allowSpacingAfter = true,
 ): number {
-  const lineHeights = lines.reduce((sum, line): number => sum + line.height, 0);
+  // Visual span, not a sum: full-width wrapping may create vertical gaps,
+  // while through-wrap can put multiple writable fragments on one band.
+  const origin = isFirstSegment ? 0 : (lines[0]?.top ?? 0);
+  const lineHeights = lines.reduce(
+    (bottom, line): number => Math.max(bottom, line.top + line.height - origin),
+    0,
+  );
   const paragraphStyle = getEffectiveParagraphStyle(paragraph, styles);
   const spacingBefore =
     isFirstSegment && allowSpacingBefore
@@ -769,7 +791,7 @@ export function createParagraphSegmentLayout(
   const startOffset = segmentLines[0]?.startOffset ?? 0;
   const endOffset =
     segmentLines[segmentLines.length - 1]?.endOffset ?? startOffset;
-  const topOffset = segmentLines[0]?.top ?? 0;
+  const topOffset = startLineIndex === 0 ? 0 : (segmentLines[0]?.top ?? 0);
 
   return {
     paragraphId: layout.paragraphId,
@@ -785,6 +807,9 @@ export function createParagraphSegmentLayout(
       ...line,
       index,
       top: line.top - topOffset,
+      ...(line.baseline === undefined
+        ? {}
+        : { baseline: line.baseline - topOffset }),
       slots: line.slots.map(
         (
           slot,
@@ -797,6 +822,9 @@ export function createParagraphSegmentLayout(
         } => ({
           ...slot,
           top: slot.top - topOffset,
+          ...(slot.baseline === undefined
+            ? {}
+            : { baseline: slot.baseline - topOffset }),
         }),
       ),
     })),

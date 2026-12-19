@@ -20,6 +20,9 @@ export function collectPdfFontFamilies(
       ).fontFamily,
     );
     for (const run of paragraph.runs) {
+      if (run.kind === "opaque" && run.opaque.objectKind === "chart") {
+        families.add("Arial");
+      }
       families.add(run.styles?.fontFamily);
     }
   }

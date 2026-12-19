@@ -15,6 +15,7 @@ import {
 } from "./footnotePagination.js";
 import { projectBlocksLayout } from "./blocksPagination.js";
 import { applyLineNumbers } from "./lineNumbering.js";
+import { collectBodyFloatingCharts } from "./floatingNativeCharts.js";
 import { createProjectionContext } from "./paragraphPagination.js";
 import { projectHeaderFooterBlocks } from "./headerFooterFootnotes.js";
 import { projectDocumentSections } from "./sectionPagination.js";
@@ -135,6 +136,8 @@ function projectUnmirroredDocumentLayout(
   const sections = getDocumentSections(layoutDocument);
   const needsTotalPages = documentContainsNumPagesField(layoutDocument);
 
+  const floatingCharts = collectBodyFloatingCharts(document);
+  const bodyProjectionContext = { ...projectionContext, floatingCharts };
   const sectionContext = {
     sections,
     documentStyles: document.styles,
@@ -149,8 +152,8 @@ function projectUnmirroredDocumentLayout(
     projectionContext,
     bodyProjectionContext:
       options.cachedBodyPageFields !== false
-        ? { ...projectionContext, cachedPageFields: true }
-        : projectionContext,
+        ? { ...bodyProjectionContext, cachedPageFields: true }
+        : bodyProjectionContext,
   };
 
   const projectedSections = projectDocumentSections(sectionContext);

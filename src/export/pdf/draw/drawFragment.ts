@@ -45,6 +45,7 @@ import {
   resolveRenderedTextChar,
 } from "@/core/smallCaps.js";
 import { drawMathExpressionToPdf } from "./drawMath.js";
+import { tryDrawNativeChartToPdf } from "./drawNativeChart.js";
 
 // Fragment-level sub-modules — each owns one rendering concern.
 import {
@@ -279,12 +280,25 @@ export async function drawFragmentText(
   drawers: BlockDrawers,
 ): Promise<void> {
   if (fragment.opaque) {
+    if (fragment.floatingChart) return;
     const slot = line.slots.find((c) => c.offset === fragment.startOffset);
     if (!slot) return;
     const x = originX + slot.left,
       y = originY + line.top + line.height - fragment.opaque.height;
     const w = fragment.opaque.width,
       h = fragment.opaque.height;
+    if (
+      tryDrawNativeChartToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        document,
+        fragment.opaque,
+        { x, y, width: w, height: h },
+      )
+    ) {
+      return;
+    }
     for (const [x1, y1, x2, y2] of [
       [x, y, x + w, y],
       [x + w, y, x + w, y + h],

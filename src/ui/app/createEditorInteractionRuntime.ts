@@ -7,6 +7,11 @@ import {
   getSelectedTextBoxRun,
   setSelectedFloatingTextBoxOffset,
 } from "@/core/commands/textBox.js";
+import { createResizeSession } from "@/app/controllers/createResizeSession.js";
+import { createNativeChartResizeAdapter } from "@/app/controllers/nativeChartResizeAdapter.js";
+import { getResizableNativeChart } from "@/core/commands/nativeChartResize.js";
+import { resolvePlacedInstance } from "@/layoutProjection/objectScene.js";
+import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import { cloneEditorState } from "@/core/cloneState.js";
 import type {
   EditorEditingZone,
@@ -18,6 +23,7 @@ import { EMU_PER_PX } from "@/core/units.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import { createEditorTableOperations } from "@/app/controllers/useEditorTableOperations.js";
 import { createEditorImageOperations } from "@/app/controllers/useEditorImageOperations.js";
+import { createFloatingChartMove } from "@/app/controllers/useEditorFloatingChartMove.js";
 import { createEditorTextBoxOperations } from "@/app/controllers/useEditorTextBoxOperations.js";
 import { createEditorStyleController } from "@/app/controllers/useEditorStyle.js";
 import { useEditorFindReplace } from "@/app/controllers/useEditorFindReplace.js";
@@ -28,6 +34,7 @@ import { createEditorAnchorMarkerDrag } from "@/app/controllers/useEditorAnchorM
 import { useEditorInteractionWiring } from "./useEditorInteractionWiring.js";
 import { createEditorFormatPainter } from "./createEditorFormatPainter.js";
 import type { createEditorDocumentRuntime } from "./createEditorDocumentRuntime.js";
+import { getSelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
 import {
@@ -632,6 +639,133 @@ function createEditorInteractionRuntimeImpl(
     return resolveSurfaceHitAtPoint(clientX, clientY)?.position ?? null;
   };
 
+  const chartSnapshot = () => {
+    const surface = surfaceRef();
+    return surface
+      ? canvasSnapshotProvider.getCanvasLayoutSnapshot({
+          surface,
+          state,
+          documentLayout: documentLayout(),
+          zoomFactor: zoomFactor(),
+        })
+      : null;
+  };
+  const selectedChartBox = () => {
+    // Track the same layout/caret lifecycle as the other overlay accessors.
+    caretBox();
+    const selected = getResizableNativeChart(state);
+    if (!selected || selected.run.kind !== "opaque" || deps.isReadOnly())
+      return null;
+    const snapshot = chartSnapshot();
+    if (!snapshot) return null;
+    const entry = resolvePlacedInstance(
+      (snapshot.inlineCharts ?? []).filter(
+        (o) =>
+          o.paragraphId === selected.paragraph.id &&
+          o.startOffset === selected.offset,
+      ),
+      { pageIndex: deps.caretHint()?.pageIndex },
+    );
+    if (!entry) return null;
+    const preview = deps.dragPreviewStore?.for(
+      entry.paragraphId,
+      entry.startOffset,
+    );
+    const bounds = entry.bounds;
+    const width = preview?.frame?.width ?? bounds.width;
+    const height = preview?.frame?.height ?? bounds.height;
+    return {
+      paragraphId: entry.paragraphId,
+      startOffset: entry.startOffset,
+      left:
+        bounds.left -
+        snapshot.surfaceRect.left +
+        (bounds.width - width) / 2 +
+        (preview?.dx ?? 0),
+      top:
+        bounds.top -
+        snapshot.surfaceRect.top +
+        (bounds.height - height) / 2 +
+        (preview?.dy ?? 0),
+      width,
+      height,
+    };
+  };
+  const selectedFloatingChartBox = () => {
+    caretBox();
+    if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
+      return null;
+    const selected = getSelectedObjectRun(
+      state,
+      (run) =>
+        run.kind === "opaque" &&
+        run.opaque.objectKind === "chart" &&
+        run.opaque.placement === "anchor",
+    );
+    if (!selected) return null;
+    const snapshot = chartSnapshot();
+    if (!snapshot) return null;
+    const entry = resolvePlacedInstance(
+      (snapshot.floatingCharts ?? []).filter(
+        (object) =>
+          object.paragraphId === selected.paragraph.id &&
+          object.startOffset === selected.offset,
+      ),
+      { pageIndex: deps.caretHint()?.pageIndex },
+    );
+    if (!entry) return null;
+    const preview = deps.dragPreviewStore?.for(
+      entry.paragraphId,
+      entry.startOffset,
+    );
+    return {
+      left: entry.bounds.left - snapshot.surfaceRect.left + (preview?.dx ?? 0),
+      top: entry.bounds.top - snapshot.surfaceRect.top + (preview?.dy ?? 0),
+      width: entry.bounds.width,
+      height: entry.bounds.height,
+    };
+  };
+  const chartResize = createResizeSession(
+    createNativeChartResizeAdapter((_state, paragraphId) => {
+      const width =
+        chartSnapshot()?.paragraphsById.get(paragraphId)?.[0]?.width;
+      return Math.min(4096, width ?? 4096);
+    }),
+    {
+      state,
+      applyState,
+      updateHistoryState,
+      cloneState,
+      focusInput,
+      logger,
+      zoomFactor,
+      dragPreviewStore: deps.dragPreviewStore,
+      interactionCoordinator: deps.interactionCoordinator,
+    },
+  );
+  const startChartResize = (
+    direction: ResizeHandleDirection,
+    event: PointerEvent,
+  ): void => {
+    const box = selectedChartBox();
+    if (!box || deps.isReadOnly()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    chartResize.start(
+      box.paragraphId,
+      box.startOffset,
+      direction,
+      event,
+      cloneState(state),
+      {
+        center: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+        width: box.width,
+        height: box.height,
+        rotationDeg: 0,
+      },
+    );
+  };
+
   const imageOps = createEditorImageOperations({
     state,
     surfaceRef,
@@ -650,6 +784,22 @@ function createEditorInteractionRuntimeImpl(
     viewportRef: (): HTMLElement | null => viewportRef() ?? null,
     dragPreviewStore: deps.dragPreviewStore,
     interactionCoordinator: deps.interactionCoordinator,
+  });
+
+  // OX-021 E4c3b: press-and-move for a selected floating native chart.
+  // Commits the E4c3a source-backed anchor move through the same history
+  // transaction path as the other object gestures.
+  const chartMoveOps = createFloatingChartMove({
+    state: (): EditorState => state,
+    cloneState,
+    applyState,
+    updateHistoryState,
+    dragPreviewStore: deps.dragPreviewStore,
+    zoomFactor,
+    interactionCoordinator: deps.interactionCoordinator,
+    isReadOnly,
+    focusInput,
+    logger,
   });
 
   const textBoxOps = createEditorTextBoxOperations({
@@ -705,6 +855,7 @@ function createEditorInteractionRuntimeImpl(
     tableOps,
     imageOps,
     textBoxOps,
+    chartMoveOps,
     styleController,
     formatPainter,
     getForcePlainTextPaste,
@@ -724,6 +875,8 @@ function createEditorInteractionRuntimeImpl(
   // test disposing mid-rotate caught the stranded cursor rule). Stop is
   // teardown-only: it never writes canonical state or history.
   onCleanup((): void => {
+    chartResize.stop();
+    chartMoveOps.cancelFloatingChartMove();
     imageOps.stopImageDrag();
     imageOps.stopImageResize();
     imageOps.stopImageRotate();
@@ -753,6 +906,9 @@ function createEditorInteractionRuntimeImpl(
   return {
     selectedImageRun,
     selectedTextBoxRun,
+    selectedChartBox,
+    selectedFloatingChartBox,
+    startChartResize,
     anchorMarkerDrag,
     anchorDragTarget,
     anchorDragActive,
@@ -763,6 +919,7 @@ function createEditorInteractionRuntimeImpl(
     tableOps,
     imageOps,
     textBoxOps,
+    chartMoveOps,
     styleController,
     formatPainter,
     onEditorPointerDown,

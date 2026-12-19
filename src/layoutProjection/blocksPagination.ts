@@ -120,8 +120,11 @@ function projectColumnTrackLayout(
   // pass 1's sealed exclusions so preceding paragraphs wrap around the float.
   // Exactly two passes run — never a retry loop — and pass 2's result stands
   // even if reflow shifts an anchor (deterministic fallback).
-  const firstPass = runPass();
-  if (!firstPass.track.hasUpwardExclusion) {
+  const seeds = context.trackExclusionSeeds;
+  const firstPass = runPass(
+    seeds ? (index) => seeds.get(index) ?? [] : undefined,
+  );
+  if (seeds || !firstPass.track.hasUpwardExclusion) {
     return firstPass.pages;
   }
   const sealed = firstPass.track.sealedPageExclusions;

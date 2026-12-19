@@ -5,6 +5,7 @@ import {
   type EditorPosition,
   type EditorState,
 } from "@/core/model.js";
+import { hitTestPlacedObjects } from "@/layoutProjection/objectScene.js";
 import { VERTICAL_HIT_WEIGHT } from "@/core/layoutConstants.js";
 import type {
   CanvasLayoutSnapshot,
@@ -25,6 +26,12 @@ export interface SurfaceHitImage {
   height: number;
   /** Painted page occurrence, used to target repeated instances. */
   pageIndex: number;
+  /**
+   * True when the hit resolved to an anchored (floating) occurrence. Set for
+   * chart hits only: inline charts keep click-to-select, anchored charts arm
+   * the E4c3b move gesture.
+   */
+  floating?: boolean;
 }
 
 export interface SurfaceHitTextBox {
@@ -53,6 +60,7 @@ export interface SurfaceHit {
   insideTextLine?: boolean;
   tableCellAnchorPosition?: EditorPosition;
   caretViewport?: { left: number; top: number; height: number };
+  chart?: SurfaceHitImage;
   image?: SurfaceHitImage;
   textBox?: SurfaceHitTextBox;
 }
@@ -431,6 +439,69 @@ export function resolveCanvasSurfaceHitAtPoint(
   }
 
   const zone = resolveZoneFromPage(page, clientY);
+  const resolveChartHit = (
+    chart: ReturnType<typeof hitTestPlacedObjects>,
+  ): SurfaceHit | null => {
+    if (chart) {
+      const segment = snapshot.paragraphsById
+        .get(chart.paragraphId)
+        ?.find(
+          (p) =>
+            p.pageIndex === chart.pageIndex &&
+            p.zone === chart.zone &&
+            p.columnIndex === chart.columnIndex &&
+            chart.startOffset >= p.startOffset &&
+            chart.endOffset <= p.endOffset,
+        );
+      if (segment) {
+        const position = paragraphOffsetToPosition(
+          segment.paragraph,
+          chart.startOffset,
+        );
+        return {
+          zone: segment.zone,
+          paragraphId: chart.paragraphId,
+          paragraphOffset: chart.startOffset,
+          position,
+          source: "canvas-layout",
+          resolvedFromParagraph: true,
+          caretViewport: {
+            left: chart.bounds.left,
+            top: chart.bounds.top,
+            height: chart.bounds.height,
+          },
+          chart: {
+            paragraphId: chart.paragraphId,
+            paragraphOffset: chart.startOffset,
+            startOffset: chart.startOffset,
+            endOffset: chart.endOffset,
+            floating: chart.floating,
+            ...chart.bounds,
+            pageIndex: chart.pageIndex,
+          },
+        };
+      }
+    }
+
+    return null;
+  };
+
+  // Page-level front charts paint above body text and drawing blocks.
+  // Alt+click can pierce behind-text charts; ordinary clicks cannot.
+  // A page-relative chart can extend into the margins, but its selection
+  // still belongs to the source body paragraph.
+  if ((state.activeZone ?? "main") === "main") {
+    const floatingChartHit = resolveChartHit(
+      hitTestPlacedObjects(
+        (snapshot.floatingCharts ?? []).filter(
+          (object) => object.pageIndex === page.index,
+        ),
+        { x: clientX, y: clientY },
+        { includeBehindText: pierce },
+      ),
+    );
+    if (floatingChartHit) return floatingChartHit;
+  }
   const textBoxHit = resolveTextBoxAtPoint(
     snapshot,
     page.index,
@@ -548,6 +619,16 @@ export function resolveCanvasSurfaceHitAtPoint(
       };
     }
   }
+
+  const inlineChartHit = resolveChartHit(
+    hitTestPlacedObjects(
+      (snapshot.inlineCharts ?? []).filter(
+        (object) => object.pageIndex === page.index && object.zone === zone,
+      ),
+      { x: clientX, y: clientY },
+    ),
+  );
+  if (inlineChartHit) return inlineChartHit;
 
   const zoneParagraphs = snapshot.paragraphs.filter(
     (paragraph): boolean =>

@@ -47,6 +47,8 @@ export interface FloatingAnchorBox {
   height: number;
   /** Marker for a floating text box rather than an image. */
   textBox: boolean;
+  /** Chart anchors are currently display-only, even when OOXML is unlocked. */
+  chart?: boolean;
   locked: boolean;
 }
 

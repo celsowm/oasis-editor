@@ -224,6 +224,40 @@ export function composeMeasuredParagraphLines(
       ? Math.max(MIN_CONTENT_WIDTH, DEFAULT_CONTENT_WIDTH)
       : Math.max(1, contentWidth);
 
+  // A full-width exclusion may reveal another exclusion at its lower edge.
+  // Advance monotonically, recomputing horizontal gaps at the final band.
+  const resolveWritableBand = (
+    initialTop: number,
+    isFirstLine: boolean,
+  ): { top: number; flow: LineFlowBox } => {
+    let bandTop = initialTop;
+    let flow = resolveLineFlowBox({
+      paragraph,
+      styles,
+      contentWidth: width,
+      isFirstLine,
+      lineTop: bandTop,
+      lineHeight,
+      exclusions,
+    });
+    for (let i = 0; i < exclusions.length; i += 1) {
+      const forced = flow.forcedTop;
+      if (forced === undefined || !Number.isFinite(forced) || forced <= bandTop)
+        break;
+      bandTop = forced;
+      flow = resolveLineFlowBox({
+        paragraph,
+        styles,
+        contentWidth: width,
+        isFirstLine,
+        lineTop: bandTop,
+        lineHeight,
+        exclusions,
+      });
+    }
+    return { top: bandTop, flow };
+  };
+
   if (tokens.length === 0) {
     const firstLineInset = getLineStartInset(paragraph, styles, true);
     const emptyLine: EditorLayoutLine = {
@@ -249,23 +283,11 @@ export function composeMeasuredParagraphLines(
     };
 
     if (exclusions.length > 0) {
-      const flow = resolveLineFlowBox({
-        paragraph,
-        styles,
-        contentWidth: width,
-        isFirstLine: true,
-        lineTop: 0,
-        lineHeight,
-        exclusions,
-      });
-      if (flow.forcedTop !== undefined && flow.forcedTop > 0) {
-        emptyLine.top = flow.forcedTop;
-        emptyLine.slots[0]!.left = flow.left;
-        emptyLine.slots[0]!.top = flow.forcedTop;
-      } else {
-        emptyLine.slots[0]!.left = flow.left;
-      }
-      emptyLine.availableWidth = flow.width;
+      const band = resolveWritableBand(0, true);
+      emptyLine.top = band.top;
+      emptyLine.slots[0]!.left = band.flow.left;
+      emptyLine.slots[0]!.top = band.top;
+      emptyLine.availableWidth = band.flow.width;
     }
 
     return [emptyLine];
@@ -283,16 +305,11 @@ export function composeMeasuredParagraphLines(
   let top = 0;
   let isFirstLine = true;
 
-  const computeFlow = (): LineFlowBox =>
-    resolveLineFlowBox({
-      paragraph,
-      styles,
-      contentWidth: width,
-      isFirstLine,
-      lineTop: top,
-      lineHeight,
-      exclusions,
-    });
+  const computeFlow = (): LineFlowBox => {
+    const band = resolveWritableBand(top, isFirstLine);
+    top = band.top;
+    return band.flow;
+  };
 
   // A visual "band" at vertical position `top` may expose several writable
   // segments (gaps) when wrapping is "through". We fill the leftmost gap first,

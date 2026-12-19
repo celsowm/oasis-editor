@@ -16,6 +16,8 @@ import { drawFloatingImagesForParagraph } from "./drawFragment.js";
 import { drawTableBlock } from "./drawTable.js";
 import { drawFloatingTextBoxesForParagraph } from "./drawTextBoxShape.js";
 import { resolveCanvasTableWidth } from "@/ui/canvas/CanvasTableLayout.js";
+import { collectBlockListChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
+import { drawNativeChartSceneToPdf } from "./drawNativeChart.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import { pxToPt } from "@/export/pdf/units.js";
 import { borderDashArray } from "./borderDash.js";
@@ -40,11 +42,32 @@ export async function drawBlockList(
   listOrdinals: Map<string, string>,
   pageSettings?: EditorPageSettings,
   onParagraphDrawn?: (paragraphId: string, topPx: number) => void,
+  paintCharts = true,
 ): Promise<void> {
   if (!blocks || blocks.length === 0) {
     return;
   }
 
+  const chartLayers =
+    pageSettings && paintCharts
+      ? collectBlockListChartPaint(
+          blocks,
+          document,
+          originX,
+          originY,
+          pageIndex,
+        )
+      : undefined;
+  for (const { entry, scene } of chartLayers?.behind ?? []) {
+    drawNativeChartSceneToPdf(
+      writer,
+      fontRegistry,
+      pageIndex,
+      scene,
+      entry.object.bounds.left,
+      entry.object.bounds.top,
+    );
+  }
   const contentTop = originY;
   let cursorY = originY;
   for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
@@ -59,7 +82,9 @@ export async function drawBlockList(
           document.styles,
         );
         const spacingBefore =
-          block.layout.startOffset === 0 && cursorY > originY
+          block.layout.startOffset === 0 &&
+          (cursorY > originY ||
+            block.layout.fragments.some((f) => f.floatingChart))
             ? (paragraphStyle.spacingBefore ?? 0)
             : 0;
         const boxTop = cursorY + spacingBefore;
@@ -241,5 +266,15 @@ export async function drawBlockList(
     }
 
     cursorY += Math.max(0, block.estimatedHeight);
+  }
+  for (const { entry, scene } of chartLayers?.front ?? []) {
+    drawNativeChartSceneToPdf(
+      writer,
+      fontRegistry,
+      pageIndex,
+      scene,
+      entry.object.bounds.left,
+      entry.object.bounds.top,
+    );
   }
 }
