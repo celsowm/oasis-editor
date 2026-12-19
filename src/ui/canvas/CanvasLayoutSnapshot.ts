@@ -108,6 +108,8 @@ export function buildCanvasLayoutSnapshot(
   const snapshotParagraphs: CanvasSnapshotParagraph[] = [];
   const chartPlacements: PlacedObjectPlacement[] = [];
   const floatingChartPlacements: PlacedObjectPlacement[] = [];
+  const hasOpaqueObjects =
+    (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0;
   const inlineImages: CanvasSnapshotInlineImage[] = [];
   const floatingImages: CanvasSnapshotFloatingImage[] = [];
   const inlineTextBoxes: CanvasSnapshotInlineTextBox[] = [];
@@ -151,9 +153,11 @@ export function buildCanvasLayoutSnapshot(
       footnoteSeparatorTop: page.footnoteSeparatorTop,
     };
     snapshotPages.push(snapshotPage);
-    floatingChartPlacements.push(
-      ...collectFloatingChartPlacements(page, state.document, pageRect),
-    );
+    if (hasOpaqueObjects) {
+      floatingChartPlacements.push(
+        ...collectFloatingChartPlacements(page, state.document, pageRect),
+      );
+    }
 
     const contentLeft =
       pageRect.left +

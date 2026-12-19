@@ -310,15 +310,28 @@ export function createCanvasPageRenderer(options: {
 
     ctx.save();
     ctx.globalAlpha = bodyAlpha;
-    const collectedChartLayers = collectPageChartPaint(page, state.document);
-    const chartPreview = (
-      options.dragPreviewStore ?? defaultDragPreviewStore()
-    ).get();
-    const chartLayers = {
-      behind: applyChartPaintPreview(collectedChartLayers.behind, chartPreview),
-      front: applyChartPaintPreview(collectedChartLayers.front, chartPreview),
-    };
-    for (const { entry, scene } of chartLayers.behind) {
+    const collectedChartLayers =
+      (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0
+        ? collectPageChartPaint(page, state.document)
+        : undefined;
+    let chartLayers: ReturnType<typeof collectPageChartPaint> | undefined;
+    if (
+      collectedChartLayers &&
+      (collectedChartLayers.behind.length > 0 ||
+        collectedChartLayers.front.length > 0)
+    ) {
+      const chartPreview = (
+        options.dragPreviewStore ?? defaultDragPreviewStore()
+      ).get();
+      chartLayers = {
+        behind: applyChartPaintPreview(
+          collectedChartLayers.behind,
+          chartPreview,
+        ),
+        front: applyChartPaintPreview(collectedChartLayers.front, chartPreview),
+      };
+    }
+    for (const { entry, scene } of chartLayers?.behind ?? []) {
       paintNativeChartScene(
         ctx,
         scene,
@@ -371,7 +384,7 @@ export function createCanvasPageRenderer(options: {
         false,
       );
     }
-    for (const { entry, scene } of chartLayers.front) {
+    for (const { entry, scene } of chartLayers?.front ?? []) {
       paintNativeChartScene(
         ctx,
         scene,

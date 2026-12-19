@@ -490,10 +490,13 @@ export function resolveCanvasSurfaceHitAtPoint(
   // Alt+click can pierce behind-text charts; ordinary clicks cannot.
   // A page-relative chart can extend into the margins, but its selection
   // still belongs to the source body paragraph.
-  if ((state.activeZone ?? "main") === "main") {
+  if (
+    (state.activeZone ?? "main") === "main" &&
+    snapshot.floatingCharts?.length
+  ) {
     const floatingChartHit = resolveChartHit(
       hitTestPlacedObjects(
-        (snapshot.floatingCharts ?? []).filter(
+        snapshot.floatingCharts.filter(
           (object) => object.pageIndex === page.index,
         ),
         { x: clientX, y: clientY },
@@ -620,15 +623,17 @@ export function resolveCanvasSurfaceHitAtPoint(
     }
   }
 
-  const inlineChartHit = resolveChartHit(
-    hitTestPlacedObjects(
-      (snapshot.inlineCharts ?? []).filter(
-        (object) => object.pageIndex === page.index && object.zone === zone,
+  if (snapshot.inlineCharts?.length) {
+    const inlineChartHit = resolveChartHit(
+      hitTestPlacedObjects(
+        snapshot.inlineCharts.filter(
+          (object) => object.pageIndex === page.index && object.zone === zone,
+        ),
+        { x: clientX, y: clientY },
       ),
-      { x: clientX, y: clientY },
-    ),
-  );
-  if (inlineChartHit) return inlineChartHit;
+    );
+    if (inlineChartHit) return inlineChartHit;
+  }
 
   const zoneParagraphs = snapshot.paragraphs.filter(
     (paragraph): boolean =>

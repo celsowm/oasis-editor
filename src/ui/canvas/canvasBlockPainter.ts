@@ -133,7 +133,9 @@ export function renderBlockList(
   paintCharts = true,
 ): void {
   const collectedChartLayers =
-    pageSettings && paintCharts
+    pageSettings &&
+    paintCharts &&
+    (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0
       ? collectBlockListChartPaint(
           blocks,
           state.document,
@@ -142,16 +144,18 @@ export function renderBlockList(
           pageIndex,
         )
       : undefined;
-  const chartPreview = (dragPreviewStore ?? defaultDragPreviewStore()).get();
-  const chartLayers = collectedChartLayers
-    ? {
-        behind: applyChartPaintPreview(
-          collectedChartLayers.behind,
-          chartPreview,
-        ),
-        front: applyChartPaintPreview(collectedChartLayers.front, chartPreview),
-      }
-    : undefined;
+  let chartLayers: ReturnType<typeof collectBlockListChartPaint> | undefined;
+  if (
+    collectedChartLayers &&
+    (collectedChartLayers.behind.length > 0 ||
+      collectedChartLayers.front.length > 0)
+  ) {
+    const chartPreview = (dragPreviewStore ?? defaultDragPreviewStore()).get();
+    chartLayers = {
+      behind: applyChartPaintPreview(collectedChartLayers.behind, chartPreview),
+      front: applyChartPaintPreview(collectedChartLayers.front, chartPreview),
+    };
+  }
   for (const { entry, scene } of chartLayers?.behind ?? []) {
     paintNativeChartScene(
       ctx,

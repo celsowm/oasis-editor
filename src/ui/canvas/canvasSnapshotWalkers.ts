@@ -252,7 +252,11 @@ export function collectSnapshotParagraph(
       block.layout.displayOffsetMap,
     ),
   });
-  if (ctx.chartPlacements && !block.layout.displayOffsetMap) {
+  if (
+    ctx.chartPlacements &&
+    !block.layout.displayOffsetMap &&
+    (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0
+  ) {
     ctx.chartPlacements.push(
       ...collectInlineChartPlacements({
         source: state.document.sourcePackage,
