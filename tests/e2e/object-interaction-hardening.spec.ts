@@ -223,6 +223,59 @@ async function measureOverlay(page: Page): Promise<{
 }
 
 /**
+ * Scrolls the editor's internal scroller so the selected overlay sits fully
+ * inside the viewport (with a small margin). Headless WebKit under CI lays
+ * the floating object out a few pixels differently than local runs; at 200%
+ * zoom that is enough to push the bottom/right edge past the viewport, and a
+ * clipped screenshot then misses those border bands entirely (observed: top
+ * and left bands painted, bottom/right empty). Centering the overlay first
+ * makes the painted-border check independent of that drift.
+ */
+async function centerSelectedOverlay(page: Page): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const state = await page.evaluate((selector) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        vh: window.innerHeight,
+        vw: window.innerWidth,
+      };
+    }, OVERLAY);
+    if (!state) throw new Error("selection overlay not found");
+    const margin = 24;
+    const fullyVisible =
+      state.top >= margin &&
+      state.left >= margin &&
+      state.top + state.height <= state.vh - margin &&
+      state.left + state.width <= state.vw - margin;
+    if (fullyVisible) return;
+    const deltaY = state.top + state.height / 2 - state.vh / 2;
+    const deltaX = state.left + state.width / 2 - state.vw / 2;
+    await page.evaluate(
+      ({ dy, dx }: { dy: number; dx: number }): void => {
+        let el: HTMLElement | null = document.querySelector(
+          '[data-testid="editor-page"]',
+        );
+        while (el && el.scrollHeight <= el.clientHeight) {
+          el = el.parentElement;
+        }
+        if (el) {
+          el.scrollTop += dy;
+          el.scrollLeft += dx;
+        }
+      },
+      { dy: deltaY, dx: deltaX },
+    );
+    await page.waitForTimeout(250);
+  }
+}
+
+/**
  * Independent-oracle check: expectations come from the snapshot entry
  * (canonical center/dims/rotation), never from the overlay's own rect.
  * Returns the maximum axis error observed across all controls.
@@ -668,6 +721,7 @@ for (const zoom of [50, 70, 90, 130, 170, 200]) {
     const entry = await floatingEntry(page);
     await selectByEntryClick(page, entry);
     await setZoom(page, zoom);
+    await centerSelectedOverlay(page);
     const { rect, centers, rotateCenter } = await measureOverlay(page);
     const z = zoom / 100;
     const cx = rect.left + rect.width / 2;
