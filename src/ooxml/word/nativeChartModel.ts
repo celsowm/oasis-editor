@@ -11,8 +11,10 @@ export const DEFAULT_NATIVE_CHART_AXIS_IDS: readonly [string, string] = [
 ];
 
 const MAX_XML_LENGTH = 4_000_000;
-const MAX_POINTS = 10_000;
-const MAX_SERIES = 128;
+export const NATIVE_CHART_MAX_POINTS = 10_000;
+export const NATIVE_CHART_MAX_SERIES = 128;
+const MAX_POINTS = NATIVE_CHART_MAX_POINTS;
+const MAX_SERIES = NATIVE_CHART_MAX_SERIES;
 
 export type ChartKind =
   | "barChart"
