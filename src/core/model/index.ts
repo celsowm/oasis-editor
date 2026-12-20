@@ -15,6 +15,7 @@ export type {
   EditorNativeChartDataDraft,
   EditorNativeChartDataDraftSeries,
 } from "./types/nativeChart.js";
+export type { EditorNativeSmartArtData } from "./types/nativeSmartArt.js";
 
 export type {
   EditorUnderlineStyle,
@@ -134,6 +135,7 @@ export {
   getRunSym,
   getRunMath,
   getRunNativeChart,
+  getRunNativeSmartArt,
   getRunOpaque,
 } from "./runKind.js";
 

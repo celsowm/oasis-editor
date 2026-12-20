@@ -516,6 +516,17 @@ export interface OasisCommandPayloads {
   toggleChartValueAxis: undefined;
   toggleChartDataLabels: undefined;
   tableProperties: { activeTab?: "table" | "cell" };
+  addSmartArtShape: {
+    id: string;
+    text?: string;
+    parentId?: string;
+    insertAt?: number;
+  };
+  setSmartArtNodeText: { nodeId: string; text: string | undefined };
+  promoteSmartArtNode: string;
+  demoteSmartArtNode: string;
+  setSmartArtLayout: { layout: string };
+  removeSmartArtNode: string;
 }
 
 /** Maps commands to their typed return values. Commands not listed return `unknown`. */

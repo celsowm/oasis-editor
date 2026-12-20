@@ -119,6 +119,7 @@ export function serializeRun(
       }
       return asText();
     },
+    nativeSmartArt: (): string => asText(),
     image: (r): string => {
       const rId = context.imageMap.get(r.id);
       if (rId) {

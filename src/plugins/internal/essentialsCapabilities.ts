@@ -28,6 +28,12 @@ import type {
   ShowMarkupPayload,
 } from "@/core/commands/reviewMarkup.js";
 import type { ToolbarStyleState } from "@/ui/toolbarStyleState.js";
+import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
+import type {
+  AddSmartArtShapeOptions,
+  SetSmartArtLayoutOptions,
+  SetSmartArtNodeTextOptions,
+} from "@/core/commands/nativeSmartArt.js";
 import type { OasisBuiltinCommand } from "@/core/commands/builtinCommands.js";
 import type { TableBorderPreset } from "@/core/commands/table.js";
 import type {
@@ -276,10 +282,27 @@ export interface EssentialsDocumentCapability {
   insertImage: () => void;
   insertShape: (preset: string) => void;
   insertNativeChart: (kind: string) => void;
-  openSymbolDialog: () => void;
-  openEquationDialog: () => void;
+  insertNativeSmartArt: (layout: string) => void;
   /** True when the selected complete object is an editable authored chart. */
   canEditNativeChartData: () => boolean;
+  /** True when the selected complete object is an editable authored SmartArt. */
+  canEditNativeSmartArt: () => boolean;
+  /** Returns the selected authored SmartArt's model, or null when none is selected. */
+  getSelectedNativeSmartArtModel: () => SmartArtModel | null;
+  /** Add a new SmartArt shape (node) to the selected diagram. */
+  addNativeSmartArtShape: (options: AddSmartArtShapeOptions) => void;
+  /** Set the text of a SmartArt node. */
+  setNativeSmartArtNodeText: (options: SetSmartArtNodeTextOptions) => void;
+  /** Promote a SmartArt node (move up one level). */
+  promoteNativeSmartArtNode: (nodeId: string) => void;
+  /** Demote a SmartArt node (move down one level, under previous sibling). */
+  demoteNativeSmartArtNode: (nodeId: string) => void;
+  /** Change the SmartArt layout family. */
+  setNativeSmartArtLayout: (options: SetSmartArtLayoutOptions) => void;
+  /** Remove a SmartArt node and all its descendants. */
+  removeNativeSmartArtNode: (nodeId: string) => void;
+  openSymbolDialog: () => void;
+  openEquationDialog: () => void;
   /** Returns the selected authored chart's model, or null when none is selected. */
   getSelectedNativeChartModel: () => NativeChartModel | null;
   /** Open the chart data editor for the selected authored chart. */

@@ -21,6 +21,7 @@ import type {
 } from "./primitives.js";
 import type { EditorMathExpression } from "./math.js";
 import type { EditorNativeChartData } from "./nativeChart.js";
+import type { EditorNativeSmartArtData } from "./nativeSmartArt.js";
 import type {
   EditorParagraphStyle,
   EditorTableCellStyle,
@@ -132,6 +133,10 @@ export type EditorTextRun =
   | (EditorRunBase & {
       kind: "nativeChart";
       nativeChart: EditorNativeChartData;
+    })
+  | (EditorRunBase & {
+      kind: "nativeSmartArt";
+      nativeSmartArt: EditorNativeSmartArtData;
     })
   | (EditorRunBase & { kind: "field"; field: EditorFieldData })
   /**

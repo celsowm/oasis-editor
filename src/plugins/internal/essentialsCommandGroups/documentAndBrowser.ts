@@ -347,7 +347,7 @@ export function buildDocumentAndBrowserCommands({
                 ...model.style,
                 legend: {
                   ...model.style.legend,
-                  visible: p ? true : model.style.legend?.visible ?? true,
+                  visible: p ? true : (model.style.legend?.visible ?? true),
                 },
               }
             : undefined,
@@ -357,7 +357,7 @@ export function buildDocumentAndBrowserCommands({
         const model = document.getSelectedNativeChartModel();
         const active = model
           ? model.legendPosition !== undefined ||
-              model.style?.legend?.position !== undefined
+            model.style?.legend?.position !== undefined
           : false;
         return {
           isEnabled: model !== null,
@@ -397,7 +397,8 @@ export function buildDocumentAndBrowserCommands({
       (p): void => {
         if (!p || typeof p !== "object") return;
         document.updateNativeChartProperties({
-          dataLabels: p as import("@/ooxml/word/nativeChartModel.js").ChartDataLabelModel,
+          dataLabels:
+            p as import("@/ooxml/word/nativeChartModel.js").ChartDataLabelModel,
         });
       },
       (): { isEnabled: boolean; isActive: boolean } => {
@@ -455,6 +456,72 @@ export function buildDocumentAndBrowserCommands({
           isActive: visible,
         };
       },
+    ),
+    addSmartArtShape: actionCommand(
+      "addSmartArtShape",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.addNativeSmartArtShape(
+          p as import("@/core/commands/nativeSmartArt.js").AddSmartArtShapeOptions,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
+    ),
+    setSmartArtNodeText: actionCommand(
+      "setSmartArtNodeText",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.setNativeSmartArtNodeText(
+          p as import("@/core/commands/nativeSmartArt.js").SetSmartArtNodeTextOptions,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
+    ),
+    promoteSmartArtNode: actionCommand(
+      "promoteSmartArtNode",
+      (p): void => {
+        if (typeof p !== "string") return;
+        document.promoteNativeSmartArtNode(p);
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
+    ),
+    demoteSmartArtNode: actionCommand(
+      "demoteSmartArtNode",
+      (p): void => {
+        if (typeof p !== "string") return;
+        document.demoteNativeSmartArtNode(p);
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
+    ),
+    setSmartArtLayout: actionCommand(
+      "setSmartArtLayout",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.setNativeSmartArtLayout(
+          p as import("@/core/commands/nativeSmartArt.js").SetSmartArtLayoutOptions,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
+    ),
+    removeSmartArtNode: actionCommand(
+      "removeSmartArtNode",
+      (p): void => {
+        if (typeof p !== "string") return;
+        document.removeNativeSmartArtNode(p);
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
     ),
     tableProperties: actionCommand(
       "tableProperties",

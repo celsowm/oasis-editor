@@ -7,11 +7,13 @@ import type {
   EditorTextRun,
   EditorMathExpression,
   EditorNativeChartData,
+  EditorNativeSmartArtData,
 } from "@/core/model.js";
 import type {
   ChartCache,
   NativeChartModel,
 } from "@/ooxml/word/nativeChartModel.js";
+import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import { visitRun } from "@/core/model.js";
 import {
   cloneParagraphStyle,
@@ -88,6 +90,21 @@ export function cloneNativeChartData(
   return { ...chart, model: cloneNativeChartModel(chart.model) };
 }
 
+export function cloneNativeSmartArtData(
+  smartArt: EditorNativeSmartArtData,
+): EditorNativeSmartArtData {
+  return { ...smartArt, model: cloneSmartArtModel(smartArt.model) };
+}
+
+function cloneSmartArtModel(model: SmartArtModel): SmartArtModel {
+  return {
+    layout: model.layout,
+    nodes: new Map(model.nodes),
+    roots: [...model.roots],
+    ...(model.relationshipId ? { relationshipId: model.relationshipId } : {}),
+  };
+}
+
 export function cloneRun(run: EditorTextRun): EditorTextRun {
   const base: EditorRunBase = {
     id: run.id,
@@ -116,6 +133,11 @@ export function cloneRun(run: EditorTextRun): EditorTextRun {
       ...base,
       kind: "nativeChart",
       nativeChart: cloneNativeChartData(r.nativeChart),
+    }),
+    nativeSmartArt: (r) => ({
+      ...base,
+      kind: "nativeSmartArt",
+      nativeSmartArt: cloneNativeSmartArtData(r.nativeSmartArt),
     }),
     field: (r) => ({ ...base, kind: "field", field: { ...r.field } }),
     fieldChar: (r) => ({

@@ -380,6 +380,12 @@ export const OASIS_BUILTIN_COMMANDS = [
   "toggleChartValueAxis",
   "toggleChartDataLabels",
   "tableProperties",
+  "addSmartArtShape",
+  "setSmartArtNodeText",
+  "promoteSmartArtNode",
+  "demoteSmartArtNode",
+  "setSmartArtLayout",
+  "removeSmartArtNode",
   "openFontDialog",
   "openParagraphDialog",
 ] as const;

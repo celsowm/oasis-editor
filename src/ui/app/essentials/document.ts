@@ -11,6 +11,22 @@ import type {
   NativeChartModel,
   UpdateNativeChartPropertiesOptions,
 } from "@/core/commands/nativeChartData.js";
+import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
+import {
+  addNativeSmartArtShape,
+  demoteNativeSmartArtNode,
+  promoteNativeSmartArtNode,
+  removeNativeSmartArtNode,
+  setNativeSmartArtLayout,
+  setNativeSmartArtNodeText,
+} from "@/core/commands/nativeSmartArt.js";
+import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
+import type {
+  AddSmartArtShapeOptions,
+  SetSmartArtLayoutOptions,
+  SetSmartArtNodeTextOptions,
+} from "@/core/commands/nativeSmartArt.js";
+import { getRunNativeSmartArt } from "@/core/model/runKind.js";
 import {
   alignSelectedFloatingObject,
   nudgeSelectedFloatingObject,
@@ -148,6 +164,46 @@ export function buildEssentialsDocument(
     insertNativeChart: (kind: string): void =>
       options.applyTransactionalState((current): EditorState =>
         insertNativeChartAtSelection(current, { kind }),
+      ),
+    insertNativeSmartArt: (_layout: string): void => {
+      // SmartArt insertion via OPC part creation is deferred to a later slice.
+      // This registers the capability as available in the ribbon but does not
+      // yet insert a diagram part into the document.
+      return;
+    },
+    getSelectedNativeSmartArtModel: (): SmartArtModel | null => {
+      const selected = getSelectedAuthoredSmartArt(options.state());
+      if (!selected) return null;
+      const data = getRunNativeSmartArt(selected.run);
+      return data ? data.model : null;
+    },
+    canEditNativeSmartArt: (): boolean =>
+      getSelectedAuthoredSmartArt(options.state()) !== null,
+    addNativeSmartArtShape: (shapeOptions: AddSmartArtShapeOptions): void =>
+      options.applyTransactionalState((current): EditorState =>
+        addNativeSmartArtShape(current, shapeOptions),
+      ),
+    setNativeSmartArtNodeText: (
+      textOptions: SetSmartArtNodeTextOptions,
+    ): void =>
+      options.applyTransactionalState((current): EditorState =>
+        setNativeSmartArtNodeText(current, textOptions),
+      ),
+    promoteNativeSmartArtNode: (nodeId: string): void =>
+      options.applyTransactionalState((current): EditorState =>
+        promoteNativeSmartArtNode(current, nodeId),
+      ),
+    demoteNativeSmartArtNode: (nodeId: string): void =>
+      options.applyTransactionalState((current): EditorState =>
+        demoteNativeSmartArtNode(current, nodeId),
+      ),
+    setNativeSmartArtLayout: (layoutOptions: SetSmartArtLayoutOptions): void =>
+      options.applyTransactionalState((current): EditorState =>
+        setNativeSmartArtLayout(current, layoutOptions),
+      ),
+    removeNativeSmartArtNode: (nodeId: string): void =>
+      options.applyTransactionalState((current): EditorState =>
+        removeNativeSmartArtNode(current, nodeId),
       ),
     setShapeFill: (fill: string | null): void =>
       options.applyTransactionalState(
