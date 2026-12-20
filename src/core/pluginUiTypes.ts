@@ -21,6 +21,7 @@ export const RIBBON_TABS = [
   "tableDesign",
   "tableLayout",
   "imageFormat",
+  "chartDesign",
   "plugins",
   "ai",
 ] as const;
@@ -37,6 +38,7 @@ export const CONTEXTUAL_TABS: Partial<Record<RibbonTabId, string>> = {
   tableDesign: "tableContext",
   tableLayout: "tableContext",
   imageFormat: "imageContext",
+  chartDesign: "chartContext",
 };
 export type RibbonRow = 1 | 2 | 3;
 /**

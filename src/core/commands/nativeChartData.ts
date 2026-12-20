@@ -1,12 +1,18 @@
 import type {
   ChartCache,
+  ChartDataLabelModel,
+  ChartKind,
   ChartPoint,
   ChartSeriesModel,
   NativeChartModel,
+  NativeChartStyleConfig,
 } from "@/ooxml/word/nativeChartModel.js";
+export type { NativeChartModel, NativeChartStyleConfig };
 import {
+  DEFAULT_NATIVE_CHART_AXIS_IDS,
   NATIVE_CHART_MAX_POINTS,
   NATIVE_CHART_MAX_SERIES,
+  SUPPORTED_KINDS,
 } from "@/ooxml/word/nativeChartModel.js";
 import type {
   EditorDocument,
@@ -739,6 +745,7 @@ export function nativeChartDataModelEqual(
       a.order !== b.order ||
       (a.name ?? "") !== (b.name ?? "") ||
       a.formatCode !== b.formatCode ||
+      a.seriesColor !== b.seriesColor ||
       !numberCacheEqual(a.values, b.values) ||
       !stringCacheEqual(a.categories, b.categories) ||
       !numberCacheEqual(
@@ -749,7 +756,127 @@ export function nativeChartDataModelEqual(
       return false;
     }
   }
+  if (
+    left.title !== right.title ||
+    left.direction !== right.direction ||
+    left.grouping !== right.grouping ||
+    left.legendPosition !== right.legendPosition ||
+    left.externalDataRelationshipId !== right.externalDataRelationshipId ||
+    left.numberFormat !== right.numberFormat ||
+    left.firstSliceAngle !== right.firstSliceAngle ||
+    left.holeSize !== right.holeSize ||
+    left.varyColors !== right.varyColors ||
+    left.scatterStyle !== right.scatterStyle ||
+    !nativeChartStyleEqual(left.style, right.style) ||
+    !nativeChartDataLabelsEqual(left.dataLabels, right.dataLabels) ||
+    left.axisIds.length !== right.axisIds.length ||
+    !left.axisIds.every((id, index) => id === right.axisIds[index])
+  ) {
+    return false;
+  }
   return true;
+}
+
+function nativeChartStyleEqual(
+  left: NativeChartStyleConfig | undefined,
+  right: NativeChartStyleConfig | undefined,
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  if (
+    left.chartStyle !== right.chartStyle ||
+    left.useThemeColors !== right.useThemeColors ||
+    left.useThemeFonts !== right.useThemeFonts ||
+    left.seriesColors?.length !== right.seriesColors?.length
+  ) {
+    return false;
+  }
+  if (
+    left.seriesColors &&
+    right.seriesColors &&
+    !left.seriesColors.every(
+      (value, index): boolean => value === right.seriesColors?.[index],
+    )
+  ) {
+    return false;
+  }
+  return (
+    nativeChartTitleStyleEqual(left.title, right.title) &&
+    nativeChartLegendStyleEqual(left.legend, right.legend) &&
+    nativeChartAxesStyleEqual(left.axes, right.axes) &&
+    nativeChartGridlinesEqual(left.gridlines, right.gridlines)
+  );
+}
+
+function nativeChartTitleStyleEqual(
+  left: { visible?: boolean; text?: string } | undefined,
+  right: { visible?: boolean; text?: string } | undefined,
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return left.visible === right.visible && left.text === right.text;
+}
+
+function nativeChartLegendStyleEqual(
+  left: { visible?: boolean; position?: string } | undefined,
+  right: { visible?: boolean; position?: string } | undefined,
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return left.visible === right.visible && left.position === right.position;
+}
+
+function nativeChartAxesStyleEqual(
+  left:
+    | {
+        category?: { visible?: boolean; title?: string };
+        value?: { visible?: boolean; title?: string };
+      }
+    | undefined,
+  right:
+    | {
+        category?: { visible?: boolean; title?: string };
+        value?: { visible?: boolean; title?: string };
+      }
+    | undefined,
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return (
+    nativeChartAxisPartEqual(left.category, right.category) &&
+    nativeChartAxisPartEqual(left.value, right.value)
+  );
+}
+
+function nativeChartAxisPartEqual(
+  left: { visible?: boolean; title?: string } | undefined,
+  right: { visible?: boolean; title?: string } | undefined,
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return left.visible === right.visible && left.title === right.title;
+}
+
+function nativeChartGridlinesEqual(
+  left: { visible?: boolean } | undefined,
+  right: { visible?: boolean } | undefined,
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return left.visible === right.visible;
+}
+
+function nativeChartDataLabelsEqual(
+  left: ChartDataLabelModel | undefined,
+  right: ChartDataLabelModel | undefined,
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return (
+    left.showValue === right.showValue &&
+    left.position === right.position &&
+    left.formatCode === right.formatCode
+  );
 }
 
 /**
@@ -968,7 +1095,203 @@ export function updateSelectedNativeChartData(
   };
 }
 
-function replaceAuthoredChartModel(
+/**
+ * Options for updating an authored chart's model-level properties (title,
+ * legend, axes, style, chart type, etc.). Only fields present in the payload
+ * are changed; absent fields are preserved.
+ */
+export interface UpdateNativeChartPropertiesOptions {
+  kind?: ChartKind;
+  title?: string | null;
+  direction?: "bar" | "col" | null;
+  grouping?: string | null;
+  legendPosition?: string | null;
+  numberFormat?: string | null;
+  dataLabels?: ChartDataLabelModel | null;
+  firstSliceAngle?: number | null;
+  holeSize?: number | null;
+  varyColors?: boolean | null;
+  scatterStyle?: string | null;
+  style?: NativeChartStyleConfig | null;
+}
+
+/**
+ * Determines whether a chart-type conversion is supported for the given
+ * source and target kinds. Supported families can convert between cartesian
+ * kinds (bar/line/area) and between radial kinds (pie/doughnut). Scatter is
+ * isolated. Converting between cartesian and radial resets kind-incompatible
+ * metadata.
+ */
+function canConvertChartKind(from: ChartKind, to: ChartKind): boolean {
+  const cartesian = new Set(["barChart", "lineChart", "areaChart"]);
+  const radial = new Set(["pieChart", "doughnutChart"]);
+  if (from === to) return true;
+  if (cartesian.has(from) && cartesian.has(to)) return true;
+  if (radial.has(from) && radial.has(to)) return true;
+  return false;
+}
+
+/**
+ * Normalizes a model when changing chart type, preserving series data and
+ * dropping kind-incompatible metadata.
+ */
+function convertChartModel(
+  model: NativeChartModel,
+  nextKind: ChartKind,
+): NativeChartModel {
+  const cartesian = new Set(["barChart", "lineChart", "areaChart"]);
+  const radial = new Set(["pieChart", "doughnutChart"]);
+  const isCartesian = cartesian.has(nextKind);
+  const isRadial = radial.has(nextKind);
+  const isScatter = nextKind === "scatterChart";
+
+  const next: NativeChartModel = {
+    kind: nextKind,
+    axisIds: isRadial || isScatter ? [] : [...DEFAULT_NATIVE_CHART_AXIS_IDS],
+    series: model.series.map((series): ChartSeriesModel => {
+      const nextSeries: ChartSeriesModel = {
+        index: series.index,
+        order: series.order,
+        ...(series.name ? { name: series.name } : {}),
+        values: { ...series.values },
+      };
+      if (!isScatter && series.categories) {
+        nextSeries.categories = { ...series.categories };
+      }
+      if (isScatter && series.xValues) {
+        nextSeries.xValues = { ...series.xValues };
+      }
+      if (series.formatCode) nextSeries.formatCode = series.formatCode;
+      if (series.seriesColor) nextSeries.seriesColor = series.seriesColor;
+      return nextSeries;
+    }),
+  };
+
+  if (model.title) next.title = model.title;
+  if (isCartesian) {
+    if (model.direction) next.direction = model.direction;
+    if (model.grouping) next.grouping = model.grouping;
+  }
+  if (isRadial || isScatter) {
+    if (model.varyColors !== undefined) next.varyColors = model.varyColors;
+  }
+  if (isRadial) {
+    if (model.firstSliceAngle !== undefined)
+      next.firstSliceAngle = model.firstSliceAngle;
+    if (model.holeSize !== undefined && nextKind === "doughnutChart")
+      next.holeSize = model.holeSize;
+  }
+  if (isScatter && model.scatterStyle) {
+    next.scatterStyle = model.scatterStyle;
+  }
+  if (model.numberFormat) next.numberFormat = model.numberFormat;
+  if (model.dataLabels) next.dataLabels = { ...model.dataLabels };
+  if (model.style) next.style = { ...model.style };
+  return next;
+}
+
+/**
+ * Atomically updates an authored chart's model-level properties (title,
+ * legend, axes, style, chart type). Returns the identical state object when
+ * the selection is ineligible, the chart is source-backed, the payload is
+ * empty, or the resulting model equals the current one.
+ */
+export function updateSelectedNativeChartProperties(
+  state: EditorState,
+  options: UpdateNativeChartPropertiesOptions,
+): EditorState {
+  if (!baseEditable(state)) return state;
+  const selected = getSelectedAuthoredNativeChart(state);
+  if (!selected) return state;
+  if (selected.run.revision || selected.run.sdtWrappers?.length) return state;
+  const chart = getRunNativeChart(selected.run);
+  if (!chart) return state;
+
+  const hasChange =
+    options.kind !== undefined ||
+    options.title !== undefined ||
+    options.direction !== undefined ||
+    options.grouping !== undefined ||
+    options.legendPosition !== undefined ||
+    options.numberFormat !== undefined ||
+    options.dataLabels !== undefined ||
+    options.firstSliceAngle !== undefined ||
+    options.holeSize !== undefined ||
+    options.varyColors !== undefined ||
+    options.scatterStyle !== undefined ||
+    options.style !== undefined;
+  if (!hasChange) return state;
+
+  const nextKind =
+    options.kind && SUPPORTED_KINDS.has(options.kind)
+      ? options.kind
+      : chart.model.kind;
+  if (
+    nextKind !== chart.model.kind &&
+    !canConvertChartKind(chart.model.kind, nextKind)
+  ) {
+    return state;
+  }
+  let next: NativeChartModel;
+  if (nextKind !== chart.model.kind) {
+    next = convertChartModel(chart.model, nextKind);
+  } else {
+    next = { ...chart.model };
+  }
+  if (options.title !== undefined) {
+    if (options.title === null) delete next.title;
+    else next.title = options.title;
+  }
+  if (options.direction !== undefined) {
+    if (options.direction === null) delete next.direction;
+    else next.direction = options.direction;
+  }
+  if (options.grouping !== undefined) {
+    if (options.grouping === null) delete next.grouping;
+    else next.grouping = options.grouping;
+  }
+  if (options.legendPosition !== undefined) {
+    if (options.legendPosition === null) delete next.legendPosition;
+    else next.legendPosition = options.legendPosition;
+  }
+  if (options.numberFormat !== undefined) {
+    if (options.numberFormat === null) delete next.numberFormat;
+    else next.numberFormat = options.numberFormat;
+  }
+  if (options.dataLabels !== undefined) {
+    if (options.dataLabels === null) delete next.dataLabels;
+    else next.dataLabels = { ...options.dataLabels };
+  }
+  if (options.firstSliceAngle !== undefined) {
+    if (options.firstSliceAngle === null) delete next.firstSliceAngle;
+    else next.firstSliceAngle = options.firstSliceAngle;
+  }
+  if (options.holeSize !== undefined) {
+    if (options.holeSize === null) delete next.holeSize;
+    else next.holeSize = options.holeSize;
+  }
+  if (options.varyColors !== undefined) {
+    if (options.varyColors === null) delete next.varyColors;
+    else next.varyColors = options.varyColors;
+  }
+  if (options.scatterStyle !== undefined) {
+    if (options.scatterStyle === null) delete next.scatterStyle;
+    else next.scatterStyle = options.scatterStyle;
+  }
+  if (options.style !== undefined) {
+    if (options.style === null) delete next.style;
+    else next.style = { ...options.style };
+  }
+
+  if (nativeChartDataModelEqual(chart.model, next)) return state;
+  return replaceAuthoredChartModel(state, selected, next);
+}
+
+/**
+ * Atomically replace the selected authored chart's model. Returns the same
+ * state when the selection is ineligible or the model is unchanged.
+ */
+export function replaceAuthoredChartModel(
   state: EditorState,
   selected: SelectedObjectRun,
   model: NativeChartModel,

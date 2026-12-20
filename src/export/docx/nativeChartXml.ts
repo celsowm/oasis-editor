@@ -132,6 +132,16 @@ function serializeNumberCache(cache: ChartCache<number>): string {
   return `<c:ptCount val="${cacheCount(cache)}"/>${points}`;
 }
 
+function serializeSeriesColor(series: ChartSeriesModel): string {
+  if (!series.seriesColor || !/^#[0-9A-Fa-f]{6}$/.test(series.seriesColor)) {
+    return "";
+  }
+  const hex = series.seriesColor.slice(1).toUpperCase();
+  return (
+    '<c:spPr><a:solidFill><a:srgbClr val="' + hex + '"/></a:solidFill></c:spPr>'
+  );
+}
+
 function serializeSeries(
   series: ChartSeriesModel,
   position: number,
@@ -152,6 +162,7 @@ function serializeSeries(
   if (series.name !== undefined) {
     parts.push(`<c:tx><c:v>${escapeXml(series.name)}</c:v></c:tx>`);
   }
+  parts.push(serializeSeriesColor(series));
   if (model.kind === "scatterChart") {
     const style = resolveScatterStyle(model);
     const symbol = style === "line" || style === "smooth" ? "none" : "circle";
@@ -208,6 +219,12 @@ function serializeDataLabels(model: NativeChartModel): string {
   return `<c:dLbls>${parts.join("")}</c:dLbls>`;
 }
 
+function serializeChartStyle(model: NativeChartModel): string {
+  const style = model.style?.chartStyle;
+  if (!style || !/^\d+$/.test(style)) return "";
+  return `<c:chartStyle><c:val val="${style}"/></c:chartStyle>`;
+}
+
 function serializeChartGroup(
   model: NativeChartModel,
   axes: readonly [string, string],
@@ -215,6 +232,7 @@ function serializeChartGroup(
   const series = model.series
     .map((item, position): string => serializeSeries(item, position, model))
     .join("");
+  const chartStyle = serializeChartStyle(model);
   const vary =
     model.varyColors === undefined
       ? ""
@@ -222,17 +240,17 @@ function serializeChartGroup(
   const labels = serializeDataLabels(model);
   switch (model.kind) {
     case "barChart":
-      return `<c:barChart><c:barDir val="${resolveDirection(model)}"/><c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:gapWidth val="150"/><c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:barChart>`;
+      return `<c:barChart>${chartStyle}<c:barDir val="${resolveDirection(model)}"/><c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:gapWidth val="150"/><c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:barChart>`;
     case "lineChart":
-      return `<c:lineChart><c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:marker val="1"/><c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:lineChart>`;
+      return `<c:lineChart>${chartStyle}<c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:marker val="1"/><c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:lineChart>`;
     case "areaChart":
-      return `<c:areaChart><c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:areaChart>`;
+      return `<c:areaChart>${chartStyle}<c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:areaChart>`;
     case "scatterChart":
-      return `<c:scatterChart><c:scatterStyle val="${resolveScatterStyle(model)}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:scatterChart>`;
+      return `<c:scatterChart>${chartStyle}<c:scatterStyle val="${resolveScatterStyle(model)}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:scatterChart>`;
     case "pieChart":
-      return `<c:pieChart>${vary}${series}${labels}<c:firstSliceAng val="${Math.max(0, Math.min(360, Math.round(model.firstSliceAngle ?? 0)))}"/></c:pieChart>`;
+      return `<c:pieChart>${chartStyle}${vary}${series}${labels}<c:firstSliceAng val="${Math.max(0, Math.min(360, Math.round(model.firstSliceAngle ?? 0)))}"/></c:pieChart>`;
     case "doughnutChart":
-      return `<c:doughnutChart>${vary}${series}${labels}<c:firstSliceAng val="${Math.max(0, Math.min(360, Math.round(model.firstSliceAngle ?? 0)))}"/><c:holeSize val="${Math.max(10, Math.min(90, Math.round(model.holeSize ?? 50)))}"/></c:doughnutChart>`;
+      return `<c:doughnutChart>${chartStyle}${vary}${series}${labels}<c:firstSliceAng val="${Math.max(0, Math.min(360, Math.round(model.firstSliceAngle ?? 0)))}"/><c:holeSize val="${Math.max(10, Math.min(90, Math.round(model.holeSize ?? 50)))}"/></c:doughnutChart>`;
   }
 }
 
@@ -240,11 +258,13 @@ function serializeCategoryAxis(
   axId: string,
   crossAx: string,
   position: "b" | "l",
+  visible: boolean,
+  title?: string,
 ): string {
   return (
     `<c:catAx><c:axId val="${axId}"/>` +
     '<c:scaling><c:orientation val="minMax"/></c:scaling>' +
-    '<c:delete val="0"/>' +
+    `<c:delete val="${visible ? "0" : "1"}"/>` +
     `<c:axPos val="${position}"/>` +
     '<c:majorTickMark val="out"/>' +
     '<c:minorTickMark val="none"/>' +
@@ -255,6 +275,9 @@ function serializeCategoryAxis(
     '<c:lblAlgn val="ctr"/>' +
     '<c:lblOffset val="100"/>' +
     '<c:noMultiLvlLbl val="0"/>' +
+    (title
+      ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1200"/><a:t>${escapeXml(title)}</a:t></a:r></a:p></c:rich></c:tx></c:title>`
+      : "") +
     "</c:catAx>"
   );
 }
@@ -266,11 +289,13 @@ function serializeValueAxis(options: {
   formatCode?: string;
   crossBetween: "between" | "midCat";
   majorGridlines?: boolean;
+  visible?: boolean;
+  title?: string;
 }): string {
   return (
     `<c:valAx><c:axId val="${options.axId}"/>` +
     '<c:scaling><c:orientation val="minMax"/></c:scaling>' +
-    '<c:delete val="0"/>' +
+    `<c:delete val="${options.visible !== false ? "0" : "1"}"/>` +
     `<c:axPos val="${options.position}"/>` +
     (options.majorGridlines ? "<c:majorGridlines/>" : "") +
     (options.formatCode
@@ -282,6 +307,9 @@ function serializeValueAxis(options: {
     `<c:crossAx val="${options.crossAx}"/>` +
     '<c:crosses val="autoZero"/>' +
     `<c:crossBetween val="${options.crossBetween}"/>` +
+    (options.title
+      ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1200"/><a:t>${escapeXml(options.title)}</a:t></a:r></a:p></c:rich></c:tx></c:title>`
+      : "") +
     "</c:valAx>"
   );
 }
@@ -292,6 +320,11 @@ function serializeAxes(
 ): string {
   if (isRadialKind(model.kind)) return "";
   const formatCode = safeFormatCode(model.numberFormat);
+  const catVisible = model.style?.axes?.category?.visible ?? true;
+  const valVisible = model.style?.axes?.value?.visible ?? true;
+  const catTitle = model.style?.axes?.category?.title;
+  const valTitle = model.style?.axes?.value?.title;
+  const gridlines = model.style?.gridlines?.visible ?? true;
   if (model.kind === "scatterChart") {
     return (
       serializeValueAxis({
@@ -299,6 +332,8 @@ function serializeAxes(
         crossAx: axes[1],
         position: "b",
         crossBetween: "midCat",
+        visible: valVisible,
+        title: valTitle,
       }) +
       serializeValueAxis({
         axId: axes[1],
@@ -306,26 +341,39 @@ function serializeAxes(
         position: "l",
         formatCode,
         crossBetween: "midCat",
-        majorGridlines: true,
+        majorGridlines: gridlines,
+        visible: valVisible,
+        title: valTitle,
       })
     );
   }
   const horizontal =
     model.kind === "barChart" && resolveDirection(model) === "bar";
   return (
-    serializeCategoryAxis(axes[0], axes[1], horizontal ? "l" : "b") +
+    serializeCategoryAxis(
+      axes[0],
+      axes[1],
+      horizontal ? "l" : "b",
+      catVisible,
+      catTitle,
+    ) +
     serializeValueAxis({
       axId: axes[1],
       crossAx: axes[0],
       position: horizontal ? "b" : "l",
       formatCode,
       crossBetween: "between",
-      majorGridlines: true,
+      majorGridlines: gridlines,
+      visible: valVisible,
+      title: valTitle,
     })
   );
 }
 
-function serializeTitle(title: string | undefined): string {
+function serializeTitle(title: string | undefined, visible: boolean): string {
+  if (!visible) {
+    return '<c:autoTitleDeleted val="1"/>';
+  }
   if (!title) {
     return '<c:autoTitleDeleted val="1"/>';
   }
@@ -339,7 +387,13 @@ function serializeTitle(title: string | undefined): string {
   );
 }
 
-function serializeLegend(position: string | undefined): string {
+function serializeLegend(
+  position: string | undefined,
+  visible: boolean,
+): string {
+  if (!visible) {
+    return '<c:legend><c:delete val="1"/></c:legend>';
+  }
   if (!position || !LEGEND_POSITIONS.has(position)) return "";
   return `<c:legend><c:legendPos val="${position}"/><c:overlay val="0"/></c:legend>`;
 }
@@ -353,7 +407,9 @@ export function serializeNativeChartXml(model: NativeChartModel): string {
   const axes = axisIds(model);
   const group = serializeChartGroup(model, axes);
   const plotArea = `<c:plotArea><c:layout/>${group}${serializeAxes(model, axes)}</c:plotArea>`;
-  const chart = `<c:chart>${serializeTitle(model.title)}${plotArea}${serializeLegend(model.legendPosition)}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`;
+  const titleVisible = model.style?.title?.visible ?? true;
+  const legendVisible = model.style?.legend?.visible ?? true;
+  const chart = `<c:chart>${serializeTitle(model.title, titleVisible)}${plotArea}${serializeLegend(model.legendPosition, legendVisible)}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`;
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     `<c:chartSpace xmlns:c="${CHART_NS}" xmlns:a="${A_NS}" xmlns:r="${R_NS}">` +

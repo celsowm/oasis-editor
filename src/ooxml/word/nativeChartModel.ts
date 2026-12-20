@@ -45,6 +45,8 @@ export interface ChartSeriesModel {
   values: ChartCache<number>;
   /** Series number format code, used when the value axis has none. */
   formatCode?: string;
+  /** Per-series colour override (#RRGGBB), from `c:spPr/c:solidFill/c:srgbClr`. */
+  seriesColor?: string;
 }
 
 export type ChartLabelPosition = "t" | "b" | "l" | "r" | "ctr";
@@ -53,6 +55,29 @@ export interface ChartDataLabelModel {
   showValue: boolean;
   position?: ChartLabelPosition;
   formatCode?: string;
+}
+
+/** Chart style/theme configuration for authored charts (OX-021 slice I). */
+export interface NativeChartStyleConfig {
+  /** Office chart style id (e.g. "202"). */
+  chartStyle?: string;
+  /** Resolve series colours from document theme accent slots. */
+  useThemeColors?: boolean;
+  /** Resolve text fonts from document theme major/minor fonts. */
+  useThemeFonts?: boolean;
+  /** Title visibility and text override. */
+  title?: { visible?: boolean; text?: string };
+  /** Legend visibility and position override. */
+  legend?: { visible?: boolean; position?: string };
+  /** Axis visibility and title overrides. */
+  axes?: {
+    category?: { visible?: boolean; title?: string };
+    value?: { visible?: boolean; title?: string };
+  };
+  /** Major gridline visibility. */
+  gridlines?: { visible?: boolean };
+  /** Per-series colour overrides (#RRGGBB), indexed by series position. */
+  seriesColors?: string[];
 }
 
 export interface NativeChartModel {
@@ -76,6 +101,8 @@ export interface NativeChartModel {
   varyColors?: boolean;
   /** Scatter series style: marker, line, lineMarker, smooth or smoothMarker. */
   scatterStyle?: string;
+  /** Style/theme-aware configuration (slice I). */
+  style?: NativeChartStyleConfig;
 }
 
 export type NativeChartParseResult =
@@ -90,6 +117,8 @@ const SUPPORTED_KINDS = new Set<string>([
   "areaChart",
   "scatterChart",
 ]);
+
+export { SUPPORTED_KINDS };
 
 const LABEL_POSITIONS = new Set<string>(["t", "b", "l", "r", "ctr"]);
 const MAX_FORMAT_CODE = 128;
@@ -237,6 +266,7 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     throw new Error("missing-series-values");
   }
   const seriesFormat = formatCode(child(element, "numFmt"));
+  const seriesColor = seriesColorOverride(element);
   return {
     index,
     order,
@@ -245,7 +275,47 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     ...(x ? { xValues: cache(x, numeric) } : {}),
     values: cache(values, numeric),
     ...(seriesFormat ? { formatCode: seriesFormat } : {}),
+    ...(seriesColor ? { seriesColor } : {}),
   };
+}
+
+/** Read a single series colour override from `c:spPr/c:solidFill/c:srgbClr`. */
+function seriesColorOverride(element: XmlElement): string | undefined {
+  const spPr = child(element, "spPr");
+  if (!spPr) return undefined;
+  const solidFill = child(spPr, "solidFill");
+  if (!solidFill) return undefined;
+  const srgb = child(solidFill, "srgbClr");
+  const val = srgb?.getAttribute("val");
+  if (!val || !/^[0-9A-Fa-f]{6}$/.test(val)) return undefined;
+  return `#${val.toUpperCase()}`;
+}
+
+/** Read axis visibility (`c:delete`) and title from a value/category axis. */
+function axisStyle(axis: XmlElement): {
+  visible?: boolean;
+  title?: string;
+} {
+  const deleteNode = child(axis, "delete");
+  const visible = deleteNode ? !truthyAttr(deleteNode) : undefined;
+  const titleNode = child(axis, "title");
+  const title = titleNode
+    ? Array.from(titleNode.getElementsByTagNameNS(A, "t"))
+        .map((node) => node.textContent ?? "")
+        .join("")
+    : undefined;
+  return {
+    ...(visible === undefined ? {} : { visible }),
+    ...(title ? { title } : {}),
+  };
+}
+
+/** Read gridline visibility from a value axis (`c:majorGridlines`). */
+function gridlinesVisible(axis: XmlElement): boolean | undefined {
+  const gridlines = child(axis, "majorGridlines");
+  if (!gridlines) return undefined;
+  const deleteNode = child(gridlines, "delete");
+  return deleteNode ? !truthyAttr(deleteNode) : true;
 }
 
 /**
@@ -343,6 +413,51 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const varyColors = varyNode ? truthyAttr(varyNode) : undefined;
     const scatterStyle =
       kind === "scatterChart" ? attr(child(group, "scatterStyle")) : undefined;
+
+    // --- Slice I: style/theme-aware configuration parsing ---
+    const chartStyleNode = child(chart, "chartStyle");
+    const chartStyle = chartStyleNode
+      ? attr(child(chartStyleNode, "val"))
+      : undefined;
+
+    // Title visibility: c:autoTitleDeleted val="1" means hidden.
+    const titleDeleted = titleNode && child(titleNode, "autoTitleDeleted");
+    const titleVisible = titleDeleted ? !truthyAttr(titleDeleted) : undefined;
+
+    // Legend visibility: c:legend/c:delete val="1" means hidden.
+    const legendDelete = legend && child(legend, "delete");
+    const legendVisible = legendDelete ? !truthyAttr(legendDelete) : undefined;
+
+    // Axis visibility and titles.
+    const isRadial = kind === "pieChart" || kind === "doughnutChart";
+    const catAx = isRadial ? undefined : children(plot, "catAx")[0];
+    const categoryAxisStyle = catAx ? axisStyle(catAx) : undefined;
+    const valueAxisStyle = valueAxis ? axisStyle(valueAxis) : undefined;
+    const gridlines = valueAxis ? gridlinesVisible(valueAxis) : undefined;
+
+    const style: NativeChartStyleConfig = {};
+    if (chartStyle) style.chartStyle = chartStyle;
+    if (titleVisible !== undefined || title) {
+      style.title = {};
+      if (titleVisible !== undefined) style.title.visible = titleVisible;
+      if (title) style.title.text = title;
+    }
+    if (legendVisible !== undefined || legendPosition) {
+      style.legend = {};
+      if (legendVisible !== undefined) style.legend.visible = legendVisible;
+      if (legendPosition) style.legend.position = legendPosition;
+    }
+    if (categoryAxisStyle || valueAxisStyle || gridlines !== undefined) {
+      style.axes = {};
+      if (categoryAxisStyle) style.axes.category = categoryAxisStyle;
+      if (valueAxisStyle) style.axes.value = valueAxisStyle;
+      if (gridlines !== undefined) style.gridlines = { visible: gridlines };
+    }
+    const seriesColors = series
+      .map((s) => s.seriesColor)
+      .filter((c): c is string => Boolean(c));
+    if (seriesColors.length) style.seriesColors = seriesColors;
+
     return {
       kind: "projected",
       chart: {
@@ -363,6 +478,7 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         )
           ? { scatterStyle }
           : {}),
+        ...(Object.keys(style).length ? { style } : {}),
         axisIds: groupAxisIds,
         series,
       },

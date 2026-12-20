@@ -40,10 +40,32 @@ export interface ChartLegendKey {
   point?: number;
 }
 
+/** Resolved chart style: colours and fonts for one render pass. */
+export interface ResolvedChartStyle {
+  /** Series colours, indexed by series position. */
+  seriesColors: string[];
+  /** Primary text colour (title, axis labels, ticks). */
+  textColor: string;
+  /** Gridline colour. */
+  gridColor: string;
+  /** Axis line colour. */
+  axisColor: string;
+  /** Paper/background colour. */
+  paperColor: string;
+  /** Inside data-label contrast colour. */
+  insideLabelColor: string;
+  /** Font family for a given text role. */
+  fontFor: (role: ChartTextRole) => string;
+  /** Whether title uses the theme major font. */
+  useThemeFonts: boolean;
+}
+
 export interface DecoratedChartScene extends ChartScene {
   textRuns: ChartTextRun[];
   rules: ChartRule[];
   legendKeys: ChartLegendKey[];
+  /** Resolved theme-aware style for this scene (canvas/PDF painters consume it). */
+  style?: ResolvedChartStyle;
 }
 
 export type DecoratedChartResult =
@@ -53,6 +75,8 @@ export type DecoratedChartResult =
 export interface ChartDecorationOptions {
   measure: (text: string, role: ChartTextRole) => ChartTextMetrics;
   formatTick?: (value: number) => string;
+  /** Resolved theme-aware style; fixed fallbacks when absent. */
+  style?: ResolvedChartStyle;
 }
 
 const PAD = 8;
@@ -243,6 +267,7 @@ export function layoutDecoratedChart(
   options: ChartDecorationOptions,
 ): DecoratedChartResult {
   try {
+    const style = options.style;
     const first = layoutNativeChart(model, width, height);
     if (first.kind !== "scene") return first;
     const base = first.scene;
@@ -338,6 +363,7 @@ export function layoutDecoratedChart(
       textRuns: [],
       rules: [],
       legendKeys: [],
+      style,
     };
     const p = scene.plot;
     if (scene.title) {
