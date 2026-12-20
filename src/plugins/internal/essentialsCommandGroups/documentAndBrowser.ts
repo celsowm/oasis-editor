@@ -334,6 +334,37 @@ export function buildDocumentAndBrowserCommands({
         };
       },
     ),
+    setNativeChartLegendPosition: actionCommand(
+      "setNativeChartLegendPosition",
+      (p): void => {
+        if (typeof p !== "string") return;
+        const model = document.getSelectedNativeChartModel();
+        if (!model) return;
+        document.updateNativeChartProperties({
+          legendPosition: p || null,
+          style: model.style
+            ? {
+                ...model.style,
+                legend: {
+                  ...model.style.legend,
+                  visible: p ? true : model.style.legend?.visible ?? true,
+                },
+              }
+            : undefined,
+        });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        const active = model
+          ? model.legendPosition !== undefined ||
+              model.style?.legend?.position !== undefined
+          : false;
+        return {
+          isEnabled: model !== null,
+          isActive: active,
+        };
+      },
+    ),
     toggleChartCategoryAxis: actionCommand(
       "toggleChartCategoryAxis",
       (): void => {

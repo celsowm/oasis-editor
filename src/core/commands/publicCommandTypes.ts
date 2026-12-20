@@ -509,6 +509,7 @@ export interface OasisCommandPayloads {
   toggleChartTitle: undefined;
   setNativeChartTitle: string;
   toggleChartLegend: undefined;
+  setNativeChartLegendPosition: string;
   toggleChartCategoryAxis: undefined;
   toggleChartValueAxis: undefined;
   toggleChartDataLabels: undefined;
