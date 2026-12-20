@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "source": {
     "repository": "storytold/wordcraft",
-    "commit": "bc0e51ee4db1f23940ac30fc626da02c09541adc",
+    "commit": "c0a849c3a8041d7141425fb9fbb67d436bc60e86",
     "catalogPath": "crates/engine/src/catalog.rs",
-    "catalogSha256": "780abe0c7ab5acac74bb93ebf86149e5be79fe86dfc3cf7dbc3295ba9161d771",
+    "catalogSha256": "3660c2812ca3929a846a679b54338703b074bb162dc373ef4e5e1e95c3a0755c",
     "ribbonPath": "crates/engine/src/ribbon.rs",
-    "ribbonSha256": "2c307ca095a217536abc4a03fa2213fe742b3c470d9af1187e72cc6947c12893"
+    "ribbonSha256": "a4008a13ad60f410e4175c40cf97b3cfb952facfe80d3dde3e9ec4e2e4fb753f"
   },
   "interpretation": "Source inventory only. A linked Oasis feature is an existing command crosswalk, not proof of semantic, persistence, layout, or accessibility parity. Empty links remain unclassified, not missing.",
   "counts": {
@@ -32,7 +32,7 @@
     "Review",
     "View",
     "Developer",
-    "Zotero",
+    "Citations",
     "Help"
   ],
   "contextualTabs": [
@@ -45,7 +45,7 @@
     "SmartArt Design"
   ],
   "unrepresentedDefaultTabs": [
-    "Zotero",
+    "Citations",
     "Help"
   ],
   "unrepresentedContextualTabs": [],
