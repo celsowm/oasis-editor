@@ -1,4 +1,8 @@
-import type { EditorDocument, EditorNativeChartData } from "@/core/model.js";
+import type {
+  EditorDocument,
+  EditorNativeChartData,
+  EditorThemeData,
+} from "@/core/model.js";
 import type { EditorOpaqueRunData } from "@/core/model/types/nodes.js";
 import type {
   OasisPdfPathSegment,
@@ -16,10 +20,10 @@ import type {
 } from "@/ooxml/word/nativeChartLayout.js";
 import { resolveNativeChartPreviewModel } from "@/core/commands/nativeChartData.js";
 import {
-  CHART_PREVIEW_FONT,
   chartPreviewColor,
   chartPreviewFontSize,
   measureChartPreviewText,
+  resolveChartStyle,
 } from "@/ooxml/word/nativeChartPreviewStyle.js";
 
 /** Approximate circular arcs with cubic Beziers spanning at most 90 degrees. */
@@ -89,6 +93,7 @@ export function drawNativeChartSceneToPdf(
   x: number,
   y: number,
 ): void {
+  const style = scene.style;
   const xx = (v: number): number => pxToPt(x + v);
   const yy = (v: number): number => pxToPt(y + v);
   writer.saveGraphicsState(pageIndex);
@@ -105,7 +110,7 @@ export function drawNativeChartSceneToPdf(
       y: yy(0),
       width: pxToPt(scene.bounds.width),
       height: pxToPt(scene.bounds.height),
-      fill: "#ffffff",
+      fill: style?.paperColor ?? "#ffffff",
     });
     const drawRules = (kind: "grid" | "axis", color: string): void => {
       for (const rule of scene.rules) {
@@ -120,7 +125,7 @@ export function drawNativeChartSceneToPdf(
         });
       }
     };
-    drawRules("grid", "#e2e8f0");
+    drawRules("grid", style?.gridColor ?? "#e2e8f0");
     writer.saveGraphicsState(pageIndex);
     try {
       const plot = scene.plot;
@@ -135,6 +140,7 @@ export function drawNativeChartSceneToPdf(
         const color = chartPreviewColor(
           p.series,
           p.kind === "sector" ? p.point : undefined,
+          style,
         );
         if (p.kind === "rect") {
           writer.drawRect(pageIndex, {
@@ -186,20 +192,21 @@ export function drawNativeChartSceneToPdf(
     } finally {
       writer.restoreGraphicsState(pageIndex);
     }
-    drawRules("axis", "#64748b");
+    drawRules("axis", style?.axisColor ?? "#64748b");
     for (const key of scene.legendKeys) {
       writer.drawRect(pageIndex, {
         x: xx(key.box.x),
         y: yy(key.box.y),
         width: pxToPt(key.box.width),
         height: pxToPt(key.box.height),
-        fill: chartPreviewColor(key.series, key.point),
+        fill: chartPreviewColor(key.series, key.point, style),
       });
     }
     for (const text of scene.textRuns) {
       const bold = text.role === "title" || text.role === "dataLabel";
+      const family = style?.fontFor(text.role) ?? "Arial";
       const face = fonts.resolveFontFace({
-        fontFamily: CHART_PREVIEW_FONT,
+        fontFamily: family,
         bold,
         italic: false,
       });
@@ -209,7 +216,7 @@ export function drawNativeChartSceneToPdf(
         text: text.text,
         fontSize: pxToPt(chartPreviewFontSize(text.role)),
         fontResourceName: face.writerResourceName,
-        color: text.inside ? "#ffffff" : "#1e293b",
+        color: text.inside ? "#ffffff" : (style?.textColor ?? "#1e293b"),
         bold,
       });
     }
@@ -224,10 +231,13 @@ export function drawAuthoredNativeChartToPdf(
   pageIndex: number,
   chart: EditorNativeChartData,
   rect: { x: number; y: number; width: number; height: number },
+  theme?: EditorThemeData | undefined,
 ): boolean {
   try {
+    const style = resolveChartStyle(theme, chart.model);
     const result = layoutDecoratedChart(chart.model, rect.width, rect.height, {
-      measure: measureChartPreviewText,
+      measure: (text, role) => measureChartPreviewText(text, role, style),
+      style,
     });
     if (result.kind !== "scene") return false;
     drawNativeChartSceneToPdf(
@@ -257,8 +267,11 @@ export function tryDrawNativeChartToPdf(
     ? resolveNativeChartPreviewModel(document, paragraphId, run)
     : undefined;
   if (!model) return false;
+  const theme = document.design?.themeData;
+  const style = resolveChartStyle(theme, model);
   const result = layoutDecoratedChart(model, rect.width, rect.height, {
-    measure: measureChartPreviewText,
+    measure: (text, role) => measureChartPreviewText(text, role, style),
+    style,
   });
   if (result.kind !== "scene") return false;
   drawNativeChartSceneToPdf(

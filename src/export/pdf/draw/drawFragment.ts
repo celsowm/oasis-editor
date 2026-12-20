@@ -334,7 +334,14 @@ export async function drawFragmentText(
       height: chart.height,
     };
     if (
-      drawAuthoredNativeChartToPdf(writer, fontRegistry, pageIndex, chart, rect)
+      drawAuthoredNativeChartToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        chart,
+        rect,
+        document.design?.themeData,
+      )
     ) {
       return;
     }

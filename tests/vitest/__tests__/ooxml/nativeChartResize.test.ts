@@ -401,7 +401,7 @@ describe("production floating chart body projection (OX-021 E4b2b1)", () => {
     const a = line.slots.find(s => s.offset === fragment.startOffset)!;
     const b = line.slots.find(s => s.offset === fragment.endOffset)!;
     expect(b.left).toBeCloseTo(a.left);
-    const paint = collectParagraphChartPaint(block!.layout!.lines, 100, 200, 0);
+    const paint = collectParagraphChartPaint(block!.layout!.lines, 100, 200, 0, doc);
     expect(paint).toHaveLength(1);
     expect(paint[0]!.entry.object.bounds).toEqual({ left: 112, top: 208, width: 400, height: 300 });
   });

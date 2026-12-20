@@ -648,6 +648,14 @@ export const ptBR = {
   "dialog.nativeChartData.error.unsupportedFormula":
     "Séries de gráfico baseadas em fórmula não podem ser editadas aqui.",
 
+  // Chart Design contextual tab labels
+  "chart.type": "Alterar Tipo do Gráfico",
+  "chart.title": "Título do Gráfico",
+  "chart.legend": "Legenda do Gráfico",
+  "chart.axisCategory": "Eixo de Categorias",
+  "chart.axisValue": "Eixo de Valores",
+  "chart.dataLabels": "Rótulos de Dados",
+
   // New document confirmation
   "dialog.newDocument.title": "Novo Documento",
   "dialog.newDocument.message":
@@ -700,6 +708,7 @@ export const ptBR = {
   "ribbon.tab.tableDesign": "Design da Tabela",
   "ribbon.tab.tableLayout": "Layout da Tabela",
   "ribbon.tab.imageFormat": "Formato da Imagem",
+  "ribbon.tab.chartDesign": "Design do Gráfico",
   "ribbon.tab.plugins": "Plugins",
   "ribbon.tab.ai": "IA",
 
@@ -820,6 +829,11 @@ export const ptBR = {
   "ribbon.group.alignment": "Alinhamento",
   "ribbon.group.size": "Tamanho",
   "ribbon.group.imageStyles": "Estilos de Imagem",
+  "ribbon.group.chartType": "Tipo do Gráfico",
+  "ribbon.group.chartTitle": "Título do Gráfico",
+  "ribbon.group.chartLegend": "Legenda do Gráfico",
+  "ribbon.group.chartAxes": "Eixos",
+  "ribbon.group.chartDataLabels": "Rótulos de Dados",
   "ribbon.group.documentFormatting": "Formatação do Documento",
   "ribbon.group.pageBackground": "Plano de Fundo da Página",
 

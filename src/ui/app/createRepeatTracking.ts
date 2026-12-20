@@ -23,6 +23,7 @@ const REPEAT_DENYLIST: ReadonlySet<string> = new Set([
   "openEquationDialog",
   "openNativeChartData",
   "updateNativeChartData",
+  "updateNativeChartProperties",
   "openCommandSearch",
   "importDocument",
   "exportDocx",

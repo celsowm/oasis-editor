@@ -643,6 +643,14 @@ export const en = {
   "dialog.nativeChartData.error.unsupportedFormula":
     "Formula-backed chart series cannot be edited here.",
 
+  // Chart Design contextual tab labels
+  "chart.type": "Change Chart Type",
+  "chart.title": "Chart Title",
+  "chart.legend": "Chart Legend",
+  "chart.axisCategory": "Category Axis",
+  "chart.axisValue": "Value Axis",
+  "chart.dataLabels": "Data Labels",
+
   // New document confirmation
   "dialog.newDocument.title": "New Document",
   "dialog.newDocument.message":
@@ -695,6 +703,7 @@ export const en = {
   "ribbon.tab.tableDesign": "Table Design",
   "ribbon.tab.tableLayout": "Table Layout",
   "ribbon.tab.imageFormat": "Picture Format",
+  "ribbon.tab.chartDesign": "Chart Design",
   "ribbon.tab.plugins": "Plugins",
   "ribbon.tab.ai": "AI",
 
@@ -814,6 +823,11 @@ export const en = {
   "ribbon.group.alignment": "Alignment",
   "ribbon.group.size": "Size",
   "ribbon.group.imageStyles": "Picture Styles",
+  "ribbon.group.chartType": "Chart Type",
+  "ribbon.group.chartTitle": "Chart Title",
+  "ribbon.group.chartLegend": "Chart Legend",
+  "ribbon.group.chartAxes": "Axes",
+  "ribbon.group.chartDataLabels": "Data Labels",
   "ribbon.group.documentFormatting": "Document Formatting",
   "ribbon.group.pageBackground": "Page Background",
 

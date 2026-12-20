@@ -494,7 +494,14 @@ export function drawParagraph(
             objectWidth: chart.width,
             objectHeight: chart.height,
           });
-          if (!paintAuthoredNativeChart(ctx, chart, rect)) {
+          if (
+            !paintAuthoredNativeChart(
+              ctx,
+              chart,
+              rect,
+              state.document.design?.themeData,
+            )
+          ) {
             ctx.save();
             ctx.fillStyle = "#f1f5f9";
             ctx.fillRect(rect.left, rect.top, rect.width, rect.height);

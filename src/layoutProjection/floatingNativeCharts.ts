@@ -17,7 +17,10 @@ import {
   resolveEffectiveParagraphStyle,
 } from "@/core/model.js";
 import { layoutDecoratedChart } from "@/ooxml/word/nativeChartDecorations.js";
-import { measureChartPreviewText } from "@/ooxml/word/nativeChartPreviewStyle.js";
+import {
+  measureChartPreviewText,
+  resolveChartStyle,
+} from "@/ooxml/word/nativeChartPreviewStyle.js";
 import type { DecoratedChartScene } from "@/ooxml/word/nativeChartDecorations.js";
 import { readNativeChartAnchor } from "@/ooxml/word/nativeChartAnchor.js";
 import { resolveNativeChart } from "@/ooxml/word/nativeChartSource.js";
@@ -345,11 +348,16 @@ export function collectBodyFloatingCharts(
               section.pageSettings.margins.bottom)
       )
         continue;
+      const theme = document.design?.themeData;
+      const style = resolveChartStyle(theme, chart.chart);
       const scene = layoutDecoratedChart(
         chart.chart,
         chart.width,
         chart.height,
-        { measure: measureChartPreviewText },
+        {
+          measure: (text, role) => measureChartPreviewText(text, role, style),
+          style,
+        },
       );
       if (scene.kind !== "scene") continue;
       result.set(block.id, new Map([[run.id, chart]]));
@@ -418,12 +426,14 @@ export function collectParagraphChartPaint(
   originX: number,
   originY: number,
   pageIndex: number,
+  document: EditorDocument,
   referenceOrigins?: Pick<
     ChartReferenceOrigins,
     "pageLeft" | "pageTop" | "marginLeft" | "marginTop"
   >,
   columnIndex?: number,
 ): PlacedChartPaint[] {
+  const theme = document.design?.themeData;
   const entries: PlacedChartPaint[] = [];
   const seen = new Set<string>();
   for (const line of lines) {
@@ -451,11 +461,15 @@ export function collectParagraphChartPaint(
           columnIndex,
         },
       );
+      const style = resolveChartStyle(theme, chart.chart);
       const scene = layoutDecoratedChart(
         chart.chart,
         chart.width,
         chart.height,
-        { measure: measureChartPreviewText },
+        {
+          measure: (text, role) => measureChartPreviewText(text, role, style),
+          style,
+        },
       );
       if (entry && scene.kind === "scene")
         entries.push({ entry, scene: scene.scene });
@@ -506,6 +520,7 @@ export function collectBlockListChartPaint(
           originX,
           textTop,
           pageIndex,
+          document,
           referenceOrigins,
           columnIndex,
         ),

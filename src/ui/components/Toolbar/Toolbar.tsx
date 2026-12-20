@@ -45,7 +45,8 @@ const COMPACT_TAB_PRIORITY: Partial<Record<RibbonTabId, number>> = {
   imageFormat: 3,
   tableDesign: 4,
   tableLayout: 5,
-  plugins: 6,
+  chartDesign: 6,
+  plugins: 7,
 };
 
 function buildCompactToolbarItems(

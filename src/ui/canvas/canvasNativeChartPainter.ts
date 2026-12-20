@@ -1,31 +1,43 @@
-import type { EditorNativeChartData, EditorState } from "@/core/model.js";
+import type {
+  EditorNativeChartData,
+  EditorState,
+  EditorThemeData,
+} from "@/core/model.js";
 import type { EditorOpaqueRunData } from "@/core/model/types/nodes.js";
 import {
   layoutDecoratedChart,
   type ChartTextRole,
   type DecoratedChartScene,
+  type ResolvedChartStyle,
 } from "@/ooxml/word/nativeChartDecorations.js";
 import type { ChartPrimitive } from "@/ooxml/word/nativeChartLayout.js";
 import { resolveNativeChartPreviewModel } from "@/core/commands/nativeChartData.js";
 import {
   chartPreviewColor,
-  chartPreviewFontSize,
   measureChartPreviewText,
+  resolveChartStyle,
 } from "@/ooxml/word/nativeChartPreviewStyle.js";
 
-function font(role: ChartTextRole): string {
+function fontFor(
+  style: ResolvedChartStyle | undefined,
+  role: ChartTextRole,
+): string {
   const weight =
     role === "title" ? "700" : role === "dataLabel" ? "600" : "400";
-  return `${weight} ${chartPreviewFontSize(role)}px Arimo, Arial, sans-serif`;
+  const family = style?.fontFor(role) ?? "Arial";
+  const size = role === "title" ? 14 : role === "dataLabel" ? 10 : 11;
+  return `${weight} ${size}px ${family}`;
 }
 
 function paintPrimitive(
   ctx: CanvasRenderingContext2D,
   primitive: ChartPrimitive,
+  style: ResolvedChartStyle | undefined,
 ): void {
   const color = chartPreviewColor(
     primitive.series,
     primitive.kind === "sector" ? primitive.point : undefined,
+    style,
   );
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
@@ -87,19 +99,20 @@ export function paintNativeChartScene(
   x: number,
   y: number,
 ): void {
+  const style = scene.style;
   ctx.save();
   try {
     ctx.translate(x, y);
     ctx.beginPath();
     ctx.rect(0, 0, scene.bounds.width, scene.bounds.height);
     ctx.clip();
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = style?.paperColor ?? "#ffffff";
     ctx.fillRect(0, 0, scene.bounds.width, scene.bounds.height);
     ctx.setLineDash([]);
     ctx.lineWidth = 1;
     for (const rule of scene.rules) {
       if (rule.kind !== "grid") continue;
-      ctx.strokeStyle = "#e2e8f0";
+      ctx.strokeStyle = style?.gridColor ?? "#e2e8f0";
       ctx.beginPath();
       ctx.moveTo(rule.from.x, rule.from.y);
       ctx.lineTo(rule.to.x, rule.to.y);
@@ -112,13 +125,13 @@ export function paintNativeChartScene(
       ctx.rect(plot.x, plot.y, plot.width, plot.height);
       ctx.clip();
       for (const primitive of scene.primitives) {
-        paintPrimitive(ctx, primitive);
+        paintPrimitive(ctx, primitive, style);
       }
     } finally {
       ctx.restore();
     }
     ctx.lineWidth = 1;
-    ctx.strokeStyle = "#64748b";
+    ctx.strokeStyle = style?.axisColor ?? "#64748b";
     for (const rule of scene.rules) {
       if (rule.kind !== "axis") continue;
       ctx.beginPath();
@@ -127,14 +140,14 @@ export function paintNativeChartScene(
       ctx.stroke();
     }
     for (const key of scene.legendKeys) {
-      ctx.fillStyle = chartPreviewColor(key.series, key.point);
+      ctx.fillStyle = chartPreviewColor(key.series, key.point, style);
       ctx.fillRect(key.box.x, key.box.y, key.box.width, key.box.height);
     }
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     for (const text of scene.textRuns) {
-      ctx.fillStyle = text.inside ? "#ffffff" : "#1e293b";
-      ctx.font = font(text.role);
+      ctx.fillStyle = text.inside ? "#ffffff" : (style?.textColor ?? "#1e293b");
+      ctx.font = fontFor(style, text.role);
       ctx.fillText(text.text, text.box.x, text.baseline);
     }
   } finally {
@@ -147,10 +160,13 @@ export function paintAuthoredNativeChart(
   ctx: CanvasRenderingContext2D,
   chart: EditorNativeChartData,
   rect: { left: number; top: number; width: number; height: number },
+  theme?: EditorThemeData | undefined,
 ): boolean {
   try {
+    const style = resolveChartStyle(theme, chart.model);
     const layout = layoutDecoratedChart(chart.model, rect.width, rect.height, {
-      measure: measureChartPreviewText,
+      measure: (text, role) => measureChartPreviewText(text, role, style),
+      style,
     });
     if (layout.kind !== "scene") return false;
     paintNativeChartScene(ctx, layout.scene, rect.left, rect.top);
@@ -160,8 +176,7 @@ export function paintAuthoredNativeChart(
   }
 }
 
-/**
- * Read-only preview. Unsupported/ambiguous source graphs, anchors and
+/** Read-only preview. Unsupported/ambiguous source graphs, anchors and
  * unmeasurable scenes retain the original opaque placeholder.
  */
 export function tryPaintNativeChart(
@@ -175,10 +190,13 @@ export function tryPaintNativeChart(
     ? resolveNativeChartPreviewModel(state.document, paragraphId, run)
     : undefined;
   if (!model) return false;
+  const theme = state.document.design?.themeData;
+  const style = resolveChartStyle(theme, model);
   ctx.save();
   try {
     const layout = layoutDecoratedChart(model, rect.width, rect.height, {
-      measure: measureChartPreviewText,
+      measure: (text, role) => measureChartPreviewText(text, role, style),
+      style,
     });
     if (layout.kind !== "scene") return false;
     paintNativeChartScene(ctx, layout.scene, rect.left, rect.top);
