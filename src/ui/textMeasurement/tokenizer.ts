@@ -7,6 +7,7 @@ import type {
 import {
   getRunImage,
   getRunTextBox,
+  getRunNativeChart,
   getRunMath,
   getRunOpaque,
   resolveEffectiveTextStyleForParagraph,
@@ -38,6 +39,7 @@ export function buildParagraphFragments(
     );
     const runImage = getRunImage(run);
     const runTextBox = getRunTextBox(run);
+    const runNativeChart = getRunNativeChart(run);
     const fragment: EditorLayoutFragment = {
       paragraphId: paragraph.id,
       runId: run.id,
@@ -47,6 +49,7 @@ export function buildParagraphFragments(
       styles: run.styles ? { ...run.styles } : undefined,
       image: runImage ? { ...runImage } : undefined,
       textBox: runTextBox ? { ...runTextBox } : undefined,
+      nativeChart: runNativeChart ? { ...runNativeChart } : undefined,
       math: getRunMath(run),
       opaque: getRunOpaque(run),
       revision: run.revision ? { ...run.revision } : undefined,
@@ -113,6 +116,9 @@ export function buildMeasuredChars(
         objectHeight = fragment.textBox.floating
           ? undefined
           : fragment.textBox.height;
+      } else if (char.char === "\uFFFC" && fragment.nativeChart) {
+        width = fragment.nativeChart.width;
+        objectHeight = fragment.nativeChart.height;
       } else if (char.char === "\uFFFC" && fragment.math) {
         const fontSize = effectiveStyles.fontSize ?? fallbackFontSize;
         const metrics = measureMathExpression(fragment.math, fontSize);

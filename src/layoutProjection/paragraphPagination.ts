@@ -13,6 +13,7 @@ import {
   getRunField,
   getRunImage,
   getRunMath,
+  getRunNativeChart,
   getRunOpaque,
   getRunTextBox,
   resolveEffectiveParagraphStyle,
@@ -137,6 +138,7 @@ function sliceFragmentToRange(
     image: fragment.image ? { ...fragment.image } : undefined,
     textBox: fragment.textBox ? { ...fragment.textBox } : undefined,
     math: fragment.math,
+    nativeChart: fragment.nativeChart,
     opaque: fragment.opaque,
     floatingChart: fragment.floatingChart,
     revision: fragment.revision ? { ...fragment.revision } : undefined,
@@ -325,6 +327,7 @@ export function projectParagraphLayout(
 
           const runImage = getRunImage(run);
           const runTextBox = getRunTextBox(run);
+          const runNativeChart = getRunNativeChart(run);
           const fragment: EditorLayoutFragment = {
             paragraphId: paragraph.id,
             runId: run.id,
@@ -334,6 +337,7 @@ export function projectParagraphLayout(
             styles: run.styles ? { ...run.styles } : undefined,
             image: runImage ? { ...runImage } : undefined,
             textBox: runTextBox ? { ...runTextBox } : undefined,
+            nativeChart: runNativeChart ? { ...runNativeChart } : undefined,
             math: getRunMath(run),
             opaque: getRunOpaque(run),
             floatingChart: charts?.get(run.id),

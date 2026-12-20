@@ -41,7 +41,12 @@ export function getLinkAtSelection(state: EditorState): string | null {
           : getParagraphLength(paragraph);
       return sliceRuns(paragraph, startOffset, endOffset);
     })
-    .filter((run): boolean => run.text.length > 0 && run.kind !== "image");
+    .filter(
+      (run): boolean =>
+        run.text.length > 0 &&
+        run.kind !== "image" &&
+        run.kind !== "nativeChart",
+    );
 
   if (touchedRuns.length === 0) {
     return null;

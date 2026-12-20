@@ -3,6 +3,7 @@ import type {
   EditorTextRun,
   EditorOpaqueRunData,
 } from "./types/nodes.js";
+import type { EditorNativeChartData } from "./types/nativeChart.js";
 import type { EditorMathExpression } from "./types/math.js";
 import type {
   EditorFieldChar,
@@ -33,6 +34,7 @@ export function isInlineObjectRun(run: EditorTextRun): boolean {
   return (
     run.kind === "image" ||
     run.kind === "textBox" ||
+    run.kind === "nativeChart" ||
     run.kind === "math" ||
     run.kind === "opaque"
   );
@@ -52,6 +54,12 @@ export function getRunTextBox(
   run: EditorTextRun,
 ): EditorTextBoxData | undefined {
   return run.kind === "textBox" ? run.textBox : undefined;
+}
+
+export function getRunNativeChart(
+  run: EditorTextRun,
+): EditorNativeChartData | undefined {
+  return run.kind === "nativeChart" ? run.nativeChart : undefined;
 }
 
 export function getRunField(run: EditorTextRun): EditorFieldData | undefined {
@@ -103,6 +111,7 @@ export interface RunVisitor<R> {
   text(run: RunOfKind<"text">): R;
   image(run: RunOfKind<"image">): R;
   textBox(run: RunOfKind<"textBox">): R;
+  nativeChart(run: RunOfKind<"nativeChart">): R;
   field(run: RunOfKind<"field">): R;
   fieldChar(run: RunOfKind<"fieldChar">): R;
   fieldInstruction(run: RunOfKind<"fieldInstruction">): R;
@@ -133,6 +142,8 @@ export function visitRun<R>(run: EditorTextRun, visitor: RunVisitor<R>): R {
       return visitor.field(run);
     case "textBox":
       return visitor.textBox(run);
+    case "nativeChart":
+      return visitor.nativeChart(run);
     case "image":
       return visitor.image(run);
     case "sym":

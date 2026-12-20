@@ -20,6 +20,7 @@ import type {
   EditorTableRowHeightRule,
 } from "./primitives.js";
 import type { EditorMathExpression } from "./math.js";
+import type { EditorNativeChartData } from "./nativeChart.js";
 import type {
   EditorParagraphStyle,
   EditorTableCellStyle,
@@ -128,6 +129,10 @@ export type EditorTextRun =
   | (EditorRunBase & { kind: "text" })
   | (EditorRunBase & { kind: "image"; image: EditorImageRunData })
   | (EditorRunBase & { kind: "textBox"; textBox: EditorTextBoxData })
+  | (EditorRunBase & {
+      kind: "nativeChart";
+      nativeChart: EditorNativeChartData;
+    })
   | (EditorRunBase & { kind: "field"; field: EditorFieldData })
   /**
    * Preserved complex-field control char (`w:fldChar`). Zero-length marker run;

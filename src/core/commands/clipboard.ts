@@ -71,7 +71,12 @@ export function selectionContainsOpaqueObject(state: EditorState): boolean {
     let offset = 0;
     for (const run of p.runs) {
       const next = offset + run.text.length;
-      if (run.kind === "opaque" && offset < end && next > start) return true;
+      if (
+        (run.kind === "opaque" || run.kind === "nativeChart") &&
+        offset < end &&
+        next > start
+      )
+        return true;
       offset = next;
     }
   }

@@ -4,6 +4,12 @@ const C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
+/** Canonical axis ids for newly authored cartesian charts. */
+export const DEFAULT_NATIVE_CHART_AXIS_IDS: readonly [string, string] = [
+  "50000001",
+  "50000002",
+];
+
 const MAX_XML_LENGTH = 4_000_000;
 const MAX_POINTS = 10_000;
 const MAX_SERIES = 128;

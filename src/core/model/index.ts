@@ -11,6 +11,7 @@
 export type {
   ChartWrap,
   NativeChartAnchorPlacement,
+  EditorNativeChartData,
 } from "./types/nativeChart.js";
 
 export type {
@@ -130,6 +131,7 @@ export {
   getRunEndnoteReference,
   getRunSym,
   getRunMath,
+  getRunNativeChart,
   getRunOpaque,
 } from "./runKind.js";
 

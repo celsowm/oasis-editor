@@ -22,11 +22,13 @@ function run(partial: Record<string, unknown>): EditorTextRun {
             ? "field"
             : partial.textBox
               ? "textBox"
-              : partial.image
-                ? "image"
-                : partial.sym
-                  ? "sym"
-                  : "text";
+              : partial.nativeChart
+                ? "nativeChart"
+                : partial.image
+                  ? "image"
+                  : partial.sym
+                    ? "sym"
+                    : "text";
   return { id: "r", text: "", ...partial, kind } as EditorTextRun;
 }
 
@@ -38,6 +40,7 @@ describe("getRunKind", () => {
   it("classifies each object field", () => {
     expect(getRunKind(run({ image: {} as never }))).toBe("image");
     expect(getRunKind(run({ textBox: {} as never }))).toBe("textBox");
+    expect(getRunKind(run({ nativeChart: {} as never }))).toBe("nativeChart");
     expect(getRunKind(run({ field: {} as never }))).toBe("field");
     expect(getRunKind(run({ fieldChar: {} as never }))).toBe("fieldChar");
     expect(getRunKind(run({ fieldInstruction: "PAGE" }))).toBe(
@@ -61,16 +64,17 @@ describe("getRunKind", () => {
         run({ footnoteReference: {} as never, image: {} as never, text: "x" }),
       ),
     ).toBe("footnoteReference");
-    expect(getRunKind(run({ image: {} as never, sym: { font: "a", char: "1" } }))).toBe(
-      "image",
-    );
+    expect(
+      getRunKind(run({ image: {} as never, sym: { font: "a", char: "1" } })),
+    ).toBe("image");
   });
 });
 
 describe("isInlineObjectRun", () => {
-  it("is true only for image/textBox", () => {
+  it("is true for image/textBox/nativeChart and non-text objects", () => {
     expect(isInlineObjectRun(run({ image: {} as never }))).toBe(true);
     expect(isInlineObjectRun(run({ textBox: {} as never }))).toBe(true);
+    expect(isInlineObjectRun(run({ nativeChart: {} as never }))).toBe(true);
     expect(isInlineObjectRun(run({ field: {} as never }))).toBe(false);
     expect(isInlineObjectRun(run({ text: "x" }))).toBe(false);
   });
@@ -83,6 +87,7 @@ describe("visitRun", () => {
       opaque: () => "opaque",
       image: () => "image",
       textBox: () => "textBox",
+      nativeChart: () => "nativeChart",
       field: () => "field",
       fieldChar: () => "fieldChar",
       fieldInstruction: () => "fieldInstruction",
@@ -92,6 +97,9 @@ describe("visitRun", () => {
     };
     expect(visitRun(run({ text: "x" }), visitor)).toBe("text");
     expect(visitRun(run({ image: {} as never }), visitor)).toBe("image");
+    expect(visitRun(run({ nativeChart: {} as never }), visitor)).toBe(
+      "nativeChart",
+    );
     expect(visitRun(run({ field: {} as never }), visitor)).toBe("field");
   });
 
@@ -104,6 +112,7 @@ describe("visitRun", () => {
       opaque: () => 0,
       image: (img) => img.image.width,
       textBox: (tb) => tb.textBox.width,
+      nativeChart: () => 0,
       field: () => 0,
       fieldChar: () => 0,
       fieldInstruction: () => 0,
@@ -121,6 +130,7 @@ describe("EditorTextRun discriminated union", () => {
       "text",
       "image",
       "textBox",
+      "nativeChart",
       "field",
       "fieldChar",
       "fieldInstruction",
@@ -130,7 +140,7 @@ describe("EditorTextRun discriminated union", () => {
       "math",
       "opaque",
     ];
-    expect(new Set(kinds).size).toBe(11);
+    expect(new Set(kinds).size).toBe(12);
   });
 
   it("rejects invalid field combinations at compile time", () => {
