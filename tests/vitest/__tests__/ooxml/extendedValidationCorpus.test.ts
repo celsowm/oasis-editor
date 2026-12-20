@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import JSZip from "jszip";
+import { buildDocxFixture } from "./nativeChartWorkbookFixture.js";
 import {
   createEditorDocument,
   createEditorParagraph,
@@ -25,14 +26,17 @@ import {
   insertMathAtSelection,
   insertTextAtSelection,
 } from "@/core/commands/text.js";
+import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
+import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
+import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
+import { attachDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
 import { insertDateField } from "@/core/commands/fieldDate.js";
+import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
 import {
   insertCommentAtSelection,
   replyToComment,
   replaceCommentBody,
 } from "@/core/commands/commentAuthoring.js";
-import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
-import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 
 const out = process.env.OOXML_VALIDATION_CORPUS;
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -397,5 +401,44 @@ describe.skipIf(!out)("OOXML extended characterization corpus", () => {
         .filter((r) => r.kind === "fieldInstruction")
         .map((r) => r.fieldInstruction.trim()),
     ).toEqual(['INDEX \\z "1046"', ...xe.map((raw) => raw.trim())]);
+
+    // OX-021 Slice J: authored native chart DOCX should pass validation.
+    const chartParagraph = createEditorParagraphFromRuns([{ text: "ab" }]);
+    const chartDocument = createEditorDocument([chartParagraph]);
+    const baseState = createEditorStateFromDocument(chartDocument);
+    const caretState = {
+      ...baseState,
+      selection: {
+        anchor: paragraphOffsetToPosition(chartParagraph, 1),
+        focus: paragraphOffsetToPosition(chartParagraph, 1),
+      },
+    };
+    const chartState = insertNativeChartAtSelection(caretState, {
+      kind: "barChart",
+    });
+    const authoredBytes = await exportEditorDocumentToDocx(
+      chartState.document,
+    );
+    await writeFile(
+      join(dir, "chart-authored.docx"),
+      new Uint8Array(authoredBytes),
+    );
+
+    // OX-021 Slice J: source-backed chart DOCX round trip should pass validation.
+    const sourceFixture = await buildDocxFixture({ source: "ref" });
+    const importedDoc = await importDocxToEditorDocument(
+      sourceFixture.buffer,
+    );
+    const attached = await attachDocxSourcePackage(
+      importedDoc,
+      sourceFixture.buffer,
+    );
+    const sourceBacked = await exportEditorDocumentToDocxPreservingSource(
+      attached,
+    );
+    await writeFile(
+      join(dir, "chart-source-backed.docx"),
+      new Uint8Array(sourceBacked),
+    );
   }, 30000);
 });
