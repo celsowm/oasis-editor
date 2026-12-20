@@ -3763,11 +3763,15 @@
     {
       "id": "insert.chart",
       "wordcraftCommand": "insert.chart",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "insertNativeChart",
+      "ribbonId": "editor-toolbar-insert-chart",
+      "tab": "insert",
+      "group": "illustrations",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Chart: No chart data model or chart insertion workflow is exposed in the default app."
+      "notes": "Inserts an authored inline ChartML chart from a literal-cache model (column, line, area, pie, doughnut, scatter) through the shared insertNativeChart command. The gallery is wired and exported as a new chart part with literal caches; embedded workbook synchronization, chart-type/style editing and Word visual parity remain open (OX-021 F)."
     },
     {
       "id": "insert.screenshot",

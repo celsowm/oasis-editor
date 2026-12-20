@@ -115,6 +115,9 @@ export function buildDocumentAndBrowserCommands({
     insertShape: actionCommand("insertShape", (p): void =>
       document.insertShape(String(p)),
     ),
+    insertNativeChart: actionCommand("insertNativeChart", (p): void =>
+      document.insertNativeChart(String(p)),
+    ),
     setShapeFill: actionCommand("setShapeFill", (p): void =>
       document.setShapeFill(p == null ? null : String(p)),
     ),

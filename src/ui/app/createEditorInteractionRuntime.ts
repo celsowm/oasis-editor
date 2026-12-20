@@ -691,6 +691,51 @@ function createEditorInteractionRuntimeImpl(
       height,
     };
   };
+  const selectedAuthoredChartBox = (): {
+    paragraphId: string;
+    startOffset: number;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null => {
+    caretBox();
+    if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
+      return null;
+    const selected = getSelectedObjectRun(
+      state,
+      (run) => run.kind === "nativeChart",
+    );
+    if (!selected || selected.run.kind !== "nativeChart") return null;
+    const snapshot = chartSnapshot();
+    if (!snapshot) return null;
+    const hint = deps.caretHint();
+    const entry = resolvePlacedInstance(
+      (snapshot.inlineCharts ?? []).filter(
+        (object) =>
+          object.paragraphId === selected.paragraph.id &&
+          object.startOffset === selected.offset &&
+          object.endOffset === selected.offset + 1,
+      ),
+      hint && hint.paragraphId === selected.paragraph.id
+        ? {
+            pageIndex: hint.pageIndex,
+            columnIndex: hint.columnIndex,
+            tableCellKey: hint.tableCellKey,
+            top: hint.top,
+          }
+        : undefined,
+    );
+    if (!entry) return null;
+    return {
+      paragraphId: entry.paragraphId,
+      startOffset: entry.startOffset,
+      left: entry.bounds.left - snapshot.surfaceRect.left,
+      top: entry.bounds.top - snapshot.surfaceRect.top,
+      width: entry.bounds.width,
+      height: entry.bounds.height,
+    };
+  };
   const selectedFloatingChartBox = () => {
     caretBox();
     if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
@@ -907,6 +952,7 @@ function createEditorInteractionRuntimeImpl(
     selectedImageRun,
     selectedTextBoxRun,
     selectedChartBox,
+    selectedAuthoredChartBox,
     selectedFloatingChartBox,
     startChartResize,
     anchorMarkerDrag,

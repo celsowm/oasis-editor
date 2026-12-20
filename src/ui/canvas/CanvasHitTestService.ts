@@ -26,6 +26,8 @@ export interface SurfaceHitImage {
   height: number;
   /** Painted page occurrence, used to target repeated instances. */
   pageIndex: number;
+  /** Table-cell occurrence (`tableId:row:cell`) for repeated cell content. */
+  tableCellKey?: string;
   /**
    * True when the hit resolved to an anchored (floating) occurrence. Set for
    * chart hits only: inline charts keep click-to-select, anchored charts arm
@@ -445,14 +447,21 @@ export function resolveCanvasSurfaceHitAtPoint(
     if (chart) {
       const segment = snapshot.paragraphsById
         .get(chart.paragraphId)
-        ?.find(
-          (p) =>
+        ?.find((p) => {
+          const cell = p.tableCell;
+          const tableCellKey = cell
+            ? `${cell.tableId}:${cell.rowIndex}:${cell.cellIndex}`
+            : undefined;
+          return (
             p.pageIndex === chart.pageIndex &&
             p.zone === chart.zone &&
             p.columnIndex === chart.columnIndex &&
+            (chart.tableCellKey === undefined ||
+              tableCellKey === chart.tableCellKey) &&
             chart.startOffset >= p.startOffset &&
-            chart.endOffset <= p.endOffset,
-        );
+            chart.endOffset <= p.endOffset
+          );
+        });
       if (segment) {
         const position = paragraphOffsetToPosition(
           segment.paragraph,
@@ -465,6 +474,7 @@ export function resolveCanvasSurfaceHitAtPoint(
           position,
           source: "canvas-layout",
           resolvedFromParagraph: true,
+          tableCellAnchorPosition: segment.tableCell?.anchorPosition,
           caretViewport: {
             left: chart.bounds.left,
             top: chart.bounds.top,
@@ -478,6 +488,7 @@ export function resolveCanvasSurfaceHitAtPoint(
             floating: chart.floating,
             ...chart.bounds,
             pageIndex: chart.pageIndex,
+            ...(chart.tableCellKey ? { tableCellKey: chart.tableCellKey } : {}),
           },
         };
       }

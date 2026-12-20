@@ -1,4 +1,5 @@
 import { insertShapeAtSelection } from "@/core/commands/shape.js";
+import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
 import {
   alignSelectedFloatingObject,
   nudgeSelectedFloatingObject,
@@ -115,6 +116,10 @@ export function buildEssentialsDocument(
     insertShape: (preset: string): void =>
       options.applyTransactionalState((current): EditorState =>
         insertShapeAtSelection(current, preset),
+      ),
+    insertNativeChart: (kind: string): void =>
+      options.applyTransactionalState((current): EditorState =>
+        insertNativeChartAtSelection(current, { kind }),
       ),
     setShapeFill: (fill: string | null): void =>
       options.applyTransactionalState(

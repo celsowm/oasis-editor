@@ -7,6 +7,8 @@ import {
 import type { CanvasLayoutSnapshot } from "@/ui/canvas/CanvasLayoutSnapshot.js";
 import type { EditorParagraphNode } from "@/core/model.js";
 import { resolveCanvasSurfaceHitAtPoint } from "@/ui/canvas/CanvasHitTestService.js";
+import { buildObjectScene } from "@/layoutProjection/objectScene.js";
+import { createDefaultNativeChartData } from "@/core/commands/nativeChart.js";
 
 function createSnapshotWithInlineImage(): {
   snapshot: CanvasLayoutSnapshot;
@@ -549,5 +551,125 @@ describe("canvas field control affinity",()=>{
     expect(at(131)?.position.fieldBoundaryAffinity).toBe("after-markers");
     expect(at(130)?.position.fieldBoundaryAffinity).toBeUndefined();
     expect(at(120)?.position.fieldBoundaryAffinity).toBeUndefined();
+  });
+});
+
+describe("canvas hit-test service authored chart table cell", () => {
+  it("returns the chart hit with table-cell key and anchor position", () => {
+    const paragraph = createEditorParagraphFromRuns([
+      {
+        text: "\uFFFC",
+        nativeChart: createDefaultNativeChartData({
+          kind: "barChart",
+          width: 120,
+          height: 80,
+        }),
+      },
+    ]);
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const anchorOne = {
+      paragraphId: paragraph.id,
+      runId: "anchor:one",
+      offset: 0,
+    };
+    const anchorTwo = {
+      paragraphId: paragraph.id,
+      runId: "anchor:two",
+      offset: 0,
+    };
+    const baseSegment = {
+      paragraph,
+      paragraphId: paragraph.id,
+      paragraphIndex: 0,
+      zone: "main" as const,
+      pageIndex: 0,
+      columnIndex: 0,
+      startOffset: 0,
+      endOffset: 1,
+      textLength: 1,
+      left: 200,
+      top: 100,
+      width: 120,
+      height: 80,
+      lines: [],
+    };
+    const first = {
+      ...baseSegment,
+      tableCell: {
+        tableId: "tbl",
+        rowIndex: 0,
+        cellIndex: 0,
+        left: 190,
+        top: 90,
+        width: 140,
+        height: 100,
+        anchorPosition: anchorOne,
+      },
+    };
+    const second = {
+      ...baseSegment,
+      tableCell: {
+        tableId: "tbl",
+        rowIndex: 0,
+        cellIndex: 1,
+        left: 190,
+        top: 90,
+        width: 140,
+        height: 100,
+        anchorPosition: anchorTwo,
+      },
+    };
+    const [chart] = buildObjectScene([
+      {
+        kind: "chart",
+        floating: false,
+        paragraphId: paragraph.id,
+        startOffset: 0,
+        endOffset: 1,
+        zone: "main",
+        pageIndex: 0,
+        columnIndex: 0,
+        tableCellKey: "tbl:0:1",
+        left: 200,
+        top: 100,
+        width: 120,
+        height: 80,
+      },
+    ]);
+    const snapshot: CanvasLayoutSnapshot = {
+      surfaceRect: { left: 0, top: 0, width: 900, height: 700 } as DOMRect,
+      pages: [
+        {
+          index: 0,
+          left: 0,
+          top: 0,
+          width: 800,
+          height: 1000,
+          bodyTop: 90,
+          bodyBottom: 910,
+        },
+      ],
+      paragraphs: [first, second],
+      paragraphsById: new Map([[paragraph.id, [first, second]]]),
+      inlineCharts: [chart!],
+      inlineImages: [],
+      floatingImages: [],
+      inlineTextBoxes: [],
+      floatingTextBoxes: [],
+      floatingTables: [],
+      unsupportedRegions: [],
+    } as unknown as CanvasLayoutSnapshot;
+
+    const hit = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      clientX: 250,
+      clientY: 130,
+    });
+    expect(hit?.chart?.tableCellKey).toBe("tbl:0:1");
+    expect(hit?.tableCellAnchorPosition).toEqual(anchorTwo);
+    expect(hit?.paragraphOffset).toBe(0);
   });
 });

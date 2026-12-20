@@ -14,6 +14,7 @@ import { MetricGroup } from "@/ui/components/Toolbar/groups/MetricGroup.js";
 import { SectionGroup } from "@/ui/components/Toolbar/groups/SectionGroup.js";
 import { MarginsGroup } from "@/ui/components/Toolbar/groups/MarginsGroup.js";
 import { ShapeGallery } from "@/ui/components/Toolbar/ShapeGallery.js";
+import { ChartGallery } from "@/ui/components/Toolbar/ChartGallery.js";
 import { SymbolMenu } from "@/ui/components/Toolbar/SymbolMenu.js";
 import { QuickTablesGallery } from "@/ui/components/Toolbar/QuickTablesGallery.js";
 import { TableStyleGallery } from "@/ui/components/Toolbar/TableStyleGallery.js";
@@ -551,6 +552,20 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     content: {
       kind: "custom",
       render: (api) => ShapeGallery({ api }),
+    },
+  });
+  items.push({
+    type: "menu",
+    id: "editor-toolbar-insert-chart",
+    testId: "editor-toolbar-insert-chart",
+    iconName: "chart-column",
+    tooltipKey: "toolbar.charts",
+    labelKey: "toolbar.charts",
+    ribbonSize: "large",
+    panelClass: "oasis-editor-chart-gallery-panel",
+    content: {
+      kind: "custom",
+      render: (api) => ChartGallery({ api }),
     },
   });
   items.push({

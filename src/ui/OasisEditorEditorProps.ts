@@ -65,6 +65,9 @@ export interface OasisEditorEditorOverlayProps {
   selectedFloatingChartBox?: Accessor<
     import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null
   >;
+  selectedAuthoredChartBox?: Accessor<
+    import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null
+  >;
   onChartResizeStart?: (
     direction: ResizeHandleDirection,
     event: PointerEvent,

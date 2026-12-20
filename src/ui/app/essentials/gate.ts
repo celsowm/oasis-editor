@@ -133,7 +133,10 @@ function isInlineObjectSelected(
   const selected =
     getSelectedObjectRun(
       state,
-      (run): boolean => run.kind === "image" || run.kind === "textBox",
+      (run): boolean =>
+        run.kind === "image" ||
+        run.kind === "textBox" ||
+        run.kind === "nativeChart",
     ) !== null;
   bySelection.set(selection, selected);
   return selected;

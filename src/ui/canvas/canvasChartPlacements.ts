@@ -2,6 +2,7 @@ import type {
   EditorDocxSourcePackage,
   EditorDocument,
   EditorLayoutPage,
+  EditorNativeChartData,
   EditorOpaqueRunData,
 } from "@/core/model.js";
 import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
@@ -16,6 +17,7 @@ interface ChartLine {
   fragments: readonly {
     startOffset: number;
     endOffset: number;
+    nativeChart?: EditorNativeChartData;
     opaque?: EditorOpaqueRunData;
   }[];
 }
@@ -26,6 +28,8 @@ interface CollectChartPlacementsOptions {
   paragraphId: string;
   pageIndex: number;
   columnIndex?: number;
+  /** Table-cell occurrence (`tableId:row:cell`) for repeated cell content. */
+  tableCellKey?: string;
   zone: string;
   originLeft: number;
   originTop: number;
@@ -34,17 +38,60 @@ interface CollectChartPlacementsOptions {
 /**
  * Register only unambiguous inline chart occurrences in the main story.
  * Coordinates use the same bottom-aligned rectangle as the chart painter.
- * Table-cell, transformed and anchored occurrences are not admitted by the
- * caller in E3a. This does not authorize a resize or a drag.
+ * Table-cell horizontal occurrences are admitted for authored charts (slice F)
+ * with an explicit `tableCellKey`; transformed (vertical-cell) and anchored
+ * occurrences are not admitted. This does not authorize a resize or a drag.
  */
 export function collectInlineChartPlacements(
   options: CollectChartPlacementsOptions,
 ): PlacedObjectPlacement[] {
-  if (options.zone !== "main" || !options.source) return [];
+  if (options.zone !== "main") return [];
   const placements: PlacedObjectPlacement[] = [];
   for (const line of options.lines) {
     for (const fragment of line.fragments) {
+      const authored = fragment.nativeChart;
+      if (authored) {
+        if (
+          fragment.endOffset !== fragment.startOffset + 1 ||
+          !Number.isFinite(authored.width) ||
+          !Number.isFinite(authored.height) ||
+          authored.width <= 0 ||
+          authored.height <= 0
+        ) {
+          continue;
+        }
+        const authoredSlot = line.slots.find(
+          (s) => s.offset === fragment.startOffset,
+        );
+        if (!authoredSlot) continue;
+        const authoredRect = resolveInlineObjectRect({
+          originLeft: options.originLeft,
+          originTop: options.originTop,
+          lineTop: line.top,
+          lineHeight: line.height,
+          slotLeft: authoredSlot.left,
+          objectWidth: authored.width,
+          objectHeight: authored.height,
+        });
+        if (!Object.values(authoredRect).every(Number.isFinite)) continue;
+        placements.push({
+          kind: "chart",
+          floating: false,
+          paragraphId: options.paragraphId,
+          startOffset: fragment.startOffset,
+          endOffset: fragment.endOffset,
+          zone: options.zone,
+          pageIndex: options.pageIndex,
+          columnIndex: options.columnIndex,
+          ...(options.tableCellKey
+            ? { tableCellKey: options.tableCellKey }
+            : {}),
+          ...authoredRect,
+        });
+        continue;
+      }
       const run = fragment.opaque;
+      if (!options.source) continue;
       if (
         run?.objectKind !== "chart" ||
         run.placement !== "inline" ||
@@ -82,6 +129,7 @@ export function collectInlineChartPlacements(
         zone: options.zone,
         pageIndex: options.pageIndex,
         columnIndex: options.columnIndex,
+        ...(options.tableCellKey ? { tableCellKey: options.tableCellKey } : {}),
         ...rect,
       });
     }

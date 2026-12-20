@@ -1,4 +1,4 @@
-import type { EditorDocument } from "@/core/model.js";
+import type { EditorDocument, EditorNativeChartData } from "@/core/model.js";
 import type { EditorOpaqueRunData } from "@/core/model/types/nodes.js";
 import type {
   OasisPdfPathSegment,
@@ -215,6 +215,32 @@ export function drawNativeChartSceneToPdf(
     }
   } finally {
     writer.restoreGraphicsState(pageIndex);
+  }
+}
+
+export function drawAuthoredNativeChartToPdf(
+  writer: OasisPdfWriter,
+  fonts: PdfFontRegistry,
+  pageIndex: number,
+  chart: EditorNativeChartData,
+  rect: { x: number; y: number; width: number; height: number },
+): boolean {
+  try {
+    const result = layoutDecoratedChart(chart.model, rect.width, rect.height, {
+      measure: measureChartPreviewText,
+    });
+    if (result.kind !== "scene") return false;
+    drawNativeChartSceneToPdf(
+      writer,
+      fonts,
+      pageIndex,
+      result.scene,
+      rect.x,
+      rect.y,
+    );
+    return true;
+  } catch {
+    return false;
   }
 }
 

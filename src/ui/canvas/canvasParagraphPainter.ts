@@ -17,7 +17,10 @@ import { createEditorLogger } from "@/utils/logger.js";
 import { CANVAS_MUTED_MARK_COLOR } from "./canvasTheme.js";
 import { resolveListPrefix } from "./listNumbering.js";
 import { paintTextBox } from "./canvasTextBoxPainter.js";
-import { tryPaintNativeChart } from "./canvasNativeChartPainter.js";
+import {
+  paintAuthoredNativeChart,
+  tryPaintNativeChart,
+} from "./canvasNativeChartPainter.js";
 import { resolveTextBoxRenderHeight } from "./textBoxRenderHeight.js";
 import { resolveInlineObjectRect } from "./canvasInlineReaders.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
@@ -473,6 +476,29 @@ export function drawParagraph(
                 Math.max(1, rect.width - 8),
               );
             }
+            ctx.restore();
+          }
+        }
+      } else if (fragment.nativeChart) {
+        const slot = slotByOffset.get(fragment.startOffset);
+        if (slot) {
+          const chart = fragment.nativeChart;
+          const rect = resolveInlineObjectRect({
+            originLeft: originX,
+            originTop: originY,
+            lineTop: line.top,
+            lineHeight: line.height,
+            slotLeft: slot.left,
+            objectWidth: chart.width,
+            objectHeight: chart.height,
+          });
+          if (!paintAuthoredNativeChart(ctx, chart, rect)) {
+            ctx.save();
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
             ctx.restore();
           }
         }

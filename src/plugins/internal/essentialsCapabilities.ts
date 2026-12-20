@@ -270,6 +270,7 @@ export interface EssentialsDocumentCapability {
   insertHtml: (html: string) => void;
   insertImage: () => void;
   insertShape: (preset: string) => void;
+  insertNativeChart: (kind: string) => void;
   openSymbolDialog: () => void;
   openEquationDialog: () => void;
   openCommandSearch: () => void;

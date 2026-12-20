@@ -310,7 +310,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `insert.onlinePictures` | `insert.onlinePicture` | — | — | missing | missing | missing | unverified |
 | `insert.models3d` | `insert.model3d` | — | — | missing | missing | missing | unverified |
 | `insert.smartArt` | `insert.smartArt` | — | — | missing | missing | missing | unverified |
-| `insert.chart` | `insert.chart` | — | — | missing | missing | missing | unverified |
+| `insert.chart` | `insert.chart` | `insertNativeChart` | `insert/illustrations` | partial | partial | partial | unverified |
 | `insert.screenshot` | `insert.screenshot` | — | — | missing | missing | missing | unverified |
 | `insert.drawingCanvas` | `insert.canvas` | — | — | missing | missing | missing | unverified |
 | `insert.getAddIns` | `addins.get` | — | — | missing | missing | missing | unverified |
@@ -864,7 +864,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 297. **insert.onlinePictures:** Online Pictures: Oasis can insert a local image, but no online image search/source picker is exposed in the default app.
 298. **insert.models3d:** 3D Models: No 3D model importer, viewer or insertion workflow is exposed.
 299. **insert.smartArt:** SmartArt: No SmartArt diagram model or insertion workflow is exposed in the default app.
-300. **insert.chart:** Chart: No chart data model or chart insertion workflow is exposed in the default app.
+300. **insert.chart:** Inserts an authored inline ChartML chart from a literal-cache model (column, line, area, pie, doughnut, scatter) through the shared insertNativeChart command. The gallery is wired and exported as a new chart part with literal caches; embedded workbook synchronization, chart-type/style editing and Word visual parity remain open (OX-021 F).
 301. **insert.screenshot:** Screenshot: No screen-capture insertion workflow is exposed. Browser screenshot testing utilities are not a user-facing document action.
 302. **insert.drawingCanvas:** Drawing Canvas: The editor uses a canvas renderer, but it does not expose an insertable Drawing Canvas object or drawing-area workflow.
 303. **insert.getAddIns:** Get Add-ins: No add-in store, discovery surface or add-in installation workflow is exposed in the default app.

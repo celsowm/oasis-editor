@@ -613,12 +613,14 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     startOffset: number,
     top: number,
     pageIndex: number,
+    tableCellKey?: string,
   ): void => {
     deps.reportCaretVisualHint?.({
       paragraphId: hit.paragraphId,
       offset: startOffset,
       top,
       pageIndex,
+      ...(tableCellKey ? { tableCellKey } : {}),
     });
   };
 
@@ -886,6 +888,7 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
         hit.chart.startOffset,
         hit.chart.top,
         hit.chart.pageIndex,
+        hit.chart.tableCellKey,
       );
       stopDragging();
       deps.focusInputAfterPointerSelection();

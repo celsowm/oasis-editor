@@ -1,4 +1,4 @@
-import type { EditorState } from "@/core/model.js";
+import type { EditorNativeChartData, EditorState } from "@/core/model.js";
 import type { EditorOpaqueRunData } from "@/core/model/types/nodes.js";
 import {
   layoutDecoratedChart,
@@ -139,6 +139,24 @@ export function paintNativeChartScene(
     }
   } finally {
     ctx.restore();
+  }
+}
+
+/** Paint an authored inline native chart from its model data. */
+export function paintAuthoredNativeChart(
+  ctx: CanvasRenderingContext2D,
+  chart: EditorNativeChartData,
+  rect: { left: number; top: number; width: number; height: number },
+): boolean {
+  try {
+    const layout = layoutDecoratedChart(chart.model, rect.width, rect.height, {
+      measure: measureChartPreviewText,
+    });
+    if (layout.kind !== "scene") return false;
+    paintNativeChartScene(ctx, layout.scene, rect.left, rect.top);
+    return true;
+  } catch {
+    return false;
   }
 }
 

@@ -9,6 +9,7 @@ import {
   type EditorState,
 } from "@/core/model.js";
 import { selectionContainsOpaqueObject } from "@/core/commands/clipboard.js";
+import { createDefaultNativeChartData } from "@/core/commands/nativeChart.js";
 import { mergeClipboardFormatting } from "@/core/commands/clipboardMergeFormatting.js";
 import { cutEditorSelection, writeEditorSelectionToClipboard } from "@/ui/app/clipboardWrite.js";
 import { pasteFromSystemClipboard, type ClipboardPasteDeps } from "@/ui/app/clipboardPaste.js";
@@ -105,6 +106,42 @@ describe("clipboard Cut uses confirmed writes", () => {
     expect(issue).toHaveBeenCalledWith("unsupported");
     expect(writeText).not.toHaveBeenCalled();
     expect(p.runs.some(r=>r.kind==="opaque")).toBe(true);
+    expect(app.clear).not.toHaveBeenCalled();
+  });
+
+  it("does not write or cut a selection containing an authored native chart", async () => {
+    const app = harness(1, 5);
+    const p = getDocumentParagraphs(app.state.document)[0]!;
+    p.runs = [
+      { id: "run:before", kind: "text", text: "he" },
+      {
+        id: "run:authored-chart",
+        kind: "nativeChart",
+        text: "\uFFFC",
+        nativeChart: createDefaultNativeChartData({ kind: "barChart" }),
+      },
+      { id: "run:after", kind: "text", text: "lo world" },
+    ];
+    const selection = {
+      anchor: paragraphOffsetToPosition(p, 1),
+      focus: paragraphOffsetToPosition(p, 5),
+    };
+    const snapshot = { ...app.state, selection };
+    const issue = vi.fn();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    expect(selectionContainsOpaqueObject(snapshot)).toBe(true);
+    expect(await writeEditorSelectionToClipboard(snapshot, issue)).toBe(false);
+    expect(
+      await cutEditorSelection({
+        ...app.deps,
+        state: () => snapshot,
+        onIssue: issue,
+      }),
+    ).toBe(false);
+    expect(issue).toHaveBeenCalledWith("unsupported");
+    expect(writeText).not.toHaveBeenCalled();
+    expect(p.runs.some((run) => run.kind === "nativeChart")).toBe(true);
     expect(app.clear).not.toHaveBeenCalled();
   });
 

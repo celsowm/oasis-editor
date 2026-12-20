@@ -143,6 +143,30 @@ describe("resize handle cursors", () => {
     dispose2();
   });
 
+  it("paints an authored chart selection frame without handles", () => {
+    const host = document.createElement("div");
+    const dispose = render(
+      () =>
+        ResizeHandlesOverlay({
+          box: () => BOX,
+          readOnly: true,
+          variantClass:
+            "oasis-editor-chart-selection-overlay oasis-editor-authored-chart-selection-overlay",
+          onResizeStart: (): void => undefined,
+        }),
+      host,
+    );
+    const overlay = host.querySelector(
+      ".oasis-editor-authored-chart-selection-overlay",
+    ) as HTMLElement | null;
+    expect(overlay).not.toBeNull();
+    expect(overlay!.style.display).not.toBe("none");
+    expect(overlay!.style.pointerEvents).toBe("none");
+    expect(overlay!.querySelector("[data-direction]")).toBeNull();
+    expect(overlay!.querySelector(".oasis-editor-rotate-handle")).toBeNull();
+    dispose();
+  });
+
   it("renders no interactive handles when nothing is selected", () => {
     const host = document.createElement("div");
     const dispose = render(

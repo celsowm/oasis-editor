@@ -466,3 +466,38 @@ fields, stacked/percent/area/scatter geometry, formatted ticks and raw stacked
 labels, scatter x ticks and shared Canvas/PDF polygon and data-label output.
 No Word visual parity, encoding, or new capability status is claimed; CI and
 visual qualification remain pending.
+
+## F authored chart creation and ChartML export (draft; unqualified)
+
+This slice adds creation of new authored inline charts without changing the
+qualified source-backed B–E4c3b path. A chart is stored as a non-opaque
+`nativeChart` run carrying `EditorNativeChartData` (`width`, `height` and a
+`NativeChartModel`), so the source package/XML/workbook remain immutable and
+existing opaque charts keep their qualified projection and interaction
+contracts.
+
+- `insertNativeChartAtSelection` creates literal-cache defaults for column,
+  line, area, pie, doughnut and scatter families, with bounded extents
+  (default 480×288 px, clamped to 120×100…4096) and rejects locked documents
+  and protected field selections. Unknown kinds fall back to a column chart.
+- The ChartML serializer emits `c:strLit`/`c:numLit` caches only (no
+  `c:f`/`externalData` workbook relationship), schema-ordered chart groups,
+  series, title/legend/data labels and axes for supported families. DOCX export
+  allocates `word/charts/chartN.xml` parts, chart relationships
+  (`rIdOasisChartN`), content-type overrides and drawing references; generated
+  paths and relationship IDs avoid source-package collisions.
+- Canvas and vector PDF paint authored charts through the shared
+  `layoutDecoratedChart`/chart scene pipeline with the same paragraph/slot
+  geometry as inline images. Horizontal table-cell placements participate in
+  snapshot geometry and hit testing with `tableCellKey`; narrow cells scale
+  authored charts with image fitting. Authored charts show a read-only selection
+  frame and exclude link ranges like images.
+
+Deliberately limited in F: no embedded workbook or data editor (slice H), no
+theme/style-aware contextual ribbon (slice I), no resize/rotate/drag handles for
+authored charts, no authored-chart clipboard copy/cut (`unsupported` result),
+and authored placements in vertical table cells or headers/footers are not
+admitted. Re-import of an exported DOCX presents generated charts through the
+existing opaque source-backed path, so the authored model does not survive a
+round trip. No Word visual parity, new capability status or qualification claim
+is made by this draft; CI and visual review remain pending.

@@ -252,10 +252,14 @@ export function collectSnapshotParagraph(
       block.layout.displayOffsetMap,
     ),
   });
+  const hasAuthoredNativeChart = block.layout.lines.some((line) =>
+    line.fragments.some((fragment) => Boolean(fragment.nativeChart)),
+  );
   if (
     ctx.chartPlacements &&
     !block.layout.displayOffsetMap &&
-    (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0
+    (hasAuthoredNativeChart ||
+      (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0)
   ) {
     ctx.chartPlacements.push(
       ...collectInlineChartPlacements({
@@ -488,6 +492,27 @@ export function collectSnapshotTable(
           revisionAuthor: cell.revision?.author,
         },
       });
+      if (
+        ctx.chartPlacements &&
+        !isVerticalCell &&
+        paragraphLayout.lines.some((line) =>
+          line.fragments.some((fragment) => Boolean(fragment.nativeChart)),
+        )
+      ) {
+        ctx.chartPlacements.push(
+          ...collectInlineChartPlacements({
+            source: undefined,
+            lines: paragraphLayout.lines,
+            paragraphId,
+            pageIndex: page.index,
+            columnIndex: block.columnIndex,
+            tableCellKey: `${cell.tableId}:${toDocumentRowIndex(cell.rowIndex)}:${cell.cellIndex}`,
+            zone,
+            originLeft: paragraphLayout.originX,
+            originTop: paragraphLayout.originY,
+          }),
+        );
+      }
       inlineImages.push(
         ...collectInlineImagesFromLines({
           lines: paragraphLayout.lines,

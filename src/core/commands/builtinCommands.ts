@@ -345,6 +345,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "tableDistributeRows",
   "insertTable",
   "insertShape",
+  "insertNativeChart",
   "setShapeFill",
   "setShapeOutline",
   "setShapeOutlineWidth",
