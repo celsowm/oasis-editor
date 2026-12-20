@@ -372,6 +372,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "updateNativeChartProperties",
   "chartType",
   "toggleChartTitle",
+  "setNativeChartTitle",
   "toggleChartLegend",
   "toggleChartCategoryAxis",
   "toggleChartValueAxis",

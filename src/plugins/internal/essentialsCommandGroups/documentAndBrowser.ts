@@ -288,6 +288,20 @@ export function buildDocumentAndBrowserCommands({
         };
       },
     ),
+    setNativeChartTitle: actionCommand(
+      "setNativeChartTitle",
+      (p): void => {
+        if (typeof p !== "string") return;
+        document.updateNativeChartProperties({ title: p || null });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        return {
+          isEnabled: model !== null,
+          isActive: Boolean(model?.title),
+        };
+      },
+    ),
     toggleChartLegend: actionCommand(
       "toggleChartLegend",
       (): void => {

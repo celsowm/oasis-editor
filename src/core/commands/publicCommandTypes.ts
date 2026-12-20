@@ -507,6 +507,7 @@ export interface OasisCommandPayloads {
   updateNativeChartProperties: UpdateNativeChartPropertiesOptions;
   chartType: string;
   toggleChartTitle: undefined;
+  setNativeChartTitle: string;
   toggleChartLegend: undefined;
   toggleChartCategoryAxis: undefined;
   toggleChartValueAxis: undefined;
