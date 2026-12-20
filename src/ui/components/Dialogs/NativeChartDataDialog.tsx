@@ -41,6 +41,8 @@ export interface NativeChartDataDialogProps {
   isOpen: boolean;
   model?: NativeChartModel;
   initialDraft?: NativeChartDataDraft;
+  /** Source-backed charts keep their series/point shape and workbook refs. */
+  sourceBacked?: boolean;
   onClose: () => void;
   onApply: (draft: NativeChartDataDraft) => void;
 }
@@ -78,10 +80,26 @@ export function NativeChartDataDialog(
     setDraft((current) => (current ? update(current) : current));
   };
 
+  const parseOptions = ():
+    { allowSourceFormulas: boolean; lockShape: boolean } | undefined =>
+    props.sourceBacked
+      ? { allowSourceFormulas: true, lockShape: true }
+      : undefined;
+
   const parseResult = createMemo((): NativeChartDataParseResult | null => {
     const current = draft();
     if (!current || !props.model) return null;
-    return parseNativeChartDataDraft(props.model, current);
+    return parseNativeChartDataDraft(props.model, current, parseOptions());
+  });
+
+  const baselineModel = createMemo((): NativeChartModel | null => {
+    if (!props.model || !props.initialDraft) return null;
+    const result = parseNativeChartDataDraft(
+      props.model,
+      props.initialDraft,
+      parseOptions(),
+    );
+    return result.ok ? result.model : null;
   });
 
   const errorMessage = (error: NativeChartDataError): string => {
@@ -144,8 +162,9 @@ export function NativeChartDataDialog(
 
   const canApply = createMemo((): boolean => {
     const result = parseResult();
-    if (!result?.ok || !props.model) return false;
-    return !nativeChartDataModelEqual(props.model, result.model);
+    const baseline = baselineModel();
+    if (!result?.ok || !baseline) return false;
+    return !nativeChartDataModelEqual(baseline, result.model);
   });
 
   const seriesIndexes = createMemo((): number[] => {
@@ -272,10 +291,11 @@ export function NativeChartDataDialog(
       <Show when={draft()} fallback={null}>
         {(current) => {
           const scatter = (): boolean => isScatterKind(current(), props.model);
+          const fixedShape = (): boolean => Boolean(props.sourceBacked);
           const atLimitSeries = (): boolean =>
-            current().series.length >= NATIVE_CHART_MAX_SERIES;
+            fixedShape() || current().series.length >= NATIVE_CHART_MAX_SERIES;
           const atLimitPoints = (): boolean =>
-            current().pointCount >= NATIVE_CHART_MAX_POINTS;
+            fixedShape() || current().pointCount >= NATIVE_CHART_MAX_POINTS;
           return (
             <>
               <div class="oasis-editor-native-chart-data-toolbar">
@@ -308,7 +328,11 @@ export function NativeChartDataDialog(
                   </Button>
                 </div>
                 <StatusText tone="muted">
-                  {t("dialog.nativeChartData.help")}
+                  {t(
+                    props.sourceBacked
+                      ? "dialog.nativeChartData.sourceHelp"
+                      : "dialog.nativeChartData.help",
+                  )}
                 </StatusText>
               </div>
 
@@ -362,7 +386,10 @@ export function NativeChartDataDialog(
                                     label={t(
                                       "dialog.nativeChartData.removeSeries",
                                     )}
-                                    disabled={current().series.length <= 1}
+                                    disabled={
+                                      fixedShape() ||
+                                      current().series.length <= 1
+                                    }
                                     data-testid={`editor-native-chart-data-remove-series-${seriesIndex}`}
                                     onClick={(): void =>
                                       updateDraft((draftValue) =>
@@ -461,7 +488,9 @@ export function NativeChartDataDialog(
                                   label={t(
                                     "dialog.nativeChartData.removePoint",
                                   )}
-                                  disabled={current().pointCount <= 1}
+                                  disabled={
+                                    fixedShape() || current().pointCount <= 1
+                                  }
                                   data-testid={`editor-native-chart-data-remove-point-${pointIndex}`}
                                   onClick={(): void =>
                                     updateDraft((draftValue) =>
@@ -522,7 +551,9 @@ export function NativeChartDataDialog(
                                   label={t(
                                     "dialog.nativeChartData.removeSeries",
                                   )}
-                                  disabled={current().series.length <= 1}
+                                  disabled={
+                                    fixedShape() || current().series.length <= 1
+                                  }
                                   data-testid={`editor-native-chart-data-remove-series-${seriesIndex}`}
                                   onClick={(): void =>
                                     updateDraft((draftValue) =>
@@ -573,7 +604,9 @@ export function NativeChartDataDialog(
                                   label={t(
                                     "dialog.nativeChartData.removePoint",
                                   )}
-                                  disabled={current().pointCount <= 1}
+                                  disabled={
+                                    fixedShape() || current().pointCount <= 1
+                                  }
                                   data-testid={`editor-native-chart-data-remove-point-${pointIndex}`}
                                   onClick={(): void =>
                                     updateDraft((draftValue) =>

@@ -546,3 +546,55 @@ in-document `nativeChart` model; generated ChartML export continues to write
 literal caches without `externalData`. No Word visual parity, capability
 registry upgrade or qualification claim is made by this draft; CI and visual
 review remain pending.
+
+## H source-backed chart data and embedded workbook synchronization (draft; unqualified)
+
+This slice extends the G data editor to supported source-backed opaque charts
+without changing the qualified B–E4c3b source-backed interactions or F/G
+authored-chart behavior. The captured DOCX/XLSX source package remains
+immutable in memory; pending edits are staged on
+`EditorDocument.nativeChartDataIntent` and re-derived from the original source
+at export time.
+
+- `nativeChartWorkbook.ts` reads the bounded base64-encoded XLSX package,
+  resolves workbook/sheet relationships, parses only direct one-sheet cell or
+  one-dimensional contiguous range formulas (`Sheet1!$B$2:$B$5`, optional `$`,
+  quoted names), rejects functions, external workbook prefixes, 2-D ranges and
+  malformed references, and patches sheet XML cells/rows (new cells/rows,
+  inline strings, numbers and blank clears). Formula cells fail closed. Raw
+  ZIP replacement rewrites only the changed sheet entries, preserving
+  untouched entries' compressed bytes, metadata and central directory order.
+- `nativeChartDataEdit.ts` re-projects a chart edit from the original model,
+  sorts series DOM nodes by `order`, validates supported `strRef`/`numRef` and
+  literal caches, updates chart caches and referenced workbook cells
+  atomically, rejects changed chart metadata/series identities/point counts,
+  numeric category caches, unsupported formulas, shared workbooks and changed
+  extra fields, then verifies the patched chart re-projects to the requested
+  data.
+- `updateSelectedNativeChartData` accepts supported source-backed opaque charts
+  in the main story of an editable, unprotected document, stages a validated
+  intent with target identity and never mutates the source package. Reverting
+  to original data clears the intent; ineligible charts stay read-only.
+  Resize, anchor, delete, relocation and opaque-transfer commands and their
+  export validators reject conflicting data intents, and export re-validates
+  target identity, paragraph/run location and intent freshness.
+- `applyNativeChartData` audits the ordinary source-preserving export before
+  patching, confirms the target chart/workbook parts still match the immutable
+  source, rewrites only the chart XML and modified XLSX entries, and the final
+  `auditOpaqueObjectPreservation` accepts a narrowly scoped data authorization:
+  only the identified chart and (when present) its workbook part may differ
+  while all relationships, other closure parts and other opaque objects remain
+  preserved. Combined data/deletion/relocation/resize/anchor intents fail.
+- `NativeChartDataDialog` opens for supported source-backed charts with
+  fixed-shape editing (no add/remove series or points), source-specific help
+  text and source-backed parsing (`allowSourceFormulas`, `lockShape`). Canvas
+  and vector PDF preview overlay the pending intent through
+  `resolveNativeChartPreviewModel` without touching the source package.
+
+Deliberately limited in H: no formula editing, chart-type/style/theme changes
+or series/point count changes; no 2-D ranges, multi-sheet ranges, shared
+workbooks, external workbook links, encrypted/zip64 workbooks, pivot charts or
+unsupported chart families; only main-story inline charts are eligible. The
+dialog and preview path are covered by unit/UI tests and synthetic
+DOCX/XLSX round trips, not by Word visual parity, browser qualification,
+capability registry upgrade or CI claims; qualification remains pending.

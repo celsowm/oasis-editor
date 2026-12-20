@@ -143,6 +143,7 @@ export function EditorDialogsLayer(
         isOpen={nativeChartDataDialog().isOpen}
         model={nativeChartDataDialog().model}
         initialDraft={nativeChartDataDialog().initialDraft}
+        sourceBacked={nativeChartDataDialog().sourceBacked}
         onClose={(): void => {
           setNativeChartDataDialog({ isOpen: false });
           props.focusInput();

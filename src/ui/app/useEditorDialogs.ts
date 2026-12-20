@@ -10,6 +10,7 @@ export interface NativeChartDataDialogState {
   isOpen: boolean;
   model?: NativeChartModel;
   initialDraft?: NativeChartDataDraft;
+  sourceBacked?: boolean;
 }
 
 export interface EditorDialogsState {

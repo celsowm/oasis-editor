@@ -614,6 +614,8 @@ export const ptBR = {
   "dialog.nativeChartData.title": "Dados do Gráfico",
   "dialog.nativeChartData.help":
     "Edite valores, nomes de séries e categorias. Deixe um valor em branco para ignorar o ponto.",
+  "dialog.nativeChartData.sourceHelp":
+    "Este gráfico está conectado a uma pasta de trabalho incorporada. Valores, nomes e categorias são salvos nos dois; a quantidade de séries e pontos permanece fixa.",
   "dialog.nativeChartData.addSeries": "Adicionar Série",
   "dialog.nativeChartData.addCategory": "Adicionar Categoria",
   "dialog.nativeChartData.addPoint": "Adicionar Ponto",

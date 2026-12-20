@@ -609,6 +609,8 @@ export const en = {
   "dialog.nativeChartData.title": "Chart Data",
   "dialog.nativeChartData.help":
     "Edit values, series names, and categories. Leave a value blank to skip the point.",
+  "dialog.nativeChartData.sourceHelp":
+    "This chart is connected to an embedded workbook. Values, names and categories are saved to both; the series and point count stay fixed.",
   "dialog.nativeChartData.addSeries": "Add Series",
   "dialog.nativeChartData.addCategory": "Add Category",
   "dialog.nativeChartData.addPoint": "Add Point",

@@ -1,15 +1,11 @@
 import { createEditorClipboardActions } from "./app/createEditorClipboardActions.js";
 import { ClipboardFeedback } from "./components/ClipboardFeedback.js";
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
-import {
-  type EditorState,
-  EditorSelection,
-  getRunNativeChart,
-} from "@/core/model.js";
+import { type EditorState, EditorSelection } from "@/core/model.js";
 import {
   canEditSelectedNativeChartData,
   createNativeChartDataDraft,
-  getSelectedAuthoredNativeChart,
+  getSelectedNativeChartData,
 } from "@/core/commands/nativeChartData.js";
 
 import { createEditorLogger } from "@/utils/logger.js";
@@ -230,13 +226,15 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     if (isReadOnly()) return;
     const current = getStateSnapshot();
     if (!canEditSelectedNativeChartData(current)) return;
-    const selected = getSelectedAuthoredNativeChart(current);
-    const chart = selected && getRunNativeChart(selected.run);
-    if (!chart) return;
+    const selected = getSelectedNativeChartData(current);
+    if (!selected) return;
     setNativeChartDataDialog({
       isOpen: true,
-      model: chart.model,
-      initialDraft: createNativeChartDataDraft(chart.model),
+      model: selected.model,
+      initialDraft:
+        current.document.nativeChartDataIntent?.draft ??
+        createNativeChartDataDraft(selected.model),
+      sourceBacked: selected.sourceBacked,
     });
   };
 

@@ -6,7 +6,7 @@ import {
   type DecoratedChartScene,
 } from "@/ooxml/word/nativeChartDecorations.js";
 import type { ChartPrimitive } from "@/ooxml/word/nativeChartLayout.js";
-import { resolveNativeChartRun } from "@/ooxml/word/nativeChartSource.js";
+import { resolveNativeChartPreviewModel } from "@/core/commands/nativeChartData.js";
 import {
   chartPreviewColor,
   chartPreviewFontSize,
@@ -169,19 +169,17 @@ export function tryPaintNativeChart(
   state: EditorState,
   run: EditorOpaqueRunData,
   rect: { left: number; top: number; width: number; height: number },
+  paragraphId?: string,
 ): boolean {
-  const resolved = resolveNativeChartRun(state.document.sourcePackage, run);
-  if (resolved.kind !== "projected") return false;
+  const model = paragraphId
+    ? resolveNativeChartPreviewModel(state.document, paragraphId, run)
+    : undefined;
+  if (!model) return false;
   ctx.save();
   try {
-    const layout = layoutDecoratedChart(
-      resolved.object.chart,
-      rect.width,
-      rect.height,
-      {
-        measure: measureChartPreviewText,
-      },
-    );
+    const layout = layoutDecoratedChart(model, rect.width, rect.height, {
+      measure: measureChartPreviewText,
+    });
     if (layout.kind !== "scene") return false;
     paintNativeChartScene(ctx, layout.scene, rect.left, rect.top);
     return true;

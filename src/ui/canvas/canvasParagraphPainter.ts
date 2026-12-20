@@ -454,7 +454,9 @@ export function drawParagraph(
             rect.width = width;
             rect.height = height;
           }
-          if (!tryPaintNativeChart(ctx, state, object, rect)) {
+          if (
+            !tryPaintNativeChart(ctx, state, object, rect, fragment.paragraphId)
+          ) {
             ctx.save();
             ctx.fillStyle = "#f1f5f9";
             ctx.fillRect(rect.left, rect.top, rect.width, rect.height);

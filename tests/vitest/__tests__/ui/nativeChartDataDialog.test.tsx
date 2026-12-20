@@ -36,6 +36,7 @@ function mountDialog(
     initialDraft: NativeChartDataDraft;
     onApply: (draft: NativeChartDataDraft) => void;
     onClose: () => void;
+    sourceBacked: boolean;
   }> = {},
 ) {
   const model = overrides.model ?? createDefaultNativeChartData({ kind }).model;
@@ -56,6 +57,7 @@ function mountDialog(
           isOpen
           model={model}
           initialDraft={initialDraft}
+          sourceBacked={overrides.sourceBacked}
           onClose={onClose}
           onApply={onApply}
         />
@@ -320,6 +322,39 @@ describe("NativeChartDataDialog", () => {
     expect(draft.series[0]!.values[1]).toBe("4.5");
     expect(host.textContent).toContain("X Value");
     expect(host.textContent).toContain("Y Value");
+    dispose();
+  });
+
+  it("locks source-backed charts to their series and point shape", () => {
+    const { host, onApply, dispose } = mountDialog("barChart", {
+      sourceBacked: true,
+    });
+    expect(host.textContent).toContain(
+      "This chart is connected to an embedded workbook.",
+    );
+    for (const testId of [
+      "editor-native-chart-data-add-series",
+      "editor-native-chart-data-add-point",
+      "editor-native-chart-data-remove-series-0",
+      "editor-native-chart-data-remove-point-0",
+    ]) {
+      const button = host.querySelector<HTMLButtonElement>(
+        `[data-testid='${testId}']`,
+      )!;
+      expect(button.disabled, testId).toBe(true);
+    }
+    const apply = host.querySelector<HTMLButtonElement>(
+      "[data-testid='editor-native-chart-data-apply']",
+    )!;
+    typeInto(inputAt(host, "editor-native-chart-data-value-0-0"), "31");
+    expect(apply.disabled).toBe(false);
+    apply.click();
+    expect(onApply).toHaveBeenCalledOnce();
+    const draft = (
+      onApply.mock.calls[0] as unknown as [NativeChartDataDraft]
+    )[0];
+    expect(draft.series[0]!.values[0]).toBe("31");
+    expect(draft.series).toHaveLength(2);
     dispose();
   });
 });

@@ -14,7 +14,7 @@ import type {
   ChartPrimitive,
   ChartXY,
 } from "@/ooxml/word/nativeChartLayout.js";
-import { resolveNativeChartRun } from "@/ooxml/word/nativeChartSource.js";
+import { resolveNativeChartPreviewModel } from "@/core/commands/nativeChartData.js";
 import {
   CHART_PREVIEW_FONT,
   chartPreviewColor,
@@ -251,15 +251,15 @@ export function tryDrawNativeChartToPdf(
   document: EditorDocument,
   run: EditorOpaqueRunData,
   rect: { x: number; y: number; width: number; height: number },
+  paragraphId?: string,
 ): boolean {
-  const resolved = resolveNativeChartRun(document.sourcePackage, run);
-  if (resolved.kind !== "projected") return false;
-  const result = layoutDecoratedChart(
-    resolved.object.chart,
-    rect.width,
-    rect.height,
-    { measure: measureChartPreviewText },
-  );
+  const model = paragraphId
+    ? resolveNativeChartPreviewModel(document, paragraphId, run)
+    : undefined;
+  if (!model) return false;
+  const result = layoutDecoratedChart(model, rect.width, rect.height, {
+    measure: measureChartPreviewText,
+  });
   if (result.kind !== "scene") return false;
   drawNativeChartSceneToPdf(
     writer,

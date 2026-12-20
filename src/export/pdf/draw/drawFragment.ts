@@ -298,6 +298,7 @@ export async function drawFragmentText(
         document,
         fragment.opaque,
         { x, y, width: w, height: h },
+        paragraph.id,
       )
     ) {
       return;
