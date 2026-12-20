@@ -6,7 +6,10 @@ import {
 } from "@/core/editorState.js";
 import {
   addNativeSmartArtShape,
+  createDefaultSmartArtData,
+  createDefaultSmartArtModel,
   demoteNativeSmartArtNode,
+  insertNativeSmartArtAtSelection,
   promoteNativeSmartArtNode,
   removeNativeSmartArtNode,
   setNativeSmartArtLayout,
@@ -242,5 +245,80 @@ describe("OX-022 SmartArt commands", () => {
       const next = removeNativeSmartArtNode(state, "missing");
       expect(next).toBe(state);
     });
+  });
+});
+
+describe("OX-022 SmartArt insertion", () => {
+  it("createDefaultSmartArtModel builds a root with three children", () => {
+    const model = createDefaultSmartArtModel("process");
+    expect(model.layout).toBe("process");
+    expect(model.roots).toEqual(["1"]);
+    expect(model.nodes.size).toBe(4);
+    expect(model.nodes.get("1")!.children).toEqual(["2", "3", "4"]);
+    expect(model.nodes.get("2")!.parentId).toBe("1");
+    expect(model.nodes.get("4")!.parentId).toBe("1");
+  });
+
+  it("createDefaultSmartArtData clamps extents and normalizes layout", () => {
+    const data = createDefaultSmartArtData({
+      layout: "cycle",
+      width: 10,
+      height: 5000,
+    });
+    expect(data.width).toBe(120);
+    expect(data.height).toBe(4096);
+    expect(data.model.layout).toBe("cycle");
+
+    const fallback = createDefaultSmartArtData({ layout: "not-a-layout" });
+    expect(fallback.model.layout).toBe("orgChart");
+    expect(fallback.width).toBe(480);
+    expect(fallback.height).toBe(288);
+  });
+
+  it("inserts a nativeSmartArt run at a collapsed selection", () => {
+    const paragraph = createEditorParagraphFromRuns([{ text: "Hello" }]);
+    const base = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const state: EditorState = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(paragraph, 5),
+        focus: paragraphOffsetToPosition(paragraph, 5),
+      },
+    };
+    const next = insertNativeSmartArtAtSelection(state, {
+      layout: "process",
+    });
+    const runs = getParagraphs(next)[0]!.runs;
+    const smartArtRun = runs.find(
+      (run): boolean => run.kind === "nativeSmartArt",
+    );
+    expect(smartArtRun).toBeDefined();
+    const data = getRunNativeSmartArt(smartArtRun!);
+    expect(data).toBeDefined();
+    expect(data!.model.layout).toBe("process");
+    expect(data!.model.nodes.size).toBe(4);
+  });
+
+  it("replaces a selected range when inserting", () => {
+    const paragraph = createEditorParagraphFromRuns([
+      { text: "Hello world" },
+    ]);
+    const base = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const state: EditorState = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(paragraph, 0),
+        focus: paragraphOffsetToPosition(paragraph, 5),
+      },
+    };
+    const next = insertNativeSmartArtAtSelection(state, {});
+    const runs = getParagraphs(next)[0]!.runs;
+    expect(
+      runs.some((run): boolean => run.kind === "nativeSmartArt"),
+    ).toBe(true);
   });
 });

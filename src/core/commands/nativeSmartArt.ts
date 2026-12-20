@@ -7,11 +7,17 @@
  * Mirrors the command structure in nativeChartData.ts.
  */
 
-import type { EditorState } from "@/core/model.js";
+import type {
+  EditorNativeSmartArtData,
+  EditorParagraphNode,
+  EditorState,
+} from "@/core/model.js";
 import type {
   SmartArtModel,
   SmartArtLayout,
+  SmartArtNode,
 } from "@/ooxml/word/smartArtModel.js";
+import { getParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
 import {
   addSmartArtNode,
   demoteSmartArtNode,
@@ -23,6 +29,21 @@ import {
 import { getRunNativeSmartArt } from "@/core/model/runKind.js";
 import { replaceAuthoredSmartArtModel } from "@/core/commands/nativeSmartArtReplace.js";
 import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
+import { createEditorStyledRun } from "@/core/editorState.js";
+import { isSelectionCollapsed } from "@/core/selection.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
+import { fieldSelectionProtected } from "@/core/document/fieldMutation.js";
+import {
+  getStyleAtOffset,
+  insertRunsAtOffset,
+} from "@/core/document/paragraphRuns.js";
+import { cloneParagraph } from "@/core/document/clone.js";
+import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
+import {
+  deleteSelectionRange,
+  getFocusParagraph,
+  withSelection,
+} from "@/core/selection/rangeEditing.js";
 
 /** Options for `addNativeSmartArtShape`. */
 export interface AddSmartArtShapeOptions {
@@ -195,4 +216,142 @@ export function removeNativeSmartArtNode(
   }
 
   return replaceAuthoredSmartArtModel(state, selected, next);
+}
+
+// ---------------------------------------------------------------------------
+// Insertion (mirrors nativeChart.ts)
+// ---------------------------------------------------------------------------
+
+const SMARTART_DEFAULT_WIDTH = 480;
+const SMARTART_DEFAULT_HEIGHT = 288;
+const SMARTART_MIN_WIDTH = 120;
+const SMARTART_MIN_HEIGHT = 100;
+const SMARTART_MAX_EXTENT = 4096;
+
+const SMARTART_LAYOUT_FAMILIES: readonly SmartArtLayout[] = [
+  "orgChart",
+  "process",
+  "cycle",
+  "list",
+  "hierarchy",
+  "relationship",
+  "matrix",
+  "pyramid",
+];
+
+/** Options for `insertNativeSmartArtAtSelection`. */
+export interface InsertNativeSmartArtOptions {
+  layout?: string;
+  width?: number;
+  height?: number;
+}
+
+function normalizeSmartArtLayout(layout: string | undefined): SmartArtLayout {
+  return SMARTART_LAYOUT_FAMILIES.includes(layout as SmartArtLayout)
+    ? (layout as SmartArtLayout)
+    : "orgChart";
+}
+
+function boundedSmartArtExtent(
+  value: number | undefined,
+  fallback: number,
+  min: number,
+): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(min, Math.min(SMARTART_MAX_EXTENT, value!));
+}
+
+/**
+ * Builds a default authored SmartArt model: one root with three child shapes.
+ * The layout family is preserved so Word picks the right diagram rendering;
+ * the node tree is a generic placeholder the user edits afterwards.
+ */
+export function createDefaultSmartArtModel(
+  layout: SmartArtLayout,
+): SmartArtModel {
+  const nodes = new Map<string, SmartArtNode>();
+  nodes.set("1", {
+    id: "1",
+    text: "Headings",
+    children: ["2", "3", "4"],
+  });
+  nodes.set("2", {
+    id: "2",
+    text: "First",
+    children: [],
+    parentId: "1",
+  });
+  nodes.set("3", {
+    id: "3",
+    text: "Second",
+    children: [],
+    parentId: "1",
+  });
+  nodes.set("4", {
+    id: "4",
+    text: "Third",
+    children: [],
+    parentId: "1",
+  });
+  return { layout, nodes, roots: ["1"] };
+}
+
+export function createDefaultSmartArtData(
+  options: InsertNativeSmartArtOptions = {},
+): EditorNativeSmartArtData {
+  const layout = normalizeSmartArtLayout(options.layout);
+  return {
+    width: boundedSmartArtExtent(
+      options.width,
+      SMARTART_DEFAULT_WIDTH,
+      SMARTART_MIN_WIDTH,
+    ),
+    height: boundedSmartArtExtent(
+      options.height,
+      SMARTART_DEFAULT_HEIGHT,
+      SMARTART_MIN_HEIGHT,
+    ),
+    model: createDefaultSmartArtModel(layout),
+  };
+}
+
+/**
+ * Insert a new authored inline SmartArt at the current selection, replacing
+ * any selected range. The run is a normal editable object run (`\uFFFC` +
+ * nativeSmartArt payload) rather than an opaque source fragment.
+ */
+export function insertNativeSmartArtAtSelection(
+  state: EditorState,
+  options: InsertNativeSmartArtOptions = {},
+): EditorState {
+  if (isDocumentTextLocked(state) || fieldSelectionProtected(state)) {
+    return state;
+  }
+  const collapsedState = isSelectionCollapsed(state.selection)
+    ? state
+    : deleteSelectionRange(state);
+  if (!isSelectionCollapsed(state.selection) && collapsedState === state) {
+    return state;
+  }
+  const { paragraph, index, offset } = getFocusParagraph(collapsedState);
+  const smartArt = createDefaultSmartArtData(options);
+  const insertedRun = createEditorStyledRun(
+    "\uFFFC",
+    getStyleAtOffset(paragraph, offset),
+    undefined,
+    undefined,
+    undefined,
+    smartArt,
+  );
+  const nextParagraph = insertRunsAtOffset(paragraph, offset, [insertedRun]);
+  const paragraphs = getParagraphs(collapsedState);
+  const nextParagraphs = paragraphs.map(
+    (candidate, candidateIndex): EditorParagraphNode =>
+      candidateIndex === index ? nextParagraph : cloneParagraph(candidate),
+  );
+  return cloneStateWithParagraphs(
+    collapsedState,
+    nextParagraphs,
+    withSelection(paragraphOffsetToPosition(nextParagraph, offset + 1)),
+  );
 }

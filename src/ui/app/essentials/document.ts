@@ -15,6 +15,7 @@ import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import {
   addNativeSmartArtShape,
   demoteNativeSmartArtNode,
+  insertNativeSmartArtAtSelection,
   promoteNativeSmartArtNode,
   removeNativeSmartArtNode,
   setNativeSmartArtLayout,
@@ -165,12 +166,10 @@ export function buildEssentialsDocument(
       options.applyTransactionalState((current): EditorState =>
         insertNativeChartAtSelection(current, { kind }),
       ),
-    insertNativeSmartArt: (_layout: string): void => {
-      // SmartArt insertion via OPC part creation is deferred to a later slice.
-      // This registers the capability as available in the ribbon but does not
-      // yet insert a diagram part into the document.
-      return;
-    },
+    insertNativeSmartArt: (layout: string): void =>
+      options.applyTransactionalState((current): EditorState =>
+        insertNativeSmartArtAtSelection(current, { layout }),
+      ),
     getSelectedNativeSmartArtModel: (): SmartArtModel | null => {
       const selected = getSelectedAuthoredSmartArt(options.state());
       if (!selected) return null;
