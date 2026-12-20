@@ -8,6 +8,7 @@ interface DialogFooterProps {
   confirmLabel: string;
   cancelTestId?: string;
   confirmTestId?: string;
+  confirmDisabled?: boolean;
 }
 
 export function DialogFooter(props: DialogFooterProps): JSX.Element {
@@ -23,6 +24,7 @@ export function DialogFooter(props: DialogFooterProps): JSX.Element {
       <Button
         variant="primary"
         onClick={props.onConfirm}
+        disabled={props.confirmDisabled}
         data-testid={props.confirmTestId}
       >
         {props.confirmLabel}

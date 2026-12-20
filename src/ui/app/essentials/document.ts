@@ -1,6 +1,11 @@
 import { insertShapeAtSelection } from "@/core/commands/shape.js";
 import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
 import {
+  canEditSelectedNativeChartData,
+  updateSelectedNativeChartData,
+} from "@/core/commands/nativeChartData.js";
+import type { NativeChartDataDraft } from "@/core/commands/nativeChartData.js";
+import {
   alignSelectedFloatingObject,
   nudgeSelectedFloatingObject,
   setSelectedFloatingFixedPosition,
@@ -101,6 +106,13 @@ export function buildEssentialsDocument(
     openCommandSearch: (): void => options.openCommandSearch(),
     repeatLastAction: (): void => options.repeatLastAction(),
     openEquationDialog: (): void => options.openEquationDialog(),
+    canEditNativeChartData: (): boolean =>
+      canEditSelectedNativeChartData(options.state()),
+    openNativeChartData: (): void => options.openNativeChartData(),
+    updateNativeChartData: (draft: NativeChartDataDraft): void =>
+      options.applyTransactionalState((current): EditorState =>
+        updateSelectedNativeChartData(current, draft),
+      ),
     hasActiveTable: (): boolean => hasActiveTable(options.state()),
     openTableProperties: (activeTab?: "table" | "cell"): void =>
       options.openTablePropertiesDialog(activeTab ?? "table"),

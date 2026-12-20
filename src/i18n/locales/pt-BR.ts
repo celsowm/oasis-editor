@@ -610,6 +610,42 @@ export const ptBR = {
   "dialog.equation.delete": "Excluir",
   "dialog.equation.insertStructure": "Inserir estrutura",
 
+  // Native chart data editor (OX-021 G)
+  "dialog.nativeChartData.title": "Dados do Gráfico",
+  "dialog.nativeChartData.help":
+    "Edite valores, nomes de séries e categorias. Deixe um valor em branco para ignorar o ponto.",
+  "dialog.nativeChartData.addSeries": "Adicionar Série",
+  "dialog.nativeChartData.addCategory": "Adicionar Categoria",
+  "dialog.nativeChartData.addPoint": "Adicionar Ponto",
+  "dialog.nativeChartData.category": "Categoria",
+  "dialog.nativeChartData.seriesName": "Série",
+  "dialog.nativeChartData.point": "Ponto",
+  "dialog.nativeChartData.xValue": "Valor X",
+  "dialog.nativeChartData.yValue": "Valor Y",
+  "dialog.nativeChartData.removeSeries": "Remover série",
+  "dialog.nativeChartData.removePoint": "Remover ponto",
+  "dialog.nativeChartData.error.kindMismatch":
+    "O tipo de gráfico não pode ser alterado aqui.",
+  "dialog.nativeChartData.error.noSeries":
+    "Um gráfico precisa de pelo menos uma série.",
+  "dialog.nativeChartData.error.tooManySeries": "O gráfico tem séries demais.",
+  "dialog.nativeChartData.error.noPoints":
+    "Um gráfico precisa de pelo menos um ponto de dados.",
+  "dialog.nativeChartData.error.tooManyPoints":
+    "O gráfico tem pontos de dados demais.",
+  "dialog.nativeChartData.error.invalidSeriesIdentity":
+    "Uma série tem uma identidade inválida.",
+  "dialog.nativeChartData.error.duplicateSeriesIndex":
+    "Duas séries compartilham o mesmo índice.",
+  "dialog.nativeChartData.error.duplicateSeriesOrder":
+    "Duas séries compartilham a mesma ordem.",
+  "dialog.nativeChartData.error.invalidNumber":
+    "Digite um número válido ou deixe a célula em branco.",
+  "dialog.nativeChartData.error.invalidShape":
+    "A estrutura dos dados não corresponde às séries.",
+  "dialog.nativeChartData.error.unsupportedFormula":
+    "Séries de gráfico baseadas em fórmula não podem ser editadas aqui.",
+
   // New document confirmation
   "dialog.newDocument.title": "Novo Documento",
   "dialog.newDocument.message":

@@ -366,6 +366,8 @@ export const OASIS_BUILTIN_COMMANDS = [
   "textBoxHeightCm",
   "openSymbolDialog",
   "openEquationDialog",
+  "openNativeChartData",
+  "updateNativeChartData",
   "tableProperties",
   "openFontDialog",
   "openParagraphDialog",

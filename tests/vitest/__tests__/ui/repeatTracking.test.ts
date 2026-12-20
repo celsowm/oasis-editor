@@ -14,6 +14,8 @@ describe("isRepeatableCommand", () => {
       "replace",
       "print",
       "newDocument",
+      "openNativeChartData",
+      "updateNativeChartData",
     ]) {
       expect(isRepeatableCommand(name)).toBe(false);
     }
@@ -37,7 +39,10 @@ describe("createRepeatTracking", () => {
   });
 
   it("ignores denylisted commands even when executed", () => {
-    const tracking = createRepeatTracking(() => true, () => true);
+    const tracking = createRepeatTracking(
+      () => true,
+      () => true,
+    );
     tracking.record("bold");
     tracking.record("undo");
     expect(tracking.lastCommand()).toBe("bold");

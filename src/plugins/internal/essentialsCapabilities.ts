@@ -40,6 +40,7 @@ import type {
   TableStyleSpec,
 } from "@/core/commands/table.js";
 import type { EditorMathExpression, EditorTabStop } from "@/core/model.js";
+import type { NativeChartDataDraft } from "@/core/commands/nativeChartData.js";
 
 // Capability contracts the Essentials plugin operates on. Extracted to a leaf
 // module so `createEssentialsPlugin` (which builds the plugin) and
@@ -273,6 +274,12 @@ export interface EssentialsDocumentCapability {
   insertNativeChart: (kind: string) => void;
   openSymbolDialog: () => void;
   openEquationDialog: () => void;
+  /** True when the selected complete object is an editable authored chart. */
+  canEditNativeChartData: () => boolean;
+  /** Open the chart data editor for the selected authored chart. */
+  openNativeChartData: () => void;
+  /** Atomically replace the selected authored chart caches from a data draft. */
+  updateNativeChartData: (draft: NativeChartDataDraft) => void;
   openCommandSearch: () => void;
   repeatLastAction: () => void;
   /** True when the active selection sits inside a table. */

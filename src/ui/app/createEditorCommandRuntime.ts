@@ -73,6 +73,7 @@ export interface EditorCommandRuntimeDeps {
     initial?: import("@/core/model.js").EditorMathExpression;
     targetRunId?: string;
   }) => void;
+  openNativeChartData: () => void;
   setFontDialog: (state: {
     isOpen: boolean;
     initial: import("@/ui/components/Dialogs/FontDialog.js").FontDialogInitialValues;
@@ -257,6 +258,7 @@ function createEditorCommandRuntimeImpl(deps: EditorCommandRuntimeDeps) {
         }
         deps.setEquationDialog({ isOpen: true });
       },
+      openNativeChartData: deps.openNativeChartData,
       openFontDialog: commandsController.openFontDialog,
       openParagraphDialog: commandsController.openParagraphDialog,
       requestAcceptAllRevisions: (): void => {

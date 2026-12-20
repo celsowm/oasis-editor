@@ -21,6 +21,8 @@ const REPEAT_DENYLIST: ReadonlySet<string> = new Set([
   "insertImageFromFile",
   "openSymbolDialog",
   "openEquationDialog",
+  "openNativeChartData",
+  "updateNativeChartData",
   "openCommandSearch",
   "importDocument",
   "exportDocx",

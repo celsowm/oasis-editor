@@ -11,7 +11,9 @@ import { NewDocumentConfirmationDialog } from "@/ui/components/Dialogs/NewDocume
 import { RevisionBulkDialog } from "@/ui/components/Dialogs/RevisionBulkDialog.js";
 import { SymbolDialog } from "@/ui/components/Dialogs/SymbolDialog.js";
 import { EquationDialog } from "@/ui/components/Dialogs/EquationDialog.js";
+import { NativeChartDataDialog } from "@/ui/components/Dialogs/NativeChartDataDialog.js";
 import type { EditorMathExpression } from "@/core/model.js";
+import type { NativeChartDataDraft } from "@/core/commands/nativeChartData.js";
 import { FindReplaceDialog } from "@/ui/components/FindReplace/FindReplaceDialog.js";
 import { ContextMenu } from "@/ui/components/ContextMenu/ContextMenu.js";
 import type { createEditorDialogs } from "./useEditorDialogs.js";
@@ -45,6 +47,7 @@ export interface EditorDialogsLayerProps {
     expression: EditorMathExpression,
     targetRunId?: string,
   ) => void;
+  applyNativeChartData: (draft: NativeChartDataDraft) => void;
   closeContextMenu: () => void;
 }
 
@@ -78,6 +81,8 @@ export function EditorDialogsLayer(
     setSymbolDialog,
     equationDialog,
     setEquationDialog,
+    nativeChartDataDialog,
+    setNativeChartDataDialog,
   } = props.dialogs;
 
   return (
@@ -131,6 +136,20 @@ export function EditorDialogsLayer(
         onApply={(expression): void => {
           setEquationDialog({ isOpen: false });
           props.applyEquation(expression, equationDialog().targetRunId);
+        }}
+      />
+
+      <NativeChartDataDialog
+        isOpen={nativeChartDataDialog().isOpen}
+        model={nativeChartDataDialog().model}
+        initialDraft={nativeChartDataDialog().initialDraft}
+        onClose={(): void => {
+          setNativeChartDataDialog({ isOpen: false });
+          props.focusInput();
+        }}
+        onApply={(draft): void => {
+          setNativeChartDataDialog({ isOpen: false });
+          props.applyNativeChartData(draft);
         }}
       />
 

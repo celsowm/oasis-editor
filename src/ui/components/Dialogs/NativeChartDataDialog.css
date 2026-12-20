@@ -1,0 +1,101 @@
+.oasis-editor-native-chart-data-dialog {
+  width: min(780px, calc(100vw - 32px));
+}
+
+.oasis-editor-native-chart-data-dialog-body {
+  gap: 10px;
+}
+
+.oasis-editor-native-chart-data-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.oasis-editor-native-chart-data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.oasis-editor-native-chart-data-grid {
+  overflow: auto;
+  max-height: min(420px, calc(100vh - 250px));
+  border: 1px solid var(--oasis-input-border, #dadce0);
+  border-radius: 6px;
+}
+
+.oasis-editor-native-chart-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.oasis-editor-native-chart-data-table th,
+.oasis-editor-native-chart-data-table td {
+  padding: 6px;
+  border-bottom: 1px solid var(--oasis-border-color, #e3e5e8);
+  text-align: left;
+  vertical-align: top;
+}
+
+.oasis-editor-native-chart-data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--oasis-docs-chrome-bg, #f8f9fa);
+  color: var(--oasis-text-muted, #70757a);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.oasis-editor-native-chart-data-table tbody th {
+  font-weight: 400;
+}
+
+.oasis-editor-native-chart-data-series-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 130px;
+}
+
+.oasis-editor-native-chart-data-point-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+}
+
+.oasis-editor-native-chart-data-point-label {
+  color: var(--oasis-text-muted, #70757a);
+}
+
+.oasis-editor-native-chart-data-cell {
+  min-width: 88px;
+  gap: 2px;
+}
+
+.oasis-editor-native-chart-data-input {
+  width: 100%;
+  min-height: 28px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+
+.oasis-editor-native-chart-data-errors {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid rgba(185, 28, 28, 0.35);
+  border-radius: 4px;
+  background: rgba(185, 28, 28, 0.06);
+}
+
+.oasis-editor-native-chart-data-errors .oasis-editor-ui-text {
+  margin: 0;
+}

@@ -605,6 +605,42 @@ export const en = {
   "dialog.equation.delete": "Delete",
   "dialog.equation.insertStructure": "Insert structure",
 
+  // Native chart data editor (OX-021 G)
+  "dialog.nativeChartData.title": "Chart Data",
+  "dialog.nativeChartData.help":
+    "Edit values, series names, and categories. Leave a value blank to skip the point.",
+  "dialog.nativeChartData.addSeries": "Add Series",
+  "dialog.nativeChartData.addCategory": "Add Category",
+  "dialog.nativeChartData.addPoint": "Add Point",
+  "dialog.nativeChartData.category": "Category",
+  "dialog.nativeChartData.seriesName": "Series",
+  "dialog.nativeChartData.point": "Point",
+  "dialog.nativeChartData.xValue": "X Value",
+  "dialog.nativeChartData.yValue": "Y Value",
+  "dialog.nativeChartData.removeSeries": "Remove series",
+  "dialog.nativeChartData.removePoint": "Remove point",
+  "dialog.nativeChartData.error.kindMismatch":
+    "The chart type cannot be changed here.",
+  "dialog.nativeChartData.error.noSeries": "A chart needs at least one series.",
+  "dialog.nativeChartData.error.tooManySeries":
+    "The chart has too many series.",
+  "dialog.nativeChartData.error.noPoints":
+    "A chart needs at least one data point.",
+  "dialog.nativeChartData.error.tooManyPoints":
+    "The chart has too many data points.",
+  "dialog.nativeChartData.error.invalidSeriesIdentity":
+    "A series has an invalid identity.",
+  "dialog.nativeChartData.error.duplicateSeriesIndex":
+    "Two series share the same index.",
+  "dialog.nativeChartData.error.duplicateSeriesOrder":
+    "Two series share the same order.",
+  "dialog.nativeChartData.error.invalidNumber":
+    "Enter a valid number or leave the cell blank.",
+  "dialog.nativeChartData.error.invalidShape":
+    "The data shape does not match the series.",
+  "dialog.nativeChartData.error.unsupportedFormula":
+    "Formula-backed chart series cannot be edited here.",
+
   // New document confirmation
   "dialog.newDocument.title": "New Document",
   "dialog.newDocument.message":

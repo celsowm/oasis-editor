@@ -22,6 +22,7 @@ import type { DesignThemeId } from "./design.js";
 import type { ShowMarkupPayload } from "./reviewMarkup.js";
 import type { RepeatingRowOperation } from "@/core/document/repeatingSectionRows.js";
 import type { InsertContentControlOptions } from "./contentControlInsertion.js";
+import type { NativeChartDataDraft } from "./nativeChartData.js";
 
 /** Payload for the `replaceCommentBody` command (rich comment body story). */
 export interface ReplaceCommentBodyPayload {
@@ -498,6 +499,8 @@ export interface OasisCommandPayloads {
   textBoxHeightCm: number | string | null;
   openSymbolDialog: undefined;
   openEquationDialog: undefined;
+  openNativeChartData: undefined;
+  updateNativeChartData: NativeChartDataDraft;
   tableProperties: { activeTab?: "table" | "cell" };
 }
 

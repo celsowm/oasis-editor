@@ -92,6 +92,8 @@ export interface EditorInteractionRuntimeDeps {
     initial?: import("@/core/model.js").EditorMathExpression,
     targetRunId?: string,
   ) => void;
+  /** Opens the data editor for a double-clicked editable authored chart. */
+  openNativeChartData?: () => void;
   /**
    * Editor-scoped transient preview store (Engine 3.0), shared by the
    * layout sync, the object operations and the canvas painters of this
@@ -908,6 +910,7 @@ function createEditorInteractionRuntimeImpl(
     clipboardActions: deps.clipboardActions,
     insertImageFromFile,
     openEquationDialog: deps.openEquationDialog,
+    openNativeChartData: deps.openNativeChartData,
     proofing: deps.proofing,
     onEditorContextMenuAtPoint: deps.onEditorContextMenuAtPoint,
     interactionCoordinator: deps.interactionCoordinator,

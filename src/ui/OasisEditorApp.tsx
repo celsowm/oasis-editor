@@ -1,7 +1,16 @@
 import { createEditorClipboardActions } from "./app/createEditorClipboardActions.js";
 import { ClipboardFeedback } from "./components/ClipboardFeedback.js";
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
-import { type EditorState, EditorSelection } from "@/core/model.js";
+import {
+  type EditorState,
+  EditorSelection,
+  getRunNativeChart,
+} from "@/core/model.js";
+import {
+  canEditSelectedNativeChartData,
+  createNativeChartDataDraft,
+  getSelectedAuthoredNativeChart,
+} from "@/core/commands/nativeChartData.js";
 
 import { createEditorLogger } from "@/utils/logger.js";
 import {
@@ -213,7 +222,23 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     setSymbolDialog,
     equationDialog,
     setEquationDialog,
+    nativeChartDataDialog,
+    setNativeChartDataDialog,
   } = createEditorDialogs();
+
+  const openNativeChartData = (): void => {
+    if (isReadOnly()) return;
+    const current = getStateSnapshot();
+    if (!canEditSelectedNativeChartData(current)) return;
+    const selected = getSelectedAuthoredNativeChart(current);
+    const chart = selected && getRunNativeChart(selected.run);
+    if (!chart) return;
+    setNativeChartDataDialog({
+      isOpen: true,
+      model: chart.model,
+      initialDraft: createNativeChartDataDraft(chart.model),
+    });
+  };
 
   // First-use precise-fonts welcome overlay (rendered inside the editor shell).
   const [welcomeOpen, setWelcomeOpen] = createSignal(false);
@@ -332,6 +357,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     openEquationDialog: (initial, targetRunId): void => {
       setEquationDialog({ isOpen: true, initial, targetRunId });
     },
+    openNativeChartData,
     dragPreviewStore,
     interactionCoordinator,
   });
@@ -427,6 +453,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     setNewDocumentDialog,
     setSymbolDialog,
     setEquationDialog,
+    openNativeChartData,
     setTablePropertiesDialog,
     setFontDialog,
     setParagraphDialog,
@@ -814,6 +841,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
             setSymbolDialog,
             equationDialog,
             setEquationDialog,
+            nativeChartDataDialog,
+            setNativeChartDataDialog,
           }}
           findReplace={fr}
           fontFamilyOptions={computeFontFamilyOptions}
@@ -849,6 +878,13 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
               });
             } else {
               runtimeEditor().commands.execute("insertEquation", expression);
+            }
+            focusInput();
+          }}
+          applyNativeChartData={(draft): void => {
+            const editor = runtimeEditor();
+            if (editor.commands.canExecute("updateNativeChartData", draft)) {
+              editor.commands.execute("updateNativeChartData", draft);
             }
             focusInput();
           }}

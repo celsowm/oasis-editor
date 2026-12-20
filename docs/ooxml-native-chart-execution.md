@@ -501,3 +501,48 @@ admitted. Re-import of an exported DOCX presents generated charts through the
 existing opaque source-backed path, so the authored model does not survive a
 round trip. No Word visual parity, new capability status or qualification claim
 is made by this draft; CI and visual review remain pending.
+
+## G authored chart data editor and atomic commands (draft; unqualified)
+
+This slice adds data editing for authored `nativeChart` runs while leaving
+source-backed opaque charts immutable and preserving the F authored-chart
+contracts. Edits never touch the source package, XML or workbook.
+
+- `src/core/commands/nativeChartData.ts` defines an editable draft
+  (`kind`, `pointCount`, per-series `index`/`order`/`name`/numeric text and
+  categories or x values) plus immutable mutators for series/point addition and
+  removal, names, categories and values. `createNativeChartDataDraft` is
+  lossless for authored caches (blank cells remain `null`/empty points) and
+  keeps series identities stable across row/column changes.
+- `parseNativeChartDataDraft` validates kind, limits, unique series
+  identities, shapes, finite Excel-style decimal numbers and formula absence,
+  returning structured errors instead of partial updates. Formula-backed
+  series remain rejected as `unsupported-formula`; only caches that originally
+  existed or received data are materialized, so unchanged drafts rebuild to an
+  equal model.
+- `updateSelectedNativeChartData` requires a selected authored chart in the
+  main story of an unlocked document with no protected field, clones the
+  affected paragraph/unchanged runs, preserves extent/selection and returns the
+  identical state for invalid, unchanged or ineligible requests. The command
+  `updateNativeChartData` commits through one transactional `applyTransactionalState`
+  call so undo/redo records one entry and no phantom entry for no-ops.
+- `openNativeChartData` is enabled only for an eligible selected authored chart
+  (read-only documents stay gated) and is denied repeat-last-action. Builtin
+  command names and typed payloads are registered, and the capability flows
+  through `buildEssentialsDocument`.
+- `NativeChartDataDialog` edits a local draft with `parseNativeChartDataDraft`
+  validation, inline invalid-number errors, a non-scatter category×series grid
+  or scatter per-series X/Y columns, editable series names, add/remove series
+  and points, and Arrow/Enter keyboard navigation. Apply is disabled while
+  unchanged or invalid; Cancel/Escape/overlay behavior follows the shared
+  `Dialog` contract. Double-clicking an editable authored chart selects the run
+  and opens the dialog; source-backed charts keep their select/move behavior.
+
+Deliberately limited in G: no source-backed chart or header/footer chart editing
+(slice H), no embedded workbook/XLSX synchronization (slice H), no style/theme
+editing or chart-type changes (slice I), no formula editing, and no browser/PDF
+qualification of the new editor. Authored chart data edits only update the
+in-document `nativeChart` model; generated ChartML export continues to write
+literal caches without `externalData`. No Word visual parity, capability
+registry upgrade or qualification claim is made by this draft; CI and visual
+review remain pending.

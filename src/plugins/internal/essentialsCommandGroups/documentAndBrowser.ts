@@ -228,6 +228,25 @@ export function buildDocumentAndBrowserCommands({
     openEquationDialog: actionCommand("openEquationDialog", (): void =>
       document.openEquationDialog(),
     ),
+    openNativeChartData: actionCommand(
+      "openNativeChartData",
+      (): void => document.openNativeChartData(),
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canEditNativeChartData(),
+      }),
+    ),
+    updateNativeChartData: actionCommand(
+      "updateNativeChartData",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.updateNativeChartData(
+          p as import("@/core/commands/nativeChartData.js").NativeChartDataDraft,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canEditNativeChartData(),
+      }),
+    ),
     tableProperties: actionCommand(
       "tableProperties",
       (p): void =>

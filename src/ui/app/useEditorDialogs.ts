@@ -3,6 +3,14 @@ import type { FontDialogInitialValues } from "@/ui/components/Dialogs/FontDialog
 import type { ParagraphDialogInitialValues } from "@/ui/components/Dialogs/ParagraphDialog.js";
 import type { TablePropertiesDialogInitialValues } from "@/ui/components/Dialogs/TablePropertiesDialog.js";
 import type { EditorMathExpression } from "@/core/model.js";
+import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
+import type { NativeChartDataDraft } from "@/core/commands/nativeChartData.js";
+
+export interface NativeChartDataDialogState {
+  isOpen: boolean;
+  model?: NativeChartModel;
+  initialDraft?: NativeChartDataDraft;
+}
 
 export interface EditorDialogsState {
   newDocumentDialog: Accessor<{ isOpen: boolean }>;
@@ -19,6 +27,8 @@ export interface EditorDialogsState {
     initial?: EditorMathExpression;
     targetRunId?: string;
   }>;
+  nativeChartDataDialog: Accessor<NativeChartDataDialogState>;
+  setNativeChartDataDialog: Setter<NativeChartDataDialogState>;
   linkDialog: Accessor<{ isOpen: boolean; initialHref: string }>;
   setLinkDialog: Setter<{ isOpen: boolean; initialHref: string }>;
   imageAltDialog: Accessor<{ isOpen: boolean; initialAlt: string }>;
@@ -67,6 +77,8 @@ export function createEditorDialogs(): EditorDialogsState {
     initial?: EditorMathExpression;
     targetRunId?: string;
   }>({ isOpen: false });
+  const [nativeChartDataDialog, setNativeChartDataDialog] =
+    createSignal<NativeChartDataDialogState>({ isOpen: false });
   const [linkDialog, setLinkDialog] = createSignal<{
     isOpen: boolean;
     initialHref: string;
@@ -231,6 +243,8 @@ export function createEditorDialogs(): EditorDialogsState {
     setSymbolDialog,
     equationDialog,
     setEquationDialog,
+    nativeChartDataDialog,
+    setNativeChartDataDialog,
     linkDialog,
     setLinkDialog,
     imageAltDialog,

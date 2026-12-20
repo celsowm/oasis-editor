@@ -23,6 +23,7 @@ import type { SurfaceHit } from "@/ui/canvas/CanvasHitTestService.js";
 import type { InteractionCoordinator } from "./interactionCoordinator.js";
 import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import { resolveTocLinkNavigation } from "@/core/document/tocLinkNavigation.js";
+import { canEditSelectedNativeChartData } from "@/core/commands/nativeChartData.js";
 
 /**
  * A triple-click reuses the cached mouse-down hit test only when the click is
@@ -158,6 +159,8 @@ export interface UseEditorSurfaceEventsProps {
     initial?: import("@/core/model.js").EditorMathExpression,
     targetRunId?: string,
   ) => void;
+  /** Opens the data editor for a double-clicked editable authored chart. */
+  openNativeChartData?: () => void;
 }
 
 function resolveTripleClickParagraphRange(
@@ -877,12 +880,11 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       const start = paragraphOffsetToPosition(paragraph, hit.chart.startOffset);
       const end = paragraphOffsetToPosition(paragraph, hit.chart.endOffset);
       dragAnchor = null;
-      applyWithZone(
-        state,
-        hit.zone,
-        setSelection(state, { anchor: start, focus: end }),
-        start,
-      );
+      const nextState = setSelection(state, {
+        anchor: start,
+        focus: end,
+      });
+      applyWithZone(state, hit.zone, nextState, start);
       reportObjectInstanceHint(
         hit,
         hit.chart.startOffset,
@@ -892,6 +894,17 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       );
       stopDragging();
       deps.focusInputAfterPointerSelection();
+      // Double-click edits only an eligible authored chart; source-backed
+      // opaque charts keep their established select/move behavior.
+      if (
+        clickDetail === 2 &&
+        !isTouch(event) &&
+        deps.openNativeChartData &&
+        canEditSelectedNativeChartData({ ...nextState, activeZone: hit.zone })
+      ) {
+        deps.openNativeChartData();
+        return;
+      }
       // A qualified floating chart press also arms the E4c3b move gesture;
       // an inline chart stays click-to-select (its resize handles own E3b).
       // Touch keeps select-only: a finger's press-to-select path resolves on

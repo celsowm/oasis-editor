@@ -44,6 +44,8 @@ export interface CreateEditorEssentialsPluginOptions {
   saveDocument: () => void;
   openSymbolDialog: () => void;
   openEquationDialog: () => void;
+  /** Opens the chart data editor for the selected authored chart. */
+  openNativeChartData: () => void;
   openCommandSearch: () => void;
   repeatLastAction: () => void;
   canRepeatLastAction: () => boolean;
