@@ -414,6 +414,14 @@ export function auditOpaqueObjectPreservation(
     >;
     expected: EditorDocxOpaqueObject;
   },
+  data?: {
+    original: Pick<
+      EditorDocxOpaqueObject,
+      "ownerPath" | "ordinal" | "signature"
+    >;
+    chartPath: string;
+    workbookPath?: string;
+  },
 ): EditorDocxDiagnostic[] {
   const before = inspectDocxOpaqueObjects(source),
     after = inspectDocxOpaqueObjects(output);
@@ -486,6 +494,40 @@ export function auditOpaqueObjectPreservation(
       message: "Resize must identify one original main-story chart.",
     });
   }
+  const dataTarget =
+    data &&
+    before.objects.find(
+      (o) =>
+        o.ownerPath === data.original.ownerPath &&
+        o.ordinal === data.original.ordinal &&
+        o.signature === data.original.signature,
+    );
+  if (
+    data &&
+    (!dataTarget ||
+      dataTarget.kind !== "chart" ||
+      dataTarget.ownerPath !== source.mainDocumentPart ||
+      dataTarget.issues.length ||
+      !dataTarget.partPaths.includes(data.chartPath) ||
+      (data.workbookPath !== undefined &&
+        !dataTarget.partPaths.includes(data.workbookPath)) ||
+      resize ||
+      relocation ||
+      intents.length)
+  ) {
+    issues.push({
+      level: "error",
+      code: "native-chart-data-intent-invalid",
+      message: "Chart data edit must identify one original main-story chart.",
+    });
+  }
+  const dataAuthorized = Boolean(data && dataTarget);
+  const dataPathAuthorized = (path: string): boolean =>
+    dataAuthorized &&
+    dataTarget !== undefined &&
+    data !== undefined &&
+    (path === data.chartPath ||
+      (data.workbookPath !== undefined && path === data.workbookPath));
   const used = new Set<number>();
   for (const prior of before.objects) {
     const object =
@@ -542,7 +584,8 @@ export function auditOpaqueObjectPreservation(
         a.kind !== b.kind ||
         a.contentType !== b.contentType ||
         a.encoding !== b.encoding ||
-        a.data !== b.data
+        (a.data !== b.data &&
+          !(prior === dataTarget && dataPathAuthorized(path)))
       ) {
         issues.push({
           level: "error",

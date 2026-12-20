@@ -1,6 +1,5 @@
 import type {
   ChartCache,
-  ChartKind,
   ChartPoint,
   ChartSeriesModel,
   NativeChartModel,
@@ -10,6 +9,10 @@ import {
   NATIVE_CHART_MAX_SERIES,
 } from "@/ooxml/word/nativeChartModel.js";
 import type {
+  EditorDocument,
+  EditorNativeChartDataDraft,
+  EditorNativeChartDataDraftSeries,
+  EditorOpaqueRunData,
   EditorParagraphNode,
   EditorState,
   EditorTextRun,
@@ -29,28 +32,28 @@ import {
   getSelectedObjectRun,
   type SelectedObjectRun,
 } from "./selectedObjectRun.js";
+import {
+  inspectNativeChartDataSourceSupport,
+  planNativeChartDataEdit,
+} from "@/ooxml/word/nativeChartDataEdit.js";
+import { resolveNativeChartRun } from "@/ooxml/word/nativeChartSource.js";
 
 /** Bound accepted by the ChartML parser/serializer for `c:idx`/`c:order`. */
 const MAX_SERIES_INDEX = 0xffffffff;
 
 /**
- * Editable data draft for one authored chart. Series keep their original
- * `index`/`order` identities across edits so adding/removing rows never
- * renumbers or rewrites unrelated series caches.
+ * Editable data draft for one chart. Series keep their original `index`/`order`
+ * identities across edits so adding/removing rows never renumbers or rewrites
+ * unrelated series caches.
  */
-export interface NativeChartDataDraftSeries {
-  index: number;
-  order: number;
-  name: string;
-  values: string[];
-  categories?: string[];
-  xValues?: string[];
-}
+export type NativeChartDataDraftSeries = EditorNativeChartDataDraftSeries;
+export type NativeChartDataDraft = EditorNativeChartDataDraft;
 
-export interface NativeChartDataDraft {
-  kind: ChartKind;
-  pointCount: number;
-  series: NativeChartDataDraftSeries[];
+export interface NativeChartDataParseOptions {
+  /** Permit editing cached data for source-backed formulas with supported refs. */
+  allowSourceFormulas?: boolean;
+  /** Preserve the source model's exact series/point shape for workbook safety. */
+  lockShape?: boolean;
 }
 
 export type NativeChartDataErrorCode =
@@ -204,6 +207,7 @@ function seriesIdentity(series: { index: number; order: number }): string {
 export function parseNativeChartDataDraft(
   model: NativeChartModel,
   draft: NativeChartDataDraft,
+  options: NativeChartDataParseOptions = {},
 ): NativeChartDataParseResult {
   const errors: NativeChartDataError[] = [];
   if (draft.kind !== model.kind) {
@@ -218,6 +222,28 @@ export function parseNativeChartDataDraft(
     errors.push({ code: "no-series", field: "series" });
   } else if (draft.series.length > NATIVE_CHART_MAX_SERIES) {
     errors.push({ code: "too-many-series", field: "series" });
+  }
+  if (options.lockShape) {
+    let modelPointCount = 1;
+    for (const series of model.series) {
+      modelPointCount = Math.max(
+        modelPointCount,
+        cacheSpan(series.values),
+        cacheSpan(series.categories),
+        cacheSpan(series.xValues),
+      );
+    }
+    const shapeMatches =
+      draft.pointCount === modelPointCount &&
+      draft.series.length === model.series.length &&
+      draft.series.every(
+        (entry, position): boolean =>
+          entry.index === model.series[position]?.index &&
+          entry.order === model.series[position]?.order,
+      );
+    if (!shapeMatches) {
+      errors.push({ code: "invalid-shape", field: "series" });
+    }
   }
   const scatter = draft.kind === "scatterChart";
   const seenIndexes = new Set<number>();
@@ -269,7 +295,7 @@ export function parseNativeChartDataDraft(
     }
 
     const original = originals.get(seriesIdentity(entry));
-    if (original && hasFormula(original)) {
+    if (original && hasFormula(original) && !options.allowSourceFormulas) {
       errors.push({
         code: "unsupported-formula",
         field: "series",
@@ -727,8 +753,9 @@ export function nativeChartDataModelEqual(
 }
 
 /**
- * The authored chart run (not a source-backed opaque chart) selected as a
- * single object replacement range.
+ * The authored chart run selected as a single object replacement range.
+ * Source-backed opaque charts are resolved separately through the immutable
+ * source package.
  */
 export function getSelectedAuthoredNativeChart(
   state: EditorState,
@@ -739,37 +766,213 @@ export function getSelectedAuthoredNativeChart(
   );
 }
 
-/**
- * Whether the current selection can open or apply edits to an authored chart.
- * Source-backed charts stay immutable in slice G; locked documents, protected
- * fields and non-main zones are rejected.
- */
-export function canEditSelectedNativeChartData(state: EditorState): boolean {
+export interface SelectedNativeChartData {
+  model: NativeChartModel;
+  sourceBacked: boolean;
+}
+
+function cloneNativeChartDataDraft(
+  draft: NativeChartDataDraft,
+): NativeChartDataDraft {
+  return {
+    kind: draft.kind,
+    pointCount: draft.pointCount,
+    series: draft.series.map(cloneSeriesEntry),
+  };
+}
+
+function getSelectedSourceBackedNativeChart(
+  state: EditorState,
+): SelectedObjectRun | null {
+  if (
+    !state.document.sourcePackage ||
+    state.trackChangesEnabled ||
+    state.document.nativeChartResizeIntent ||
+    state.document.nativeChartAnchorIntent ||
+    state.document.opaqueRelocationIntent ||
+    state.document.opaqueDeletionIntents?.length
+  ) {
+    return null;
+  }
+  const selected = getSelectedObjectRun(
+    state,
+    (run): boolean =>
+      run.kind === "opaque" &&
+      run.opaque.objectKind === "chart" &&
+      run.opaque.placement === "inline",
+  );
+  if (
+    !selected ||
+    selected.run.kind !== "opaque" ||
+    selected.run.revision ||
+    selected.run.sdtWrappers?.length
+  ) {
+    return null;
+  }
+  const intent = state.document.nativeChartDataIntent;
+  if (
+    intent &&
+    (intent.signature !== selected.run.opaque.signature ||
+      intent.paragraphId !== selected.paragraph.id ||
+      intent.runId !== selected.run.id)
+  ) {
+    return null;
+  }
+  const support = inspectNativeChartDataSourceSupport(
+    state.document.sourcePackage,
+    selected.run.opaque,
+  );
+  return support.kind === "supported" ? selected : null;
+}
+
+function baseEditable(state: EditorState): boolean {
   if (getActiveZone(state) !== "main") return false;
   if (isDocumentTextLocked(state) || fieldSelectionProtected(state)) {
     return false;
   }
-  const selected = getSelectedAuthoredNativeChart(state);
-  return Boolean(selected && getRunNativeChart(selected.run));
+  return !state.document.settings?.documentProtection?.enforcement;
 }
 
 /**
- * Atomically replace the selected authored chart's cached model from a data
- * draft. Invalid drafts, unchanged data and ineligible selections return the
+ * Resolve the selected chart's current editable model from either authored
+ * run data or the immutable source package. Returns null when the selection is
+ * not a uniquely resolvable, editable chart.
+ */
+export function getSelectedNativeChartData(
+  state: EditorState,
+): SelectedNativeChartData | null {
+  if (!baseEditable(state)) return null;
+  const authored = getSelectedAuthoredNativeChart(state);
+  if (authored) {
+    if (authored.run.revision || authored.run.sdtWrappers?.length) return null;
+    const chart = getRunNativeChart(authored.run);
+    return chart ? { model: chart.model, sourceBacked: false } : null;
+  }
+  const sourceSelected = getSelectedSourceBackedNativeChart(state);
+  if (!sourceSelected || sourceSelected.run.kind !== "opaque") return null;
+  const resolved = resolveNativeChartRun(
+    state.document.sourcePackage,
+    sourceSelected.run.opaque,
+  );
+  return resolved.kind === "projected"
+    ? { model: resolved.object.chart, sourceBacked: true }
+    : null;
+}
+
+/**
+ * Whether the current selection can open or apply edits to a native chart,
+ * authored or source-backed with supported chart/workbook references.
+ */
+export function canEditSelectedNativeChartData(state: EditorState): boolean {
+  return getSelectedNativeChartData(state) !== null;
+}
+
+/**
+ * Preview effective chart data for a source-backed opaque run, overlaying a
+ * pending data intent without mutating the source package. Used by canvas and
+ * PDF painting so an applied edit is visible before DOCX export.
+ */
+export function resolveNativeChartPreviewModel(
+  document: EditorDocument,
+  paragraphId: string,
+  run: EditorOpaqueRunData,
+): NativeChartModel | undefined {
+  const resolved = resolveNativeChartRun(document.sourcePackage, run);
+  if (resolved.kind !== "projected") return undefined;
+  const intent = document.nativeChartDataIntent;
+  if (
+    intent &&
+    intent.signature === run.signature &&
+    intent.ownerPath === resolved.object.ownerPath &&
+    intent.paragraphId === paragraphId
+  ) {
+    const parsed = parseNativeChartDataDraft(
+      resolved.object.chart,
+      intent.draft,
+      { allowSourceFormulas: true, lockShape: true },
+    );
+    if (parsed.ok) return parsed.model;
+  }
+  return resolved.object.chart;
+}
+
+/**
+ * Atomically replace the selected chart's cached model from a data draft.
+ * Authored charts update the run in place. Source-backed charts only stage a
+ * validated intent against the immutable source package; DOCX export
+ * re-derives and applies chart cache and workbook cell updates together.
+ * Invalid drafts, unchanged data and ineligible selections return the
  * identical state object so transaction history never records a no-op.
  */
 export function updateSelectedNativeChartData(
   state: EditorState,
   draft: NativeChartDataDraft,
 ): EditorState {
-  if (!canEditSelectedNativeChartData(state)) return state;
+  if (!baseEditable(state)) return state;
   const selected = getSelectedAuthoredNativeChart(state);
-  const chart = selected && getRunNativeChart(selected.run);
-  if (!selected || !chart) return state;
-  const parsed = parseNativeChartDataDraft(chart.model, draft);
-  if (!parsed.ok) return state;
-  if (nativeChartDataModelEqual(chart.model, parsed.model)) return state;
+  if (selected) {
+    if (selected.run.revision || selected.run.sdtWrappers?.length) return state;
+    const chart = getRunNativeChart(selected.run);
+    if (!chart) return state;
+    const parsed = parseNativeChartDataDraft(chart.model, draft);
+    if (!parsed.ok) return state;
+    if (nativeChartDataModelEqual(chart.model, parsed.model)) return state;
+    return replaceAuthoredChartModel(state, selected, parsed.model);
+  }
 
+  const sourceSelected = getSelectedSourceBackedNativeChart(state);
+  if (!sourceSelected || sourceSelected.run.kind !== "opaque") return state;
+  const source = state.document.sourcePackage;
+  const resolved = resolveNativeChartRun(source, sourceSelected.run.opaque);
+  if (!source || resolved.kind !== "projected") return state;
+  const parsed = parseNativeChartDataDraft(resolved.object.chart, draft, {
+    allowSourceFormulas: true,
+    lockShape: true,
+  });
+  if (!parsed.ok) return state;
+  const plan = planNativeChartDataEdit(
+    source,
+    sourceSelected.run.opaque,
+    parsed.model,
+  );
+  if (plan.kind === "unchanged") {
+    if (!state.document.nativeChartDataIntent) return state;
+    const { nativeChartDataIntent: _removed, ...document } = state.document;
+    return { ...state, document };
+  }
+  if (plan.kind !== "planned") return state;
+  const nextDraft = cloneNativeChartDataDraft(draft);
+  const prior = state.document.nativeChartDataIntent;
+  if (
+    prior &&
+    prior.signature === plan.plan.original.signature &&
+    prior.ownerPath === plan.plan.original.ownerPath &&
+    prior.ordinal === plan.plan.original.ordinal &&
+    prior.paragraphId === sourceSelected.paragraph.id &&
+    prior.runId === sourceSelected.run.id &&
+    chartDataDraftsEqual(prior.draft, nextDraft)
+  ) {
+    return state;
+  }
+  return {
+    ...state,
+    document: {
+      ...state.document,
+      nativeChartDataIntent: {
+        ...plan.plan.original,
+        paragraphId: sourceSelected.paragraph.id,
+        runId: sourceSelected.run.id,
+        draft: nextDraft,
+      },
+    },
+  };
+}
+
+function replaceAuthoredChartModel(
+  state: EditorState,
+  selected: SelectedObjectRun,
+  model: NativeChartModel,
+): EditorState {
   const { paragraphIndex, run: targetRun } = selected;
   const paragraphs = getParagraphs(state);
   const nextParagraphs = paragraphs.map(
@@ -783,7 +986,7 @@ export function updateSelectedNativeChartData(
           run.id === targetRun.id && run.kind === "nativeChart"
             ? {
                 ...run,
-                nativeChart: { ...run.nativeChart, model: parsed.model },
+                nativeChart: { ...run.nativeChart, model },
               }
             : cloneRun(run),
         ),

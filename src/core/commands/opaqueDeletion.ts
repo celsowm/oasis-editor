@@ -43,7 +43,8 @@ export function tryDeleteOpaqueObject(
   if (
     state.trackChangesEnabled ||
     target.revision ||
-    getActiveZone(state) !== "main"
+    getActiveZone(state) !== "main" ||
+    state.document.nativeChartDataIntent
   )
     return state;
   const source = state.document.sourcePackage;

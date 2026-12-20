@@ -17,6 +17,7 @@ export function getResizableNativeChart(
     doc.settings?.documentProtection?.enforcement ||
     doc.opaqueRelocationIntent ||
     doc.nativeChartAnchorIntent ||
+    doc.nativeChartDataIntent ||
     doc.opaqueDeletionIntents?.length
   )
     return null;

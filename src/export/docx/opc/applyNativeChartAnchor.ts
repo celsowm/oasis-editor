@@ -24,6 +24,7 @@ export function validateNativeChartAnchorIntent(
   if (!intent) return undefined;
   if (
     document.nativeChartResizeIntent ||
+    document.nativeChartDataIntent ||
     document.opaqueDeletionIntents?.length ||
     document.opaqueRelocationIntent ||
     document.settings?.documentProtection?.enforcement ||

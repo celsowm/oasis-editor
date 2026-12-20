@@ -22,7 +22,8 @@ export function anchorSelectedNativeChart(
     doc.settings?.documentProtection?.enforcement ||
     doc.opaqueDeletionIntents?.length ||
     doc.opaqueRelocationIntent ||
-    doc.nativeChartResizeIntent
+    doc.nativeChartResizeIntent ||
+    doc.nativeChartDataIntent
   )
     return state;
   const selected = getSelectedObjectRun(
@@ -111,6 +112,7 @@ export function moveSelectedNativeChart(
       state.document.opaqueDeletionIntents?.length ||
       state.document.opaqueRelocationIntent ||
       state.document.nativeChartResizeIntent ||
+      state.document.nativeChartDataIntent ||
       selected.run.revision ||
       selected.run.sdtWrappers?.length
     )

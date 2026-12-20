@@ -12,6 +12,8 @@ export type {
   ChartWrap,
   NativeChartAnchorPlacement,
   EditorNativeChartData,
+  EditorNativeChartDataDraft,
+  EditorNativeChartDataDraftSeries,
 } from "./types/nativeChart.js";
 
 export type {

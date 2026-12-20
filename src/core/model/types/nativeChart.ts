@@ -1,4 +1,7 @@
-import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
+import type {
+  ChartKind,
+  NativeChartModel,
+} from "@/ooxml/word/nativeChartModel.js";
 
 /** Placement contract for source-backed native chart anchors. */
 export type ChartWrap = "square" | "topAndBottom" | "front" | "behind";
@@ -26,4 +29,21 @@ export interface EditorNativeChartData {
   /** Inline drawing height in CSS pixels (`wp:extent/@cy`, originally EMU). */
   height: number;
   model: NativeChartModel;
+}
+
+/** Editable cached data for one chart series, retaining its OOXML identity. */
+export interface EditorNativeChartDataDraftSeries {
+  index: number;
+  order: number;
+  name: string;
+  values: string[];
+  categories?: string[];
+  xValues?: string[];
+}
+
+/** Editable cached data draft for either an authored or a source-backed chart. */
+export interface EditorNativeChartDataDraft {
+  kind: ChartKind;
+  pointCount: number;
+  series: EditorNativeChartDataDraftSeries[];
 }

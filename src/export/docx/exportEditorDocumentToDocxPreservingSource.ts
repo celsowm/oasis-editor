@@ -22,6 +22,11 @@ import {
   expectedNativeChartAnchor,
   validateNativeChartAnchorIntent,
 } from "./opc/applyNativeChartAnchor.js";
+import {
+  applyNativeChartData,
+  expectedNativeChartData,
+  validateNativeChartDataIntent,
+} from "./opc/applyNativeChartData.js";
 import { applyPackageCoreTimestamps } from "@/ooxml/opc/coreProperties.js";
 import type { EditorDocument, EditorDocxSourcePackage } from "@/core/model.js";
 import {
@@ -84,7 +89,11 @@ export async function exportEditorDocumentToDocxPreservingSource(
   options: DocxSourcePreservationOptions = {},
 ): Promise<ArrayBuffer> {
   if (!document.sourcePackage) {
-    if (document.nativeChartResizeIntent || document.nativeChartAnchorIntent)
+    if (
+      document.nativeChartResizeIntent ||
+      document.nativeChartAnchorIntent ||
+      document.nativeChartDataIntent
+    )
       throw Error("Chart mutation source missing");
     return exportEditorDocumentToDocx(document);
   }
@@ -98,6 +107,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
   source.opaqueObjects = inspected.objects;
   const resize = validateNativeChartResizeIntent(document, source);
   const anchor = validateNativeChartAnchorIntent(document, source);
+  const data = validateNativeChartDataIntent(document, source);
   const exportDocument: EditorDocument = { ...document, sourcePackage: source };
   synchronizeBoundContentControls(exportDocument);
 
@@ -119,6 +129,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
     plan ||
     resize ||
     anchor ||
+    data ||
     document.opaqueDeletionIntents?.length
   ) {
     const { captureDocxSourcePackage } =
@@ -142,6 +153,10 @@ export async function exportEditorDocumentToDocxPreservingSource(
       );
       outputPackage = await captureDocxSourcePackage(output);
     }
+    if (data) {
+      output = await applyNativeChartData(output, source, outputPackage, data);
+      outputPackage = await captureDocxSourcePackage(output);
+    }
     const diagnostics = auditOpaqueObjectPreservation(
       source,
       outputPackage,
@@ -152,6 +167,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
         : anchor
           ? expectedNativeChartAnchor(source, anchor)
           : undefined,
+      data ? expectedNativeChartData(data) : undefined,
     );
     if (diagnostics.length)
       throw new OpaqueObjectPreservationError(diagnostics);
@@ -180,7 +196,11 @@ export async function exportEditorDocumentToDocxBlobPreservingSource(
   options: DocxSourcePreservationOptions = {},
 ): Promise<Blob> {
   if (!document.sourcePackage) {
-    if (document.nativeChartResizeIntent || document.nativeChartAnchorIntent)
+    if (
+      document.nativeChartResizeIntent ||
+      document.nativeChartAnchorIntent ||
+      document.nativeChartDataIntent
+    )
       throw Error("Chart mutation source missing");
     return exportEditorDocumentToDocxBlob(document);
   }
