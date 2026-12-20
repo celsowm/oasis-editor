@@ -14,6 +14,8 @@ import {
   projectDocumentLayout,
 } from "@/layoutProjection/index.js";
 import { drawBlockList } from "./draw/drawBlockList.js";
+import { collectPageChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
+import { drawNativeChartSceneToPdf } from "./draw/drawNativeChart.js";
 import { drawPageBackground } from "./draw/drawPageBackground.js";
 import { getListOrdinals } from "./draw/lists.js";
 import { collectPdfFontFamilies } from "./fonts/collectPdfFontFamilies.js";
@@ -173,6 +175,17 @@ export async function exportEditorDocumentToPdf(
       page.pageSettings,
     );
     const bodyTop = page.bodyTop ?? getPageBodyTop(page.pageSettings);
+    const chartLayers = collectPageChartPaint(page, document);
+    for (const { entry, scene } of chartLayers.behind) {
+      drawNativeChartSceneToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        scene,
+        entry.object.bounds.left,
+        entry.object.bounds.top,
+      );
+    }
     const hasColumns = page.blocks.some(
       (block): boolean => block.columnIndex !== undefined,
     );
@@ -205,6 +218,7 @@ export async function exportEditorDocumentToPdf(
             bookmarkNamesByParagraph,
             headingByParagraph,
           ),
+          false,
         );
       }
     } else {
@@ -226,6 +240,17 @@ export async function exportEditorDocumentToPdf(
           bookmarkNamesByParagraph,
           headingByParagraph,
         ),
+        false,
+      );
+    }
+    for (const { entry, scene } of chartLayers.front) {
+      drawNativeChartSceneToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        scene,
+        entry.object.bounds.left,
+        entry.object.bounds.top,
       );
     }
     await drawBlockList(

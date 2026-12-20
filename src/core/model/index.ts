@@ -9,6 +9,14 @@
 
 // ---- Types (data) ----
 export type {
+  ChartWrap,
+  NativeChartAnchorPlacement,
+  EditorNativeChartData,
+  EditorNativeChartDataDraft,
+  EditorNativeChartDataDraftSeries,
+} from "./types/nativeChart.js";
+
+export type {
   EditorUnderlineStyle,
   EditorLigatures,
   EditorNumberSpacing,
@@ -125,6 +133,7 @@ export {
   getRunEndnoteReference,
   getRunSym,
   getRunMath,
+  getRunNativeChart,
   getRunOpaque,
 } from "./runKind.js";
 
@@ -196,6 +205,7 @@ export type {
   TableCellBlockPosition,
   EditorLayoutPage,
   EditorLayoutDocument,
+  FloatingNativeChart,
 } from "./types/layout.js";
 
 export type { EditorState, ReviewDisplayMode } from "./editorState.js";

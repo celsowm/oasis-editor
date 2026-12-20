@@ -26,6 +26,13 @@ export const ptBR = {
   "toolbar.image": "Imagem",
   "toolbar.symbols": "Símbolos",
   "toolbar.imageCaption": "Legenda da imagem",
+  "toolbar.charts": "Gráfico",
+  "toolbar.chart.barChart": "Gráfico de colunas",
+  "toolbar.chart.lineChart": "Gráfico de linhas",
+  "toolbar.chart.pieChart": "Gráfico de pizza",
+  "toolbar.chart.doughnutChart": "Gráfico de rosca",
+  "toolbar.chart.areaChart": "Gráfico de área",
+  "toolbar.chart.scatterChart": "Gráfico de dispersão",
   "toolbar.shapes": "Formas",
   "toolbar.shape.rect": "Retângulo",
   "toolbar.shape.roundRect": "Retângulo arredondado",
@@ -603,6 +610,52 @@ export const ptBR = {
   "dialog.equation.delete": "Excluir",
   "dialog.equation.insertStructure": "Inserir estrutura",
 
+  // Native chart data editor (OX-021 G)
+  "dialog.nativeChartData.title": "Dados do Gráfico",
+  "dialog.nativeChartData.help":
+    "Edite valores, nomes de séries e categorias. Deixe um valor em branco para ignorar o ponto.",
+  "dialog.nativeChartData.sourceHelp":
+    "Este gráfico está conectado a uma pasta de trabalho incorporada. Valores, nomes e categorias são salvos nos dois; a quantidade de séries e pontos permanece fixa.",
+  "dialog.nativeChartData.addSeries": "Adicionar Série",
+  "dialog.nativeChartData.addCategory": "Adicionar Categoria",
+  "dialog.nativeChartData.addPoint": "Adicionar Ponto",
+  "dialog.nativeChartData.category": "Categoria",
+  "dialog.nativeChartData.seriesName": "Série",
+  "dialog.nativeChartData.point": "Ponto",
+  "dialog.nativeChartData.xValue": "Valor X",
+  "dialog.nativeChartData.yValue": "Valor Y",
+  "dialog.nativeChartData.removeSeries": "Remover série",
+  "dialog.nativeChartData.removePoint": "Remover ponto",
+  "dialog.nativeChartData.error.kindMismatch":
+    "O tipo de gráfico não pode ser alterado aqui.",
+  "dialog.nativeChartData.error.noSeries":
+    "Um gráfico precisa de pelo menos uma série.",
+  "dialog.nativeChartData.error.tooManySeries": "O gráfico tem séries demais.",
+  "dialog.nativeChartData.error.noPoints":
+    "Um gráfico precisa de pelo menos um ponto de dados.",
+  "dialog.nativeChartData.error.tooManyPoints":
+    "O gráfico tem pontos de dados demais.",
+  "dialog.nativeChartData.error.invalidSeriesIdentity":
+    "Uma série tem uma identidade inválida.",
+  "dialog.nativeChartData.error.duplicateSeriesIndex":
+    "Duas séries compartilham o mesmo índice.",
+  "dialog.nativeChartData.error.duplicateSeriesOrder":
+    "Duas séries compartilham a mesma ordem.",
+  "dialog.nativeChartData.error.invalidNumber":
+    "Digite um número válido ou deixe a célula em branco.",
+  "dialog.nativeChartData.error.invalidShape":
+    "A estrutura dos dados não corresponde às séries.",
+  "dialog.nativeChartData.error.unsupportedFormula":
+    "Séries de gráfico baseadas em fórmula não podem ser editadas aqui.",
+
+  // Chart Design contextual tab labels
+  "chart.type": "Alterar Tipo do Gráfico",
+  "chart.title": "Título do Gráfico",
+  "chart.legend": "Legenda do Gráfico",
+  "chart.axisCategory": "Eixo de Categorias",
+  "chart.axisValue": "Eixo de Valores",
+  "chart.dataLabels": "Rótulos de Dados",
+
   // New document confirmation
   "dialog.newDocument.title": "Novo Documento",
   "dialog.newDocument.message":
@@ -655,6 +708,7 @@ export const ptBR = {
   "ribbon.tab.tableDesign": "Design da Tabela",
   "ribbon.tab.tableLayout": "Layout da Tabela",
   "ribbon.tab.imageFormat": "Formato da Imagem",
+  "ribbon.tab.chartDesign": "Design do Gráfico",
   "ribbon.tab.plugins": "Plugins",
   "ribbon.tab.ai": "IA",
 
@@ -775,6 +829,11 @@ export const ptBR = {
   "ribbon.group.alignment": "Alinhamento",
   "ribbon.group.size": "Tamanho",
   "ribbon.group.imageStyles": "Estilos de Imagem",
+  "ribbon.group.chartType": "Tipo do Gráfico",
+  "ribbon.group.chartTitle": "Título do Gráfico",
+  "ribbon.group.chartLegend": "Legenda do Gráfico",
+  "ribbon.group.chartAxes": "Eixos",
+  "ribbon.group.chartDataLabels": "Rótulos de Dados",
   "ribbon.group.documentFormatting": "Formatação do Documento",
   "ribbon.group.pageBackground": "Plano de Fundo da Página",
 

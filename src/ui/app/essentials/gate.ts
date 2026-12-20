@@ -41,6 +41,7 @@ const READ_ONLY_SAFE_COMMANDS: ReadonlySet<OasisBuiltinCommand> = new Set([
   // Context detectors drive contextual tabs and never mutate the document.
   "imageContext",
   "tableContext",
+  "chartContext",
   // Table gridlines are a view option (not a document change).
   "toggleTableGridlines",
   // Data carrier for the styles gallery; executing it is a no-op.
@@ -133,7 +134,10 @@ function isInlineObjectSelected(
   const selected =
     getSelectedObjectRun(
       state,
-      (run): boolean => run.kind === "image" || run.kind === "textBox",
+      (run): boolean =>
+        run.kind === "image" ||
+        run.kind === "textBox" ||
+        run.kind === "nativeChart",
     ) !== null;
   bySelection.set(selection, selected);
   return selected;

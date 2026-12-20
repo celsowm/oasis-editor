@@ -98,7 +98,13 @@ export function getParagraphLineHeight(
     // the line height (matches the tokenizer and min-content-width measurement).
     const image = getRunImage(run);
     const imageHeight = image && !image.floating ? image.height : 0;
-    return Math.max(largest, runLineHeight + baselineShiftPx, imageHeight);
+    const chartHeight = run.kind === "nativeChart" ? run.nativeChart.height : 0;
+    return Math.max(
+      largest,
+      runLineHeight + baselineShiftPx,
+      imageHeight,
+      chartHeight,
+    );
   }, 0);
 
   const renderedLineHeight = Math.max(

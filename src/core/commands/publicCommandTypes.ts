@@ -22,6 +22,10 @@ import type { DesignThemeId } from "./design.js";
 import type { ShowMarkupPayload } from "./reviewMarkup.js";
 import type { RepeatingRowOperation } from "@/core/document/repeatingSectionRows.js";
 import type { InsertContentControlOptions } from "./contentControlInsertion.js";
+import type {
+  NativeChartDataDraft,
+  UpdateNativeChartPropertiesOptions,
+} from "./nativeChartData.js";
 
 /** Payload for the `replaceCommentBody` command (rich comment body story). */
 export interface ReplaceCommentBodyPayload {
@@ -461,6 +465,7 @@ export interface OasisCommandPayloads {
   tableDistributeRows: undefined;
   insertTable: InsertTablePayload;
   insertShape: string;
+  insertNativeChart: string;
   setShapeFill: string | null;
   setShapeOutline: string | null;
   setShapeOutlineWidth: number;
@@ -497,6 +502,15 @@ export interface OasisCommandPayloads {
   textBoxHeightCm: number | string | null;
   openSymbolDialog: undefined;
   openEquationDialog: undefined;
+  openNativeChartData: undefined;
+  updateNativeChartData: NativeChartDataDraft;
+  updateNativeChartProperties: UpdateNativeChartPropertiesOptions;
+  chartType: string;
+  toggleChartTitle: undefined;
+  toggleChartLegend: undefined;
+  toggleChartCategoryAxis: undefined;
+  toggleChartValueAxis: undefined;
+  toggleChartDataLabels: undefined;
   tableProperties: { activeTab?: "table" | "cell" };
 }
 

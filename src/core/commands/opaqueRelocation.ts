@@ -33,6 +33,7 @@ export function relocateSelectedOpaqueObject(
     state.document.sections?.length !== 1 ||
     state.trackChangesEnabled ||
     state.document.opaqueRelocationIntent ||
+    state.document.nativeChartDataIntent ||
     state.document.opaqueDeletionIntents?.length
   )
     throw Error(

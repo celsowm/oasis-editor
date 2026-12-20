@@ -407,6 +407,21 @@ export function auditOpaqueObjectPreservation(
     >;
     expected: EditorDocxOpaqueObject;
   },
+  resize?: {
+    original: Pick<
+      EditorDocxOpaqueObject,
+      "ownerPath" | "ordinal" | "signature"
+    >;
+    expected: EditorDocxOpaqueObject;
+  },
+  data?: {
+    original: Pick<
+      EditorDocxOpaqueObject,
+      "ownerPath" | "ordinal" | "signature"
+    >;
+    chartPath: string;
+    workbookPath?: string;
+  },
 ): EditorDocxDiagnostic[] {
   const before = inspectDocxOpaqueObjects(source),
     after = inspectDocxOpaqueObjects(output);
@@ -454,10 +469,73 @@ export function auditOpaqueObjectPreservation(
         "Relocation must identify one original object and cannot be combined with deletion.",
     });
   }
+  const resized =
+    resize &&
+    before.objects.find(
+      (o) =>
+        o.ownerPath === resize.original.ownerPath &&
+        o.ordinal === resize.original.ordinal &&
+        o.signature === resize.original.signature,
+    );
+  if (
+    resize &&
+    (!resized ||
+      resized.kind !== "chart" ||
+      resized.ownerPath !== source.mainDocumentPart ||
+      resize.expected.ownerPath !== resized.ownerPath ||
+      resize.expected.ordinal !== resized.ordinal ||
+      resize.expected.kind !== "chart" ||
+      relocation ||
+      intents.length)
+  ) {
+    issues.push({
+      level: "error",
+      code: "native-chart-resize-intent-invalid",
+      message: "Resize must identify one original main-story chart.",
+    });
+  }
+  const dataTarget =
+    data &&
+    before.objects.find(
+      (o) =>
+        o.ownerPath === data.original.ownerPath &&
+        o.ordinal === data.original.ordinal &&
+        o.signature === data.original.signature,
+    );
+  if (
+    data &&
+    (!dataTarget ||
+      dataTarget.kind !== "chart" ||
+      dataTarget.ownerPath !== source.mainDocumentPart ||
+      dataTarget.issues.length ||
+      !dataTarget.partPaths.includes(data.chartPath) ||
+      (data.workbookPath !== undefined &&
+        !dataTarget.partPaths.includes(data.workbookPath)) ||
+      resize ||
+      relocation ||
+      intents.length)
+  ) {
+    issues.push({
+      level: "error",
+      code: "native-chart-data-intent-invalid",
+      message: "Chart data edit must identify one original main-story chart.",
+    });
+  }
+  const dataAuthorized = Boolean(data && dataTarget);
+  const dataPathAuthorized = (path: string): boolean =>
+    dataAuthorized &&
+    dataTarget !== undefined &&
+    data !== undefined &&
+    (path === data.chartPath ||
+      (data.workbookPath !== undefined && path === data.workbookPath));
   const used = new Set<number>();
   for (const prior of before.objects) {
     const object =
-      relocation && prior === original ? relocation.expected : prior;
+      relocation && prior === original
+        ? relocation.expected
+        : resize && prior === resized
+          ? resize.expected
+          : prior;
     // Authorized removals must actually disappear. The unmatched-output
     // check below rejects resurrection as well as duplicates and relocation.
     if (deleted.has(prior)) continue;
@@ -466,7 +544,8 @@ export function auditOpaqueObjectPreservation(
         !used.has(i) &&
         other.ownerPath === object.ownerPath &&
         other.kind === object.kind &&
-        other.signature === object.signature,
+        other.signature === object.signature &&
+        (!resize || prior !== resized || other.ordinal === object.ordinal),
     );
     if (index < 0) {
       issues.push({
@@ -505,7 +584,8 @@ export function auditOpaqueObjectPreservation(
         a.kind !== b.kind ||
         a.contentType !== b.contentType ||
         a.encoding !== b.encoding ||
-        a.data !== b.data
+        (a.data !== b.data &&
+          !(prior === dataTarget && dataPathAuthorized(path)))
       ) {
         issues.push({
           level: "error",

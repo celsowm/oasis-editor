@@ -79,7 +79,12 @@ export function expandLinkRangeInParagraph(
 ): { href: string; startOffset: number; endOffset: number } | null {
   const resolved = getRunAtOffset(paragraph, offset);
   const href = resolved?.run.styles?.link;
-  if (!resolved || !href || resolved.run.kind === "image") {
+  if (
+    !resolved ||
+    !href ||
+    resolved.run.kind === "image" ||
+    resolved.run.kind === "nativeChart"
+  ) {
     return null;
   }
 
@@ -101,7 +106,11 @@ export function expandLinkRangeInParagraph(
 
   for (let index = runIndex - 1; index >= 0; index -= 1) {
     const run = runs[index]!;
-    if (run.kind === "image" || run.styles?.link !== href) {
+    if (
+      run.kind === "image" ||
+      run.kind === "nativeChart" ||
+      run.styles?.link !== href
+    ) {
       break;
     }
     startOffset -= run.text.length;
@@ -109,7 +118,11 @@ export function expandLinkRangeInParagraph(
 
   for (let index = runIndex + 1; index < runs.length; index += 1) {
     const run = runs[index]!;
-    if (run.kind === "image" || run.styles?.link !== href) {
+    if (
+      run.kind === "image" ||
+      run.kind === "nativeChart" ||
+      run.styles?.link !== href
+    ) {
       break;
     }
     endOffset += run.text.length;

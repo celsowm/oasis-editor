@@ -26,6 +26,13 @@ export const en = {
   "toolbar.image": "Image",
   "toolbar.symbols": "Symbols",
   "toolbar.imageCaption": "Image caption",
+  "toolbar.charts": "Chart",
+  "toolbar.chart.barChart": "Column chart",
+  "toolbar.chart.lineChart": "Line chart",
+  "toolbar.chart.pieChart": "Pie chart",
+  "toolbar.chart.doughnutChart": "Doughnut chart",
+  "toolbar.chart.areaChart": "Area chart",
+  "toolbar.chart.scatterChart": "Scatter chart",
   "toolbar.shapes": "Shapes",
   "toolbar.shape.rect": "Rectangle",
   "toolbar.shape.roundRect": "Rounded rectangle",
@@ -598,6 +605,52 @@ export const en = {
   "dialog.equation.delete": "Delete",
   "dialog.equation.insertStructure": "Insert structure",
 
+  // Native chart data editor (OX-021 G)
+  "dialog.nativeChartData.title": "Chart Data",
+  "dialog.nativeChartData.help":
+    "Edit values, series names, and categories. Leave a value blank to skip the point.",
+  "dialog.nativeChartData.sourceHelp":
+    "This chart is connected to an embedded workbook. Values, names and categories are saved to both; the series and point count stay fixed.",
+  "dialog.nativeChartData.addSeries": "Add Series",
+  "dialog.nativeChartData.addCategory": "Add Category",
+  "dialog.nativeChartData.addPoint": "Add Point",
+  "dialog.nativeChartData.category": "Category",
+  "dialog.nativeChartData.seriesName": "Series",
+  "dialog.nativeChartData.point": "Point",
+  "dialog.nativeChartData.xValue": "X Value",
+  "dialog.nativeChartData.yValue": "Y Value",
+  "dialog.nativeChartData.removeSeries": "Remove series",
+  "dialog.nativeChartData.removePoint": "Remove point",
+  "dialog.nativeChartData.error.kindMismatch":
+    "The chart type cannot be changed here.",
+  "dialog.nativeChartData.error.noSeries": "A chart needs at least one series.",
+  "dialog.nativeChartData.error.tooManySeries":
+    "The chart has too many series.",
+  "dialog.nativeChartData.error.noPoints":
+    "A chart needs at least one data point.",
+  "dialog.nativeChartData.error.tooManyPoints":
+    "The chart has too many data points.",
+  "dialog.nativeChartData.error.invalidSeriesIdentity":
+    "A series has an invalid identity.",
+  "dialog.nativeChartData.error.duplicateSeriesIndex":
+    "Two series share the same index.",
+  "dialog.nativeChartData.error.duplicateSeriesOrder":
+    "Two series share the same order.",
+  "dialog.nativeChartData.error.invalidNumber":
+    "Enter a valid number or leave the cell blank.",
+  "dialog.nativeChartData.error.invalidShape":
+    "The data shape does not match the series.",
+  "dialog.nativeChartData.error.unsupportedFormula":
+    "Formula-backed chart series cannot be edited here.",
+
+  // Chart Design contextual tab labels
+  "chart.type": "Change Chart Type",
+  "chart.title": "Chart Title",
+  "chart.legend": "Chart Legend",
+  "chart.axisCategory": "Category Axis",
+  "chart.axisValue": "Value Axis",
+  "chart.dataLabels": "Data Labels",
+
   // New document confirmation
   "dialog.newDocument.title": "New Document",
   "dialog.newDocument.message":
@@ -650,6 +703,7 @@ export const en = {
   "ribbon.tab.tableDesign": "Table Design",
   "ribbon.tab.tableLayout": "Table Layout",
   "ribbon.tab.imageFormat": "Picture Format",
+  "ribbon.tab.chartDesign": "Chart Design",
   "ribbon.tab.plugins": "Plugins",
   "ribbon.tab.ai": "AI",
 
@@ -769,6 +823,11 @@ export const en = {
   "ribbon.group.alignment": "Alignment",
   "ribbon.group.size": "Size",
   "ribbon.group.imageStyles": "Picture Styles",
+  "ribbon.group.chartType": "Chart Type",
+  "ribbon.group.chartTitle": "Chart Title",
+  "ribbon.group.chartLegend": "Chart Legend",
+  "ribbon.group.chartAxes": "Axes",
+  "ribbon.group.chartDataLabels": "Data Labels",
   "ribbon.group.documentFormatting": "Document Formatting",
   "ribbon.group.pageBackground": "Page Background",
 

@@ -8,6 +8,22 @@ import type {
   EditorTextBoxData,
   EditorOpaqueRunData,
 } from "./nodes.js";
+import type {
+  EditorNativeChartData,
+  NativeChartAnchorPlacement,
+} from "./nativeChart.js";
+import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
+
+export interface FloatingNativeChart {
+  chart: NativeChartModel;
+  placement: NativeChartAnchorPlacement;
+  width: number;
+  height: number;
+  chartPath: string;
+  ownerPath: string;
+  ordinal: number;
+}
+
 import type { EditorMathExpression } from "./math.js";
 import type { EditorPageSettings } from "./document.js";
 import type {
@@ -44,8 +60,11 @@ export interface EditorLayoutFragment {
   styles?: EditorTextStyle;
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
+  nativeChart?: EditorNativeChartData;
   math?: EditorMathExpression;
   opaque?: EditorOpaqueRunData;
+  /** Qualified, derived floating chart; never persisted in the editor model. */
+  floatingChart?: FloatingNativeChart;
   revision?: EditorRevision;
   chars: EditorLayoutFragmentChar[];
 }

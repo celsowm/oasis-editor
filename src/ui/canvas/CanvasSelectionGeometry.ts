@@ -1,3 +1,5 @@
+import { getSelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
+import { readNativeChartAnchor } from "@/ooxml/word/nativeChartAnchor.js";
 import { normalizeSelection } from "@/core/selection.js";
 import {
   getParagraphs,
@@ -444,6 +446,77 @@ function isObjectAnchorLocked(
   return false;
 }
 
+/**
+ * Chart anchors use the exact selected painted instance. Never substitute a
+ * paragraph on another page or column: a stale snapshot must hide the marker
+ * rather than point at an unrelated occurrence.
+ */
+function selectedChartAnchorMarker(
+  snapshot: CanvasLayoutSnapshot,
+  state: EditorState,
+  hint?: CaretVisualHint,
+): FloatingAnchorBox | null {
+  if (
+    (state.activeZone ?? "main") !== "main" ||
+    !snapshot.floatingCharts?.length
+  )
+    return null;
+  const selected = getSelectedObjectRun(
+    state,
+    (run) =>
+      run.kind === "opaque" &&
+      run.opaque.objectKind === "chart" &&
+      run.opaque.placement === "anchor",
+  );
+  if (!selected || selected.run.kind !== "opaque") return null;
+  const placement = readNativeChartAnchor(selected.run.opaque);
+  if (!placement) return null;
+  const entry = resolvePlacedInstance(
+    snapshot.floatingCharts.filter(
+      (object) =>
+        object.kind === "chart" &&
+        object.floating &&
+        object.zone === "main" &&
+        object.paragraphId === selected.paragraph.id &&
+        object.startOffset === selected.offset &&
+        object.endOffset === selected.offset + 1,
+    ),
+    hint && hint.paragraphId === selected.paragraph.id
+      ? {
+          pageIndex: hint.pageIndex,
+          columnIndex: hint.columnIndex,
+          tableCellKey: hint.tableCellKey,
+          top: hint.top,
+        }
+      : undefined,
+  );
+  if (!entry) return null;
+  const segment = snapshot.paragraphsById
+    .get(entry.paragraphId)
+    ?.find(
+      (candidate) =>
+        candidate.zone === "main" &&
+        candidate.pageIndex === entry.pageIndex &&
+        candidate.columnIndex === entry.columnIndex &&
+        !candidate.tableCell &&
+        candidate.startOffset <= entry.startOffset &&
+        candidate.endOffset >= entry.endOffset,
+    );
+  if (!segment) return null;
+  const line = segment.lines[0];
+  return {
+    paragraphId: entry.paragraphId,
+    pageIndex: entry.pageIndex,
+    zone: "main",
+    left: (line?.slots[0]?.left ?? segment.left) - snapshot.surfaceRect.left,
+    top: (line?.top ?? segment.top) - snapshot.surfaceRect.top,
+    height: Math.max(2, line?.height ?? segment.height),
+    textBox: false,
+    chart: true,
+    locked: placement.locked,
+  };
+}
+
 export function computeCanvasSelectionGeometry(
   snapshot: CanvasLayoutSnapshot,
   state: EditorState,
@@ -579,6 +652,10 @@ export function computeCanvasSelectionGeometry(
         };
       }
     }
+  }
+
+  if (!floatingAnchor && !selectedImageBox && !selectedTextBoxBox) {
+    floatingAnchor = selectedChartAnchorMarker(snapshot, state, caretHint);
   }
 
   // Multi-cell selection is resolved from canvas snapshot metadata so nested

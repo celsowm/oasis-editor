@@ -432,6 +432,7 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                 // are not locked; otherwise the marker is a read-only cue.
                 const canReanchor = (): boolean =>
                   marker().zone === "main" &&
+                  !marker().chart &&
                   !marker().locked &&
                   !layout().readOnly;
                 return (
@@ -608,6 +609,31 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                 }}
               />
             </Show>
+
+            <ResizeHandlesOverlay
+              box={() => overlays().selectedChartBox?.() ?? null}
+              readOnly={
+                Boolean(layout().readOnly) || !overlays().onChartResizeStart
+              }
+              variantClass="oasis-editor-chart-selection-overlay"
+              onResizeStart={(direction, event): void => {
+                overlays().onChartResizeStart?.(direction, event);
+              }}
+            />
+
+            <ResizeHandlesOverlay
+              box={() => overlays().selectedFloatingChartBox?.() ?? null}
+              readOnly={true}
+              variantClass="oasis-editor-chart-selection-overlay oasis-editor-floating-chart-selection-overlay"
+              onResizeStart={(): void => {}}
+            />
+
+            <ResizeHandlesOverlay
+              box={() => overlays().selectedAuthoredChartBox?.() ?? null}
+              readOnly={true}
+              variantClass="oasis-editor-chart-selection-overlay oasis-editor-authored-chart-selection-overlay"
+              onResizeStart={(): void => {}}
+            />
 
             <ResizeHandlesOverlay
               box={selectedTextBox}

@@ -28,6 +28,9 @@ import {
   collectInlineImagesFromLines,
   collectInlineTextBoxesFromLines,
 } from "./canvasInlineReaders.js";
+import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
+import { getParagraphBorderInsets } from "@/layoutProjection/index.js";
+import { collectInlineChartPlacements } from "./canvasChartPlacements.js";
 import { toSnapshotLines } from "./canvasSnapshotLines.js";
 import type {
   CanvasLayoutSnapshot,
@@ -59,6 +62,7 @@ export interface SnapshotWalkContext {
   pageRect: PageRect;
   paragraphIndexById: Map<string, number>;
   snapshotParagraphs: CanvasSnapshotParagraph[];
+  chartPlacements?: PlacedObjectPlacement[];
   inlineImages: CanvasSnapshotInlineImage[];
   floatingImages: CanvasSnapshotFloatingImage[];
   inlineTextBoxes: CanvasSnapshotInlineTextBox[];
@@ -248,6 +252,28 @@ export function collectSnapshotParagraph(
       block.layout.displayOffsetMap,
     ),
   });
+  const hasAuthoredNativeChart = block.layout.lines.some((line) =>
+    line.fragments.some((fragment) => Boolean(fragment.nativeChart)),
+  );
+  if (
+    ctx.chartPlacements &&
+    !block.layout.displayOffsetMap &&
+    (hasAuthoredNativeChart ||
+      (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0)
+  ) {
+    ctx.chartPlacements.push(
+      ...collectInlineChartPlacements({
+        source: state.document.sourcePackage,
+        lines: block.layout.lines,
+        paragraphId,
+        pageIndex: page.index,
+        columnIndex: block.columnIndex,
+        zone,
+        originLeft: blockContentLeft,
+        originTop: lineTopOffset + getParagraphBorderInsets(paragraphStyle).top,
+      }),
+    );
+  }
   inlineImages.push(
     ...collectInlineImagesFromLines({
       lines: block.layout.lines,
@@ -466,6 +492,27 @@ export function collectSnapshotTable(
           revisionAuthor: cell.revision?.author,
         },
       });
+      if (
+        ctx.chartPlacements &&
+        !isVerticalCell &&
+        paragraphLayout.lines.some((line) =>
+          line.fragments.some((fragment) => Boolean(fragment.nativeChart)),
+        )
+      ) {
+        ctx.chartPlacements.push(
+          ...collectInlineChartPlacements({
+            source: undefined,
+            lines: paragraphLayout.lines,
+            paragraphId,
+            pageIndex: page.index,
+            columnIndex: block.columnIndex,
+            tableCellKey: `${cell.tableId}:${toDocumentRowIndex(cell.rowIndex)}:${cell.cellIndex}`,
+            zone,
+            originLeft: paragraphLayout.originX,
+            originTop: paragraphLayout.originY,
+          }),
+        );
+      }
       inlineImages.push(
         ...collectInlineImagesFromLines({
           lines: paragraphLayout.lines,

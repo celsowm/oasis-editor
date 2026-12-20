@@ -11,6 +11,7 @@ import type {
   EditorTextStyle,
   EditorTextBoxData,
   EditorImageRunData,
+  EditorNativeChartData,
 } from "../model.js";
 
 export type EditorNodeKind =
@@ -57,6 +58,7 @@ export function createEditorStyledRun(
   styles?: EditorTextStyle,
   image?: EditorImageRunData,
   textBox?: EditorTextBoxData,
+  nativeChart?: EditorNativeChartData,
 ): EditorTextRun {
   const base: EditorRunBase = {
     id: createEditorNodeId("run"),
@@ -70,6 +72,9 @@ export function createEditorStyledRun(
   }
   if (textBox) {
     return { ...base, kind: "textBox", textBox };
+  }
+  if (nativeChart) {
+    return { ...base, kind: "nativeChart", nativeChart };
   }
   return { ...base, kind: "text" };
 }
@@ -89,6 +94,7 @@ export function createEditorParagraphFromRuns(
     styles?: EditorTextStyle;
     image?: EditorImageRunData;
     textBox?: EditorTextBoxData;
+    nativeChart?: EditorNativeChartData;
   }>,
 ): EditorParagraphNode {
   const paragraph: EditorParagraphNode = {
@@ -97,7 +103,13 @@ export function createEditorParagraphFromRuns(
     runs:
       runs.length > 0
         ? runs.map((run): EditorTextRun =>
-            createEditorStyledRun(run.text, run.styles, run.image, run.textBox),
+            createEditorStyledRun(
+              run.text,
+              run.styles,
+              run.image,
+              run.textBox,
+              run.nativeChart,
+            ),
           )
         : [createEditorRun("")],
   };

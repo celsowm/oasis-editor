@@ -146,7 +146,14 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
     expect(ids(byId("illustrations").largeItems)).toEqual([
       "editor-toolbar-insert-image",
       "editor-toolbar-insert-shape",
+      "editor-toolbar-insert-chart",
     ]);
+    const chart = byId("illustrations").largeItems[2];
+    expect(chart?.type).toBe("menu");
+    if (chart?.type !== "menu" || chart.content.kind !== "custom") {
+      throw new Error("Chart insertion menu is missing");
+    }
+    expect(OASIS_BUILTIN_COMMANDS).toContain("insertNativeChart");
     const links = byId("links");
     expect(links.largeItems).toEqual([]);
     expect(links.layout).toBe("three-rows");

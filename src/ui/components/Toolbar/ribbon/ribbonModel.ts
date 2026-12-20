@@ -68,6 +68,7 @@ const TAB_LABEL_KEYS: Record<RibbonTabId, TranslationKey> = {
   tableDesign: "ribbon.tab.tableDesign",
   tableLayout: "ribbon.tab.tableLayout",
   imageFormat: "ribbon.tab.imageFormat",
+  chartDesign: "ribbon.tab.chartDesign",
   plugins: "ribbon.tab.plugins",
   ai: "ribbon.tab.ai",
 };
@@ -115,6 +116,11 @@ const GROUP_LABEL_KEYS: Record<string, TranslationKey> = {
   alignment: "ribbon.group.alignment",
   size: "ribbon.group.size",
   imageStyles: "ribbon.group.imageStyles",
+  chartType: "ribbon.group.chartType",
+  chartTitle: "ribbon.group.chartTitle",
+  chartLegend: "ribbon.group.chartLegend",
+  chartAxes: "ribbon.group.chartAxes",
+  chartDataLabels: "ribbon.group.chartDataLabels",
 };
 
 /**
@@ -247,6 +253,13 @@ const RIBBON_GROUP_ORDER: Partial<Record<RibbonTabId, Record<string, number>>> =
     imageFormat: {
       imageStyles: 10,
       size: 20,
+    },
+    chartDesign: {
+      chartType: 10,
+      chartTitle: 20,
+      chartLegend: 30,
+      chartAxes: 40,
+      chartDataLabels: 50,
     },
     plugins: {
       general: 10,
@@ -458,6 +471,13 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
   imageFormat: {
     imageStyles: { priority: 30, collapsedIcon: "square" },
     size: { priority: 40, collapsedIcon: "crop" },
+  },
+  chartDesign: {
+    chartType: { priority: 30, collapsedIcon: "chart-column" },
+    chartTitle: { priority: 40, collapsedIcon: "text" },
+    chartLegend: { priority: 50, collapsedIcon: "layout" },
+    chartAxes: { priority: 60, collapsedIcon: "grid" },
+    chartDataLabels: { priority: 70, collapsedIcon: "list" },
   },
   plugins: {
     general: { priority: 50, collapsedIcon: "plug" },

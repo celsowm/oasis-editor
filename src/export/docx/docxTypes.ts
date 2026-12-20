@@ -47,6 +47,19 @@ export interface NumberingDefinition {
   levels: NumberingLevelDefinition[];
 }
 
+export interface DocChartEntry {
+  rId: string;
+  target: string;
+  runId: string;
+  chartPath: string;
+  docPrId: number;
+  cx: number;
+  cy: number;
+  width: number;
+  height: number;
+  xml: string;
+}
+
 export interface DocContext {
   /** Internal source-backed rebuild only; exact raw fragments from fresh source inspection. */
   authorizedOpaqueFragments?: ReadonlyMap<
@@ -77,6 +90,10 @@ export interface DocContext {
     wrapPolygon?: EditorWrapPolygonPoint[];
   }>;
   imageMap: Map<string, string>;
+  /** Generated ChartML parts for authored native charts in this story. */
+  charts: DocChartEntry[];
+  /** Maps an authored native-chart run id to its allocated relationship id. */
+  chartMap: Map<string, string>;
   /**
    * Maps a text-box run id to the unique `wp:docPr/@id` assigned to its
    * drawing. Text boxes carry no relationship (unlike images), so their docPr
@@ -130,6 +147,13 @@ export interface ExportBuildState {
    * relationship numbers).
    */
   nextTextBoxDocPrId: number;
+  nextChartId: number;
+  /** High base for authored chart `wp:docPr/@id` values. */
+  nextChartDocPrId: number;
+  /** Source-package part paths that generated chart parts must not overwrite. */
+  occupiedPartPaths?: ReadonlySet<string>;
+  /** Source-package relationship ids that generated chart relationships must not reuse. */
+  occupiedRelationshipIds?: ReadonlySet<string>;
 }
 
 export interface PartDefinition {

@@ -45,6 +45,7 @@ function checkState(state: EditorState): void {
     state.trackChangesEnabled ||
     state.document.opaqueDeletionIntents?.length ||
     state.document.opaqueRelocationIntent ||
+    state.document.nativeChartDataIntent ||
     state.document.bookmarks?.order.length ||
     state.document.comments?.order.length
   )

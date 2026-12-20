@@ -115,6 +115,9 @@ export function buildDocumentAndBrowserCommands({
     insertShape: actionCommand("insertShape", (p): void =>
       document.insertShape(String(p)),
     ),
+    insertNativeChart: actionCommand("insertNativeChart", (p): void =>
+      document.insertNativeChart(String(p)),
+    ),
     setShapeFill: actionCommand("setShapeFill", (p): void =>
       document.setShapeFill(p == null ? null : String(p)),
     ),
@@ -225,6 +228,172 @@ export function buildDocumentAndBrowserCommands({
     openEquationDialog: actionCommand("openEquationDialog", (): void =>
       document.openEquationDialog(),
     ),
+    openNativeChartData: actionCommand(
+      "openNativeChartData",
+      (): void => document.openNativeChartData(),
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canEditNativeChartData(),
+      }),
+    ),
+    updateNativeChartData: actionCommand(
+      "updateNativeChartData",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.updateNativeChartData(
+          p as import("@/core/commands/nativeChartData.js").NativeChartDataDraft,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canEditNativeChartData(),
+      }),
+    ),
+    updateNativeChartProperties: actionCommand(
+      "updateNativeChartProperties",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.updateNativeChartProperties(
+          p as import("@/core/commands/nativeChartData.js").UpdateNativeChartPropertiesOptions,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canEditNativeChartData(),
+      }),
+    ),
+    chartType: actionCommand(
+      "chartType",
+      (p): void => {
+        if (typeof p !== "string") return;
+        document.updateNativeChartProperties({
+          kind: p as import("@/ooxml/word/nativeChartModel.js").ChartKind,
+        });
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canEditNativeChartData(),
+      }),
+    ),
+    toggleChartTitle: actionCommand(
+      "toggleChartTitle",
+      (): void => {
+        const model = document.getSelectedNativeChartModel();
+        if (!model) return;
+        document.updateNativeChartProperties({
+          title: model.title ? null : "Chart Title",
+        });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        return {
+          isEnabled: model !== null,
+          isActive: Boolean(model?.title),
+        };
+      },
+    ),
+    toggleChartLegend: actionCommand(
+      "toggleChartLegend",
+      (): void => {
+        const model = document.getSelectedNativeChartModel();
+        if (!model) return;
+        document.updateNativeChartProperties({
+          legendPosition:
+            model.legendPosition || model.style?.legend?.visible === false
+              ? null
+              : "r",
+          style: model.style
+            ? {
+                ...model.style,
+                legend: {
+                  ...model.style.legend,
+                  visible: !(model.style.legend?.visible ?? true),
+                },
+              }
+            : undefined,
+        });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        const visible = model
+          ? (model.style?.legend?.visible ?? model.legendPosition !== undefined)
+          : false;
+        return {
+          isEnabled: model !== null,
+          isActive: visible,
+        };
+      },
+    ),
+    toggleChartCategoryAxis: actionCommand(
+      "toggleChartCategoryAxis",
+      (): void => {
+        const model = document.getSelectedNativeChartModel();
+        if (!model) return;
+        document.updateNativeChartProperties({
+          style: {
+            ...(model.style ?? {}),
+            axes: {
+              ...(model.style?.axes ?? {}),
+              category: {
+                ...(model.style?.axes?.category ?? {}),
+                visible: !(model.style?.axes?.category?.visible ?? true),
+              },
+            },
+          },
+        });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        const visible = model?.style?.axes?.category?.visible ?? true;
+        return {
+          isEnabled: model !== null,
+          isActive: visible,
+        };
+      },
+    ),
+    toggleChartValueAxis: actionCommand(
+      "toggleChartValueAxis",
+      (): void => {
+        const model = document.getSelectedNativeChartModel();
+        if (!model) return;
+        document.updateNativeChartProperties({
+          style: {
+            ...(model.style ?? {}),
+            axes: {
+              ...(model.style?.axes ?? {}),
+              value: {
+                ...(model.style?.axes?.value ?? {}),
+                visible: !(model.style?.axes?.value?.visible ?? true),
+              },
+            },
+          },
+        });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        const visible = model?.style?.axes?.value?.visible ?? true;
+        return {
+          isEnabled: model !== null,
+          isActive: visible,
+        };
+      },
+    ),
+    toggleChartDataLabels: actionCommand(
+      "toggleChartDataLabels",
+      (): void => {
+        const model = document.getSelectedNativeChartModel();
+        if (!model) return;
+        document.updateNativeChartProperties({
+          dataLabels: model.dataLabels?.showValue
+            ? { ...model.dataLabels, showValue: false }
+            : { showValue: true, position: "ctr" },
+        });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        const visible = model?.dataLabels?.showValue ?? false;
+        return {
+          isEnabled: model !== null,
+          isActive: visible,
+        };
+      },
+    ),
     tableProperties: actionCommand(
       "tableProperties",
       (p): void =>
@@ -264,6 +433,15 @@ export function buildDocumentAndBrowserCommands({
       (): { isEnabled: boolean; isActive: boolean; value: null } => ({
         isEnabled: image.isSelected(),
         isActive: image.isSelected(),
+        value: null,
+      }),
+    ),
+    chartContext: actionCommand(
+      "chartContext",
+      (): void => {},
+      (): { isEnabled: boolean; isActive: boolean; value: null } => ({
+        isEnabled: document.canEditNativeChartData(),
+        isActive: document.canEditNativeChartData(),
         value: null,
       }),
     ),

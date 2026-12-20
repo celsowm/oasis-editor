@@ -1,0 +1,657 @@
+import type {
+  ChartCache,
+  ChartLabelPosition,
+  NativeChartModel,
+} from "@/ooxml/word/nativeChartModel.js";
+
+export interface ChartXY {
+  x: number;
+  y: number;
+}
+
+export interface ChartBox extends ChartXY {
+  width: number;
+  height: number;
+}
+
+export type ChartPrimitive =
+  | { kind: "rect"; box: ChartBox; series: number; point: number }
+  | { kind: "line"; from: ChartXY; to: ChartXY; series: number }
+  | { kind: "polygon"; points: ChartXY[]; series: number }
+  | {
+      kind: "marker";
+      center: ChartXY;
+      radius: number;
+      series: number;
+      point: number;
+    }
+  | {
+      kind: "sector";
+      center: ChartXY;
+      radius: number;
+      innerRadius: number;
+      startAngle: number;
+      endAngle: number;
+      series: number;
+      point: number;
+    };
+
+export interface ChartDataLabelAnchor {
+  series: number;
+  point: number;
+  /** Original data value (not the stacked/percent normalized share). */
+  value: number;
+  x: number;
+  y: number;
+  position: ChartLabelPosition;
+  inside?: boolean;
+}
+
+export interface ChartScene {
+  bounds: ChartBox;
+  plot: ChartBox;
+  title?: string;
+  orientation: "vertical" | "horizontal" | "radial";
+  ticks: { value: number; position: number }[];
+  /** Numeric horizontal axis ticks for scatter charts. */
+  xTicks?: { value: number; position: number }[];
+  categories: { index: number; text: string; position: number }[];
+  legend: { series: number; point?: number; text: string }[];
+  primitives: ChartPrimitive[];
+  dataLabels: ChartDataLabelAnchor[];
+}
+
+export type ChartLayoutResult =
+  | { kind: "scene"; scene: ChartScene }
+  | { kind: "unsupported"; reason: string };
+
+const MAX_CATEGORIES = 512;
+const MAX_POINTS = 4096;
+const TAU = Math.PI * 2;
+
+function unsupported(reason: string): ChartLayoutResult {
+  return { kind: "unsupported", reason };
+}
+
+function extent<T>(cache: ChartCache<T> | undefined): number {
+  let length = cache?.count ?? 0;
+  for (const point of cache?.points ?? []) {
+    if (!Number.isInteger(point.index) || point.index < 0) return Infinity;
+    length = Math.max(length, point.index + 1);
+  }
+  return length;
+}
+
+function indexed<T>(cache: ChartCache<T> | undefined): Map<number, T | null> {
+  return new Map(cache?.points.map((point) => [point.index, point.value]));
+}
+
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+interface LinearScale {
+  position: (value: number) => number;
+  ticks: { value: number; position: number }[];
+}
+
+/**
+ * Normalize by the largest magnitude before computing the domain so opposite
+ * finite extremes cannot overflow. `includeZero` keeps the zero baseline for
+ * bar/area charts; scatter axes use their own data extent.
+ */
+function linearScale(
+  values: number[],
+  horizontal: boolean,
+  plot: ChartBox,
+  includeZero: boolean,
+): LinearScale | undefined {
+  let magnitude = 0;
+  for (const value of values) magnitude = Math.max(magnitude, Math.abs(value));
+  if (magnitude === 0) magnitude = 1;
+  let low = includeZero ? 0 : Infinity;
+  let high = includeZero ? 0 : -Infinity;
+  for (const value of values) {
+    const normalized = value / magnitude;
+    low = Math.min(low, normalized);
+    high = Math.max(high, normalized);
+  }
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return undefined;
+  if (low === high) {
+    if (low === 0) {
+      high = 1;
+    } else {
+      low -= 1;
+      high += 1;
+    }
+  }
+  const position = (value: number): number => {
+    const fraction = (value / magnitude - low) / (high - low);
+    return horizontal
+      ? plot.x + fraction * plot.width
+      : plot.y + (1 - fraction) * plot.height;
+  };
+  const ticks = Array.from(
+    { length: 5 },
+    (_, i) => (low + ((high - low) * i) / 4) * magnitude,
+  ).filter(Number.isFinite);
+  return {
+    position,
+    ticks: ticks.map((value) => ({ value, position: position(value) })),
+  };
+}
+
+function pushLabel(
+  scene: ChartScene,
+  model: NativeChartModel,
+  series: number,
+  point: number,
+  value: number,
+  x: number,
+  y: number,
+  position: ChartLabelPosition,
+  inside = position === "ctr",
+): void {
+  if (!model.dataLabels?.showValue || !finite(value)) return;
+  scene.dataLabels.push({
+    series,
+    point,
+    value,
+    x,
+    y,
+    position,
+    ...(inside ? { inside: true } : {}),
+  });
+}
+
+function radial(model: NativeChartModel, scene: ChartScene): ChartLayoutResult {
+  if (model.series.length !== 1) {
+    return unsupported("multiple-radial-series");
+  }
+  const series = model.series[0]!;
+  const categories = indexed(series.categories);
+  const values = series.values.points.filter((point) => finite(point.value));
+  if (values.some((point) => point.value! < 0)) {
+    return unsupported("negative-radial-values");
+  }
+  let max = 0;
+  for (const point of values) max = Math.max(max, point.value!);
+  if (max === 0) return unsupported("empty-radial-data");
+  const positive = values.filter((point) => point.value! > 0);
+  const total = positive.reduce((sum, point) => sum + point.value! / max, 0);
+  const center = {
+    x: scene.plot.x + scene.plot.width / 2,
+    y: scene.plot.y + scene.plot.height / 2,
+  };
+  const radius = Math.min(scene.plot.width, scene.plot.height) / 2;
+  const hole = (model.holeSize ?? 50) / 100;
+  const startAngle =
+    -Math.PI / 2 + ((model.firstSliceAngle ?? 0) * Math.PI) / 180;
+  let angle = startAngle;
+  for (const [i, point] of positive.entries()) {
+    const endAngle =
+      i === positive.length - 1
+        ? startAngle + TAU
+        : angle + (TAU * (point.value! / max)) / total;
+    const innerRadius = model.kind === "doughnutChart" ? radius * hole : 0;
+    scene.primitives.push({
+      kind: "sector",
+      center,
+      radius,
+      innerRadius,
+      startAngle: angle,
+      endAngle,
+      series: series.index,
+      point: point.index,
+    });
+    if (model.dataLabels?.showValue) {
+      const mid = (angle + endAngle) / 2;
+      const labelRadius =
+        innerRadius > 0 ? (innerRadius + radius) / 2 : radius * 0.65;
+      pushLabel(
+        scene,
+        model,
+        series.index,
+        point.index,
+        point.value!,
+        center.x + Math.cos(mid) * labelRadius,
+        center.y + Math.sin(mid) * labelRadius,
+        model.dataLabels.position ?? "ctr",
+        (model.dataLabels.position ?? "ctr") === "ctr",
+      );
+    }
+    angle = endAngle;
+  }
+  if (model.legendPosition) {
+    scene.legend = values.map((point) => ({
+      series: series.index,
+      point: point.index,
+      text: categories.get(point.index) ?? String(point.index + 1),
+    }));
+  }
+  return { kind: "scene", scene };
+}
+
+/**
+ * Local CSS-pixel geometry only. No DOM, Canvas, PDF or font dependency.
+ * Auto axes, gap behavior, theme colours and hole size defaults are provisional,
+ * not Word fidelity claims. The original chart remains source-backed.
+ */
+export function layoutNativeChart(
+  model: NativeChartModel,
+  width: number,
+  height: number,
+  plotOverride?: ChartBox,
+): ChartLayoutResult {
+  if (
+    !finite(width) ||
+    !finite(height) ||
+    width < 120 ||
+    height < 100 ||
+    width > 4096 ||
+    height > 4096
+  ) {
+    return unsupported("invalid-chart-bounds");
+  }
+  if (model.series.length === 0 || model.series.length > 128) {
+    return unsupported("invalid-series-count");
+  }
+  const isRadial = model.kind === "pieChart" || model.kind === "doughnutChart";
+  const isBar = model.kind === "barChart";
+  const isLine = model.kind === "lineChart";
+  const isArea = model.kind === "areaChart";
+  const isScatter = model.kind === "scatterChart";
+  if (!isRadial && !isBar && !isLine && !isArea && !isScatter) {
+    return unsupported("layout-family-not-supported");
+  }
+  const allowsStacking = isBar || isLine || isArea;
+  const groupingAllowed =
+    model.grouping === undefined ||
+    model.grouping === "clustered" ||
+    model.grouping === "standard" ||
+    (allowsStacking &&
+      (model.grouping === "stacked" || model.grouping === "percentStacked"));
+  if (!groupingAllowed) {
+    return unsupported("layout-grouping-not-supported");
+  }
+  const count = Math.max(
+    ...model.series.map((series) =>
+      Math.max(
+        extent(series.values),
+        extent(series.categories),
+        isScatter ? extent(series.xValues) : 0,
+      ),
+    ),
+  );
+  if (
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > MAX_CATEGORIES ||
+    count * model.series.length > MAX_POINTS
+  ) {
+    return unsupported("layout-point-limit");
+  }
+
+  const horizontal = isBar && model.direction === "bar";
+  const top = model.title ? 32 : 12;
+  const left = isRadial ? 12 : 48;
+  const bottom = isRadial ? 12 : 28;
+  const plot = plotOverride ?? {
+    x: left,
+    y: top,
+    width: width - left - 12,
+    height: height - top - bottom,
+  };
+  if (
+    ![plot.x, plot.y, plot.width, plot.height].every(Number.isFinite) ||
+    plot.x < 0 ||
+    plot.y < 0 ||
+    plot.width < 24 ||
+    plot.height < 24 ||
+    plot.x + plot.width > width ||
+    plot.y + plot.height > height
+  ) {
+    return unsupported("invalid-plot-bounds");
+  }
+  const scene: ChartScene = {
+    bounds: { x: 0, y: 0, width, height },
+    plot,
+    ...(model.title ? { title: model.title } : {}),
+    orientation: isRadial ? "radial" : horizontal ? "horizontal" : "vertical",
+    ticks: [],
+    categories: [],
+    legend: [],
+    primitives: [],
+    dataLabels: [],
+  };
+  if (isRadial) return radial(model, scene);
+
+  if (isScatter) {
+    const xValues: number[] = [];
+    const yValues: number[] = [];
+    for (const series of model.series) {
+      const xs = series.xValues ? indexed(series.xValues) : undefined;
+      const ys = indexed(series.values);
+      for (let index = 0; index < count; index += 1) {
+        const x = xs ? xs.get(index) : index + 1;
+        const y = ys.get(index);
+        if (finite(x) && finite(y)) {
+          xValues.push(x);
+          yValues.push(y);
+        }
+      }
+    }
+    if (!xValues.length) return unsupported("empty-scatter-data");
+    const xScale = linearScale(xValues, true, plot, false);
+    const yScale = linearScale(yValues, false, plot, false);
+    if (!xScale || !yScale) return unsupported("invalid-scatter-scale");
+    scene.ticks = yScale.ticks;
+    scene.xTicks = xScale.ticks;
+    if (model.legendPosition) {
+      scene.legend = model.series.map((series) => ({
+        series: series.index,
+        text: series.name ?? String(series.index + 1),
+      }));
+    }
+    const style = model.scatterStyle ?? "lineMarker";
+    const drawLine = style !== "marker";
+    const drawMarker = style !== "line" && style !== "smooth";
+    for (const series of model.series) {
+      const xs = series.xValues ? indexed(series.xValues) : undefined;
+      const ys = indexed(series.values);
+      let previous: ChartXY | undefined;
+      for (let index = 0; index < count; index += 1) {
+        const x = xs ? xs.get(index) : index + 1;
+        const y = ys.get(index);
+        if (!finite(x) || !finite(y)) {
+          previous = undefined;
+          continue;
+        }
+        const current = { x: xScale.position(x), y: yScale.position(y) };
+        if (drawLine && previous) {
+          scene.primitives.push({
+            kind: "line",
+            from: previous,
+            to: current,
+            series: series.index,
+          });
+        }
+        if (drawMarker) {
+          scene.primitives.push({
+            kind: "marker",
+            center: current,
+            radius: 3,
+            series: series.index,
+            point: index,
+          });
+        }
+        pushLabel(
+          scene,
+          model,
+          series.index,
+          index,
+          y,
+          current.x,
+          current.y,
+          model.dataLabels?.position ?? "t",
+        );
+        previous = current;
+      }
+    }
+    return { kind: "scene", scene };
+  }
+
+  const stacked =
+    model.grouping === "stacked" || model.grouping === "percentStacked";
+  const percent = model.grouping === "percentStacked";
+  const rawValues = model.series.map((series) => indexed(series.values));
+  const shareTotals = new Map<number, number>();
+  if (percent) {
+    for (let index = 0; index < count; index += 1) {
+      let total = 0;
+      for (const data of rawValues) {
+        const value = data.get(index);
+        if (finite(value)) total += Math.abs(value);
+      }
+      shareTotals.set(index, total);
+    }
+  }
+  const plottedValues = model.series.map((_, seriesPosition) => {
+    const raw = rawValues[seriesPosition]!;
+    if (!percent) return raw;
+    return new Map(
+      Array.from(raw.entries()).map(([index, value]) => {
+        if (!finite(value)) return [index, null] as const;
+        const total = shareTotals.get(index) ?? 0;
+        return [index, total > 0 ? value / total : 0] as const;
+      }),
+    );
+  });
+
+  const all: number[] = [];
+  for (const data of plottedValues) {
+    for (const value of data.values()) if (finite(value)) all.push(value);
+  }
+  if (!all.length) return unsupported("empty-cartesian-data");
+  if (percent) {
+    // Percent shares always live within at least [-1, 1]; keep zero baseline.
+    all.push(0, 1);
+  }
+  const scale = linearScale(all, horizontal, plot, true);
+  if (!scale) return unsupported("invalid-cartesian-scale");
+  scene.ticks = scale.ticks;
+  const position = scale.position;
+
+  const slot = (horizontal ? plot.height : plot.width) / count;
+  const categoryMaps = model.series.map((series) => indexed(series.categories));
+  for (let index = 0; index < count; index += 1) {
+    const text = categoryMaps
+      .map((categories) => categories.get(index))
+      .find((item) => item != null);
+    scene.categories.push({
+      index,
+      text: text ?? String(index + 1),
+      position: (horizontal ? plot.y : plot.x) + (index + 0.5) * slot,
+    });
+  }
+  if (model.legendPosition) {
+    scene.legend = model.series.map((series) => ({
+      series: series.index,
+      text: series.name ?? String(series.index + 1),
+    }));
+  }
+
+  const barWidth = stacked ? slot * 0.8 : (slot * 0.8) / model.series.length;
+  const positiveStacks = new Map<number, number>();
+  const negativeStacks = new Map<number, number>();
+  const stackBase = model.series.map(() => new Map<number, number>());
+  const stackEnd = model.series.map(() => new Map<number, number>());
+  if (stacked) {
+    for (const [seriesPosition] of model.series.entries()) {
+      const data = plottedValues[seriesPosition]!;
+      for (let index = 0; index < count; index += 1) {
+        const value = data.get(index);
+        if (!finite(value)) continue;
+        const stacks = value >= 0 ? positiveStacks : negativeStacks;
+        const base = stacks.get(index) ?? 0;
+        const end = base + value;
+        stacks.set(index, end);
+        stackBase[seriesPosition]!.set(index, base);
+        stackEnd[seriesPosition]!.set(index, end);
+      }
+    }
+  }
+
+  for (const [seriesPosition, series] of model.series.entries()) {
+    const data = plottedValues[seriesPosition]!;
+    const raw = rawValues[seriesPosition]!;
+    const baseFor = (index: number): number =>
+      stacked ? (stackBase[seriesPosition]!.get(index) ?? 0) : 0;
+    const endFor = (index: number, value: number): number =>
+      stacked
+        ? (stackEnd[seriesPosition]!.get(index) ?? baseFor(index) + value)
+        : value;
+    if (isBar) {
+      for (let index = 0; index < count; index += 1) {
+        const value = data.get(index);
+        if (!finite(value)) continue;
+        const rawValue = raw.get(index);
+        const center = (horizontal ? plot.y : plot.x) + (index + 0.5) * slot;
+        const offset = stacked
+          ? center - slot * 0.4
+          : center - slot * 0.4 + seriesPosition * barWidth;
+        const base = baseFor(index);
+        const end = endFor(index, value);
+        const coordinateBase = position(base);
+        const coordinateEnd = position(end);
+        const box = horizontal
+          ? {
+              x: Math.min(coordinateBase, coordinateEnd),
+              y: offset,
+              width: Math.abs(coordinateEnd - coordinateBase),
+              height: barWidth,
+            }
+          : {
+              x: offset,
+              y: Math.min(coordinateBase, coordinateEnd),
+              width: barWidth,
+              height: Math.abs(coordinateEnd - coordinateBase),
+            };
+        scene.primitives.push({
+          kind: "rect",
+          series: series.index,
+          point: index,
+          box,
+        });
+        if (model.dataLabels?.showValue && finite(rawValue)) {
+          const requested = model.dataLabels.position ?? "ctr";
+          const labelPosition: ChartLabelPosition =
+            model.dataLabels.position ?? (horizontal ? "r" : "t");
+          const centerX = box.x + box.width / 2;
+          const centerY = box.y + box.height / 2;
+          let x = centerX;
+          let y = centerY;
+          if (labelPosition === "t") y = horizontal ? centerY : box.y;
+          else if (labelPosition === "b")
+            y = horizontal ? centerY : box.y + box.height;
+          else if (labelPosition === "l") x = box.x;
+          else if (labelPosition === "r") x = box.x + box.width;
+          pushLabel(
+            scene,
+            model,
+            series.index,
+            index,
+            rawValue,
+            x,
+            y,
+            labelPosition,
+            requested === "ctr" && labelPosition === "ctr",
+          );
+        }
+      }
+      continue;
+    }
+
+    if (isLine) {
+      let previous: ChartXY | undefined;
+      for (let index = 0; index < count; index += 1) {
+        const value = data.get(index);
+        if (!finite(value)) {
+          previous = undefined;
+          continue;
+        }
+        const end = endFor(index, value);
+        const current = {
+          x: (horizontal ? plot.y : plot.x) + (index + 0.5) * slot,
+          y: position(end),
+        };
+        if (previous) {
+          scene.primitives.push({
+            kind: "line",
+            from: previous,
+            to: current,
+            series: series.index,
+          });
+        }
+        scene.primitives.push({
+          kind: "marker",
+          center: current,
+          radius: Math.min(3, slot / 4),
+          series: series.index,
+          point: index,
+        });
+        const rawValue = raw.get(index);
+        if (finite(rawValue)) {
+          pushLabel(
+            scene,
+            model,
+            series.index,
+            index,
+            rawValue,
+            current.x,
+            current.y,
+            model.dataLabels?.position ?? "t",
+          );
+        }
+        previous = current;
+      }
+      continue;
+    }
+
+    // Area chart: contiguous filled bands between the series baseline and its
+    // top edge; null points split bands instead of bridging across gaps.
+    const runs: Array<{
+      top: ChartXY[];
+      bottom: ChartXY[];
+      points: Array<{ index: number; raw: number }>;
+    }> = [];
+    let run:
+      | {
+          top: ChartXY[];
+          bottom: ChartXY[];
+          points: Array<{ index: number; raw: number }>;
+        }
+      | undefined;
+    for (let index = 0; index < count; index += 1) {
+      const value = data.get(index);
+      if (!finite(value)) {
+        if (run) runs.push(run);
+        run = undefined;
+        continue;
+      }
+      const end = endFor(index, value);
+      const x = (horizontal ? plot.y : plot.x) + (index + 0.5) * slot;
+      const top = { x, y: position(end) };
+      const bottom = { x, y: position(baseFor(index)) };
+      if (!run) run = { top: [], bottom: [], points: [] };
+      run.top.push(top);
+      run.bottom.push(bottom);
+      const rawValue = raw.get(index);
+      if (finite(rawValue)) run.points.push({ index, raw: rawValue });
+    }
+    if (run) runs.push(run);
+    for (const band of runs) {
+      if (band.top.length < 2) continue;
+      scene.primitives.push({
+        kind: "polygon",
+        series: series.index,
+        points: [...band.top, ...[...band.bottom].reverse()],
+      });
+      for (const point of band.points) {
+        const topIndex = band.points.indexOf(point);
+        const anchor = band.top[topIndex]!;
+        pushLabel(
+          scene,
+          model,
+          series.index,
+          point.index,
+          point.raw,
+          anchor.x,
+          anchor.y,
+          model.dataLabels?.position ?? "t",
+        );
+      }
+    }
+  }
+  return { kind: "scene", scene };
+}

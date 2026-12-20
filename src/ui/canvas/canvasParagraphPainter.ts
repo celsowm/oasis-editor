@@ -17,6 +17,10 @@ import { createEditorLogger } from "@/utils/logger.js";
 import { CANVAS_MUTED_MARK_COLOR } from "./canvasTheme.js";
 import { resolveListPrefix } from "./listNumbering.js";
 import { paintTextBox } from "./canvasTextBoxPainter.js";
+import {
+  paintAuthoredNativeChart,
+  tryPaintNativeChart,
+} from "./canvasNativeChartPainter.js";
 import { resolveTextBoxRenderHeight } from "./textBoxRenderHeight.js";
 import { resolveInlineObjectRect } from "./canvasInlineReaders.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
@@ -426,6 +430,7 @@ export function drawParagraph(
       }
 
       if (fragment.opaque) {
+        if (fragment.floatingChart) continue;
         const slot = slotByOffset.get(fragment.startOffset);
         if (slot) {
           const object = fragment.opaque;
@@ -438,28 +443,73 @@ export function drawParagraph(
             objectWidth: object.width,
             objectHeight: object.height,
           });
-          ctx.save();
-          ctx.fillStyle = "#f1f5f9";
-          ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
-          ctx.strokeStyle = "#64748b";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
-          if (rect.width > 36 && rect.height > 20) {
-            ctx.beginPath();
-            ctx.rect(rect.left, rect.top, rect.width, rect.height);
-            ctx.clip();
-            ctx.fillStyle = "#334155";
-            ctx.font = "12px sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(
-              "Preserved " + object.objectKind,
-              rect.left + rect.width / 2,
-              rect.top + rect.height / 2,
-              Math.max(1, rect.width - 8),
-            );
+          const preview =
+            object.objectKind === "chart"
+              ? previewStore.for(fragment.paragraphId, fragment.startOffset)
+              : null;
+          if (preview?.frame) {
+            const { width, height } = preview.frame;
+            rect.left += (rect.width - width) / 2 + preview.dx;
+            rect.top += (rect.height - height) / 2 + preview.dy;
+            rect.width = width;
+            rect.height = height;
           }
-          ctx.restore();
+          if (
+            !tryPaintNativeChart(ctx, state, object, rect, fragment.paragraphId)
+          ) {
+            ctx.save();
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
+            if (rect.width > 36 && rect.height > 20) {
+              ctx.beginPath();
+              ctx.rect(rect.left, rect.top, rect.width, rect.height);
+              ctx.clip();
+              ctx.fillStyle = "#334155";
+              ctx.font = "12px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(
+                "Preserved " + object.objectKind,
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2,
+                Math.max(1, rect.width - 8),
+              );
+            }
+            ctx.restore();
+          }
+        }
+      } else if (fragment.nativeChart) {
+        const slot = slotByOffset.get(fragment.startOffset);
+        if (slot) {
+          const chart = fragment.nativeChart;
+          const rect = resolveInlineObjectRect({
+            originLeft: originX,
+            originTop: originY,
+            lineTop: line.top,
+            lineHeight: line.height,
+            slotLeft: slot.left,
+            objectWidth: chart.width,
+            objectHeight: chart.height,
+          });
+          if (
+            !paintAuthoredNativeChart(
+              ctx,
+              chart,
+              rect,
+              state.document.design?.themeData,
+            )
+          ) {
+            ctx.save();
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
+            ctx.restore();
+          }
         }
       } else if (fragment.math) {
         const slot = slotByOffset.get(fragment.startOffset);

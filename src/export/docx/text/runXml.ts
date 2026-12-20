@@ -6,6 +6,7 @@ import { materializeRunStyle } from "./styleMaterialization.js";
 import { serializeRunProperties } from "./runPropertiesXml.js";
 import { serializeRunText } from "./runTextXml.js";
 import { serializeImageRun } from "./imageRunXml.js";
+import { serializeNativeChartRun } from "./nativeChartRunXml.js";
 import {
   serializeTextBoxRun,
   type SerializeBlocksXml,
@@ -108,6 +109,16 @@ export function serializeRun(
         runProps(),
         serializeBlocksXml,
       ),
+    nativeChart: (r): string => {
+      const rId = context.chartMap.get(r.id);
+      if (rId) {
+        const result = serializeNativeChartRun(r.id, rId, context, runProps());
+        if (result !== null) {
+          return result;
+        }
+      }
+      return asText();
+    },
     image: (r): string => {
       const rId = context.imageMap.get(r.id);
       if (rId) {

@@ -45,6 +45,10 @@ import {
   resolveRenderedTextChar,
 } from "@/core/smallCaps.js";
 import { drawMathExpressionToPdf } from "./drawMath.js";
+import {
+  drawAuthoredNativeChartToPdf,
+  tryDrawNativeChartToPdf,
+} from "./drawNativeChart.js";
 
 // Fragment-level sub-modules — each owns one rendering concern.
 import {
@@ -279,12 +283,26 @@ export async function drawFragmentText(
   drawers: BlockDrawers,
 ): Promise<void> {
   if (fragment.opaque) {
+    if (fragment.floatingChart) return;
     const slot = line.slots.find((c) => c.offset === fragment.startOffset);
     if (!slot) return;
     const x = originX + slot.left,
       y = originY + line.top + line.height - fragment.opaque.height;
     const w = fragment.opaque.width,
       h = fragment.opaque.height;
+    if (
+      tryDrawNativeChartToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        document,
+        fragment.opaque,
+        { x, y, width: w, height: h },
+        paragraph.id,
+      )
+    ) {
+      return;
+    }
     for (const [x1, y1, x2, y2] of [
       [x, y, x + w, y],
       [x + w, y, x + w, y + h],
@@ -301,6 +319,40 @@ export async function drawFragmentText(
         lineWidth: 0.75,
       });
     }
+    return;
+  }
+  if (fragment.nativeChart) {
+    const slot =
+      line.slots.find((c): boolean => c.offset === fragment.startOffset) ??
+      line.slots.find((c): boolean => c.offset >= fragment.startOffset);
+    if (!slot) return;
+    const chart = fragment.nativeChart;
+    const rect = {
+      x: originX + slot.left,
+      y: originY + line.top + line.height - chart.height,
+      width: chart.width,
+      height: chart.height,
+    };
+    if (
+      drawAuthoredNativeChartToPdf(
+        writer,
+        fontRegistry,
+        pageIndex,
+        chart,
+        rect,
+        document.design?.themeData,
+      )
+    ) {
+      return;
+    }
+    writer.drawRect(pageIndex, {
+      x: pxToPt(rect.x),
+      y: pxToPt(rect.y),
+      width: pxToPt(rect.width),
+      height: pxToPt(rect.height),
+      stroke: "#64748b",
+      lineWidth: 0.75,
+    });
     return;
   }
   if (fragment.image) {

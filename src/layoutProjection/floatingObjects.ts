@@ -7,6 +7,11 @@ import type {
   EditorTextBoxData,
   EditorTableFloatingLayout,
 } from "@/core/model.js";
+import {
+  placeFloatingNativeChart,
+  floatingChartExclusions,
+  isFixedPageSquareChart,
+} from "./floatingNativeCharts.js";
 import { EMU_PER_PX, PX_PER_POINT } from "@/core/units.js";
 import {
   contourToPage,
@@ -17,29 +22,15 @@ import {
   type ObjectFrame,
 } from "@/core/geometry/objectTransform.js";
 
-export interface FloatingObjectRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface ExclusionPolygonPoint {
-  x: number;
-  y: number;
-}
-
-export interface FloatingExclusionRect extends FloatingObjectRect {
-  wrap: NonNullable<EditorImageFloatingLayout["wrap"]>;
-  /** Which side(s) of the wrapped object text may flow on, for Square/Tight/
-   * Through wraps. Absent (or bothSides) leaves both sides open. */
-  wrapText?: NonNullable<EditorImageFloatingLayout["wrapText"]>;
-  sourceRunId: string;
-  /** Absolute-layout-coordinate tight/through contour. When present (images
-   * with a wrapPolygon and wrap tight/through), the composer carves per-line
-   * intervals from this outline instead of the bounding rect. */
-  polygon?: ExclusionPolygonPoint[];
-}
+import type {
+  FloatingExclusionRect,
+  FloatingObjectRect,
+} from "./floatingObjectTypes.js";
+export type {
+  ExclusionPolygonPoint,
+  FloatingExclusionRect,
+  FloatingObjectRect,
+} from "./floatingObjectTypes.js";
 
 export interface FloatingObjectGeometry {
   width: number;
@@ -290,6 +281,39 @@ export function collectParagraphFloatingExclusions(options: {
   const exclusions: FloatingExclusionRect[] = [];
 
   for (const fragment of fragments) {
+    if (fragment.floatingChart) {
+      // Fixed page anchors are seeded by the physical-page column driver.
+      // Local registration would apply the exclusion a second time at a
+      // different (paragraph-relative) origin.
+      if (isFixedPageSquareChart(fragment.floatingChart)) continue;
+      const entry = placeFloatingNativeChart(
+        fragment.floatingChart,
+        {
+          pageLeft: 0,
+          pageTop: 0,
+          marginLeft: 0,
+          marginTop: 0,
+          columnLeft: 0,
+          paragraphTop: 0,
+        },
+        {
+          paragraphId: fragment.paragraphId,
+          sourceRunId: "native-chart:" + fragment.runId,
+          startOffset: fragment.startOffset,
+          pageIndex: 0,
+        },
+      );
+      if (entry)
+        exclusions.push(
+          ...floatingChartExclusions([entry], {
+            pageIndex: 0,
+            left: 0,
+            top: 0,
+            contentWidth,
+          }),
+        );
+      continue;
+    }
     const textBox = fragment.textBox;
     const image = fragment.image;
     const floating = textBox?.floating ?? image?.floating;

@@ -12,6 +12,7 @@ import {
 import { buildEssentialsGate } from "@/ui/app/essentials/gate.js";
 import type { CreateEditorEssentialsPluginOptions } from "@/ui/app/essentials/types.js";
 import type { OasisBuiltinCommand } from "@/core/commands/builtinCommands.js";
+import { createDefaultNativeChartData } from "@/core/commands/nativeChart.js";
 
 const image: EditorImageRunData = { src: "asset:1", width: 48, height: 48 };
 
@@ -37,6 +38,19 @@ const imageState = (): EditorState =>
 
 const textState = (): EditorState =>
   stateWithSelection([{ text: "before" }, { text: "after" }], 0, 3);
+
+const nativeChartState = (): EditorState =>
+  stateWithSelection(
+    [
+      {
+        text: "\uFFFC",
+        nativeChart: createDefaultNativeChartData({ kind: "barChart" }),
+      },
+      { text: "after" },
+    ],
+    0,
+    1,
+  );
 
 const textBoxState = (): EditorState =>
   stateWithSelection(
@@ -88,6 +102,13 @@ describe("inline image selection command gate", () => {
 
   it("disables character formatting for a selected text box", () => {
     const gate = gateFor(textBoxState);
+    expect(gate.isCommandEnabled("bold")).toBe(false);
+    expect(gate.isCommandEnabled("setFontFamily")).toBe(false);
+    expect(gate.isCommandEnabled("alignCenter")).toBe(true);
+  });
+
+  it("disables character formatting for a selected authored chart", () => {
+    const gate = gateFor(nativeChartState);
     expect(gate.isCommandEnabled("bold")).toBe(false);
     expect(gate.isCommandEnabled("setFontFamily")).toBe(false);
     expect(gate.isCommandEnabled("alignCenter")).toBe(true);
@@ -177,6 +198,7 @@ describe("read-only command gate", () => {
       "toggleTableDrawBorders",
       "imageCrop",
       "imageWidthCm",
+      "insertNativeChart",
     ] as OasisBuiltinCommand[])
       expect(gate.isCommandEnabled(name), name).toBe(false);
   });

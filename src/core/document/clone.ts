@@ -6,7 +6,12 @@ import type {
   EditorTextBoxData,
   EditorTextRun,
   EditorMathExpression,
+  EditorNativeChartData,
 } from "@/core/model.js";
+import type {
+  ChartCache,
+  NativeChartModel,
+} from "@/ooxml/word/nativeChartModel.js";
 import { visitRun } from "@/core/model.js";
 import {
   cloneParagraphStyle,
@@ -51,6 +56,38 @@ export function cloneMathExpression(
   return cloneMathValue(expression) as EditorMathExpression;
 }
 
+function cloneChartCache<T>(cache: ChartCache<T>): ChartCache<T> {
+  return {
+    ...(cache.count === undefined ? {} : { count: cache.count }),
+    ...(cache.formula === undefined ? {} : { formula: cache.formula }),
+    points: cache.points.map((point) => ({ ...point })),
+  };
+}
+
+export function cloneNativeChartModel(
+  model: NativeChartModel,
+): NativeChartModel {
+  return {
+    ...model,
+    axisIds: [...model.axisIds],
+    series: model.series.map((series) => ({
+      ...series,
+      ...(series.categories
+        ? { categories: cloneChartCache(series.categories) }
+        : {}),
+      ...(series.xValues ? { xValues: cloneChartCache(series.xValues) } : {}),
+      values: cloneChartCache(series.values),
+    })),
+    ...(model.dataLabels ? { dataLabels: { ...model.dataLabels } } : {}),
+  };
+}
+
+export function cloneNativeChartData(
+  chart: EditorNativeChartData,
+): EditorNativeChartData {
+  return { ...chart, model: cloneNativeChartModel(chart.model) };
+}
+
 export function cloneRun(run: EditorTextRun): EditorTextRun {
   const base: EditorRunBase = {
     id: run.id,
@@ -74,6 +111,11 @@ export function cloneRun(run: EditorTextRun): EditorTextRun {
       ...base,
       kind: "textBox",
       textBox: cloneTextBox(r.textBox),
+    }),
+    nativeChart: (r) => ({
+      ...base,
+      kind: "nativeChart",
+      nativeChart: cloneNativeChartData(r.nativeChart),
     }),
     field: (r) => ({ ...base, kind: "field", field: { ...r.field } }),
     fieldChar: (r) => ({

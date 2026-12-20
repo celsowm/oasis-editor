@@ -204,6 +204,11 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "illustrations",
     row: 2,
   },
+  "editor-toolbar-insert-chart": {
+    tab: "insert",
+    group: "illustrations",
+    row: 3,
+  },
   "editor-toolbar-symbols": { tab: "insert", group: "symbols", row: 1 },
   "editor-toolbar-insert-table": { tab: "insert", group: "tables", row: 1 },
   "editor-toolbar-link": { tab: "insert", group: "links", row: 1 },
@@ -249,6 +254,36 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     tab: "imageFormat",
     group: "imageStyles",
     row: 1,
+  },
+  "editor-toolbar-chart-type": {
+    tab: "chartDesign",
+    group: "chartType",
+    row: 1,
+  },
+  "editor-toolbar-chart-title": {
+    tab: "chartDesign",
+    group: "chartTitle",
+    row: 1,
+  },
+  "editor-toolbar-chart-legend": {
+    tab: "chartDesign",
+    group: "chartLegend",
+    row: 1,
+  },
+  "editor-toolbar-chart-axis-category": {
+    tab: "chartDesign",
+    group: "chartAxes",
+    row: 2,
+  },
+  "editor-toolbar-chart-axis-value": {
+    tab: "chartDesign",
+    group: "chartAxes",
+    row: 2,
+  },
+  "editor-toolbar-chart-data-labels": {
+    tab: "chartDesign",
+    group: "chartDataLabels",
+    row: 2,
   },
   "editor-toolbar-align-left": { tab: "home", group: "paragraph", row: 2 },
   "editor-toolbar-align-center": { tab: "home", group: "paragraph", row: 2 },

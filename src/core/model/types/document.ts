@@ -20,6 +20,10 @@ import type {
 import type { EditorReviewActivity } from "./documentReviewActivity.js";
 import type { EditorNamedStyle } from "./styles.js";
 import type { EditorDocxSourcePackage } from "./docxSourcePackage.js";
+import type {
+  EditorNativeChartDataDraft,
+  NativeChartAnchorPlacement,
+} from "./nativeChart.js";
 
 export interface EditorPageMargins {
   top: number;
@@ -312,6 +316,38 @@ export interface EditorDocument {
     ordinal: number;
     signature: string;
     destinationOwner: string;
+  }>;
+  /** One pending, source-backed chart extent edit. The source fragment stays
+   * immutable; the model dimensions and this intent travel with history. */
+  nativeChartResizeIntent?: Readonly<{
+    ownerPath: string;
+    ordinal: number;
+    signature: string;
+    paragraphId: string;
+    runId: string;
+    cx: number;
+    cy: number;
+  }>;
+  /** Pending inline-to-anchor conversion or same-owner anchor offset edit; original run remains unchanged
+   * until a source-preserving export applies the authorized container edit. */
+  nativeChartAnchorIntent?: Readonly<{
+    ownerPath: string;
+    ordinal: number;
+    signature: string;
+    paragraphId: string;
+    runId: string;
+    placement: NativeChartAnchorPlacement;
+  }>;
+  /** Pending source-backed chart cache/workbook data edit. The source chart
+   * XML and embedded workbook remain immutable; export re-derives and applies
+   * the bounded patch from the original package. */
+  nativeChartDataIntent?: Readonly<{
+    ownerPath: string;
+    ordinal: number;
+    signature: string;
+    paragraphId: string;
+    runId: string;
+    draft: EditorNativeChartDataDraft;
   }>;
   opaqueDeletionIntents?: ReadonlyArray<{
     ownerPath: string;

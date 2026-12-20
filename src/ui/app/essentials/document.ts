@@ -1,4 +1,16 @@
 import { insertShapeAtSelection } from "@/core/commands/shape.js";
+import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
+import {
+  canEditSelectedNativeChartData,
+  getSelectedNativeChartData,
+  updateSelectedNativeChartData,
+  updateSelectedNativeChartProperties,
+} from "@/core/commands/nativeChartData.js";
+import type {
+  NativeChartDataDraft,
+  NativeChartModel,
+  UpdateNativeChartPropertiesOptions,
+} from "@/core/commands/nativeChartData.js";
 import {
   alignSelectedFloatingObject,
   nudgeSelectedFloatingObject,
@@ -100,6 +112,23 @@ export function buildEssentialsDocument(
     openCommandSearch: (): void => options.openCommandSearch(),
     repeatLastAction: (): void => options.repeatLastAction(),
     openEquationDialog: (): void => options.openEquationDialog(),
+    canEditNativeChartData: (): boolean =>
+      canEditSelectedNativeChartData(options.state()),
+    getSelectedNativeChartModel: (): NativeChartModel | null => {
+      const selected = getSelectedNativeChartData(options.state());
+      return selected ? selected.model : null;
+    },
+    openNativeChartData: (): void => options.openNativeChartData(),
+    updateNativeChartData: (draft: NativeChartDataDraft): void =>
+      options.applyTransactionalState((current): EditorState =>
+        updateSelectedNativeChartData(current, draft),
+      ),
+    updateNativeChartProperties: (
+      props: UpdateNativeChartPropertiesOptions,
+    ): void =>
+      options.applyTransactionalState((current): EditorState =>
+        updateSelectedNativeChartProperties(current, props),
+      ),
     hasActiveTable: (): boolean => hasActiveTable(options.state()),
     openTableProperties: (activeTab?: "table" | "cell"): void =>
       options.openTablePropertiesDialog(activeTab ?? "table"),
@@ -115,6 +144,10 @@ export function buildEssentialsDocument(
     insertShape: (preset: string): void =>
       options.applyTransactionalState((current): EditorState =>
         insertShapeAtSelection(current, preset),
+      ),
+    insertNativeChart: (kind: string): void =>
+      options.applyTransactionalState((current): EditorState =>
+        insertNativeChartAtSelection(current, { kind }),
       ),
     setShapeFill: (fill: string | null): void =>
       options.applyTransactionalState(

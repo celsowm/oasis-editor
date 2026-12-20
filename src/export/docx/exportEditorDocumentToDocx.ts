@@ -55,6 +55,8 @@ import {
   OpaqueObjectPreservationError,
 } from "@/ooxml/word/opaqueObjects.js";
 import { planOpaqueStoryRelocation } from "@/ooxml/word/opaqueStoryRelocation.js";
+import { normalizeOpcPartPath } from "@/ooxml/opc/packageXml.js";
+import { serializeNativeChartXml } from "./nativeChartXml.js";
 
 function buildPartContext(
   blocks: EditorBlockNode[],
@@ -64,6 +66,8 @@ function buildPartContext(
 ): DocContext {
   const images: DocContext["images"] = [];
   const imageMap = new Map<string, string>();
+  const charts: DocContext["charts"] = [];
+  const chartMap = new Map<string, string>();
   const textBoxDocPrIds = new Map<string, number>();
   const hyperlinks: Array<{ rId: string; href: string }> = [];
   const hyperlinkMap = new Map<string, string>();
@@ -80,6 +84,43 @@ function buildPartContext(
       if (run.kind === "textBox" && !textBoxDocPrIds.has(run.id)) {
         textBoxDocPrIds.set(run.id, state.nextTextBoxDocPrId);
         state.nextTextBoxDocPrId += 1;
+      }
+
+      if (run.kind === "nativeChart" && !chartMap.has(run.id)) {
+        let chartNumber = state.nextChartId;
+        let chartPath = "";
+        let rId = "";
+        do {
+          chartPath = `word/charts/chart${chartNumber}.xml`;
+          rId = `rIdOasisChart${chartNumber}`;
+          chartNumber += 1;
+        } while (
+          state.occupiedPartPaths?.has(chartPath) ||
+          state.occupiedRelationshipIds?.has(rId)
+        );
+        state.nextChartId = chartNumber;
+        const docPrId = state.nextChartDocPrId;
+        state.nextChartDocPrId += 1;
+        const chart = run.nativeChart;
+        const width =
+          Number.isFinite(chart.width) && chart.width > 0 ? chart.width : 480;
+        const height =
+          Number.isFinite(chart.height) && chart.height > 0
+            ? chart.height
+            : 288;
+        charts.push({
+          rId,
+          target: chartPath.slice("word/".length),
+          runId: run.id,
+          chartPath,
+          docPrId,
+          cx: Math.round(width * EMU_PER_PX),
+          cy: Math.round(height * EMU_PER_PX),
+          width,
+          height,
+          xml: serializeNativeChartXml(chart.model),
+        });
+        chartMap.set(run.id, rId);
       }
 
       if (run.kind !== "image") {
@@ -150,6 +191,8 @@ function buildPartContext(
     definitions: numberingContext.definitions,
     images,
     imageMap,
+    charts,
+    chartMap,
     textBoxDocPrIds,
     hyperlinks,
     hyperlinkMap,
@@ -189,13 +232,15 @@ function writeNotePart(
   zip.file(`word/${partName}.xml`, part.xml);
   if (
     part.partContext.images.length > 0 ||
-    part.partContext.hyperlinks.length > 0
+    part.partContext.hyperlinks.length > 0 ||
+    part.partContext.charts.length > 0
   ) {
     zip.file(
       `word/_rels/${partName}.xml.rels`,
       buildPartRelationshipsXml(
         part.partContext.images,
         part.partContext.hyperlinks,
+        part.partContext.charts,
       ),
     );
   }
@@ -265,11 +310,34 @@ async function buildDocx(
   document = renumberImageCaptionsInDocument(document);
   const zip = new JSZip();
   const numberingContext = buildNumberingContext(document);
+  const occupiedPartPaths = new Set<string>();
+  const occupiedRelationshipIds = new Set<string>();
+  const source = document.sourcePackage;
+  if (source) {
+    for (const path of Object.keys(source.parts)) {
+      occupiedPartPaths.add(normalizeOpcPartPath(path));
+    }
+    for (const path of Object.keys(source.contentTypes?.overrides ?? {})) {
+      occupiedPartPaths.add(normalizeOpcPartPath(path));
+    }
+    for (const relationship of source.rootRelationships ?? []) {
+      occupiedRelationshipIds.add(relationship.id);
+    }
+    for (const part of Object.values(source.parts)) {
+      for (const relationship of part.relationships ?? []) {
+        occupiedRelationshipIds.add(relationship.id);
+      }
+    }
+  }
   const buildState: ExportBuildState = {
     authorizedOpaqueFragments,
     nextImageId: 1,
     // High base so text-box docPr ids never collide with image docPr ids.
     nextTextBoxDocPrId: 1000001,
+    nextChartId: 1,
+    nextChartDocPrId: 2000001,
+    occupiedPartPaths,
+    occupiedRelationshipIds,
   };
   const sections = getDocumentSections(document);
   const watermarkImage = watermarkImageEntry(document);
@@ -439,6 +507,13 @@ async function buildDocx(
   if (endnotesPart) {
     allImages.push(...endnotesPart.partContext.images);
   }
+  const allCharts = [
+    ...bodyContext.charts,
+    ...parts.flatMap((part) => part.context.charts),
+    ...(commentPartContext?.charts ?? []),
+    ...(footnotesPart?.partContext.charts ?? []),
+    ...(endnotesPart?.partContext.charts ?? []),
+  ];
   const imageExtensions = allImages
     .filter((img): boolean => img.kind === "embedded")
     .map((img): string | undefined =>
@@ -465,6 +540,7 @@ async function buildDocx(
       hasFontTable,
       hasTheme,
       commentMetadataParts,
+      allCharts.map((chart): string => chart.chartPath),
     ),
   );
   zip.file("_rels/.rels", buildRootRelationshipsXml());
@@ -493,6 +569,7 @@ async function buildDocx(
     hasDocumentSettings ||
     bodyContext.images.length > 0 ||
     bodyContext.hyperlinks.length > 0 ||
+    bodyContext.charts.length > 0 ||
     parts.length > 0 ||
     hasFootnotes ||
     hasEndnotes ||
@@ -516,6 +593,7 @@ async function buildDocx(
         hasFontTable,
         hasTheme,
         commentMetadataParts,
+        bodyContext.charts,
       ),
     );
   }
@@ -572,10 +650,18 @@ async function buildDocx(
         document.design?.watermark,
       ),
     );
-    if (part.context.images.length > 0 || part.context.hyperlinks.length > 0) {
+    if (
+      part.context.images.length > 0 ||
+      part.context.hyperlinks.length > 0 ||
+      part.context.charts.length > 0
+    ) {
       zip.file(
         `word/_rels/${part.path}.rels`,
-        buildPartRelationshipsXml(part.context.images, part.context.hyperlinks),
+        buildPartRelationshipsXml(
+          part.context.images,
+          part.context.hyperlinks,
+          part.context.charts,
+        ),
       );
     }
   }
@@ -595,13 +681,15 @@ async function buildDocx(
     if (
       commentPartContext &&
       (commentPartContext.images.length > 0 ||
-        commentPartContext.hyperlinks.length > 0)
+        commentPartContext.hyperlinks.length > 0 ||
+        commentPartContext.charts.length > 0)
     ) {
       zip.file(
         "word/_rels/comments.xml.rels",
         buildPartRelationshipsXml(
           commentPartContext.images,
           commentPartContext.hyperlinks,
+          commentPartContext.charts,
         ),
       );
     }
@@ -615,6 +703,10 @@ async function buildDocx(
     if (img.kind === "embedded" && img.base64) {
       zip.file(`word/${img.target}`, img.base64, { base64: true });
     }
+  }
+
+  for (const chart of allCharts) {
+    zip.file(chart.chartPath, chart.xml);
   }
 
   return zip.generateAsync({ type: "arraybuffer" });

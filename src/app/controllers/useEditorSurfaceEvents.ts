@@ -23,6 +23,7 @@ import type { SurfaceHit } from "@/ui/canvas/CanvasHitTestService.js";
 import type { InteractionCoordinator } from "./interactionCoordinator.js";
 import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import { resolveTocLinkNavigation } from "@/core/document/tocLinkNavigation.js";
+import { canEditSelectedNativeChartData } from "@/core/commands/nativeChartData.js";
 
 /**
  * A triple-click reuses the cached mouse-down hit test only when the click is
@@ -105,6 +106,14 @@ export interface UseEditorSurfaceEventsProps {
       event: PointerEvent,
     ) => void;
   };
+  /** Floating native chart body drag (OX-021 E4c3b); absent keeps select-only. */
+  chartMoveOps?: {
+    startFloatingChartMove: (
+      paragraphId: string,
+      startOffset: number,
+      event: PointerEvent & { currentTarget: HTMLElement },
+    ) => void;
+  };
   clearPendingCaretTextStyle: () => void;
   /** Called after the final pointer selection has been committed to EditorState. */
   onSelectionFinalized?: () => void;
@@ -150,6 +159,8 @@ export interface UseEditorSurfaceEventsProps {
     initial?: import("@/core/model.js").EditorMathExpression,
     targetRunId?: string,
   ) => void;
+  /** Opens the data editor for a double-clicked editable authored chart. */
+  openNativeChartData?: () => void;
 }
 
 function resolveTripleClickParagraphRange(
@@ -605,12 +616,14 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     startOffset: number,
     top: number,
     pageIndex: number,
+    tableCellKey?: string,
   ): void => {
     deps.reportCaretVisualHint?.({
       paragraphId: hit.paragraphId,
       offset: startOffset,
       top,
       pageIndex,
+      ...(tableCellKey ? { tableCellKey } : {}),
     });
   };
 
@@ -825,7 +838,8 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       hit.resolvedFromParagraph &&
       hit.insideTextLine &&
       !hit.image &&
-      !hit.textBox
+      !hit.textBox &&
+      !hit.chart
     ) {
       const next = resolveTocLinkNavigation(
         state,
@@ -843,7 +857,11 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     }
     // Dragging selected text to move it is a mouse/pen gesture: with a finger
     // the same motion is a scroll, and there is no modifier to tell them apart.
-    if (!isTouch(event) && deps.textDrag?.tryStartTextDrag(event, hit)) {
+    if (
+      !hit.chart &&
+      !isTouch(event) &&
+      deps.textDrag?.tryStartTextDrag(event, hit)
+    ) {
       dragAnchor = null;
       stopDragging();
       deps.focusInputAfterPointerSelection();
@@ -855,6 +873,50 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
 
     if (isZoneTransition) {
       handleZoneTransitionDown(state, hit, clickDetail);
+      return;
+    }
+    if (hit.chart && paragraph) {
+      // Select the replacement character, never enter an image drag session.
+      const start = paragraphOffsetToPosition(paragraph, hit.chart.startOffset);
+      const end = paragraphOffsetToPosition(paragraph, hit.chart.endOffset);
+      dragAnchor = null;
+      const nextState = setSelection(state, {
+        anchor: start,
+        focus: end,
+      });
+      applyWithZone(state, hit.zone, nextState, start);
+      reportObjectInstanceHint(
+        hit,
+        hit.chart.startOffset,
+        hit.chart.top,
+        hit.chart.pageIndex,
+        hit.chart.tableCellKey,
+      );
+      stopDragging();
+      deps.focusInputAfterPointerSelection();
+      // Double-click edits only an eligible authored chart; source-backed
+      // opaque charts keep their established select/move behavior.
+      if (
+        clickDetail === 2 &&
+        !isTouch(event) &&
+        deps.openNativeChartData &&
+        canEditSelectedNativeChartData({ ...nextState, activeZone: hit.zone })
+      ) {
+        deps.openNativeChartData();
+        return;
+      }
+      // A qualified floating chart press also arms the E4c3b move gesture;
+      // an inline chart stays click-to-select (its resize handles own E3b).
+      // Touch keeps select-only: a finger's press-to-select path resolves on
+      // pointerup, where no move/up pair can follow for the gesture.
+      if (hit.chart.floating && !isTouch(event) && deps.chartMoveOps) {
+        deps.chartMoveOps.startFloatingChartMove(
+          hit.chart.paragraphId,
+          hit.chart.startOffset,
+          event as PointerEvent & { currentTarget: HTMLElement },
+        );
+        return;
+      }
       return;
     }
     if (hit.textBox) {
