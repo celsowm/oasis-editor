@@ -598,3 +598,73 @@ unsupported chart families; only main-story inline charts are eligible. The
 dialog and preview path are covered by unit/UI tests and synthetic
 DOCX/XLSX round trips, not by Word visual parity, browser qualification,
 capability registry upgrade or CI claims; qualification remains pending.
+
+## I chart style/theme-aware rendering and contextual ribbon (draft; unqualified)
+
+This slice extends authored charts with style/theme-aware rendering and a
+contextual Chart Design ribbon, without changing the qualified source-backed
+B–E4c3b path or F/G/H authored-chart behavior.
+
+- `NativeChartModel` gains an optional `style` field (`chartStyle`,
+  `useThemeColors`, `useThemeFonts`, title/legend/axes visibility, gridlines,
+  `seriesColors`) and `ChartSeriesModel` gains `seriesColor`. The parser reads
+  `c:chartStyle`, `c:autoTitleDeleted`, legend `c:delete`, axis `c:delete`/`c:title`,
+  `c:majorGridlines`, and series `c:spPr/c:solidFill/c:srgbClr`.
+- The ChartML serializer emits `c:chartStyle`, per-series `c:spPr`, axis
+  delete/title, legend delete, title `autoTitleDeleted`, and visibility-aware
+  axes.
+- `resolveChartStyle()` resolves series colors from theme accent slots
+  (`accent1`…`accent6`) when `useThemeColors` is set, and theme major/minor
+  fonts when `useThemeFonts` is set, with fixed fallbacks (#4472c4 palette,
+  Arial, `#1e293b` text, `#e2e8f0` grid, `#64748b` axis, `#ffffff` paper).
+- `ResolvedChartStyle` is carried on `DecoratedChartScene.style` and threaded
+  through Canvas (`canvasNativeChartPainter.ts`) and PDF
+  (`drawNativeChart.ts`) painters, as well as floating chart collectors
+  (`floatingNativeCharts.ts`), so canvas and PDF use resolved theme colors.
+- `nativeChartDataModelEqual` compares all metadata/style fields so unchanged
+  Applies are no-ops.
+- `updateSelectedNativeChartProperties` atomically updates authored chart
+  model-level properties (title, legend, axes, style, chart type) with one
+  history step, no-op identity, and source-backed rejection. Chart-type
+  conversion supports cartesian↔cartesian and radial↔radial; scatter is
+  isolated.
+- Commands registered: `updateNativeChartProperties`, `chartType`,
+  `toggleChartTitle`, `toggleChartLegend`, `toggleChartCategoryAxis`,
+  `toggleChartValueAxis`, `toggleChartDataLabels`. The `chartDesign` contextual
+  tab is gated by `chartContext`; `chartContext` is added to read-only safe
+  commands and the repeat denylist.
+- Ribbon wiring: `chartDesign` tab added to `RIBBON_TABS`/`CONTEXTUAL_TABS`,
+  `Toolbar.tsx` tab priority, group labels/order/resize defaults, static items,
+  en/pt-BR translations, `ChartTypeGallery.tsx`, icon inventory updated via
+  `audit:ribbon:icons:write`.
+
+Deliberately limited in I: no Word visual parity claim, no capability-registry
+upgrade, no browser qualification. Theme-aware preview is covered by unit/UI
+tests and synthetic DOCX export; visual review remains pending.
+
+## J conformance and qualification (draft; unqualified)
+
+This slice extends OOXML conformance validation to authored and source-backed
+chart packages, without changing editor semantics.
+
+- OPC/SDK validator (`tools/ooxml-validator/Program.cs`) validates DOCX ZIP
+  structure, content types, relationship ownership/targets, and SDK
+  schema/semantics (DocumentFormat.OpenXml 3.3.0, Office2021) for chart
+  parts.
+- Validation corpus extended with chart fixtures:
+  - Positive: `chart-authored.docx` (exported authored ChartML),
+    `chart-source-backed.docx` (source-backed chart round trip) — both must
+    have zero OPC/SDK diagnostics.
+  - Negative: `chart-malformed.docx` (malformed ChartML) — must trigger SDK
+    Schema diagnostics.
+- Extended corpus extended with `chart-authored.docx` and
+  `chart-source-backed.docx`.
+- Corpus checks (`check-validator-corpus.mjs`,
+  `check-extended-validator-corpus.mjs`) updated for exact chart basenames.
+- Evidence pipeline (`run-evidence.mjs`, `report.mjs`) collects vitest results
+  and builds the capability report.
+
+Word oracle: A licensed Microsoft Word instance was not available in this
+environment, so Word open/repair validation is explicitly **skipped** and is
+never recorded as a pass. Browser qualification is also not claimed.
+Qualification remains pending for OX-021 slice J.
