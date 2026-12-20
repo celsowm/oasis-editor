@@ -26,6 +26,7 @@ import type {
   NativeChartDataDraft,
   UpdateNativeChartPropertiesOptions,
 } from "./nativeChartData.js";
+import type { ChartDataLabelModel } from "@/ooxml/word/nativeChartModel.js";
 
 /** Payload for the `replaceCommentBody` command (rich comment body story). */
 export interface ReplaceCommentBodyPayload {
@@ -511,6 +512,7 @@ export interface OasisCommandPayloads {
   toggleChartLegend: undefined;
   setNativeChartLegendPosition: string;
   toggleChartCategoryAxis: undefined;
+  setNativeChartDataLabels: ChartDataLabelModel;
   toggleChartValueAxis: undefined;
   toggleChartDataLabels: undefined;
   tableProperties: { activeTab?: "table" | "cell" };

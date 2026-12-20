@@ -392,6 +392,23 @@ export function buildDocumentAndBrowserCommands({
         };
       },
     ),
+    setNativeChartDataLabels: actionCommand(
+      "setNativeChartDataLabels",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.updateNativeChartProperties({
+          dataLabels: p as import("@/ooxml/word/nativeChartModel.js").ChartDataLabelModel,
+        });
+      },
+      (): { isEnabled: boolean; isActive: boolean } => {
+        const model = document.getSelectedNativeChartModel();
+        const active = model ? Boolean(model.dataLabels?.showValue) : false;
+        return {
+          isEnabled: model !== null,
+          isActive: active,
+        };
+      },
+    ),
     toggleChartValueAxis: actionCommand(
       "toggleChartValueAxis",
       (): void => {
