@@ -180,7 +180,7 @@ export function buildChartXml(options: ChartFixtureOptions = {}): string {
       : '<c:axId val="50000001"/><c:axId val="50000002"/>';
   const external =
     options.externalData === false ? "" : '<c:externalData r:id="rId2"/>';
-  return `<c:chartSpace xmlns:c="${C}" xmlns:r="${R}"><c:chart><c:plotArea><c:${chartType}>${groupExtras}${axes}${seriesParts.join("")}</c:${chartType}></c:plotArea></c:chart>${external}</c:chartSpace>`;
+  return `<c:chartSpace xmlns:c="${C}" xmlns:r="${R}"><c:chart><c:plotArea><c:${chartType}>${groupExtras}${seriesParts.join("")}${axes}</c:${chartType}></c:plotArea></c:chart>${external}</c:chartSpace>`;
 }
 
 export interface SourceFixture {
