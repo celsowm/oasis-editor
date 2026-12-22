@@ -102,6 +102,8 @@ describe("OX-021 R chart design presets", () => {
       id: "layout-3",
     });
     expect(model(next).style?.legend).toEqual({ visible: false });
+    expect(model(next).legendPosition).toBeUndefined();
+    expect(model(next).title).toBe(model(state).title);
     expect(model(next).dataLabels?.showValue).toBe(true);
     const back = applySelectedNativeChartPreset(next, {
       type: "layout",
@@ -109,6 +111,12 @@ describe("OX-021 R chart design presets", () => {
     });
     expect(model(back).dataLabels).toBeUndefined();
     expect(model(back).legendPosition).toBe("b");
+    const noTitle = applySelectedNativeChartPreset(back, {
+      type: "layout",
+      id: "layout-4",
+    });
+    expect(model(noTitle).title).toBeUndefined();
+    expect(model(noTitle).legendPosition).toBe("r");
   });
 
   it("rejects unknown ids, inapplicable families and ineligible selections", () => {

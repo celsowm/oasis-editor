@@ -175,10 +175,15 @@ export function applyNativeChartPreset(
     const layout = NATIVE_CHART_QUICK_LAYOUTS.find((p) => p.id === ref.id);
     if (!layout || !appliesTo(layout.kinds, model.kind)) return null;
     style.title = { ...(style.title ?? {}), visible: layout.title };
+    // Rendering follows `title` / `legendPosition`; the style flags only
+    // mirror them (same convention as the toggle commands).
+    if (layout.title) next.title = model.title ?? "Chart Title";
+    else delete next.title;
     style.legend = layout.legend
       ? { visible: true, position: layout.legend }
       : { visible: false };
     if (layout.legend) next.legendPosition = layout.legend;
+    else delete next.legendPosition;
     style.gridlines = { visible: layout.gridlines };
     if (layout.dataLabels) next.dataLabels = { showValue: true };
     else delete next.dataLabels;

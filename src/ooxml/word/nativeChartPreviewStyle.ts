@@ -64,8 +64,7 @@ export function resolveChartStyle(
     }
   }
 
-  const textColor =
-    colors.dk1 ?? model?.style?.seriesColors?.[0] ?? FIXED_TEXT_COLOR;
+  const textColor = colors.dk1 ?? FIXED_TEXT_COLOR;
   const gridColor = colors.lt2 ?? FIXED_GRID_COLOR;
   const axisColor = colors.dk2 ?? FIXED_AXIS_COLOR;
 
