@@ -107,6 +107,38 @@ function categoryLabels(
   return map;
 }
 
+/**
+ * Category-axis centres. A date axis (line charts) spaces points by their
+ * serial value over a one-day base unit; otherwise slots are even.
+ */
+function categoryCenters(
+  model: NativeChartModel,
+  count: number,
+  start: number,
+  length: number,
+): number[] {
+  const even = (): number[] =>
+    Array.from(
+      { length: count },
+      (_, index) => start + ((index + 0.5) * length) / count,
+    );
+  if (!model.dateAxis || model.kind !== "lineChart" || count < 2) return even();
+  const cache = model.series[0]?.categories;
+  const serials = Array.from({ length: count }, (_, index) => {
+    const raw = indexed(cache).get(index);
+    return raw != null && /^-?\d+(?:\.\d+)?$/.test(raw.trim())
+      ? Math.floor(Number(raw))
+      : undefined;
+  });
+  if (!serials.every((serial): serial is number => serial !== undefined))
+    return even();
+  const low = Math.min(...serials);
+  const span = Math.max(...serials) - low + 1;
+  return serials.map(
+    (serial) => start + ((serial - low + 0.5) * length) / span,
+  );
+}
+
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -545,6 +577,12 @@ export function layoutNativeChart(
   const categoryMaps = model.series.map((series) =>
     categoryLabels(series.categories),
   );
+  const centers = categoryCenters(
+    model,
+    count,
+    horizontal ? plot.y : plot.x,
+    horizontal ? plot.height : plot.width,
+  );
   for (let index = 0; index < count; index += 1) {
     const text = categoryMaps
       .map((categories) => categories.get(index))
@@ -552,7 +590,7 @@ export function layoutNativeChart(
     scene.categories.push({
       index,
       text: text ?? String(index + 1),
-      position: (horizontal ? plot.y : plot.x) + (index + 0.5) * slot,
+      position: centers[index]!,
     });
   }
   if (model.legendPosition) {
@@ -663,7 +701,7 @@ export function layoutNativeChart(
         }
         const end = endFor(index, value);
         const current = {
-          x: (horizontal ? plot.y : plot.x) + (index + 0.5) * slot,
+          x: centers[index]!,
           y: position(end),
         };
         if (previous) {

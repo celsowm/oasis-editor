@@ -151,6 +151,8 @@ export interface NativeChartModel {
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
   valueAxisScale?: NativeChartValueAxisScale;
+  /** Category axis is a c:dateAx: points space by date value (OX-021 V). */
+  dateAxis?: boolean;
 }
 
 export type NativeChartParseResult =
@@ -545,6 +547,12 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         ? parsedScale
         : undefined;
 
+    const dateAxis = children(plot, "dateAx").some((axis) =>
+      groupAxisIds.includes(
+        String(unsigned(attr(child(axis, "axId")), 0xffffffff)),
+      ),
+    );
+
     const style: NativeChartStyleConfig = {};
     const areaFill = colorOverride(child(root, "spPr"));
     if (areaFill) style.areaFill = areaFill;
@@ -592,6 +600,7 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
           : {}),
         ...(Object.keys(style).length ? { style } : {}),
         ...(valueAxisScale ? { valueAxisScale } : {}),
+        ...(dateAxis ? { dateAxis } : {}),
         axisIds: groupAxisIds,
         series,
       },

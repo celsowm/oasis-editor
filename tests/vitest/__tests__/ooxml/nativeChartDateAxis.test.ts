@@ -53,3 +53,29 @@ describe("OX-021 V date categories", () => {
     ]);
   });
 });
+
+describe("OX-021 V date axis spacing", () => {
+  const build = (axis: "dateAx" | "catAx"): string =>
+    '<?xml version="1.0"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:lineChart><c:grouping val="standard"/><c:ser><c:idx val="0"/><c:order val="0"/>' +
+    '<c:cat><c:numRef><c:f>S!$A$2:$A$4</c:f><c:numCache><c:formatCode>yyyy-mm-dd</c:formatCode><c:ptCount val="3"/><c:pt idx="0"><c:v>44927</c:v></c:pt><c:pt idx="1"><c:v>44928</c:v></c:pt><c:pt idx="2"><c:v>44957</c:v></c:pt></c:numCache></c:numRef></c:cat>' +
+    '<c:val><c:numLit><c:ptCount val="3"/><c:pt idx="0"><c:v>1</c:v></c:pt><c:pt idx="1"><c:v>2</c:v></c:pt><c:pt idx="2"><c:v>3</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="1"/><c:axId val="2"/></c:lineChart>' +
+    `<c:${axis}><c:axId val="1"/></c:${axis}><c:valAx><c:axId val="2"/></c:valAx></c:plotArea></c:chart></c:chartSpace>`;
+  const positions = (axis: "dateAx" | "catAx"): number[] => {
+    const parsed = parseNativeChart(build(axis));
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const layout = layoutNativeChart(parsed.chart, 400, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    return layout.scene.categories.map((c) => c.position);
+  };
+
+  it("spaces points by date value on a dateAx", () => {
+    const [a, b, c] = positions("dateAx");
+    // 1 day then 29 days apart: the gaps keep that 1:29 ratio.
+    expect((c! - b!) / (b! - a!)).toBeCloseTo(29, 5);
+  });
+
+  it("keeps even slots on a text category axis", () => {
+    const [a, b, c] = positions("catAx");
+    expect(c! - b!).toBeCloseTo(b! - a!, 5);
+  });
+});
