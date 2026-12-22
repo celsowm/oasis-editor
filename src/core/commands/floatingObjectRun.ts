@@ -13,7 +13,10 @@ import { cloneParagraph, cloneRun } from "@/core/document/clone.js";
 import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
 import { normalizeSelection } from "@/core/selection.js";
 import { preserveSelectionByParagraphOffsets } from "@/core/selection/rangeEditing.js";
-import { getSelectedObjectRun, type SelectedObjectRun } from "./selectedObjectRun.js";
+import {
+  getSelectedObjectRun,
+  type SelectedObjectRun,
+} from "./selectedObjectRun.js";
 
 /** Run kinds that carry a shared `floating` layout payload. */
 export type FloatingCapableRun = EditorTextRun & {
@@ -39,9 +42,7 @@ export function isDirectBodyParagraphForChart(
 
 export function isFloatingCapableRun(run: EditorTextRun): boolean {
   return (
-    run.kind === "image" ||
-    run.kind === "textBox" ||
-    run.kind === "nativeChart"
+    run.kind === "image" || run.kind === "textBox" || run.kind === "nativeChart"
   );
 }
 

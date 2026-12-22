@@ -27,10 +27,7 @@ const VERTICAL_ALIGNMENTS = new Set([
 
 function clampEmu(value: number | undefined, fallback = 0): number {
   if (value === undefined || !Number.isFinite(value)) return fallback;
-  return Math.max(
-    -MAX_ANCHOR_EMU,
-    Math.min(MAX_ANCHOR_EMU, Math.round(value)),
-  );
+  return Math.max(-MAX_ANCHOR_EMU, Math.min(MAX_ANCHOR_EMU, Math.round(value)));
 }
 
 function clampDistanceEmu(value: number | undefined): number {
@@ -70,14 +67,13 @@ export function normalizeAuthoredChartFloating(
 ): EditorImageFloatingLayout | undefined {
   if (!floating || floating.type !== "floating") return undefined;
   const behindDoc = floating.behindDoc === true;
-  const wrap: NonNullable<EditorImageFloatingLayout["wrap"]> =
-    behindDoc
-      ? "none"
-      : floating.wrap === "topAndBottom"
-        ? "topAndBottom"
-        : floating.wrap === "none"
-          ? "none"
-          : "square";
+  const wrap: NonNullable<EditorImageFloatingLayout["wrap"]> = behindDoc
+    ? "none"
+    : floating.wrap === "topAndBottom"
+      ? "topAndBottom"
+      : floating.wrap === "none"
+        ? "none"
+        : "square";
   const relativeHeight =
     floating.relativeHeight !== undefined &&
     Number.isFinite(floating.relativeHeight) &&

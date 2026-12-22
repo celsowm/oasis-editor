@@ -66,9 +66,7 @@ export function getMovableAuthoredFloatingChartState(
     return false;
   }
   const floating = selected.run.nativeChart.floating;
-  return Boolean(
-    floating && floating.type === "floating" && !floating.locked,
-  );
+  return Boolean(floating && floating.type === "floating" && !floating.locked);
 }
 
 /**

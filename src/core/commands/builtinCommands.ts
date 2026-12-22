@@ -371,6 +371,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "updateNativeChartData",
   "resizeNativeChart",
   "updateNativeChartProperties",
+  "applyNativeChartPreset",
   "chartType",
   "toggleChartTitle",
   "setNativeChartTitle",

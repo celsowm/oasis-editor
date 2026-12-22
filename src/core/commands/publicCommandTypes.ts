@@ -1,3 +1,4 @@
+import type { NativeChartPresetRef } from "@/core/nativeChartPresets.js";
 import type { CommandRef } from "./CommandRef.js";
 import type { EditorPageMargins, EditorPosition } from "@/core/model.js";
 import type { SectionPageNumberFormat } from "./pageNumber.js";
@@ -508,6 +509,7 @@ export interface OasisCommandPayloads {
   updateNativeChartData: NativeChartDataDraft;
   resizeNativeChart: NativeChartResizePayload;
   updateNativeChartProperties: UpdateNativeChartPropertiesOptions;
+  applyNativeChartPreset: NativeChartPresetRef;
   chartType: string;
   toggleChartTitle: undefined;
   setNativeChartTitle: string;

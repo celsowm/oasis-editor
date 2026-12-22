@@ -1,3 +1,7 @@
+import {
+  applyNativeChartPreset,
+  type NativeChartPresetRef,
+} from "@/core/nativeChartPresets.js";
 import type {
   ChartCache,
   ChartDataLabelModel,
@@ -1325,4 +1329,24 @@ export function replaceAuthoredChartModel(
       normalizeSelection(state),
     ),
   );
+}
+
+/**
+ * Apply one design preset (palette, style or quick layout) to the selected
+ * authored chart as a single atomic model replacement, so it is one history
+ * entry. Returns the same state when ineligible, unknown or unchanged.
+ */
+export function applySelectedNativeChartPreset(
+  state: EditorState,
+  ref: NativeChartPresetRef,
+): EditorState {
+  if (!baseEditable(state)) return state;
+  const selected = getSelectedAuthoredNativeChart(state);
+  if (!selected) return state;
+  if (selected.run.revision || selected.run.sdtWrappers?.length) return state;
+  const chart = getRunNativeChart(selected.run);
+  if (!chart) return state;
+  const next = applyNativeChartPreset(chart.model, ref);
+  if (!next || nativeChartDataModelEqual(chart.model, next)) return state;
+  return replaceAuthoredChartModel(state, selected, next);
 }
