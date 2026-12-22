@@ -433,12 +433,16 @@ export function serializeNativeChartXml(model: NativeChartModel): string {
   const plotArea = `<c:plotArea><c:layout/>${group}${serializeAxes(model, axes)}</c:plotArea>`;
   const titleVisible = model.style?.title?.visible ?? true;
   const legendVisible = model.style?.legend?.visible ?? true;
+  const areaFill = model.style?.areaFill;
   const chart = `<c:chart>${serializeTitle(model.title, titleVisible)}${plotArea}${serializeLegend(model.legendPosition, legendVisible)}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>`;
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     `<c:chartSpace xmlns:c="${CHART_NS}" xmlns:a="${A_NS}" xmlns:r="${R_NS}">` +
     '<c:roundedCorners val="0"/>' +
     chart +
+    (areaFill && /^#[0-9A-Fa-f]{6}$/.test(areaFill)
+      ? `<c:spPr><a:solidFill><a:srgbClr val="${areaFill.slice(1).toUpperCase()}"/></a:solidFill></c:spPr>`
+      : "") +
     "</c:chartSpace>"
   );
 }

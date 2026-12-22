@@ -226,3 +226,31 @@ describe("OX-021 V linear trendline", () => {
     expect(run.nativeChart.model.series[0]?.trendline).toBeUndefined();
   });
 });
+
+describe("OX-021 U chart area fill", () => {
+  it("round-trips, resolves into the shared paper colour and applies via command", async () => {
+    const { resolveChartStyle } = await import("@/ooxml/word/nativeChartPreviewStyle.js");
+    const model: NativeChartModel = { ...base, style: { areaFill: "#FFF2CC" } };
+    const xml = serializeNativeChartXml(model);
+    expect(xml).toContain(
+      '</c:chart><c:spPr><a:solidFill><a:srgbClr val="FFF2CC"/></a:solidFill></c:spPr></c:chartSpace>',
+    );
+    const parsed = parseNativeChart(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.style?.areaFill).toBe("#FFF2CC");
+    expect(resolveChartStyle(undefined, parsed.chart).paperColor).toBe("#FFF2CC");
+    expect(resolveChartStyle(undefined, base).paperColor).toBe("#ffffff");
+
+    const state = selectedChart();
+    expect(updateSelectedNativeChartProperties(state, { areaFill: "red" })).toBe(state);
+    const on = updateSelectedNativeChartProperties(state, { areaFill: "#ddebf7" });
+    expect(on).not.toBe(state);
+    expect(
+      updateSelectedNativeChartProperties(on, { areaFill: "#ddebf7" }),
+    ).toBe(on);
+    const off = updateSelectedNativeChartProperties(on, { areaFill: null });
+    const run = getParagraphs(off)[0]!.runs.find((r) => r.kind === "nativeChart");
+    if (!run || run.kind !== "nativeChart") throw Error("run");
+    expect(run.nativeChart.model.style?.areaFill).toBeUndefined();
+  });
+});

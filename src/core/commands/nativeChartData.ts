@@ -798,6 +798,7 @@ function nativeChartStyleEqual(
     left.chartStyle !== right.chartStyle ||
     left.useThemeColors !== right.useThemeColors ||
     left.useThemeFonts !== right.useThemeFonts ||
+    left.areaFill !== right.areaFill ||
     left.seriesColors?.length !== right.seriesColors?.length
   ) {
     return false;
@@ -1125,6 +1126,8 @@ export interface UpdateNativeChartPropertiesOptions {
   scatterStyle?: string | null;
   style?: NativeChartStyleConfig | null;
   valueAxisScale?: NativeChartValueAxisScale | null;
+  /** Chart-area fill (#RRGGBB) or null to clear. */
+  areaFill?: string | null;
   /** Toggle a linear trendline on one series (by series index). */
   trendline?: { series: number; enabled: boolean };
 }
@@ -1238,8 +1241,19 @@ export function updateSelectedNativeChartProperties(
     options.scatterStyle !== undefined ||
     options.style !== undefined ||
     options.valueAxisScale !== undefined ||
-    options.trendline !== undefined;
+    options.trendline !== undefined ||
+    options.areaFill !== undefined;
   if (!hasChange) return state;
+  if (
+    typeof options.areaFill === "string" &&
+    !/^#[0-9A-Fa-f]{6}$/.test(options.areaFill)
+  )
+    return state;
+  if (
+    options.style?.areaFill !== undefined &&
+    !/^#[0-9A-Fa-f]{6}$/.test(options.style.areaFill)
+  )
+    return state;
   if (options.trendline) {
     const target = chart.model.series.find(
       (s) => s.index === options.trendline!.series,
@@ -1321,6 +1335,13 @@ export function updateSelectedNativeChartProperties(
     else next.style = { ...options.style };
   }
 
+  if (options.areaFill !== undefined) {
+    const style = { ...(next.style ?? {}) };
+    if (options.areaFill === null) delete style.areaFill;
+    else style.areaFill = options.areaFill.toUpperCase().replace(/^#/, "#");
+    if (Object.keys(style).length) next.style = style;
+    else delete next.style;
+  }
   if (options.trendline) {
     const { series: seriesIndex, enabled } = options.trendline;
     next.series = next.series.map((s) => {

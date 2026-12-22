@@ -77,6 +77,8 @@ export interface NativeChartStyleConfig {
     category?: { visible?: boolean; title?: string };
     value?: { visible?: boolean; title?: string };
   };
+  /** Chart-area fill (#RRGGBB), from `c:chartSpace/c:spPr/a:solidFill`. */
+  areaFill?: string;
   /** Major gridline visibility. */
   gridlines?: { visible?: boolean };
   /** Per-series colour overrides (#RRGGBB), indexed by series position. */
@@ -328,11 +330,23 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
 
 /** Read a single series colour override from `c:spPr/c:solidFill/c:srgbClr`. */
 function seriesColorOverride(element: XmlElement): string | undefined {
-  const spPr = child(element, "spPr");
+  return colorOverride(child(element, "spPr"));
+}
+
+/** Read a solid sRGB fill from a `c:spPr` element. */
+function colorOverride(spPr: XmlElement | undefined): string | undefined {
   if (!spPr) return undefined;
-  const solidFill = child(spPr, "solidFill");
+  const solidFill = Array.from(spPr.childNodes).find(
+    (n): n is XmlElement =>
+      n.nodeType === 1 &&
+      (n as XmlElement).namespaceURI === A &&
+      (n as XmlElement).localName === "solidFill",
+  );
   if (!solidFill) return undefined;
-  const srgb = child(solidFill, "srgbClr");
+  const srgb = Array.from(solidFill.childNodes).find(
+    (n): n is XmlElement =>
+      n.nodeType === 1 && (n as XmlElement).localName === "srgbClr",
+  );
   const val = srgb?.getAttribute("val");
   if (!val || !/^[0-9A-Fa-f]{6}$/.test(val)) return undefined;
   return `#${val.toUpperCase()}`;
@@ -502,6 +516,8 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         : undefined;
 
     const style: NativeChartStyleConfig = {};
+    const areaFill = colorOverride(child(root, "spPr"));
+    if (areaFill) style.areaFill = areaFill;
     if (chartStyle) style.chartStyle = chartStyle;
     if (titleVisible !== undefined || title) {
       style.title = {};

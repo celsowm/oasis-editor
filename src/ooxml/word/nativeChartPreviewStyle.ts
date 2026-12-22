@@ -80,7 +80,7 @@ export function resolveChartStyle(
     textColor,
     gridColor,
     axisColor,
-    paperColor: FIXED_PAPER_COLOR,
+    paperColor: model?.style?.areaFill ?? FIXED_PAPER_COLOR,
     insideLabelColor: FIXED_INSIDE_LABEL_COLOR,
     fontFor,
     useThemeFonts,
