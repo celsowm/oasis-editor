@@ -642,6 +642,28 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
               }}
             />
 
+            <Show when={overlays().selectedChartElementBox?.()}>
+              {(box) => (
+                <div
+                  class="oasis-editor-chart-element-overlay"
+                  data-testid="editor-chart-element-overlay"
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: `${box().left}px`,
+                    top: `${box().top}px`,
+                    width: `${box().width}px`,
+                    height: `${box().height}px`,
+                    border: "2px dashed #1a73e8",
+                    "box-shadow": "0 0 0 1px #fff, inset 0 0 0 1px #fff",
+                    "box-sizing": "border-box",
+                    "pointer-events": "none",
+                    "z-index": "4",
+                  }}
+                />
+              )}
+            </Show>
+
             <ResizeHandlesOverlay
               box={selectedTextBox}
               readOnly={Boolean(layout().readOnly)}

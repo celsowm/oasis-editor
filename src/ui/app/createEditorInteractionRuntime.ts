@@ -43,6 +43,11 @@ import {
 } from "@/core/geometry/objectSnap.js";
 import type { AnchorDragTarget, CaretBox } from "@/ui/editorUiTypes.js";
 import { createSignal, onCleanup } from "solid-js";
+import type { ChartElement } from "@/ooxml/word/nativeChartElements.js";
+import {
+  chartElementsFor,
+  resolveChartElementAt,
+} from "@/ui/app/chartElementSelection.js";
 import type { DragPreviewStore } from "@/ui/canvas/dragPreview.js";
 import type { InteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 import type { FloatingReanchorTarget } from "@/app/controllers/useEditorAnchorMarker.js";
@@ -742,6 +747,80 @@ function createEditorInteractionRuntimeImpl(
       height: entry.bounds.height,
     };
   };
+  // OX-021 T: transient chart element selection (never serialized). The
+  // first click selects the chart object; a later click on the already
+  // selected chart selects the element under the pointer; Escape walks back.
+  const [chartElementId, setChartElementId] = createSignal<string | null>(null);
+  let chartWasSelectedAtPress = false;
+  const authoredChartElements = (): {
+    box: NonNullable<ReturnType<typeof selectedAuthoredChartBox>>;
+    elements: ChartElement[];
+  } | null => {
+    const selected = getResizableNativeChart(state);
+    if (!selected || selected.run.kind !== "nativeChart") return null;
+    const box = selectedAuthoredChartBox();
+    if (!box) return null;
+    const chart = selected.run.nativeChart;
+    return {
+      box,
+      elements: chartElementsFor(
+        chart.model,
+        chart.width,
+        chart.height,
+        state.document.design?.themeData,
+      ),
+    };
+  };
+  const selectedChartElementBox = (): {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null => {
+    const id = chartElementId();
+    if (!id) return null;
+    const resolved = authoredChartElements();
+    const element = resolved?.elements.find((e) => e.id === id);
+    if (!resolved || !element) return null;
+    return {
+      left: resolved.box.left + element.bounds.x,
+      top: resolved.box.top + element.bounds.y,
+      width: element.bounds.width,
+      height: element.bounds.height,
+    };
+  };
+  const capturePress = (event: PointerEvent): void => {
+    if (event.button !== 0) return;
+    chartWasSelectedAtPress = Boolean(selectedAuthoredChartBox());
+  };
+  const captureEscape = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || !chartElementId()) return;
+    setChartElementId(null);
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  if (typeof document !== "undefined") {
+    document.addEventListener("pointerdown", capturePress, true);
+    document.addEventListener("keydown", captureEscape, true);
+    onCleanup((): void => {
+      document.removeEventListener("pointerdown", capturePress, true);
+      document.removeEventListener("keydown", captureEscape, true);
+    });
+  }
+  const updateChartElementSelection = (event: PointerEvent): void => {
+    const resolved = chartWasSelectedAtPress ? authoredChartElements() : null;
+    const surface = surfaceRef();
+    if (!resolved || !surface) {
+      setChartElementId(null);
+      return;
+    }
+    const rect = surface.getBoundingClientRect();
+    const zoom = zoomFactor() > 0 ? zoomFactor() : 1;
+    const localX = (event.clientX - rect.left) / zoom - resolved.box.left;
+    const localY = (event.clientY - rect.top) / zoom - resolved.box.top;
+    const hit = resolveChartElementAt(resolved.elements, localX, localY);
+    setChartElementId(hit ? hit.id : null);
+  };
   const selectedFloatingChartBox = () => {
     caretBox();
     if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
@@ -951,6 +1030,7 @@ function createEditorInteractionRuntimeImpl(
       return;
     }
     styleController.clearPendingCaretTextStyle();
+    updateChartElementSelection(event);
     event.preventDefault();
     focusInput();
   };
@@ -960,6 +1040,7 @@ function createEditorInteractionRuntimeImpl(
     selectedTextBoxRun,
     selectedChartBox,
     selectedAuthoredChartBox,
+    selectedChartElementBox,
     selectedFloatingChartBox,
     startChartResize,
     anchorMarkerDrag,

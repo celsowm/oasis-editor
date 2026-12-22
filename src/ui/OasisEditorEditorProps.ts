@@ -68,6 +68,10 @@ export interface OasisEditorEditorOverlayProps {
   selectedAuthoredChartBox?: Accessor<
     import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null
   >;
+  /** Transient inner-element highlight for a selected authored chart (OX-021 T). */
+  selectedChartElementBox?: Accessor<
+    import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null
+  >;
   onChartResizeStart?: (
     direction: ResizeHandleDirection,
     event: PointerEvent,
