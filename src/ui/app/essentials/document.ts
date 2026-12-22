@@ -9,6 +9,7 @@ import {
   getSelectedNativeChartData,
   updateSelectedNativeChartData,
   updateSelectedNativeChartProperties,
+  applySelectedNativeChartPreset,
 } from "@/core/commands/nativeChartData.js";
 import type {
   NativeChartDataDraft,
@@ -149,6 +150,10 @@ export function buildEssentialsDocument(
     ): void =>
       options.applyTransactionalState((current): EditorState =>
         updateSelectedNativeChartProperties(current, props),
+      ),
+    applyNativeChartPreset: (ref): void =>
+      options.applyTransactionalState((current): EditorState =>
+        applySelectedNativeChartPreset(current, ref),
       ),
     canResizeNativeChart: (): boolean =>
       getResizableNativeChart(options.state()) !== null,

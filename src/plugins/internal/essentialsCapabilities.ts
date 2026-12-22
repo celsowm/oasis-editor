@@ -1,3 +1,4 @@
+import type { NativeChartPresetRef } from "@/core/nativeChartPresets.js";
 import type {
   EditorColumnsSettings,
   EditorUnderlineStyle,
@@ -317,6 +318,8 @@ export interface EssentialsDocumentCapability {
   updateNativeChartProperties: (
     options: UpdateNativeChartPropertiesOptions,
   ) => void;
+  /** Apply a palette, style or quick-layout preset as one atomic change. */
+  applyNativeChartPreset: (ref: NativeChartPresetRef) => void;
   openCommandSearch: () => void;
   repeatLastAction: () => void;
   /** True when the active selection sits inside a table. */

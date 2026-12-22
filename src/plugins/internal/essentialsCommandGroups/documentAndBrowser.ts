@@ -259,6 +259,18 @@ export function buildDocumentAndBrowserCommands({
         isEnabled: document.canEditNativeChartData(),
       }),
     ),
+    applyNativeChartPreset: actionCommand(
+      "applyNativeChartPreset",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.applyNativeChartPreset(
+          p as import("@/core/nativeChartPresets.js").NativeChartPresetRef,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canEditNativeChartData(),
+      }),
+    ),
     resizeNativeChart: actionCommand(
       "resizeNativeChart",
       (p): void => {

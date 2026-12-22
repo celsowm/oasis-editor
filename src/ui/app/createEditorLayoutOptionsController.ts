@@ -9,9 +9,7 @@ import {
   setImageWrapPolygon,
   setSelectedImageWrapPreset,
 } from "@/core/commands/image.js";
-import {
-  getSelectedFloatingObjectRun,
-} from "@/core/commands/floatingObjectRun.js";
+import { getSelectedFloatingObjectRun } from "@/core/commands/floatingObjectRun.js";
 import {
   getSelectedFloatingWrapPreset,
   isSelectedFloatingFixedPosition,

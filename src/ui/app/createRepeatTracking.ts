@@ -24,6 +24,7 @@ const REPEAT_DENYLIST: ReadonlySet<string> = new Set([
   "openNativeChartData",
   "updateNativeChartData",
   "updateNativeChartProperties",
+  "applyNativeChartPreset",
   "openCommandSearch",
   "importDocument",
   "exportDocx",
