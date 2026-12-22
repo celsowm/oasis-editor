@@ -26,7 +26,9 @@ async function insertBarChart(page: Page): Promise<void> {
   await expect(page.getByTestId("editor-chart-element-overlay")).toHaveCount(0);
 }
 
-test("chart: inserted chart exposes an inner-element overlay and inspector, Escape clears it", async ({ page }) => {
+test("chart: inserted chart exposes an inner-element overlay and inspector, Escape clears it", async ({
+  page,
+}) => {
   await openEditor(page);
   await insertBarChart(page);
 
@@ -52,4 +54,47 @@ test("chart: inserted chart exposes an inner-element overlay and inspector, Esca
   // Escape clears the element but keeps the chart selected.
   await page.keyboard.press("Escape");
   await expect(overlay).toHaveCount(0);
+});
+
+test("chart: resize previews live while the button is held", async ({
+  page,
+}) => {
+  await openEditor(page);
+  await insertBarChart(page);
+  const pageBox = await page
+    .locator('[data-testid="editor-page"][data-renderer="canvas"]')
+    .first()
+    .boundingBox();
+  if (!pageBox) throw new Error("page not found");
+  await page.mouse.click(pageBox.x + 340, pageBox.y + 240);
+
+  const handles = page.locator(
+    '.oasis-editor-resize-handle[data-direction="se"]',
+  );
+  let handle = null;
+  for (let index = 0; index < (await handles.count()); index += 1) {
+    const box = await handles.nth(index).boundingBox();
+    if (box && box.width > 0) {
+      handle = handles.nth(index);
+      break;
+    }
+  }
+  if (!handle) throw new Error("no visible south-east handle");
+  const start = await handle.boundingBox();
+  if (!start) throw new Error("handle has no box");
+  const cx = start.x + start.width / 2;
+  const cy = start.y + start.height / 2;
+
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 120, cy + 90, { steps: 8 });
+  // Still pressed: the frame and handles must already follow the pointer.
+  await expect
+    .poll(async () => (await handle.boundingBox())?.x ?? 0)
+    .toBeGreaterThan(start.x + 100);
+  const during = await handle.boundingBox();
+  await page.mouse.up();
+  const after = await handle.boundingBox();
+  expect(Math.abs((after?.x ?? 0) - (during?.x ?? 0))).toBeLessThanOrEqual(2);
+  expect(Math.abs((after?.y ?? 0) - (during?.y ?? 0))).toBeLessThanOrEqual(2);
 });

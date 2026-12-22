@@ -741,16 +741,30 @@ function createEditorInteractionRuntimeImpl(
         : undefined,
     );
     if (!entry) return null;
-    const preview = floating
-      ? deps.dragPreviewStore?.for(entry.paragraphId, entry.startOffset)
-      : undefined;
+    // Move and resize gestures preview live: the frame and handles follow
+    // the pointer (centre-anchored delta, like the opaque chart box above)
+    // while canonical state stays at the gesture origin until release.
+    const preview = deps.dragPreviewStore?.for(
+      entry.paragraphId,
+      entry.startOffset,
+    );
+    const width = preview?.frame?.width ?? entry.bounds.width;
+    const height = preview?.frame?.height ?? entry.bounds.height;
     return {
       paragraphId: entry.paragraphId,
       startOffset: entry.startOffset,
-      left: entry.bounds.left - snapshot.surfaceRect.left + (preview?.dx ?? 0),
-      top: entry.bounds.top - snapshot.surfaceRect.top + (preview?.dy ?? 0),
-      width: entry.bounds.width,
-      height: entry.bounds.height,
+      left:
+        entry.bounds.left -
+        snapshot.surfaceRect.left +
+        (entry.bounds.width - width) / 2 +
+        (preview?.dx ?? 0),
+      top:
+        entry.bounds.top -
+        snapshot.surfaceRect.top +
+        (entry.bounds.height - height) / 2 +
+        (preview?.dy ?? 0),
+      width,
+      height,
     };
   };
   // OX-021 T: transient chart element selection (never serialized). The

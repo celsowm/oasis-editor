@@ -495,6 +495,19 @@ export function drawParagraph(
             objectWidth: chart.width,
             objectHeight: chart.height,
           });
+          // A resize/move gesture previews the chart live (same contract as
+          // the opaque chart path above); canonical size commits on release.
+          const authoredPreview = previewStore.for(
+            fragment.paragraphId,
+            fragment.startOffset,
+          );
+          if (authoredPreview?.frame) {
+            const { width, height } = authoredPreview.frame;
+            rect.left += (rect.width - width) / 2 + authoredPreview.dx;
+            rect.top += (rect.height - height) / 2 + authoredPreview.dy;
+            rect.width = width;
+            rect.height = height;
+          }
           if (
             !paintAuthoredNativeChart(
               ctx,
