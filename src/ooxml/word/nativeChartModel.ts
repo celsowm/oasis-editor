@@ -50,6 +50,8 @@ export interface ChartSeriesModel {
   seriesColor?: string;
   /** Linear trendline (`c:trendline`), drawn by the shared layout. */
   trendline?: { kind: "linear" };
+  /** Symmetric fixed-value Y error bars (`c:errBars`, `errValType=fixedVal`). */
+  errorBars?: { kind: "fixedVal"; value: number };
 }
 
 export type ChartLabelPosition = "t" | "b" | "l" | "r" | "ctr";
@@ -294,6 +296,11 @@ function cache<T>(
   };
 }
 
+function numericAttr(element: XmlElement | undefined): number | undefined {
+  const raw = attr(element)?.trim();
+  return raw && NUMERIC_VALUE.test(raw) ? Number(raw) : undefined;
+}
+
 function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
   const index = unsigned(attr(child(element, "idx")), 0xffffffff);
   const order = unsigned(attr(child(element, "order")), 0xffffffff);
@@ -313,6 +320,18 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
   const seriesColor = seriesColorOverride(element);
   const trendNode = child(element, "trendline");
   const trendType = trendNode && attr(child(trendNode, "trendlineType"));
+  const errNode = children(element, "errBars").find(
+    (n) => (attr(child(n, "errDir")) ?? "y") === "y",
+  );
+  const errValue = errNode && numericAttr(child(errNode, "val"));
+  const errFixed =
+    errNode &&
+    attr(child(errNode, "errValType")) === "fixedVal" &&
+    attr(child(errNode, "errBarType")) === "both" &&
+    errValue !== undefined &&
+    errValue > 0
+      ? errValue
+      : undefined;
   return {
     index,
     order,
@@ -325,6 +344,9 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     ...(trendType === "linear"
       ? { trendline: { kind: "linear" as const } }
       : {}),
+    ...(errFixed === undefined
+      ? {}
+      : { errorBars: { kind: "fixedVal" as const, value: errFixed } }),
   };
 }
 

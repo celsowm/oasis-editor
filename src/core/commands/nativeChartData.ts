@@ -753,6 +753,7 @@ export function nativeChartDataModelEqual(
       a.formatCode !== b.formatCode ||
       a.seriesColor !== b.seriesColor ||
       a.trendline?.kind !== b.trendline?.kind ||
+      a.errorBars?.value !== b.errorBars?.value ||
       !numberCacheEqual(a.values, b.values) ||
       !stringCacheEqual(a.categories, b.categories) ||
       !numberCacheEqual(
@@ -1128,6 +1129,8 @@ export interface UpdateNativeChartPropertiesOptions {
   valueAxisScale?: NativeChartValueAxisScale | null;
   /** Chart-area fill (#RRGGBB) or null to clear. */
   areaFill?: string | null;
+  /** Symmetric fixed-value error bars on one series; value null clears. */
+  errorBars?: { series: number; value: number | null };
   /** Toggle a linear trendline on one series (by series index). */
   trendline?: { series: number; enabled: boolean };
 }
@@ -1180,6 +1183,8 @@ function convertChartModel(
       }
       if (series.formatCode) nextSeries.formatCode = series.formatCode;
       if (series.seriesColor) nextSeries.seriesColor = series.seriesColor;
+      if (series.errorBars && nextKind !== "scatterChart" && !isRadial)
+        nextSeries.errorBars = { ...series.errorBars };
       if (series.trendline && nextKind !== "scatterChart" && !isRadial)
         nextSeries.trendline = { ...series.trendline };
       return nextSeries;
@@ -1242,8 +1247,22 @@ export function updateSelectedNativeChartProperties(
     options.style !== undefined ||
     options.valueAxisScale !== undefined ||
     options.trendline !== undefined ||
-    options.areaFill !== undefined;
+    options.areaFill !== undefined ||
+    options.errorBars !== undefined;
   if (!hasChange) return state;
+  if (options.errorBars) {
+    const target = chart.model.series.find(
+      (s) => s.index === options.errorBars!.series,
+    );
+    const v = options.errorBars.value;
+    const family =
+      chart.model.kind === "barChart" || chart.model.kind === "lineChart";
+    const stacked =
+      chart.model.grouping === "stacked" ||
+      chart.model.grouping === "percentStacked";
+    if (!target || !family || stacked) return state;
+    if (v !== null && !(Number.isFinite(v) && v > 0)) return state;
+  }
   if (
     typeof options.areaFill === "string" &&
     !/^#[0-9A-Fa-f]{6}$/.test(options.areaFill)
@@ -1341,6 +1360,16 @@ export function updateSelectedNativeChartProperties(
     else style.areaFill = options.areaFill.toUpperCase().replace(/^#/, "#");
     if (Object.keys(style).length) next.style = style;
     else delete next.style;
+  }
+  if (options.errorBars) {
+    const { series: seriesIndex, value } = options.errorBars;
+    next.series = next.series.map((s) => {
+      if (s.index !== seriesIndex) return s;
+      const { errorBars: _drop, ...rest } = s;
+      return value === null
+        ? rest
+        : { ...rest, errorBars: { kind: "fixedVal" as const, value } };
+    });
   }
   if (options.trendline) {
     const { series: seriesIndex, enabled } = options.trendline;

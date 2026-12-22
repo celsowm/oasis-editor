@@ -254,3 +254,62 @@ describe("OX-021 U chart area fill", () => {
     expect(run.nativeChart.model.style?.areaFill).toBeUndefined();
   });
 });
+
+describe("OX-021 V fixed-value error bars", () => {
+  const withBars: NativeChartModel = {
+    ...base,
+    series: [
+      {
+        index: 0,
+        order: 0,
+        name: "S",
+        categories: cache(["a", "b"]),
+        values: cache([10, 20]),
+        errorBars: { kind: "fixedVal", value: 5 },
+      },
+    ],
+  };
+
+  it("draws a stem and two caps per point at value +/- the error", () => {
+    const s = scene(withBars);
+    const lines = s.primitives.filter((p) => p.kind === "line");
+    expect(lines).toHaveLength(6);
+    const stem = lines[0]!;
+    if (stem.kind !== "line") throw Error("line");
+    expect(stem.from.x).toBe(stem.to.x);
+    expect(stem.to.y).toBeGreaterThan(stem.from.y);
+    expect(
+      scene({ ...withBars, grouping: "stacked" }).primitives.some((p) => p.kind === "line"),
+    ).toBe(false);
+  });
+
+  it("round-trips ChartML and applies through the command", () => {
+    const xml = serializeNativeChartXml(withBars);
+    expect(xml).toContain('<c:errValType val="fixedVal"/>');
+    expect(xml).toContain('<c:val val="5"/>');
+    expect(xml.indexOf("<c:errBars")).toBeLessThan(xml.indexOf("<c:cat>"));
+    const parsed = parseNativeChart(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.series[0]?.errorBars).toEqual({ kind: "fixedVal", value: 5 });
+
+    const state = selectedChart();
+    for (const bad of [0, -1, Number.NaN]) {
+      expect(
+        updateSelectedNativeChartProperties(state, { errorBars: { series: 0, value: bad } }),
+      ).toBe(state);
+    }
+    const on = updateSelectedNativeChartProperties(state, {
+      errorBars: { series: 0, value: 2 },
+    });
+    expect(on).not.toBe(state);
+    expect(
+      updateSelectedNativeChartProperties(on, { errorBars: { series: 0, value: 2 } }),
+    ).toBe(on);
+    const off = updateSelectedNativeChartProperties(on, {
+      errorBars: { series: 0, value: null },
+    });
+    const run = getParagraphs(off)[0]!.runs.find((r) => r.kind === "nativeChart");
+    if (!run || run.kind !== "nativeChart") throw Error("run");
+    expect(run.nativeChart.model.series[0]?.errorBars).toBeUndefined();
+  });
+});

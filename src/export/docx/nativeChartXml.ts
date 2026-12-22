@@ -175,6 +175,16 @@ function serializeSeries(
       '<c:trendline><c:trendlineType val="linear"/><c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline>',
     );
   }
+  if (
+    series.errorBars?.kind === "fixedVal" &&
+    series.errorBars.value > 0 &&
+    Number.isFinite(series.errorBars.value) &&
+    model.kind !== "scatterChart"
+  ) {
+    parts.push(
+      `<c:errBars><c:errDir val="y"/><c:errBarType val="both"/><c:errValType val="fixedVal"/><c:noEndCap val="0"/><c:val val="${series.errorBars.value}"/></c:errBars>`,
+    );
+  }
   if (model.kind === "scatterChart") {
     if (series.xValues) {
       parts.push(

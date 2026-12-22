@@ -735,6 +735,38 @@ export function layoutNativeChart(
   }
   if (!stacked && !horizontal && !percent) {
     for (const [seriesPosition, series] of model.series.entries()) {
+      const bars = series.errorBars;
+      if (bars && bars.value > 0 && Number.isFinite(bars.value)) {
+        const data = rawValues[seriesPosition]!;
+        const cap = Math.min(6, slot / 6);
+        for (let index = 0; index < count; index += 1) {
+          const value = data.get(index);
+          if (!finite(value)) continue;
+          const x =
+            plot.x +
+            (index + 0.5) * slot +
+            (isBar
+              ? (seriesPosition - (model.series.length - 1) / 2) * barWidth
+              : 0);
+          const top = { x, y: position(value + bars.value) };
+          const bottom = { x, y: position(value - bars.value) };
+          scene.primitives.push(
+            { kind: "line", from: top, to: bottom, series: series.index },
+            {
+              kind: "line",
+              from: { x: x - cap, y: top.y },
+              to: { x: x + cap, y: top.y },
+              series: series.index,
+            },
+            {
+              kind: "line",
+              from: { x: x - cap, y: bottom.y },
+              to: { x: x + cap, y: bottom.y },
+              series: series.index,
+            },
+          );
+        }
+      }
       if (series.trendline?.kind !== "linear") continue;
       const data = rawValues[seriesPosition]!;
       const pts: { x: number; y: number }[] = [];
