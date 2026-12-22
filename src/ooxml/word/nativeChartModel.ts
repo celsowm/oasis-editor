@@ -34,6 +34,8 @@ export interface ChartPoint<T> {
 export interface ChartCache<T> {
   count?: number;
   formula?: string;
+  /** `c:formatCode` of a numeric cache (e.g. a date code for date axes). */
+  formatCode?: string;
   points: ChartPoint<T>[];
 }
 
@@ -273,6 +275,11 @@ function cache<T>(
   const formula = isRef
     ? (child(source, "f")?.textContent ?? undefined)
     : undefined;
+  const cacheFormatText = child(data, "formatCode")?.textContent?.trim();
+  const cacheFormat =
+    cacheFormatText && cacheFormatText.length <= MAX_FORMAT_CODE
+      ? cacheFormatText
+      : undefined;
   const countNode = child(data, "ptCount");
   const count = countNode ? unsigned(attr(countNode), MAX_POINTS) : undefined;
   const points: ChartPoint<T>[] = [];
@@ -292,6 +299,7 @@ function cache<T>(
   return {
     ...(count === undefined ? {} : { count }),
     ...(formula === undefined ? {} : { formula }),
+    ...(cacheFormat === undefined ? {} : { formatCode: cacheFormat }),
     points,
   };
 }

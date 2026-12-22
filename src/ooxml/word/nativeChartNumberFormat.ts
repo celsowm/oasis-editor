@@ -209,3 +209,94 @@ export function formatChartNumber(value: number, code?: string): string {
 }
 
 export { MAX_CODE_LENGTH as MAX_CHART_FORMAT_CODE_LENGTH };
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const MAX_DATE_SERIAL = 2958465; // 9999-12-31
+
+/** True for a date/time code (a y/m/d token outside quotes and brackets). */
+export function isDateFormatCode(code: string | undefined): boolean {
+  if (!code || code.length > MAX_CODE_LENGTH) return false;
+  const stripped = code
+    .replace(/"[^"]*"/g, "")
+    .replace(/\[[^\]]*\]/g, "")
+    .replace(/\\./g, "");
+  return /[ymd]/i.test(stripped) && !/[#0?]/.test(stripped);
+}
+
+/**
+ * Format an Excel 1900-system date serial with a date code. Month names are
+ * English and locale independent. Unsupported tokens (time, AM/PM) and
+ * out-of-range serials return undefined so callers can fall back.
+ */
+export function formatChartDate(
+  serial: number,
+  code: string,
+): string | undefined {
+  if (!Number.isFinite(serial) || serial < 1 || serial > MAX_DATE_SERIAL)
+    return undefined;
+  if (!isDateFormatCode(code) || /[hsAP]/.test(code.replace(/"[^"]*"/g, "")))
+    return undefined;
+  // Serial 60 is the fictitious 1900-02-29; serials below it are one day off.
+  const days = Math.floor(serial);
+  const date = new Date(Date.UTC(1899, 11, 30 + (days < 60 ? days + 1 : days)));
+  if (Number.isNaN(date.getTime())) return undefined;
+  const y = date.getUTCFullYear();
+  const m = date.getUTCMonth();
+  const d = date.getUTCDate();
+  let out = "";
+  for (let i = 0; i < code.length;) {
+    const ch = code[i]!;
+    if (ch === '"') {
+      const end = code.indexOf('"', i + 1);
+      const stop = end < 0 ? code.length : end;
+      out += code.slice(i + 1, stop);
+      i = stop + 1;
+      continue;
+    }
+    if (ch === "\\" && i + 1 < code.length) {
+      out += code[i + 1]!;
+      i += 2;
+      continue;
+    }
+    const lower = ch.toLowerCase();
+    if (lower === "y" || lower === "m" || lower === "d") {
+      let run = 1;
+      while (code[i + run]?.toLowerCase() === lower) run += 1;
+      i += run;
+      if (lower === "y") {
+        out +=
+          run >= 3
+            ? String(y).padStart(4, "0")
+            : String(y % 100).padStart(2, "0");
+      } else if (lower === "m") {
+        out +=
+          run === 1
+            ? String(m + 1)
+            : run === 2
+              ? String(m + 1).padStart(2, "0")
+              : run === 3
+                ? MONTHS[m]!.slice(0, 3)
+                : MONTHS[m]!;
+      } else {
+        out += run === 1 ? String(d) : String(d).padStart(2, "0");
+      }
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}

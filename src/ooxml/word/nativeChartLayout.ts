@@ -1,4 +1,8 @@
 import { isValidValueAxisScale } from "@/ooxml/word/nativeChartModel.js";
+import {
+  formatChartDate,
+  isDateFormatCode,
+} from "@/ooxml/word/nativeChartNumberFormat.js";
 import type {
   NativeChartValueAxisScale,
   ChartCache,
@@ -86,6 +90,21 @@ function extent<T>(cache: ChartCache<T> | undefined): number {
 
 function indexed<T>(cache: ChartCache<T> | undefined): Map<number, T | null> {
   return new Map(cache?.points.map((point) => [point.index, point.value]));
+}
+
+/** Category labels; numeric categories with a date code render as dates. */
+function categoryLabels(
+  cache: ChartCache<string> | undefined,
+): Map<number, string | null> {
+  const map = indexed(cache);
+  const code = cache?.formatCode;
+  if (!code || !isDateFormatCode(code)) return map;
+  for (const [index, value] of map) {
+    if (value == null || !/^-?\d+(?:\.\d+)?$/.test(value.trim())) continue;
+    const text = formatChartDate(Number(value), code);
+    if (text !== undefined) map.set(index, text);
+  }
+  return map;
 }
 
 function finite(value: unknown): value is number {
@@ -523,7 +542,9 @@ export function layoutNativeChart(
   const position = scale.position;
 
   const slot = (horizontal ? plot.height : plot.width) / count;
-  const categoryMaps = model.series.map((series) => indexed(series.categories));
+  const categoryMaps = model.series.map((series) =>
+    categoryLabels(series.categories),
+  );
   for (let index = 0; index < count; index += 1) {
     const text = categoryMaps
       .map((categories) => categories.get(index))
