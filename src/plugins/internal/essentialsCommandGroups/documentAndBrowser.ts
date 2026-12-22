@@ -259,6 +259,18 @@ export function buildDocumentAndBrowserCommands({
         isEnabled: document.canEditNativeChartData(),
       }),
     ),
+    resizeNativeChart: actionCommand(
+      "resizeNativeChart",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.resizeNativeChart(
+          p as import("@/core/commands/nativeChartResize.js").NativeChartResizePayload,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canResizeNativeChart(),
+      }),
+    ),
     chartType: actionCommand(
       "chartType",
       (p): void => {

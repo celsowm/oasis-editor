@@ -309,6 +309,10 @@ export interface EssentialsDocumentCapability {
   openNativeChartData: () => void;
   /** Atomically replace the selected authored chart caches from a data draft. */
   updateNativeChartData: (draft: NativeChartDataDraft) => void;
+  /** True when the selected inline chart accepts numeric resize. */
+  canResizeNativeChart: () => boolean;
+  /** Resize the selected inline chart to numeric dimensions (CSS px). */
+  resizeNativeChart: (size: { width?: number; height?: number }) => void;
   /** Atomically update an authored chart's model-level properties (title, legend, axes, style, type). */
   updateNativeChartProperties: (
     options: UpdateNativeChartPropertiesOptions,

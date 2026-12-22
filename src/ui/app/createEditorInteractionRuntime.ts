@@ -704,10 +704,7 @@ function createEditorInteractionRuntimeImpl(
     caretBox();
     if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
       return null;
-    const selected = getSelectedObjectRun(
-      state,
-      (run) => run.kind === "nativeChart",
-    );
+    const selected = getResizableNativeChart(state);
     if (!selected || selected.run.kind !== "nativeChart") return null;
     const snapshot = chartSnapshot();
     if (!snapshot) return null;
@@ -794,7 +791,7 @@ function createEditorInteractionRuntimeImpl(
     direction: ResizeHandleDirection,
     event: PointerEvent,
   ): void => {
-    const box = selectedChartBox();
+    const box = selectedChartBox() ?? selectedAuthoredChartBox();
     if (!box || deps.isReadOnly()) return;
     event.preventDefault();
     event.stopPropagation();

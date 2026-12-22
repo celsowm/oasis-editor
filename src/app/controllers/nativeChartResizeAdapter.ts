@@ -1,10 +1,10 @@
 import type { EditorState } from "@/core/model.js";
 import type { ResizeSessionAdapter } from "./createResizeSession.js";
 import {
+  canResizeSelectedNativeChart,
   getResizableNativeChart,
   resizeSelectedNativeChart,
 } from "@/core/commands/nativeChartResize.js";
-import { planNativeChartResize } from "@/ooxml/word/nativeChartResize.js";
 
 function frame(width: number, height: number) {
   return { center: { x: 0, y: 0 }, width, height, rotationDeg: 0 };
@@ -15,15 +15,7 @@ export function canResizeChartTo(
   width: number,
   height: number,
 ): boolean {
-  const selected = getResizableNativeChart(state);
-  return Boolean(
-    selected?.run.kind === "opaque" &&
-    planNativeChartResize(
-      state.document.sourcePackage,
-      selected.run.opaque,
-      frame(width, height),
-    ).kind === "planned",
-  );
+  return canResizeSelectedNativeChart(state, width, height);
 }
 
 /** Inline charts reflow on commit; they never acquire floating offsets. */
@@ -34,9 +26,16 @@ export function createNativeChartResizeAdapter(
     label: "chart",
     getSelected: (state) => {
       const selected = getResizableNativeChart(state);
-      if (selected?.run.kind !== "opaque") return null;
-      const { width, height } = selected.run.opaque;
-      return { width, height };
+      if (!selected) return null;
+      if (selected.run.kind === "opaque") {
+        const { width, height } = selected.run.opaque;
+        return { width, height };
+      }
+      if (selected.run.kind === "nativeChart") {
+        const { width, height } = selected.run.nativeChart;
+        return { width, height };
+      }
+      return null;
     },
     canPreviewResize: canResizeChartTo,
     applyResize: (state, width, height) =>

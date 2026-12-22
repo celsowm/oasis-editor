@@ -27,6 +27,7 @@ import type {
   UpdateNativeChartPropertiesOptions,
 } from "./nativeChartData.js";
 import type { ChartDataLabelModel } from "@/ooxml/word/nativeChartModel.js";
+import type { NativeChartResizePayload } from "./nativeChartResize.js";
 
 /** Payload for the `replaceCommentBody` command (rich comment body story). */
 export interface ReplaceCommentBodyPayload {
@@ -505,6 +506,7 @@ export interface OasisCommandPayloads {
   openEquationDialog: undefined;
   openNativeChartData: undefined;
   updateNativeChartData: NativeChartDataDraft;
+  resizeNativeChart: NativeChartResizePayload;
   updateNativeChartProperties: UpdateNativeChartPropertiesOptions;
   chartType: string;
   toggleChartTitle: undefined;

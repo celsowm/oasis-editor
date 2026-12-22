@@ -1,6 +1,10 @@
 import { insertShapeAtSelection } from "@/core/commands/shape.js";
 import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
 import {
+  getResizableNativeChart,
+  resizeSelectedNativeChartTo,
+} from "@/core/commands/nativeChartResize.js";
+import {
   canEditSelectedNativeChartData,
   getSelectedNativeChartData,
   updateSelectedNativeChartData,
@@ -145,6 +149,12 @@ export function buildEssentialsDocument(
     ): void =>
       options.applyTransactionalState((current): EditorState =>
         updateSelectedNativeChartProperties(current, props),
+      ),
+    canResizeNativeChart: (): boolean =>
+      getResizableNativeChart(options.state()) !== null,
+    resizeNativeChart: (size): void =>
+      options.applyTransactionalState((current): EditorState =>
+        resizeSelectedNativeChartTo(current, size),
       ),
     hasActiveTable: (): boolean => hasActiveTable(options.state()),
     openTableProperties: (activeTab?: "table" | "cell"): void =>

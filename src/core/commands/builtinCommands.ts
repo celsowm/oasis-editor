@@ -369,6 +369,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "openEquationDialog",
   "openNativeChartData",
   "updateNativeChartData",
+  "resizeNativeChart",
   "updateNativeChartProperties",
   "chartType",
   "toggleChartTitle",
