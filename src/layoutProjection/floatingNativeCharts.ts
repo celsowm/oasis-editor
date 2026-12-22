@@ -89,7 +89,9 @@ export function projectFloatingNativeChart(
 }
 
 function emuToPx(value: number | undefined): number {
-  return value === undefined || !Number.isFinite(value) ? 0 : value / EMU_PER_PX;
+  return value === undefined || !Number.isFinite(value)
+    ? 0
+    : value / EMU_PER_PX;
 }
 
 function clampDistance(value: number | undefined): number {
@@ -285,7 +287,12 @@ export function placeFloatingNativeChart(
       )
     : null;
   const alignedY = p.alignV
-    ? resolveAlignedOffset(p.alignV, vContainer, chart.height, occurrence.pageIndex)
+    ? resolveAlignedOffset(
+        p.alignV,
+        vContainer,
+        chart.height,
+        occurrence.pageIndex,
+      )
     : null;
   const x = xBase + (alignedX ?? p.x);
   const y = yBase + (alignedY ?? p.y);
@@ -402,8 +409,15 @@ function qualifySourceFloatingChart(options: {
   width: number;
   minColumnWidth: number;
 }): FloatingNativeChart | undefined {
-  const { document, sections, section, block, multiColumn, width, minColumnWidth } =
-    options;
+  const {
+    document,
+    sections,
+    section,
+    block,
+    multiColumn,
+    width,
+    minColumnWidth,
+  } = options;
   const candidates = block.runs.filter(
     (r) =>
       r.kind === "opaque" &&
@@ -467,8 +481,7 @@ function qualifySourceFloatingChart(options: {
       : p.horizontal === "margin"
         ? width
         : minColumnWidth;
-  const verticalLimit =
-    p.vertical === "page" ? settings.height : bodyHeight;
+  const verticalLimit = p.vertical === "page" ? settings.height : bodyHeight;
   if (
     !p.allowOverlap ||
     p.x < p.distances.left ||
@@ -550,8 +563,7 @@ export function collectBodyFloatingCharts(
           chart.width,
           chart.height,
           {
-            measure: (text, role) =>
-              measureChartPreviewText(text, role, style),
+            measure: (text, role) => measureChartPreviewText(text, role, style),
             style,
           },
         );
@@ -774,7 +786,8 @@ export function hasAuthoredFloatingCharts(document: EditorDocument): boolean {
       (block) =>
         block.type === "paragraph" &&
         block.runs.some(
-          (run) => run.kind === "nativeChart" && Boolean(run.nativeChart.floating),
+          (run) =>
+            run.kind === "nativeChart" && Boolean(run.nativeChart.floating),
         ),
     ),
   );
@@ -782,7 +795,9 @@ export function hasAuthoredFloatingCharts(document: EditorDocument): boolean {
 
 /** True when any native chart (authored or source-backed) floats. */
 export function hasFloatingNativeCharts(document: EditorDocument): boolean {
-  return hasImportedFloatingCharts(document) || hasAuthoredFloatingCharts(document);
+  return (
+    hasImportedFloatingCharts(document) || hasAuthoredFloatingCharts(document)
+  );
 }
 
 export function collectPageChartPaint(

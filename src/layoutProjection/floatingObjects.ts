@@ -293,7 +293,8 @@ export function collectParagraphFloatingExclusions(options: {
         isFixedPageSquareChart(fragment.floatingChart)
       )
         continue;
-      const marginLeft = pageSettings.margins.left + pageSettings.margins.gutter;
+      const marginLeft =
+        pageSettings.margins.left + pageSettings.margins.gutter;
       const entry = placeFloatingNativeChart(
         fragment.floatingChart,
         {
