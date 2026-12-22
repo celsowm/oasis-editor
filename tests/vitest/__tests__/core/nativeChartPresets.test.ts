@@ -137,3 +137,50 @@ describe("OX-021 R chart design presets", () => {
     ).toBe(collapsed);
   });
 });
+
+describe("OX-021 U direct series colour", () => {
+  it("applies atomically, wins over presets and rejects invalid input", async () => {
+    const { updateSelectedNativeChartProperties } = await import(
+      "@/core/commands/nativeChartData.js"
+    );
+    const { resolveChartStyle } = await import(
+      "@/ooxml/word/nativeChartPreviewStyle.js"
+    );
+    const state = selectedChart();
+    for (const bad of ["red", "#12345", "#GGGGGG"]) {
+      expect(
+        updateSelectedNativeChartProperties(state, {
+          seriesColor: { series: 0, color: bad },
+        }),
+      ).toBe(state);
+    }
+    expect(
+      updateSelectedNativeChartProperties(state, {
+        seriesColor: { series: 42, color: "#112233" },
+      }),
+    ).toBe(state);
+    const on = updateSelectedNativeChartProperties(state, {
+      seriesColor: { series: 0, color: "#c00000" },
+    });
+    expect(on).not.toBe(state);
+    expect(model(on).series[0]?.seriesColor).toBe("#C00000");
+    expect(
+      updateSelectedNativeChartProperties(on, {
+        seriesColor: { series: 0, color: "#C00000" },
+      }),
+    ).toBe(on);
+    // A later palette keeps the direct colour on series 0.
+    const palette = applySelectedNativeChartPreset(on, {
+      type: "palette",
+      id: "cool",
+    });
+    expect(model(palette).series[0]?.seriesColor).toBe("#C00000");
+    const style = resolveChartStyle(undefined, model(palette));
+    expect(style.seriesColors[0]).toBe("#C00000");
+    expect(style.seriesColors[1]).toBe("#2E75B6");
+    const off = updateSelectedNativeChartProperties(on, {
+      seriesColor: { series: 0, color: null },
+    });
+    expect(model(off).series[0]?.seriesColor).toBeUndefined();
+  });
+});

@@ -55,7 +55,11 @@ export function resolveChartStyle(
 
   const seriesColors: string[] = [];
   for (let i = 0; i < (model?.series.length ?? 0); i += 1) {
-    if (useThemeColors) {
+    // Direct series formatting wins over theme accents and palettes.
+    const direct = model?.series[i]?.seriesColor;
+    if (direct && /^#[0-9A-Fa-f]{6}$/.test(direct)) {
+      seriesColors.push(direct);
+    } else if (useThemeColors) {
       const slot = THEME_ACCENT_SLOTS[i % THEME_ACCENT_SLOTS.length]!;
       seriesColors.push(colors[slot] ?? COLORS[i % COLORS.length]!);
     } else {

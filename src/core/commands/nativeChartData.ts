@@ -1129,6 +1129,8 @@ export interface UpdateNativeChartPropertiesOptions {
   valueAxisScale?: NativeChartValueAxisScale | null;
   /** Chart-area fill (#RRGGBB) or null to clear. */
   areaFill?: string | null;
+  /** Direct colour (#RRGGBB) for one series by series index; null clears. */
+  seriesColor?: { series: number; color: string | null };
   /** Symmetric fixed-value error bars on one series; value null clears. */
   errorBars?: { series: number; value: number | null };
   /** Toggle a linear trendline on one series (by series index). */
@@ -1248,8 +1250,14 @@ export function updateSelectedNativeChartProperties(
     options.valueAxisScale !== undefined ||
     options.trendline !== undefined ||
     options.areaFill !== undefined ||
-    options.errorBars !== undefined;
+    options.errorBars !== undefined ||
+    options.seriesColor !== undefined;
   if (!hasChange) return state;
+  if (options.seriesColor) {
+    const { series: target, color } = options.seriesColor;
+    if (!chart.model.series.some((s) => s.index === target)) return state;
+    if (color !== null && !/^#[0-9A-Fa-f]{6}$/.test(color)) return state;
+  }
   if (options.errorBars) {
     const target = chart.model.series.find(
       (s) => s.index === options.errorBars!.series,
@@ -1360,6 +1368,16 @@ export function updateSelectedNativeChartProperties(
     else style.areaFill = options.areaFill.toUpperCase().replace(/^#/, "#");
     if (Object.keys(style).length) next.style = style;
     else delete next.style;
+  }
+  if (options.seriesColor) {
+    const { series: seriesIndex, color } = options.seriesColor;
+    next.series = next.series.map((s) => {
+      if (s.index !== seriesIndex) return s;
+      const { seriesColor: _drop, ...rest } = s;
+      return color === null
+        ? rest
+        : { ...rest, seriesColor: color.toUpperCase() };
+    });
   }
   if (options.errorBars) {
     const { series: seriesIndex, value } = options.errorBars;
