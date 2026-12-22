@@ -332,7 +332,7 @@ visual fidelity.
 | S data grid | paste TSV/CSV, transpose, series reorder core; paste, transpose and Edit Data ribbon button wired. Rectangular selection, insert/delete rows and columns, number formats and imported-chart range resizing are not done | 9cc5d852, 5110ddf3 |
 | T selection | element model, hit testing and a transient overlay for authored inline charts. Keyboard/list alternative, double-click editor and imported/floating charts are not done | 4ad840cd, a28f1947 |
 | U inspector | chart area fill, direct series colour, title text, value-axis range, legend position, gridlines. Plot-area and per-point formatting are not done | dc9105f8, 5e8912dd, 8482e0cb |
-| V axes and series | value-axis min/max/major unit, logarithmic axis, linear trendline, fixed-value error bars. Date and secondary axes, multi-level categories and filtering are not done | 947d7615, c86df485, 5f611f2f, b3202b9b |
+| V axes and series | value-axis min/max/major unit, logarithmic axis, linear trendline, fixed-value error bars, date-coded category labels (number-format based; no true date-axis scaling). Date and secondary axes, multi-level categories and filtering are not done | 947d7615, c86df485, 5f611f2f, b3202b9b |
 | W families | not started | |
 | X composition | not started | |
 | Y qualification | partial, below | |
@@ -358,7 +358,10 @@ visual fidelity.
 
 ### Skipped or not run
 
-- Firefox and WebKit runs of the new chart UI; zoom 50/100/150/200% matrix.
+- Zoom 50/100/150/200% matrix for the chart UI. Firefox and WebKit ran only
+  `tests/e2e/native-chart-authoring.spec.ts` (insert, inner-element overlay,
+  inspector, Escape), against the Vite dev server; edit/undo through the
+  inspector is covered in Chromium and unit tests only.
 - Independent OPC/SDK validation of the new corpus beyond the existing gates.
 - Licensed desktop Word runner.
 - Three-cycle edit/export/reimport mutation tests for imported charts.
