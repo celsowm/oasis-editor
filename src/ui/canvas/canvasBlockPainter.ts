@@ -24,6 +24,7 @@ import { resolveCanvasTableWidth } from "./CanvasTableLayout.js";
 import {
   collectBlockListChartPaint,
   applyChartPaintPreview,
+  hasFloatingNativeCharts,
 } from "@/layoutProjection/floatingNativeCharts.js";
 import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
@@ -133,9 +134,7 @@ export function renderBlockList(
   paintCharts = true,
 ): void {
   const collectedChartLayers =
-    pageSettings &&
-    paintCharts &&
-    (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0
+    pageSettings && paintCharts && hasFloatingNativeCharts(state.document)
       ? collectBlockListChartPaint(
           blocks,
           state.document,

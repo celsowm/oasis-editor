@@ -10,6 +10,15 @@ import {
   setSelectedImageWrapPreset,
 } from "@/core/commands/image.js";
 import {
+  getSelectedFloatingObjectRun,
+} from "@/core/commands/floatingObjectRun.js";
+import {
+  getSelectedFloatingWrapPreset,
+  isSelectedFloatingFixedPosition,
+  setSelectedFloatingFixedPosition,
+  setSelectedFloatingWrapPreset,
+} from "@/core/commands/floatingAlignCommands.js";
+import {
   getSelectedTextBoxRun,
   getSelectedTextBoxWrapPreset,
   isSelectedTextBoxFixedPosition,
@@ -57,15 +66,19 @@ export function createEditorLayoutOptionsController(
   const captureSelectedPlacement = (): CapturedPlacement | null =>
     deps.captureSelectedPlacement?.() ?? null;
 
-  const layoutOptionsTarget = (): "image" | "textBox" | null => {
+  type LayoutOptionsTarget = "image" | "textBox" | "nativeChart";
+
+  const layoutOptionsTarget = (): LayoutOptionsTarget | null => {
     if (getSelectedImageRun(state())) return "image";
     if (getSelectedTextBoxRun(state())) return "textBox";
+    const selected = getSelectedFloatingObjectRun(state());
+    if (selected?.run.kind === "nativeChart") return "nativeChart";
     return null;
   };
 
   const applyLayoutOptionPatch = (
     mergeKey: MergeKey,
-    apply: (current: EditorState, target: "image" | "textBox") => EditorState,
+    apply: (current: EditorState, target: LayoutOptionsTarget) => EditorState,
   ): void => {
     const target = layoutOptionsTarget();
     if (!target) return;
@@ -101,12 +114,18 @@ export function createEditorLayoutOptionsController(
       const target = layoutOptionsTarget();
       if (target === "image") return getSelectedImageWrapPreset(state());
       if (target === "textBox") return getSelectedTextBoxWrapPreset(state());
+      if (target === "nativeChart") {
+        return getSelectedFloatingWrapPreset(state());
+      }
       return null;
     },
     fixedPosition: (): boolean => {
       const target = layoutOptionsTarget();
       if (target === "image") return isSelectedImageFixedPosition(state());
       if (target === "textBox") return isSelectedTextBoxFixedPosition(state());
+      if (target === "nativeChart") {
+        return isSelectedFloatingFixedPosition(state());
+      }
       return false;
     },
     setPreset: (preset: WrapPreset): void => {
@@ -115,7 +134,9 @@ export function createEditorLayoutOptionsController(
         (current, target): EditorState =>
           target === "image"
             ? setSelectedImageWrapPreset(current, preset)
-            : setSelectedTextBoxWrapPreset(current, preset),
+            : target === "textBox"
+              ? setSelectedTextBoxWrapPreset(current, preset)
+              : setSelectedFloatingWrapPreset(current, preset),
       );
       if (preset === "tight" || preset === "through") {
         const selected = getSelectedImageRun(state());
@@ -134,7 +155,9 @@ export function createEditorLayoutOptionsController(
         (current, target): EditorState =>
           target === "image"
             ? setSelectedImageFixedPosition(current, fixed, placement)
-            : setSelectedTextBoxFixedPosition(current, fixed, placement),
+            : target === "textBox"
+              ? setSelectedTextBoxFixedPosition(current, fixed, placement)
+              : setSelectedFloatingFixedPosition(current, fixed, placement),
       );
     },
   };

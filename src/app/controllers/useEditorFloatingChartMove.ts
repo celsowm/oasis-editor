@@ -23,6 +23,10 @@
 import type { EditorState } from "@/core/model.js";
 import { getDocumentParagraphs } from "@/core/model.js";
 import { moveSelectedNativeChart } from "@/core/commands/nativeChartAnchor.js";
+import {
+  moveSelectedAuthoredFloatingNativeChart,
+  resolveAuthoredFloatingChartMoveTarget,
+} from "@/core/commands/nativeChartPlacement.js";
 import type { NativeChartAnchorPlacement } from "@/core/model.js";
 import { readNativeChartAnchor } from "@/ooxml/word/nativeChartAnchor.js";
 import type { EditorLogger } from "@/utils/logger.js";
@@ -83,8 +87,11 @@ export function createFloatingChartMove(deps: FloatingChartMoveDeps): {
     initialState: EditorState;
     paragraphId: string;
     startOffset: number;
-    /** Position from the source anchor at gesture start (page px). */
-    origin: NativeChartAnchorPlacement;
+    /** Source-backed anchor origin at gesture start (page px). */
+    origin: NativeChartAnchorPlacement | null;
+    /** Authored floating chart offsets at gesture start (CSS px). */
+    authoredOrigin: { x: number; y: number } | null;
+    kind: "source" | "authored";
     startClientX: number;
     startClientY: number;
     moved: boolean;
@@ -171,11 +178,22 @@ export function createFloatingChartMove(deps: FloatingChartMoveDeps): {
     const dx = (event.clientX - gesture.startClientX) / zoom;
     const dy = (event.clientY - gesture.startClientY) / zoom;
     deps.dragPreviewStore?.set(null);
-    const next = moveSelectedNativeChart(
-      gesture.initialState,
-      gesture.origin.x + dx,
-      gesture.origin.y + dy,
-    );
+    const nextX =
+      gesture.kind === "source"
+        ? gesture.origin!.x + dx
+        : gesture.authoredOrigin!.x + dx;
+    const nextY =
+      gesture.kind === "source"
+        ? gesture.origin!.y + dy
+        : gesture.authoredOrigin!.y + dy;
+    const next =
+      gesture.kind === "source"
+        ? moveSelectedNativeChart(gesture.initialState, nextX, nextY)
+        : moveSelectedAuthoredFloatingNativeChart(
+            gesture.initialState,
+            nextX,
+            nextY,
+          );
     if (next === gesture.initialState) {
       deps.logger.info(
         `chart move:reject ${gesture.paragraphId}@${gesture.startOffset}`,
@@ -193,7 +211,7 @@ export function createFloatingChartMove(deps: FloatingChartMoveDeps): {
       redoStack: [],
     }));
     deps.logger.info(
-      `chart move:done ${gesture.paragraphId}@${gesture.startOffset} -> (${Math.round(gesture.origin.x + dx)}, ${Math.round(gesture.origin.y + dy)})`,
+      `chart move:done ${gesture.paragraphId}@${gesture.startOffset} -> (${Math.round(nextX)}, ${Math.round(nextY)})`,
     );
     deps.focusInput();
   };
@@ -211,14 +229,8 @@ export function createFloatingChartMove(deps: FloatingChartMoveDeps): {
       if (!releaseInteraction) return;
     }
     const current = deps.state();
-    const run = resolveAnchorRun(current, paragraphId, startOffset);
-    if (!run) {
-      releaseInteraction?.();
-      releaseInteraction = null;
-      return;
-    }
-    const origin = readNativeChartAnchor(run.opaque);
-    if (!origin) {
+    const target = resolveMoveTarget(current, paragraphId, startOffset);
+    if (!target) {
       releaseInteraction?.();
       releaseInteraction = null;
       return;
@@ -231,7 +243,9 @@ export function createFloatingChartMove(deps: FloatingChartMoveDeps): {
       initialState: deps.cloneState(current),
       paragraphId,
       startOffset,
-      origin,
+      origin: target.kind === "source" ? target.origin : null,
+      authoredOrigin: target.kind === "authored" ? target.origin : null,
+      kind: target.kind,
       startClientX: event.clientX,
       startClientY: event.clientY,
       moved: false,
@@ -272,25 +286,37 @@ export function createFloatingChartMove(deps: FloatingChartMoveDeps): {
  * Resolve the anchored chart run directly from its paragraph, so the gesture
  * never depends on the press having already committed a selection.
  */
-function resolveAnchorRun(
+function resolveMoveTarget(
   state: EditorState,
   paragraphId: string,
   startOffset: number,
-) {
+):
+  | { kind: "source"; origin: NativeChartAnchorPlacement }
+  | { kind: "authored"; origin: { x: number; y: number } }
+  | null {
   const paragraph = getDocumentParagraphs(state.document).find(
     (p) => p.id === paragraphId,
   );
   if (!paragraph) return null;
   let offset = 0;
   for (const run of paragraph.runs) {
-    if (
-      run.kind === "opaque" &&
-      run.opaque.objectKind === "chart" &&
-      run.opaque.placement === "anchor" &&
-      run.text.length === 1 &&
-      offset === startOffset
-    ) {
-      return run;
+    if (run.text.length === 1 && offset === startOffset) {
+      if (
+        run.kind === "opaque" &&
+        run.opaque.objectKind === "chart" &&
+        run.opaque.placement === "anchor"
+      ) {
+        const origin = readNativeChartAnchor(run.opaque);
+        return origin ? { kind: "source", origin } : null;
+      }
+      if (run.kind === "nativeChart" && run.nativeChart.floating) {
+        const target = resolveAuthoredFloatingChartMoveTarget(
+          state,
+          paragraphId,
+          startOffset,
+        );
+        return target ? { kind: "authored", origin: target.origin } : null;
+      }
     }
     offset += run.text.length;
   }

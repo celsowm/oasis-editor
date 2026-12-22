@@ -57,6 +57,7 @@ import {
 import { planOpaqueStoryRelocation } from "@/ooxml/word/opaqueStoryRelocation.js";
 import { normalizeOpcPartPath } from "@/ooxml/opc/packageXml.js";
 import { serializeNativeChartXml } from "./nativeChartXml.js";
+import { normalizeAuthoredChartFloating } from "@/core/nativeChartFloating.js";
 
 function buildPartContext(
   blocks: EditorBlockNode[],
@@ -118,6 +119,10 @@ function buildPartContext(
           cy: Math.round(height * EMU_PER_PX),
           width,
           height,
+          ...(() => {
+            const floating = normalizeAuthoredChartFloating(chart.floating);
+            return floating ? { floating } : {};
+          })(),
           xml: serializeNativeChartXml(chart.model),
         });
         chartMap.set(run.id, rId);

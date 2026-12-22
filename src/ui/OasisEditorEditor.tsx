@@ -17,7 +17,10 @@ import { RevisionOverlay } from "./components/RevisionOverlay.js";
 import { CommentHighlightOverlay } from "./components/CommentHighlightOverlay.js";
 import { RevisionMarkupOverlay } from "./components/RevisionMarkupOverlay.js";
 import { ChangeBarOverlay } from "./components/ChangeBarOverlay.js";
-import { FloatingLayoutOptions } from "./components/FloatingToolbar/FloatingLayoutOptions.js";
+import {
+  FloatingLayoutOptions,
+  type LayoutOptionsAnchorBox,
+} from "./components/FloatingToolbar/FloatingLayoutOptions.js";
 import {
   getDocumentPageSettings,
   getDocumentSections,
@@ -700,8 +703,11 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
             <Show when={overlays().layoutOptions}>
               {(layoutOptions): JSX.Element => (
                 <FloatingLayoutOptions
-                  box={(): SelectedImageBox | null =>
-                    selectedImage() ?? selectedTextBox()
+                  box={(): LayoutOptionsAnchorBox | null =>
+                    selectedImage() ??
+                    selectedTextBox() ??
+                    overlays().selectedAuthoredChartBox?.() ??
+                    null
                   }
                   layoutOptions={layoutOptions()}
                   surfaceRef={(): HTMLDivElement | undefined =>

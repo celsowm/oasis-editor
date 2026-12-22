@@ -443,6 +443,7 @@ export function projectParagraphLayoutWithExclusions(
         preliminaryLines: preliminary.lines,
         pageSettings,
         contentWidth,
+        pageIndex,
         resolveTextBoxHeight,
       })
     : [];

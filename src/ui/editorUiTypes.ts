@@ -151,7 +151,7 @@ import type { ObjectFrame } from "@/core/geometry/objectTransform.js";
  */
 export interface LayoutOptionsOverlay {
   /** Which kind of object is currently selected (`null` when none qualifies). */
-  target: Accessor<"image" | "textBox" | null>;
+  target: Accessor<"image" | "textBox" | "nativeChart" | null>;
   /** Active wrap preset for the selected object (`null` when none). */
   preset: Accessor<WrapPreset | null>;
   /** True when the selected object is pinned to the page. */

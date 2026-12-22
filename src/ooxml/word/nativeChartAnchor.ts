@@ -117,16 +117,41 @@ export function readNativeChartAnchor(
     )
       return undefined;
     if (children(h).length !== 1 || children(v).length !== 1) return undefined;
-    const x = integer(
-      one(h, WP, "posOffset").textContent,
-      -2147483648,
-      2147483647,
+    const position = (
+      el: XmlElement,
+      allowedAlign: ReadonlySet<string>,
+    ): { offset: number; align?: string } => {
+      const child = children(el)[0]!;
+      if (
+        child.localName === "posOffset" &&
+        child.namespaceURI === WP &&
+        children(child).length === 0
+      ) {
+        return {
+          offset: integer(child.textContent, -2147483648, 2147483647),
+        };
+      }
+      if (
+        child.localName === "align" &&
+        child.namespaceURI === WP &&
+        children(child).length === 0
+      ) {
+        const align = (child.textContent ?? "").trim();
+        if (!allowedAlign.has(align)) return fail("invalid-anchor-align");
+        return { offset: 0, align };
+      }
+      return fail("unsupported-anchor-position-child");
+    };
+    const horizontalPosition = position(
+      h,
+      new Set(["left", "center", "ctr", "right", "inside", "outside"]),
     );
-    const y = integer(
-      one(v, WP, "posOffset").textContent,
-      -2147483648,
-      2147483647,
+    const verticalPosition = position(
+      v,
+      new Set(["top", "center", "ctr", "bottom", "inside", "outside"]),
     );
+    const x = horizontalPosition.offset;
+    const y = verticalPosition.offset;
     const wraps = children(anchor).filter(
       (el) => el.namespaceURI === WP && el.localName?.startsWith("wrap"),
     );
@@ -136,13 +161,12 @@ export function readNativeChartAnchor(
     let wrap: ChartWrap;
     if (w.localName === "wrapNone") wrap = behind ? "behind" : "front";
     else if (
-      !behind &&
       w.localName === "wrapSquare" &&
       w.getAttribute("wrapText") === "bothSides"
     )
-      wrap = "square";
-    else if (!behind && w.localName === "wrapTopAndBottom")
-      wrap = "topAndBottom";
+      wrap = behind ? "behind" : "square";
+    else if (w.localName === "wrapTopAndBottom")
+      wrap = behind ? "behind" : "topAndBottom";
     else return undefined;
     // Wrap-level distance overrides and polygon geometry are intentionally
     // not approximated by the rectangular chart placement model.
@@ -174,6 +198,12 @@ export function readNativeChartAnchor(
       },
       locked: bool(anchor.getAttribute("locked")),
       allowOverlap: bool(anchor.getAttribute("allowOverlap")),
+      ...(horizontalPosition.align
+        ? { alignH: horizontalPosition.align }
+        : {}),
+      ...(verticalPosition.align
+        ? { alignV: verticalPosition.align }
+        : {}),
     };
   } catch {
     return undefined;
@@ -280,16 +310,37 @@ export function planNativeChartAnchor(
       name: string,
       reference: string,
       offset: number,
+      align: string | undefined,
+      allowedAlign: ReadonlySet<string>,
     ): void => {
       const el = element(name);
       el.setAttribute("relativeFrom", reference);
-      const value = element("posOffset");
-      value.appendChild(doc.createTextNode(String(emu(offset))));
-      el.appendChild(value);
+      if (align !== undefined) {
+        if (!allowedAlign.has(align)) fail("invalid-anchor-align");
+        const value = element("align");
+        value.appendChild(doc.createTextNode(align));
+        el.appendChild(value);
+      } else {
+        const value = element("posOffset");
+        value.appendChild(doc.createTextNode(String(emu(offset))));
+        el.appendChild(value);
+      }
       anchor.appendChild(el);
     };
-    position("positionH", placement.horizontal, placement.x);
-    position("positionV", placement.vertical, placement.y);
+    position(
+      "positionH",
+      placement.horizontal,
+      placement.x,
+      placement.alignH,
+      new Set(["left", "center", "ctr", "right", "inside", "outside"]),
+    );
+    position(
+      "positionV",
+      placement.vertical,
+      placement.y,
+      placement.alignV,
+      new Set(["top", "center", "ctr", "bottom", "inside", "outside"]),
+    );
     const wrap = element(
       placement.wrap === "square"
         ? "wrapSquare"
@@ -502,6 +553,8 @@ export function planNativeChartAnchorEdit(
     original.relativeHeight !== placement.relativeHeight ||
     original.locked !== placement.locked ||
     original.allowOverlap !== placement.allowOverlap ||
+    original.alignH !== placement.alignH ||
+    original.alignV !== placement.alignV ||
     original.distances.top !== placement.distances.top ||
     original.distances.right !== placement.distances.right ||
     original.distances.bottom !== placement.distances.bottom ||

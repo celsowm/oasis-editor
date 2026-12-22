@@ -709,13 +709,15 @@ function createEditorInteractionRuntimeImpl(
     const snapshot = chartSnapshot();
     if (!snapshot) return null;
     const hint = deps.caretHint();
+    const floating = Boolean(selected.run.nativeChart.floating);
     const entry = resolvePlacedInstance(
-      (snapshot.inlineCharts ?? []).filter(
-        (object) =>
-          object.paragraphId === selected.paragraph.id &&
-          object.startOffset === selected.offset &&
-          object.endOffset === selected.offset + 1,
-      ),
+      (floating ? snapshot.floatingCharts : snapshot.inlineCharts ?? [])
+        ?.filter(
+          (object) =>
+            object.paragraphId === selected.paragraph.id &&
+            object.startOffset === selected.offset &&
+            object.endOffset === selected.offset + 1,
+        ) ?? [],
       hint && hint.paragraphId === selected.paragraph.id
         ? {
             pageIndex: hint.pageIndex,
@@ -726,11 +728,15 @@ function createEditorInteractionRuntimeImpl(
         : undefined,
     );
     if (!entry) return null;
+    const preview = floating
+      ? deps.dragPreviewStore?.for(entry.paragraphId, entry.startOffset)
+      : undefined;
     return {
       paragraphId: entry.paragraphId,
       startOffset: entry.startOffset,
-      left: entry.bounds.left - snapshot.surfaceRect.left,
-      top: entry.bounds.top - snapshot.surfaceRect.top,
+      left:
+        entry.bounds.left - snapshot.surfaceRect.left + (preview?.dx ?? 0),
+      top: entry.bounds.top - snapshot.surfaceRect.top + (preview?.dy ?? 0),
       width: entry.bounds.width,
       height: entry.bounds.height,
     };

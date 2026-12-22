@@ -117,8 +117,10 @@ export function buildMeasuredChars(
           ? undefined
           : fragment.textBox.height;
       } else if (char.char === "\uFFFC" && fragment.nativeChart) {
-        width = fragment.nativeChart.width;
-        objectHeight = fragment.nativeChart.height;
+        width = fragment.floatingChart ? 0 : fragment.nativeChart.width;
+        objectHeight = fragment.floatingChart
+          ? undefined
+          : fragment.nativeChart.height;
       } else if (char.char === "\uFFFC" && fragment.math) {
         const fontSize = effectiveStyles.fontSize ?? fallbackFontSize;
         const metrics = measureMathExpression(fragment.math, fontSize);

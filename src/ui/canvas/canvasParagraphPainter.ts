@@ -482,6 +482,7 @@ export function drawParagraph(
           }
         }
       } else if (fragment.nativeChart) {
+        if (fragment.floatingChart) continue;
         const slot = slotByOffset.get(fragment.startOffset);
         if (slot) {
           const chart = fragment.nativeChart;

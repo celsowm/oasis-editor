@@ -24,6 +24,7 @@ import { defaultDragPreviewStore } from "./dragPreview.js";
 import {
   collectPageChartPaint,
   applyChartPaintPreview,
+  hasFloatingNativeCharts,
 } from "@/layoutProjection/floatingNativeCharts.js";
 import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 
@@ -310,10 +311,9 @@ export function createCanvasPageRenderer(options: {
 
     ctx.save();
     ctx.globalAlpha = bodyAlpha;
-    const collectedChartLayers =
-      (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0
-        ? collectPageChartPaint(page, state.document)
-        : undefined;
+    const collectedChartLayers = hasFloatingNativeCharts(state.document)
+      ? collectPageChartPaint(page, state.document)
+      : undefined;
     let chartLayers: ReturnType<typeof collectPageChartPaint> | undefined;
     if (
       collectedChartLayers &&

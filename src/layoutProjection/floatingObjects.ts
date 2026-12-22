@@ -257,6 +257,7 @@ export function collectParagraphFloatingExclusions(options: {
   preliminaryLines: EditorLayoutLine[];
   pageSettings: EditorPageSettings;
   contentWidth: number;
+  pageIndex?: number;
   resolveTextBoxHeight?: ResolveTextBoxHeight;
 }): FloatingExclusionRect[] {
   const {
@@ -264,6 +265,7 @@ export function collectParagraphFloatingExclusions(options: {
     preliminaryLines,
     pageSettings,
     contentWidth,
+    pageIndex = 0,
     resolveTextBoxHeight,
   } = options;
 
@@ -282,31 +284,40 @@ export function collectParagraphFloatingExclusions(options: {
 
   for (const fragment of fragments) {
     if (fragment.floatingChart) {
-      // Fixed page anchors are seeded by the physical-page column driver.
-      // Local registration would apply the exclusion a second time at a
-      // different (paragraph-relative) origin.
-      if (isFixedPageSquareChart(fragment.floatingChart)) continue;
+      // Fixed page anchors in multi-column sections are seeded by the
+      // physical-page column driver. Local registration would apply the
+      // exclusion a second time at a different (paragraph-relative) origin.
+      // In a single column the paragraph-local exclusion is authoritative.
+      if (
+        (pageSettings.columns?.count ?? 1) > 1 &&
+        isFixedPageSquareChart(fragment.floatingChart)
+      )
+        continue;
+      const marginLeft = pageSettings.margins.left + pageSettings.margins.gutter;
       const entry = placeFloatingNativeChart(
         fragment.floatingChart,
         {
-          pageLeft: 0,
+          pageLeft: -marginLeft,
           pageTop: 0,
           marginLeft: 0,
           marginTop: 0,
           columnLeft: 0,
           paragraphTop: 0,
+          pageWidth: pageSettings.width,
+          pageHeight: pageSettings.height,
+          contentWidth,
         },
         {
           paragraphId: fragment.paragraphId,
           sourceRunId: "native-chart:" + fragment.runId,
           startOffset: fragment.startOffset,
-          pageIndex: 0,
+          pageIndex,
         },
       );
       if (entry)
         exclusions.push(
           ...floatingChartExclusions([entry], {
-            pageIndex: 0,
+            pageIndex,
             left: 0,
             top: 0,
             contentWidth,

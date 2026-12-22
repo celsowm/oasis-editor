@@ -27,7 +27,7 @@ export function serializeNativeChartRun(
   const drawing = buildDrawingContainerXml({
     cx: chart.cx,
     cy: chart.cy,
-    floating: undefined,
+    floating: chart.floating,
     docPrId: chart.docPrId,
     docPrName: "Chart",
     altAttr: "",

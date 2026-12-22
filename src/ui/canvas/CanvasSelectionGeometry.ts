@@ -464,13 +464,22 @@ function selectedChartAnchorMarker(
   const selected = getSelectedObjectRun(
     state,
     (run) =>
-      run.kind === "opaque" &&
-      run.opaque.objectKind === "chart" &&
-      run.opaque.placement === "anchor",
+      (run.kind === "opaque" &&
+        run.opaque.objectKind === "chart" &&
+        run.opaque.placement === "anchor") ||
+      (run.kind === "nativeChart" && Boolean(run.nativeChart.floating)),
   );
-  if (!selected || selected.run.kind !== "opaque") return null;
-  const placement = readNativeChartAnchor(selected.run.opaque);
-  if (!placement) return null;
+  if (!selected) return null;
+  let locked = false;
+  if (selected.run.kind === "opaque") {
+    const placement = readNativeChartAnchor(selected.run.opaque);
+    if (!placement) return null;
+    locked = placement.locked;
+  } else if (selected.run.kind === "nativeChart") {
+    locked = Boolean(selected.run.nativeChart.floating?.locked);
+  } else {
+    return null;
+  }
   const entry = resolvePlacedInstance(
     snapshot.floatingCharts.filter(
       (object) =>
@@ -513,7 +522,7 @@ function selectedChartAnchorMarker(
     height: Math.max(2, line?.height ?? segment.height),
     textBox: false,
     chart: true,
-    locked: placement.locked,
+    locked,
   };
 }
 

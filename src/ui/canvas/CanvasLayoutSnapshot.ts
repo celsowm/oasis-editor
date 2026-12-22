@@ -9,6 +9,7 @@ import {
 } from "@/core/model.js";
 import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
 import { collectFloatingChartPlacements } from "./canvasChartPlacements.js";
+import { hasFloatingNativeCharts } from "@/layoutProjection/floatingNativeCharts.js";
 import { buildObjectScene } from "@/layoutProjection/objectScene.js";
 import { FOOTNOTE_MARKER_GUTTER_PX } from "@/layoutProjection/index.js";
 import {
@@ -108,8 +109,7 @@ export function buildCanvasLayoutSnapshot(
   const snapshotParagraphs: CanvasSnapshotParagraph[] = [];
   const chartPlacements: PlacedObjectPlacement[] = [];
   const floatingChartPlacements: PlacedObjectPlacement[] = [];
-  const hasOpaqueObjects =
-    (state.document.sourcePackage?.opaqueObjects?.length ?? 0) > 0;
+  const hasOpaqueObjects = hasFloatingNativeCharts(state.document);
   const inlineImages: CanvasSnapshotInlineImage[] = [];
   const floatingImages: CanvasSnapshotFloatingImage[] = [];
   const inlineTextBoxes: CanvasSnapshotInlineTextBox[] = [];

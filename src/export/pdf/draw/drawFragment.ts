@@ -322,6 +322,7 @@ export async function drawFragmentText(
     return;
   }
   if (fragment.nativeChart) {
+    if (fragment.floatingChart) return;
     const slot =
       line.slots.find((c): boolean => c.offset === fragment.startOffset) ??
       line.slots.find((c): boolean => c.offset >= fragment.startOffset);

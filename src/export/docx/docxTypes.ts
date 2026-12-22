@@ -57,6 +57,7 @@ export interface DocChartEntry {
   cy: number;
   width: number;
   height: number;
+  floating?: EditorImageFloatingLayout;
   xml: string;
 }
 

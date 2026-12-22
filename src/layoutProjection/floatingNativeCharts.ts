@@ -4,7 +4,10 @@ import type {
   EditorLayoutLine,
   EditorLayoutBlock,
   EditorLayoutPage,
+  EditorNativeChartData,
   EditorPageSettings,
+  EditorParagraphNode,
+  EditorSection,
   EditorOpaqueRunData,
   FloatingNativeChart,
   NativeChartAnchorPlacement,
@@ -24,6 +27,8 @@ import {
 import type { DecoratedChartScene } from "@/ooxml/word/nativeChartDecorations.js";
 import { readNativeChartAnchor } from "@/ooxml/word/nativeChartAnchor.js";
 import { resolveNativeChart } from "@/ooxml/word/nativeChartSource.js";
+import { EMU_PER_PX } from "@/core/units.js";
+import { normalizeAuthoredChartFloating } from "@/core/nativeChartFloating.js";
 import type { FloatingExclusionRect } from "./floatingObjectTypes.js";
 import type { PlacedObject } from "./objectScene.js";
 import { buildPlacedObject } from "./objectScene.js";
@@ -83,6 +88,111 @@ export function projectFloatingNativeChart(
   };
 }
 
+function emuToPx(value: number | undefined): number {
+  return value === undefined || !Number.isFinite(value) ? 0 : value / EMU_PER_PX;
+}
+
+function clampDistance(value: number | undefined): number {
+  return Number.isFinite(value) && value! >= 0 ? value! : 0;
+}
+
+function resolveAlignedOffset(
+  align: string | undefined,
+  containerSize: number,
+  boxSize: number,
+  pageIndex = 0,
+): number | null {
+  if (!Number.isFinite(containerSize) || containerSize <= 0) return null;
+  switch (align) {
+    case "left":
+    case "top":
+      return 0;
+    case "center":
+    case "ctr":
+      return (containerSize - boxSize) / 2;
+    case "right":
+    case "bottom":
+      return containerSize - boxSize;
+    case "inside":
+      return pageIndex % 2 === 0 ? 0 : containerSize - boxSize;
+    case "outside":
+      return pageIndex % 2 === 0 ? containerSize - boxSize : 0;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Project an authored chart's floating layout into the shared anchor model.
+ * Unsupported relative-from values fall back to column/paragraph; tight and
+ * through wraps fall back to a rectangular square wrap because authored chart
+ * contour wrapping is not advertised.
+ */
+export function projectAuthoredFloatingNativeChart(
+  runId: string,
+  chart: EditorNativeChartData,
+  ordinal: number,
+  ownerPath = "word/document.xml",
+): FloatingNativeChart | undefined {
+  const floating = normalizeAuthoredChartFloating(chart.floating);
+  if (!floating) return undefined;
+  if (
+    !Number.isFinite(chart.width) ||
+    !Number.isFinite(chart.height) ||
+    chart.width <= 0 ||
+    chart.height <= 0 ||
+    chart.width > 4096 ||
+    chart.height > 4096
+  )
+    return undefined;
+  const rawH = floating.positionH?.relativeFrom;
+  const horizontal: NativeChartAnchorPlacement["horizontal"] =
+    rawH === "page" ? "page" : rawH === "margin" ? "margin" : "column";
+  const rawV = floating.positionV?.relativeFrom;
+  const vertical: NativeChartAnchorPlacement["vertical"] =
+    rawV === "page" ? "page" : rawV === "margin" ? "margin" : "paragraph";
+  const wrap =
+    floating.behindDoc === true
+      ? "behind"
+      : floating.wrap === "none"
+        ? "front"
+        : floating.wrap === "topAndBottom"
+          ? "topAndBottom"
+          : "square";
+  const alignH = floating.positionH?.align;
+  const alignV = floating.positionV?.align;
+  const placement: NativeChartAnchorPlacement = {
+    horizontal,
+    vertical,
+    x: alignH ? 0 : Math.round(emuToPx(floating.positionH?.offset)),
+    y: alignV ? 0 : Math.round(emuToPx(floating.positionV?.offset)),
+    wrap,
+    relativeHeight:
+      Number.isFinite(floating.relativeHeight) && floating.relativeHeight! >= 0
+        ? Math.round(floating.relativeHeight!)
+        : 0,
+    distances: {
+      top: clampDistance(emuToPx(floating.distT)),
+      right: clampDistance(emuToPx(floating.distR)),
+      bottom: clampDistance(emuToPx(floating.distB)),
+      left: clampDistance(emuToPx(floating.distL)),
+    },
+    locked: floating.locked === true,
+    allowOverlap: floating.allowOverlap !== false,
+    ...(alignH ? { alignH } : {}),
+    ...(alignV ? { alignV } : {}),
+  };
+  return {
+    chart: chart.model,
+    placement,
+    width: chart.width,
+    height: chart.height,
+    chartPath: `authored-chart:${runId}`,
+    ownerPath,
+    ordinal,
+  };
+}
+
 /** All origins are in the same logical CSS-pixel coordinate space. */
 export interface ChartReferenceOrigins {
   pageLeft: number;
@@ -91,6 +201,17 @@ export interface ChartReferenceOrigins {
   marginTop: number;
   columnLeft: number;
   paragraphTop: number;
+  /** Optional container dimensions used to resolve authored alignment. */
+  pageWidth?: number;
+  pageHeight?: number;
+  contentWidth?: number;
+}
+
+/** Optional reference container dimensions for alignment resolution. */
+export interface ChartReferenceSize {
+  contentWidth?: number;
+  pageWidth?: number;
+  pageHeight?: number;
 }
 
 export interface ChartOccurrence {
@@ -144,6 +265,31 @@ export function placeFloatingNativeChart(
       : p.vertical === "margin"
         ? origins.marginTop
         : origins.paragraphTop;
+  const pageHeight = origins.pageHeight ?? 0;
+  const hContainer =
+    p.horizontal === "page"
+      ? (origins.pageWidth ?? 0)
+      : (origins.contentWidth ?? 0);
+  const vContainer =
+    p.vertical === "page"
+      ? pageHeight
+      : p.vertical === "margin"
+        ? Math.max(1, pageHeight - origins.marginTop)
+        : Math.max(1, pageHeight - origins.paragraphTop);
+  const alignedX = p.alignH
+    ? resolveAlignedOffset(
+        p.alignH,
+        hContainer,
+        chart.width,
+        occurrence.pageIndex,
+      )
+    : null;
+  const alignedY = p.alignV
+    ? resolveAlignedOffset(p.alignV, vContainer, chart.height, occurrence.pageIndex)
+    : null;
+  const x = xBase + (alignedX ?? p.x);
+  const y = yBase + (alignedY ?? p.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
   return {
     chart,
     sourceRunId: occurrence.sourceRunId,
@@ -156,8 +302,8 @@ export function placeFloatingNativeChart(
       zone: "main",
       pageIndex: occurrence.pageIndex,
       columnIndex: occurrence.columnIndex,
-      left: xBase + p.x,
-      top: yBase + p.y,
+      left: x,
+      top: y,
       width: chart.width,
       height: chart.height,
       behindDoc: p.wrap === "behind",
@@ -247,12 +393,119 @@ export function floatingChartExclusions(
  * All other anchor modes retain their existing opaque fallback. Require
  * enough free horizontal space and exclude negative offsets and collisions
  * that need the page-wide placement solver. */
+function qualifySourceFloatingChart(options: {
+  document: EditorDocument;
+  sections: EditorSection[];
+  section: EditorSection;
+  block: EditorParagraphNode;
+  multiColumn: boolean;
+  width: number;
+  minColumnWidth: number;
+}): FloatingNativeChart | undefined {
+  const { document, sections, section, block, multiColumn, width, minColumnWidth } =
+    options;
+  const candidates = block.runs.filter(
+    (r) =>
+      r.kind === "opaque" &&
+      r.opaque.placement === "anchor" &&
+      r.opaque.objectKind === "chart",
+  );
+  if (candidates.length !== 1) return undefined;
+  const run = candidates[0]!;
+  if (run.kind !== "opaque" || run.revision || run.sdtWrappers?.length)
+    return undefined;
+  // A committed source-backed move repaints at its staged offsets; the
+  // original run XML and the export-time plan stay immutable.
+  const intent = document.nativeChartAnchorIntent;
+  const staged =
+    intent &&
+    intent.signature === run.opaque.signature &&
+    intent.runId === run.id &&
+    intent.paragraphId === block.id
+      ? intent.placement
+      : undefined;
+  const chart = projectFloatingNativeChart(
+    document.sourcePackage,
+    run.opaque,
+    staged,
+  );
+  if (!chart) return undefined;
+  const settings = section.pageSettings;
+  const p = chart.placement;
+  const excludesText = p.wrap === "square" || p.wrap === "topAndBottom";
+  const bodyHeight =
+    settings.height - settings.margins.top - settings.margins.bottom;
+  // Cross-column wrapping is initially limited to fixed page/margin
+  // square anchors in an isolated, equal-width section. The track
+  // driver must qualify its second pass before any such chart paints.
+  const crossColumn =
+    multiColumn &&
+    isFixedPageSquareChart(chart) &&
+    sections.length === 1 &&
+    settings.columns?.equalWidth !== false &&
+    !document.settings?.mirrorMargins &&
+    !document.footnotes &&
+    !document.endnotes &&
+    ![
+      section.header,
+      section.firstPageHeader,
+      section.evenPageHeader,
+      section.footer,
+      section.firstPageFooter,
+      section.evenPageFooter,
+    ].some((story) => story?.length) &&
+    section.blocks.every((b) => b.type === "paragraph");
+  if (
+    excludesText &&
+    !crossColumn &&
+    (multiColumn || p.horizontal !== "column" || p.vertical !== "paragraph")
+  )
+    return undefined;
+  const horizontalLimit =
+    p.horizontal === "page"
+      ? settings.width
+      : p.horizontal === "margin"
+        ? width
+        : minColumnWidth;
+  const verticalLimit =
+    p.vertical === "page" ? settings.height : bodyHeight;
+  if (
+    !p.allowOverlap ||
+    p.x < p.distances.left ||
+    p.y < p.distances.top ||
+    p.x + chart.width + p.distances.right >
+      horizontalLimit - (p.wrap === "square" ? 24 : 0) ||
+    p.y + chart.height + p.distances.bottom > verticalLimit
+  )
+    return undefined;
+  // The first top-and-bottom slice is an anchor-only paragraph whose
+  // exclusion starts at its top. Keep complex split anchors opaque until
+  // page-local recomposition is implemented. Reserve room for its caret.
+  if (
+    p.wrap === "topAndBottom" &&
+    (block.runs.some((r) => r.id !== run.id && r.text.length > 0) ||
+      Math.abs(p.y - p.distances.top) > 0.001 ||
+      p.y + chart.height + p.distances.bottom + 64 >
+        settings.height - settings.margins.top - settings.margins.bottom)
+  )
+    return undefined;
+  const theme = document.design?.themeData;
+  const style = resolveChartStyle(theme, chart.chart);
+  const scene = layoutDecoratedChart(chart.chart, chart.width, chart.height, {
+    measure: (text, role) => measureChartPreviewText(text, role, style),
+    style,
+  });
+  if (scene.kind !== "scene") return undefined;
+  return chart;
+}
+
 export function collectBodyFloatingCharts(
   document: EditorDocument,
 ): ReadonlyMap<string, ReadonlyMap<string, FloatingNativeChart>> {
   const result = new Map<string, ReadonlyMap<string, FloatingNativeChart>>();
-  if (!hasImportedFloatingCharts(document)) return result;
+  if (!hasFloatingNativeCharts(document)) return result;
   const sections = getDocumentSections(document);
+  let authoredOrdinal = 1_000_000;
   for (const section of sections) {
     const settings = section.pageSettings;
     const multiColumn = (settings.columns?.count ?? 1) > 1;
@@ -262,105 +515,50 @@ export function collectBodyFloatingCharts(
       : width;
     for (const block of section.blocks) {
       if (block.type !== "paragraph") continue;
-      const candidates = block.runs.filter(
-        (r) =>
-          r.kind === "opaque" &&
-          r.opaque.placement === "anchor" &&
-          r.opaque.objectKind === "chart",
-      );
-      if (candidates.length !== 1) continue;
-      const run = candidates[0]!;
-      if (run.kind !== "opaque" || run.revision || run.sdtWrappers?.length)
-        continue;
-      // A committed source-backed move repaints at its staged offsets; the
-      // original run XML and the export-time plan stay immutable.
-      const intent = document.nativeChartAnchorIntent;
-      const staged =
-        intent &&
-        intent.signature === run.opaque.signature &&
-        intent.runId === run.id &&
-        intent.paragraphId === block.id
-          ? intent.placement
-          : undefined;
-      const chart = projectFloatingNativeChart(
-        document.sourcePackage,
-        run.opaque,
-        staged,
-      );
-      if (!chart) continue;
-      const p = chart.placement;
-      const excludesText = p.wrap === "square" || p.wrap === "topAndBottom";
-      const bodyHeight =
-        settings.height - settings.margins.top - settings.margins.bottom;
-      // Cross-column wrapping is initially limited to fixed page/margin
-      // square anchors in an isolated, equal-width section. The track
-      // driver must qualify its second pass before any such chart paints.
-      const crossColumn =
-        multiColumn &&
-        isFixedPageSquareChart(chart) &&
-        sections.length === 1 &&
-        settings.columns?.equalWidth !== false &&
-        !document.settings?.mirrorMargins &&
-        !document.footnotes &&
-        !document.endnotes &&
-        ![
-          section.header,
-          section.firstPageHeader,
-          section.evenPageHeader,
-          section.footer,
-          section.firstPageFooter,
-          section.evenPageFooter,
-        ].some((story) => story?.length) &&
-        section.blocks.every((b) => b.type === "paragraph");
-      if (
-        excludesText &&
-        !crossColumn &&
-        (multiColumn || p.horizontal !== "column" || p.vertical !== "paragraph")
-      )
-        continue;
-      const horizontalLimit =
-        p.horizontal === "page"
-          ? settings.width
-          : p.horizontal === "margin"
-            ? width
-            : minColumnWidth;
-      const verticalLimit =
-        p.vertical === "page" ? settings.height : bodyHeight;
-      if (
-        !p.allowOverlap ||
-        p.x < p.distances.left ||
-        p.y < p.distances.top ||
-        p.x + chart.width + p.distances.right >
-          horizontalLimit - (p.wrap === "square" ? 24 : 0) ||
-        p.y + chart.height + p.distances.bottom > verticalLimit
-      )
-        continue;
-      // The first top-and-bottom slice is an anchor-only paragraph whose
-      // exclusion starts at its top. Keep complex split anchors opaque until
-      // page-local recomposition is implemented. Reserve room for its caret.
-      if (
-        p.wrap === "topAndBottom" &&
-        (block.runs.some((r) => r.id !== run.id && r.text.length > 0) ||
-          Math.abs(p.y - p.distances.top) > 0.001 ||
-          p.y + chart.height + p.distances.bottom + 64 >
-            section.pageSettings.height -
-              section.pageSettings.margins.top -
-              section.pageSettings.margins.bottom)
-      )
-        continue;
+      const charts = new Map<string, FloatingNativeChart>();
+      const sourceChart = qualifySourceFloatingChart({
+        document,
+        sections,
+        section,
+        block,
+        multiColumn,
+        width,
+        minColumnWidth,
+      });
+      if (sourceChart) {
+        const sourceRun = block.runs.find(
+          (r) =>
+            r.kind === "opaque" &&
+            r.opaque.placement === "anchor" &&
+            r.opaque.objectKind === "chart",
+        );
+        if (sourceRun) charts.set(sourceRun.id, sourceChart);
+      }
       const theme = document.design?.themeData;
-      const style = resolveChartStyle(theme, chart.chart);
-      const scene = layoutDecoratedChart(
-        chart.chart,
-        chart.width,
-        chart.height,
-        {
-          measure: (text, role) => measureChartPreviewText(text, role, style),
-          style,
-        },
-      );
-      if (scene.kind !== "scene") continue;
-      result.set(block.id, new Map([[run.id, chart]]));
+      for (const run of block.runs) {
+        if (run.kind !== "nativeChart") continue;
+        const chart = projectAuthoredFloatingNativeChart(
+          run.id,
+          run.nativeChart,
+          authoredOrdinal++,
+          document.sourcePackage?.mainDocumentPart ?? "word/document.xml",
+        );
+        if (!chart) continue;
+        const style = resolveChartStyle(theme, chart.chart);
+        const scene = layoutDecoratedChart(
+          chart.chart,
+          chart.width,
+          chart.height,
+          {
+            measure: (text, role) =>
+              measureChartPreviewText(text, role, style),
+            style,
+          },
+        );
+        if (scene.kind !== "scene") continue;
+        charts.set(run.id, chart);
+      }
+      if (charts.size > 0) result.set(block.id, charts);
     }
   }
   return result;
@@ -432,6 +630,7 @@ export function collectParagraphChartPaint(
     "pageLeft" | "pageTop" | "marginLeft" | "marginTop"
   >,
   columnIndex?: number,
+  size?: ChartReferenceSize,
 ): PlacedChartPaint[] {
   const theme = document.design?.themeData;
   const entries: PlacedChartPaint[] = [];
@@ -450,6 +649,15 @@ export function collectParagraphChartPaint(
             marginLeft: originX,
             marginTop: originY,
           }),
+          ...(size?.contentWidth === undefined
+            ? {}
+            : { contentWidth: size.contentWidth }),
+          ...(size?.pageWidth === undefined
+            ? {}
+            : { pageWidth: size.pageWidth }),
+          ...(size?.pageHeight === undefined
+            ? {}
+            : { pageHeight: size.pageHeight }),
           columnLeft: originX,
           paragraphTop: originY,
         },
@@ -495,6 +703,7 @@ export function collectBlockListChartPaint(
     "pageLeft" | "pageTop" | "marginLeft" | "marginTop"
   >,
   columnIndex?: number,
+  size?: ChartReferenceSize,
 ): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
   const entries: PlacedChartPaint[] = [];
   let cursorY = originY;
@@ -523,6 +732,7 @@ export function collectBlockListChartPaint(
           document,
           referenceOrigins,
           columnIndex,
+          size,
         ),
       );
     }
@@ -557,11 +767,29 @@ export function hasImportedFloatingCharts(document: EditorDocument): boolean {
   );
 }
 
+/** True when the body contains any authored chart with floating placement. */
+export function hasAuthoredFloatingCharts(document: EditorDocument): boolean {
+  return getDocumentSections(document).some((section) =>
+    section.blocks.some(
+      (block) =>
+        block.type === "paragraph" &&
+        block.runs.some(
+          (run) => run.kind === "nativeChart" && Boolean(run.nativeChart.floating),
+        ),
+    ),
+  );
+}
+
+/** True when any native chart (authored or source-backed) floats. */
+export function hasFloatingNativeCharts(document: EditorDocument): boolean {
+  return hasImportedFloatingCharts(document) || hasAuthoredFloatingCharts(document);
+}
+
 export function collectPageChartPaint(
   page: EditorLayoutPage,
   document: EditorDocument,
 ): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
-  if (!hasImportedFloatingCharts(document)) return { behind: [], front: [] };
+  if (!hasFloatingNativeCharts(document)) return { behind: [], front: [] };
   const settings = page.pageSettings;
   const marginLeft = settings.margins.left + settings.margins.gutter;
   const bodyTop = page.bodyTop ?? getPageBodyTop(settings);
@@ -592,6 +820,11 @@ export function collectPageChartPaint(
         page.index,
         refs,
         column,
+        {
+          contentWidth: rect.width,
+          pageWidth: settings.width,
+          pageHeight: settings.height,
+        },
       );
       entries.push(...layers.behind, ...layers.front);
     }
@@ -603,6 +836,12 @@ export function collectPageChartPaint(
       bodyTop,
       page.index,
       refs,
+      undefined,
+      {
+        contentWidth: getPageContentWidth(settings),
+        pageWidth: settings.width,
+        pageHeight: settings.height,
+      },
     );
     entries.push(...layers.behind, ...layers.front);
   }
@@ -653,6 +892,9 @@ export function buildCrossColumnChartSeeds(
             marginTop: settings.margins.top,
             columnLeft: rects[columnIndex]!.left,
             paragraphTop: bodyTop,
+            contentWidth: rects[columnIndex]!.width,
+            pageWidth: settings.width,
+            pageHeight: settings.height,
           },
           {
             paragraphId: fragment.paragraphId,

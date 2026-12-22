@@ -138,6 +138,14 @@ export function FloatingLayoutOptions(
     };
   });
 
+  const wrapOptions = (): typeof WRAP_OPTIONS =>
+    props.layoutOptions.target() === "nativeChart"
+      ? WRAP_OPTIONS.filter(
+          (option): boolean =>
+            option.preset !== "tight" && option.preset !== "through",
+        )
+      : WRAP_OPTIONS;
+
   const select = (preset: WrapPreset): void => {
     props.layoutOptions.setPreset(preset);
   };
@@ -260,7 +268,7 @@ export function FloatingLayoutOptions(
                 {t("layoutOptions.wrapGroup")}
               </div>
               <div class="oasis-editor-layout-options-grid">
-                <For each={WRAP_OPTIONS}>
+                <For each={wrapOptions()}>
                   {(option): JSX.Element => (
                     <button
                       type="button"

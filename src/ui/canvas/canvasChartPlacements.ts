@@ -19,6 +19,7 @@ interface ChartLine {
     endOffset: number;
     nativeChart?: EditorNativeChartData;
     opaque?: EditorOpaqueRunData;
+    floatingChart?: unknown;
   }[];
 }
 
@@ -49,6 +50,7 @@ export function collectInlineChartPlacements(
   const placements: PlacedObjectPlacement[] = [];
   for (const line of options.lines) {
     for (const fragment of line.fragments) {
+      if (fragment.floatingChart) continue;
       const authored = fragment.nativeChart;
       if (authored) {
         if (
