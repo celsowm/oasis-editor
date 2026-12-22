@@ -40,6 +40,8 @@ export interface ChartCache<T> {
 }
 
 export interface ChartSeriesModel {
+  /** Combo chart: this series draws as a line over the bar group. */
+  plotAs?: "line";
   index: number;
   order: number;
   name?: string;
@@ -412,6 +414,29 @@ function gridlinesVisible(axis: XmlElement): boolean | undefined {
 }
 
 /**
+ * A line group that may overlay a clustered column group: both on the same
+ * axis ids, columns vertical and unstacked, line standard. Returns the line
+ * group, or undefined when the plot is not that combination.
+ */
+function comboLineGroup(groups: XmlElement[]): XmlElement | undefined {
+  if (groups.length !== 2) return undefined;
+  const bar = groups.find((g) => g.localName === "barChart");
+  const line = groups.find((g) => g.localName === "lineChart");
+  if (!bar || !line || groups[0] !== bar) return undefined;
+  const ids = (g: XmlElement): string =>
+    children(g, "axId")
+      .map((axis) => String(unsigned(attr(axis), 0xffffffff)))
+      .join(",");
+  if (!ids(bar) || ids(bar) !== ids(line)) return undefined;
+  if (attr(child(bar, "barDir")) === "bar") return undefined;
+  const barGrouping = attr(child(bar, "grouping"));
+  if (barGrouping && barGrouping !== "clustered") return undefined;
+  const lineGrouping = attr(child(line, "grouping"));
+  if (lineGrouping && lineGrouping !== "standard") return undefined;
+  return line;
+}
+
+/**
  * OX-021 B core: bounded, namespace-aware cached chart projection.
  *
  * This is not an authoring model or workbook synchronizer yet. A projected
@@ -434,9 +459,13 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
 
     // Reject combinations and unknown chart families instead of projecting
     // their series as though they shared the same chart type.
-    const groups = children(plot).filter((element) =>
+    const allGroups = children(plot).filter((element) =>
       /Chart$/.test(element.localName ?? ""),
     );
+    // One supported family, or a clustered column + line combo that shares
+    // its axes (OX-021 W first step). Anything else stays opaque.
+    const comboLine = comboLineGroup(allGroups);
+    const groups = comboLine ? [allGroups[0]!] : allGroups;
     if (
       groups.length !== 1 ||
       !SUPPORTED_KINDS.has(groups[0]!.localName ?? "")
@@ -449,10 +478,17 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const group = groups[0]!;
     const kind = group.localName as ChartKind;
     const nodes = children(group, "ser");
-    if (nodes.length === 0 || nodes.length > MAX_SERIES) {
+    const lineNodes = comboLine ? children(comboLine, "ser") : [];
+    if (nodes.length === 0 || nodes.length + lineNodes.length > MAX_SERIES) {
       return { kind: "opaque", reason: "series-count-limit" };
     }
-    const series = nodes.map((node) => seriesModel(node, kind));
+    const series = [
+      ...nodes.map((node) => seriesModel(node, kind)),
+      ...lineNodes.map((node): ChartSeriesModel => ({
+        ...seriesModel(node, "lineChart"),
+        plotAs: "line",
+      })),
+    ];
     if (
       new Set(series.map((item) => item.index)).size !== series.length ||
       new Set(series.map((item) => item.order)).size !== series.length

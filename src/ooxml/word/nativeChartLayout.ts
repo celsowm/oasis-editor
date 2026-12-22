@@ -600,7 +600,14 @@ export function layoutNativeChart(
     }));
   }
 
-  const barWidth = stacked ? slot * 0.8 : (slot * 0.8) / model.series.length;
+  // Combo charts draw plotAs="line" series over the columns; only the
+  // column series share the slot, in their own order.
+  const barOrdinal = new Map<number, number>();
+  for (const [position, item] of model.series.entries()) {
+    if (item.plotAs !== "line") barOrdinal.set(position, barOrdinal.size);
+  }
+  const barCount = Math.max(1, barOrdinal.size);
+  const barWidth = stacked ? slot * 0.8 : (slot * 0.8) / barCount;
   const positiveStacks = new Map<number, number>();
   const negativeStacks = new Map<number, number>();
   const stackBase = model.series.map(() => new Map<number, number>());
@@ -630,7 +637,7 @@ export function layoutNativeChart(
       stacked
         ? (stackEnd[seriesPosition]!.get(index) ?? baseFor(index) + value)
         : value;
-    if (isBar) {
+    if (isBar && series.plotAs !== "line") {
       for (let index = 0; index < count; index += 1) {
         const value = data.get(index);
         if (!finite(value)) continue;
@@ -638,7 +645,9 @@ export function layoutNativeChart(
         const center = (horizontal ? plot.y : plot.x) + (index + 0.5) * slot;
         const offset = stacked
           ? center - slot * 0.4
-          : center - slot * 0.4 + seriesPosition * barWidth;
+          : center -
+            slot * 0.4 +
+            (barOrdinal.get(seriesPosition) ?? 0) * barWidth;
         const base = baseFor(index);
         const end = endFor(index, value);
         const coordinateBase = position(base);
@@ -691,7 +700,7 @@ export function layoutNativeChart(
       continue;
     }
 
-    if (isLine) {
+    if (isLine || series.plotAs === "line") {
       let previous: ChartXY | undefined;
       for (let index = 0; index < count; index += 1) {
         const value = data.get(index);
@@ -804,8 +813,9 @@ export function layoutNativeChart(
           const x =
             plot.x +
             (index + 0.5) * slot +
-            (isBar
-              ? (seriesPosition - (model.series.length - 1) / 2) * barWidth
+            (isBar && series.plotAs !== "line"
+              ? ((barOrdinal.get(seriesPosition) ?? 0) - (barCount - 1) / 2) *
+                barWidth
               : 0);
           const top = { x, y: position(value + bars.value) };
           const bottom = { x, y: position(value - bars.value) };
