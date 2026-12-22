@@ -332,7 +332,7 @@ visual fidelity.
 | S data grid | paste TSV/CSV, transpose, series reorder core; paste, transpose and Edit Data ribbon button wired. Rectangular selection, insert/delete rows and columns, number formats and imported-chart range resizing are not done | 9cc5d852, 5110ddf3 |
 | T selection | element model, hit testing and a transient overlay for authored inline charts. Keyboard/list alternative, double-click editor and imported/floating charts are not done | 4ad840cd, a28f1947 |
 | U inspector | chart area fill, direct series colour, title text, value-axis range, legend position, gridlines. Plot-area and per-point formatting are not done | dc9105f8, 5e8912dd, 8482e0cb |
-| V axes and series | value-axis min/max/major unit, logarithmic axis, linear trendline, fixed-value error bars, date-coded category labels (number-format based; no true date-axis scaling). Date and secondary axes, multi-level categories and filtering are not done | 947d7615, c86df485, 5f611f2f, b3202b9b |
+| V axes and series | value-axis min/max/major unit, logarithmic axis, linear trendline, fixed-value error bars, date-coded category labels and proportional line-chart spacing on `c:dateAx` (one-day base unit only; `baseTimeUnit` not read). Secondary axes, multi-level categories and filtering are not done; secondary axes and combo families (W) need a multi-group chart model, because `parseNativeChart` deliberately returns opaque for more than one chart group | 947d7615, c86df485, 5f611f2f, b3202b9b, 1780f77d |
 | W families | not started | |
 | X composition | not started | |
 | Y qualification | partial, below | |
