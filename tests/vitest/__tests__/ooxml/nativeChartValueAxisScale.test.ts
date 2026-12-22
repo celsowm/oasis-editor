@@ -128,4 +128,41 @@ describe("OX-021 V value axis scale", () => {
     if (!run2 || run2.kind !== "nativeChart") throw Error("run");
     expect(run2.nativeChart.model.valueAxisScale).toBeUndefined();
   });
+
+  it("supports logarithmic axes and rejects non-positive data", () => {
+    const logModel: NativeChartModel = {
+      ...base,
+      series: [
+        { index: 0, order: 0, name: "S", categories: cache(["a", "b", "c"]), values: cache([5, 50, 5000]) },
+      ],
+      valueAxisScale: { logBase: 10 },
+    };
+    const s = scene(logModel);
+    expect(s.ticks.map((t) => t.value)).toEqual([1, 10, 100, 1000, 10000]);
+    // Equal ratios are equally spaced.
+    const gap = (i: number) => s.ticks[i]!.position - s.ticks[i + 1]!.position;
+    expect(gap(0)).toBeCloseTo(gap(2), 5);
+    const bad = layoutNativeChart(
+      { ...logModel, series: [{ ...logModel.series[0]!, values: cache([5, 0, 3]) }] },
+      400,
+      300,
+    );
+    expect(bad.kind).toBe("unsupported");
+    expect(isValidValueAxisScale({ logBase: 1 })).toBe(false);
+    expect(isValidValueAxisScale({ logBase: 10, min: 0 })).toBe(false);
+    expect(isValidValueAxisScale({ logBase: 10, majorUnit: 5 })).toBe(false);
+    const xml = serializeNativeChartXml(logModel);
+    expect(xml).toContain(
+      '<c:scaling><c:logBase val="10"/><c:orientation val="minMax"/></c:scaling>',
+    );
+    const parsed = parseNativeChart(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.valueAxisScale).toEqual({ logBase: 10 });
+    // The default authored chart has data > 0, so the command accepts a log axis.
+    const state = selectedChart();
+    const next = updateSelectedNativeChartProperties(state, {
+      valueAxisScale: { logBase: 10 },
+    });
+    expect(next).not.toBe(state);
+  });
 });

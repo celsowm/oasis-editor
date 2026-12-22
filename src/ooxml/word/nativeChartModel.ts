@@ -86,14 +86,23 @@ export interface NativeChartValueAxisScale {
   min?: number;
   max?: number;
   majorUnit?: number;
+  /** Logarithmic base (2..1000); requires strictly positive data and bounds. */
+  logBase?: number;
 }
 
 /** True when the scale is internally consistent and finite. */
 export function isValidValueAxisScale(
   scale: NativeChartValueAxisScale,
 ): boolean {
-  const { min, max, majorUnit } = scale;
-  for (const v of [min, max, majorUnit]) {
+  const { min, max, majorUnit, logBase } = scale;
+  if (logBase !== undefined) {
+    if (!Number.isFinite(logBase) || logBase < 2 || logBase > 1000)
+      return false;
+    if ((min !== undefined && min <= 0) || (max !== undefined && max <= 0))
+      return false;
+    if (majorUnit !== undefined) return false;
+  }
+  for (const v of [min, max, majorUnit, logBase]) {
     if (v !== undefined && !Number.isFinite(v)) return false;
   }
   if (min !== undefined && max !== undefined && min >= max) return false;
@@ -478,6 +487,8 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     if (scaleMin !== undefined) parsedScale.min = scaleMin;
     if (scaleMax !== undefined) parsedScale.max = scaleMax;
     if (scaleUnit !== undefined) parsedScale.majorUnit = scaleUnit;
+    const scaleLog = scaleNode && numericVal(child(scaleNode, "logBase"));
+    if (scaleLog !== undefined) parsedScale.logBase = scaleLog;
     const valueAxisScale =
       Object.keys(parsedScale).length && isValidValueAxisScale(parsedScale)
         ? parsedScale

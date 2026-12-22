@@ -776,6 +776,7 @@ export function nativeChartDataModelEqual(
     left.valueAxisScale?.min !== right.valueAxisScale?.min ||
     left.valueAxisScale?.max !== right.valueAxisScale?.max ||
     left.valueAxisScale?.majorUnit !== right.valueAxisScale?.majorUnit ||
+    left.valueAxisScale?.logBase !== right.valueAxisScale?.logBase ||
     !nativeChartStyleEqual(left.style, right.style) ||
     !nativeChartDataLabelsEqual(left.dataLabels, right.dataLabels) ||
     left.axisIds.length !== right.axisIds.length ||
@@ -1235,6 +1236,12 @@ export function updateSelectedNativeChartProperties(
   if (!hasChange) return state;
   if (options.valueAxisScale && !isValidValueAxisScale(options.valueAxisScale))
     return state;
+  if (options.valueAxisScale?.logBase !== undefined) {
+    const nonPositive = chart.model.series.some((series) =>
+      series.values.points.some((p) => p.value !== null && !(p.value > 0)),
+    );
+    if (nonPositive) return state;
+  }
 
   const nextKind =
     options.kind && SUPPORTED_KINDS.has(options.kind)

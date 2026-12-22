@@ -301,7 +301,11 @@ function serializeValueAxis(options: {
       : undefined;
   return (
     `<c:valAx><c:axId val="${options.axId}"/>` +
-    '<c:scaling><c:orientation val="minMax"/>' +
+    "<c:scaling>" +
+    (scale?.logBase !== undefined
+      ? `<c:logBase val="${scale.logBase}"/>`
+      : "") +
+    '<c:orientation val="minMax"/>' +
     (scale?.max !== undefined ? `<c:max val="${scale.max}"/>` : "") +
     (scale?.min !== undefined ? `<c:min val="${scale.min}"/>` : "") +
     "</c:scaling>" +
