@@ -87,7 +87,23 @@ export function cloneNativeChartModel(
 export function cloneNativeChartData(
   chart: EditorNativeChartData,
 ): EditorNativeChartData {
-  return { ...chart, model: cloneNativeChartModel(chart.model) };
+  return {
+    ...chart,
+    model: cloneNativeChartModel(chart.model),
+    ...(chart.floating
+      ? {
+          floating: {
+            ...chart.floating,
+            positionH: chart.floating.positionH
+              ? { ...chart.floating.positionH }
+              : undefined,
+            positionV: chart.floating.positionV
+              ? { ...chart.floating.positionV }
+              : undefined,
+          },
+        }
+      : {}),
+  };
 }
 
 export function cloneNativeSmartArtData(

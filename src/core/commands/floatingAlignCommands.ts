@@ -1,9 +1,7 @@
 import type {
   EditorImageFloatingLayout,
-  EditorImageRunData,
   EditorParagraphNode,
   EditorState,
-  EditorTextBoxData,
   EditorTextRun,
 } from "@/core/model.js";
 import { getParagraphs } from "@/core/model.js";
@@ -12,7 +10,12 @@ import { normalizeSelection } from "@/core/selection.js";
 import { cloneParagraph, cloneRun } from "@/core/document/clone.js";
 import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
 import { preserveSelectionByParagraphOffsets } from "@/core/selection/rangeEditing.js";
-import { getSelectedObjectRun } from "./selectedObjectRun.js";
+import {
+  getSelectedFloatingObjectRun,
+  patchSelectedFloatingRunLayout,
+  readRunFloatingLayout,
+} from "./floatingObjectRun.js";
+import type { CapturedPlacement } from "./floatingReference.js";
 import {
   applyMoveWithText,
   floatingToWrapPreset,
@@ -20,154 +23,85 @@ import {
   wrapPresetToFloating,
   type WrapPreset,
 } from "./floatingLayout.js";
+import { getSelectedObjectRun } from "./selectedObjectRun.js";
 
 /** The horizontal alignment presets WordCraft's `arrange.align` accepts. */
 export type FloatingObjectAlign = "left" | "center" | "right";
 
 /**
- * True when a floating object (image or text box) is selected. Inline objects
- * become floatable on align (Word pulls them square-wrapped), so simply having
- * an image/text box selected is enough.
+ * Authored charts advertise only rectangular/page wraps. Preserve any legacy
+ * unsupported preset by falling back to a square rectangle instead of
+ * exporting a contour mode that has no authored chart pagination support.
+ */
+function sanitizeChartFloating(
+  floating: EditorImageFloatingLayout | undefined,
+): EditorImageFloatingLayout | undefined {
+  if (!floating) return floating;
+  if (floating.wrap === "tight" || floating.wrap === "through") {
+    return { ...floating, wrap: "square" };
+  }
+  if (floating.wrapText && floating.wrapText !== "bothSides") {
+    const { wrapText: _removed, ...rest } = floating;
+    return rest;
+  }
+  return floating;
+}
+
+function selectedNonChartFloatingObject(state: EditorState) {
+  const selected = getSelectedFloatingObjectRun(state);
+  return selected && selected.run.kind !== "nativeChart" ? selected : null;
+}
+
+/**
+ * True when a floating-capable object (image, text box or authored chart) is
+ * selected. Inline objects become floatable on align (Word pulls them
+ * square-wrapped), so simply having one selected is enough.
  */
 export function canAlignSelectedFloatingObject(state: EditorState): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  return selected !== null;
+  return getSelectedFloatingObjectRun(state) !== null;
 }
 
 /**
- * True when a floating object (image or text box) is selected and can be
- * nudged. Inline objects are implicitly floated on nudge (Word turns them
- * square-wrapped and moves them relative to the paragraph).
+ * True when a floating-capable object is selected and can be nudged. Inline
+ * objects are implicitly floated on nudge (square-wrapped relative to the
+ * paragraph).
  */
 export function canNudgeSelectedFloatingObject(state: EditorState): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  return selected !== null;
+  return getSelectedFloatingObjectRun(state) !== null;
 }
 
 /**
- * Word's "Nudge" (WordCraft `arrange.nudge`): moves the selected image/text box
- * by a pixel delta, shifting the floating horizontal/vertical anchor offsets.
- * Any horizontal alignment is cleared so the offset is honoured (matching
- * WordCraft's unalign). An inline object is floated (square wrap) as part of
- * the move. A no-op when no image/text box is selected.
+ * Word's "Nudge" (WordCraft `arrange.nudge`): moves the selected object by a
+ * pixel delta, shifting the floating horizontal/vertical anchor offsets. Any
+ * horizontal alignment is cleared so the offset is honoured. An inline object
+ * is floated (square wrap) as part of the move. A no-op when no object is
+ * selected.
  */
 export function nudgeSelectedFloatingObject(
   state: EditorState,
   dxPx: number,
   dyPx: number,
 ): EditorState {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  if (!selected) return state;
-
-  const { paragraphIndex, run: targetRun } = selected;
-  const paragraphs = getParagraphs(state);
-  const nextParagraphs = paragraphs.map(
-    (candidate, candidateIndex): EditorParagraphNode => {
-      if (candidateIndex !== paragraphIndex) return cloneParagraph(candidate);
-      return {
-        ...cloneParagraph(candidate),
-        runs: candidate.runs.map((run): EditorTextRun => {
-          if (run.id !== targetRun.id) return cloneRun(run);
-          if (run.kind === "image") {
-            return {
-              ...run,
-              image: {
-                ...run.image,
-                floating: patchNudge(run.image.floating, dxPx, dyPx),
-              },
-            };
-          }
-          if (run.kind === "textBox") {
-            return {
-              ...run,
-              textBox: {
-                ...run.textBox,
-                floating: patchNudge(run.textBox.floating, dxPx, dyPx),
-              },
-            };
-          }
-          return cloneRun(run);
-        }),
-      };
-    },
-  );
-
-  return cloneStateWithParagraphs(
-    state,
-    nextParagraphs,
-    preserveSelectionByParagraphOffsets(
-      nextParagraphs,
-      normalizeSelection(state),
-    ),
-  );
+  return patchSelectedFloatingRunLayout(state, (floating, run) => {
+    const next = patchNudge(floating, dxPx, dyPx);
+    return run.kind === "nativeChart" ? sanitizeChartFloating(next) : next;
+  });
 }
 
 /**
- * Word's "Position"/"Align" for a floating object: pins the selected image or
- * text box horizontally to the left/center/right of the margin by setting the
+ * Word's "Position"/"Align" for a floating object: pins the selected object
+ * horizontally to the left/center/right of the margin by setting the
  * horizontal anchor's alignment. An inline object is floated ("square" wrap)
- * as part of the alignment. A no-op when no image/text box is selected.
+ * as part of the alignment. A no-op when no object is selected.
  */
 export function alignSelectedFloatingObject(
   state: EditorState,
   align: FloatingObjectAlign,
 ): EditorState {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  if (!selected) return state;
-
-  const { paragraphIndex, run: targetRun } = selected;
-  const paragraphs = getParagraphs(state);
-  const nextParagraphs = paragraphs.map(
-    (candidate, candidateIndex): EditorParagraphNode => {
-      if (candidateIndex !== paragraphIndex) return cloneParagraph(candidate);
-      return {
-        ...cloneParagraph(candidate),
-        runs: candidate.runs.map((run): EditorTextRun => {
-          if (run.id !== targetRun.id) return cloneRun(run);
-          if (run.kind === "image") {
-            return {
-              ...run,
-              image: {
-                ...run.image,
-                floating: patchFloating(run.image.floating, align),
-              },
-            };
-          }
-          if (run.kind === "textBox") {
-            return {
-              ...run,
-              textBox: {
-                ...run.textBox,
-                floating: patchFloating(run.textBox.floating, align),
-              },
-            };
-          }
-          return cloneRun(run);
-        }),
-      };
-    },
-  );
-
-  return cloneStateWithParagraphs(
-    state,
-    nextParagraphs,
-    preserveSelectionByParagraphOffsets(
-      nextParagraphs,
-      normalizeSelection(state),
-    ),
-  );
+  return patchSelectedFloatingRunLayout(state, (floating, run) => {
+    const next = patchFloating(floating, align);
+    return run.kind === "nativeChart" ? sanitizeChartFloating(next) : next;
+  });
 }
 
 /**
@@ -236,208 +170,89 @@ function patchNudge(
 }
 
 /**
- * True when a floating object (image or text box) is selected and can be
- * pinned to the page / moved with text.
+ * True when a floating-capable object is selected and can be pinned to the
+ * page / moved with text.
  */
 export function canSetSelectedFloatingFixedPosition(
   state: EditorState,
 ): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  return selected !== null;
+  return getSelectedFloatingObjectRun(state) !== null;
 }
 
 /** True when the selected floating object is pinned to the page. */
 export function isSelectedFloatingFixedPosition(state: EditorState): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
+  const selected = getSelectedFloatingObjectRun(state);
   if (!selected) return false;
-  if (selected.run.kind === "image") {
-    return isFloatingFixedPosition(selected.run.image.floating);
-  }
-  if (selected.run.kind === "textBox") {
-    return isFloatingFixedPosition(selected.run.textBox.floating);
-  }
-  return false;
+  return isFloatingFixedPosition(readRunFloatingLayout(selected.run));
 }
 
 /**
- * Word's "Move with text" / "Fix position on page" (WordCraft
- * `arrange.moveWithText`): sets whether the selected image/text box moves with
- * the text (anchored to the paragraph) or is pinned to the page. Only applies
- * to floating objects; a no-op when none is selected.
+ * Word's "Move with text" / "Fix position on page": sets whether the selected
+ * object moves with the text (anchored to the paragraph) or is pinned to the
+ * page. Only applies to floating objects; a no-op when none is selected.
  */
 export function setSelectedFloatingFixedPosition(
   state: EditorState,
   fixed: boolean,
+  placement?: CapturedPlacement,
 ): EditorState {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
+  // Capture placement before patching so the new reference preserves geometry.
+  const selected = getSelectedFloatingObjectRun(state);
   if (!selected) return state;
-
-  const { paragraphIndex, run: targetRun } = selected;
-  const paragraphs = getParagraphs(state);
-  const nextParagraphs = paragraphs.map(
-    (candidate, candidateIndex): EditorParagraphNode => {
-      if (candidateIndex !== paragraphIndex) return cloneParagraph(candidate);
-      return {
-        ...cloneParagraph(candidate),
-        runs: candidate.runs.map((run): EditorTextRun => {
-          if (run.id !== targetRun.id) return cloneRun(run);
-          if (run.kind === "image") {
-            const floating = run.image.floating;
-            return {
-              ...run,
-              image: {
-                ...run.image,
-                floating: floating
-                  ? applyMoveWithText(floating, fixed)
-                  : floating,
-              },
-            };
-          }
-          if (run.kind === "textBox") {
-            const floating = run.textBox.floating;
-            return {
-              ...run,
-              textBox: {
-                ...run.textBox,
-                floating: floating
-                  ? applyMoveWithText(floating, fixed)
-                  : floating,
-              },
-            };
-          }
-          return cloneRun(run);
-        }),
-      };
-    },
-  );
-
-  return cloneStateWithParagraphs(
-    state,
-    nextParagraphs,
-    preserveSelectionByParagraphOffsets(
-      nextParagraphs,
-      normalizeSelection(state),
-    ),
-  );
+  return patchSelectedFloatingRunLayout(state, (floating, run) => {
+    if (!floating) return floating;
+    const next = applyMoveWithText(floating, fixed, placement);
+    return run.kind === "nativeChart" ? sanitizeChartFloating(next) : next;
+  });
 }
 
 /**
- * True when a floating object (image or text box) is selected and its text
- * wrapping can be changed.
+ * True when a floating-capable object is selected and its text wrapping can
+ * be changed.
  */
 export function canSetSelectedFloatingWrap(state: EditorState): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  return selected !== null;
+  return getSelectedFloatingObjectRun(state) !== null;
 }
 
 /** The current wrap preset of the selected floating object, or `null`. */
 export function getSelectedFloatingWrapPreset(
   state: EditorState,
 ): WrapPreset | null {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
+  const selected = getSelectedFloatingObjectRun(state);
   if (!selected) return null;
-  if (selected.run.kind === "image") {
-    return floatingToWrapPreset(selected.run.image.floating);
-  }
-  if (selected.run.kind === "textBox") {
-    return floatingToWrapPreset(selected.run.textBox.floating);
-  }
-  return null;
+  return floatingToWrapPreset(readRunFloatingLayout(selected.run));
 }
 
 /**
  * Word's "Wrap Text" (WordCraft `arrange.wrap`): sets the text-wrapping preset
- * of the selected image or text box (inline/square/tight/through/topAndBottom/
- * behind/front). A no-op when no object is selected.
+ * of the selected object (inline/square/tight/through/topAndBottom/behind/
+ * front). Authored charts reject tight/through because contour wrapping has
+ * no authored chart pagination support. A no-op when no object is selected.
  */
 export function setSelectedFloatingWrapPreset(
   state: EditorState,
   preset: WrapPreset,
 ): EditorState {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
+  const selected = getSelectedFloatingObjectRun(state);
   if (!selected) return state;
-
-  const nextFloating = (
-    floating: EditorImageFloatingLayout | undefined,
-  ): EditorImageFloatingLayout | undefined =>
-    wrapPresetToFloating(floating, preset);
-
-  const { paragraphIndex, run: targetRun } = selected;
-  const paragraphs = getParagraphs(state);
-  const nextParagraphs = paragraphs.map(
-    (candidate, candidateIndex): EditorParagraphNode => {
-      if (candidateIndex !== paragraphIndex) return cloneParagraph(candidate);
-      return {
-        ...cloneParagraph(candidate),
-        runs: candidate.runs.map((run): EditorTextRun => {
-          if (run.id !== targetRun.id) return cloneRun(run);
-          if (run.kind === "image") {
-            const floating = nextFloating(run.image.floating);
-            const image:
-              EditorImageRunData | Omit<EditorImageRunData, "floating"> =
-              floating
-                ? { ...run.image, floating }
-                : ((): Omit<EditorImageRunData, "floating"> => {
-                    const { floating: _removed, ...rest } = run.image;
-                    return rest;
-                  })();
-            return { ...run, image };
-          }
-          if (run.kind === "textBox") {
-            const floating = nextFloating(run.textBox.floating);
-            const textBox:
-              EditorTextBoxData | Omit<EditorTextBoxData, "floating"> = floating
-              ? { ...run.textBox, floating }
-              : ((): Omit<EditorTextBoxData, "floating"> => {
-                  const { floating: _removed, ...rest } = run.textBox;
-                  return rest;
-                })();
-            return { ...run, textBox };
-          }
-          return cloneRun(run);
-        }),
-      };
-    },
-  );
-
-  return cloneStateWithParagraphs(
-    state,
-    nextParagraphs,
-    preserveSelectionByParagraphOffsets(
-      nextParagraphs,
-      normalizeSelection(state),
-    ),
-  );
+  if (
+    selected.run.kind === "nativeChart" &&
+    (preset === "tight" || preset === "through")
+  ) {
+    return state;
+  }
+  return patchSelectedFloatingRunLayout(state, (floating, run) => {
+    const next = wrapPresetToFloating(floating, preset);
+    return run.kind === "nativeChart" ? sanitizeChartFloating(next) : next;
+  });
 }
 
 /**
- * True when a floating object (image or text box) is selected and can be given
- * an exact rotation.
+ * True when a non-chart floating object (image or text box) is selected and
+ * can be given an exact rotation. Authored native charts have rotation 0.
  */
 export function canSetSelectedFloatingRotation(state: EditorState): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  return selected !== null;
+  return selectedNonChartFloatingObject(state) !== null;
 }
 
 /** Normalize an angle to the [0, 360) range; `0` collapses to `undefined`. */
@@ -450,7 +265,7 @@ function normalizeRotationDegrees(rotation: number): number | undefined {
 /**
  * WordCraft's `arrange.rotation`: sets the exact angle (degrees, clockwise) of
  * the selected image or text box, normalised to 0–360. A no-op when no
- * floating object is selected.
+ * non-chart floating object is selected.
  */
 export function setSelectedFloatingRotation(
   state: EditorState,
@@ -533,110 +348,51 @@ function positionPresetAligns(preset: FloatingPositionPreset): {
 }
 
 /**
- * True when a floating object (image or text box) is selected and can be moved
- * to one of the preset page positions.
+ * True when a floating-capable object is selected and can be moved to one of
+ * the preset page positions.
  */
 export function canSetSelectedFloatingPositionPreset(
   state: EditorState,
 ): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  return selected !== null;
+  return getSelectedFloatingObjectRun(state) !== null;
 }
 
 /**
- * WordCraft's `arrange.position`: moves the selected image or text box to one
- * of the nine preset positions (topLeft…bottomRight) of the page margin area,
- * promoting an inline object to a square-wrapped floating object. Sets both
- * anchors relative to the margin with the preset's alignment and zero offset.
- * A no-op when no object is selected.
+ * WordCraft's `arrange.position`: moves the selected object to one of the nine
+ * preset positions (topLeft…bottomRight) of the page margin area, promoting an
+ * inline object to a square-wrapped floating object. Sets both anchors
+ * relative to the margin with the preset's alignment and zero offset. A no-op
+ * when no object is selected.
  */
 export function setSelectedFloatingPositionPreset(
   state: EditorState,
   preset: FloatingPositionPreset,
 ): EditorState {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  if (!selected) return state;
-
   const { h, v } = positionPresetAligns(preset);
   const positionH = { relativeFrom: "margin", align: h, offset: 0 };
   const positionV = { relativeFrom: "margin", align: v, offset: 0 };
 
-  const { paragraphIndex, run: targetRun } = selected;
-  const paragraphs = getParagraphs(state);
-  const nextParagraphs = paragraphs.map(
-    (candidate, candidateIndex): EditorParagraphNode => {
-      if (candidateIndex !== paragraphIndex) return cloneParagraph(candidate);
-      return {
-        ...cloneParagraph(candidate),
-        runs: candidate.runs.map((run): EditorTextRun => {
-          if (run.id !== targetRun.id) return cloneRun(run);
-          if (run.kind === "image") {
-            const floating: EditorImageFloatingLayout = {
-              ...(run.image.floating ?? {
-                type: "floating",
-                allowOverlap: true,
-              }),
-              type: "floating",
-              wrap:
-                run.image.floating?.wrap === "none"
-                  ? run.image.floating.wrap
-                  : (run.image.floating?.wrap ?? "square"),
-              behindDoc: run.image.floating?.behindDoc,
-              positionH,
-              positionV,
-            };
-            return { ...run, image: { ...run.image, floating } };
-          }
-          if (run.kind === "textBox") {
-            const floating: EditorImageFloatingLayout = {
-              ...(run.textBox.floating ?? {
-                type: "floating",
-                allowOverlap: true,
-              }),
-              type: "floating",
-              wrap:
-                run.textBox.floating?.wrap === "none"
-                  ? run.textBox.floating.wrap
-                  : (run.textBox.floating?.wrap ?? "square"),
-              behindDoc: run.textBox.floating?.behindDoc,
-              positionH,
-              positionV,
-            };
-            return { ...run, textBox: { ...run.textBox, floating } };
-          }
-          return cloneRun(run);
-        }),
-      };
-    },
-  );
-
-  return cloneStateWithParagraphs(
-    state,
-    nextParagraphs,
-    preserveSelectionByParagraphOffsets(
-      nextParagraphs,
-      normalizeSelection(state),
-    ),
-  );
+  return patchSelectedFloatingRunLayout(state, (floating, run) => {
+    const base = floating ?? { type: "floating", allowOverlap: true };
+    const next: EditorImageFloatingLayout = {
+      ...base,
+      type: "floating",
+      wrap: base.wrap === "none" ? base.wrap : (base.wrap ?? "square"),
+      behindDoc: base.behindDoc,
+      positionH,
+      positionV,
+    };
+    return run.kind === "nativeChart" ? sanitizeChartFloating(next) : next;
+  });
 }
 
 /** The side(s) a Square/Tight/Through floating object's text may flow on,
  * matching WordCraft's `arrange.wrapText` and OOXML `@wrapText`. */
 export type FloatingWrapSide = "bothSides" | "left" | "right" | "largest";
 
-/** True when a floating object (image or text box) is selected. */
+/** True when a floating-capable object is selected. */
 export function canSetSelectedFloatingWrapText(state: EditorState): boolean {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
-  return selected !== null;
+  return getSelectedFloatingObjectRun(state) !== null;
 }
 
 /** The current wrap side of the selected floating object (defaults to
@@ -644,85 +400,29 @@ export function canSetSelectedFloatingWrapText(state: EditorState): boolean {
 export function getSelectedFloatingWrapText(
   state: EditorState,
 ): FloatingWrapSide | null {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
+  const selected = getSelectedFloatingObjectRun(state);
   if (!selected) return null;
-  if (selected.run.kind === "image") {
-    return selected.run.image.floating?.wrapText ?? "bothSides";
-  }
-  if (selected.run.kind === "textBox") {
-    return selected.run.textBox.floating?.wrapText ?? "bothSides";
-  }
-  return null;
+  return readRunFloatingLayout(selected.run)?.wrapText ?? "bothSides";
 }
 
 /**
  * WordCraft's `arrange.wrapText`: sets which side(s) of the selected Square,
- * Tight or Through wrapped object text flows on (`bothSides` clears it). A
- * no-op when no floating object is selected.
+ * Tight or Through wrapped object text flows on (`bothSides` clears it).
+ * Authored charts only support both sides. A no-op when no object is selected.
  */
 export function setSelectedFloatingWrapText(
   state: EditorState,
   side: FloatingWrapSide,
 ): EditorState {
-  const selected = getSelectedObjectRun(
-    state,
-    (run): boolean => run.kind === "image" || run.kind === "textBox",
-  );
+  const selected = getSelectedFloatingObjectRun(state);
   if (!selected) return state;
-
-  const patchFloating = (
-    floating: EditorImageFloatingLayout | undefined,
-  ): EditorImageFloatingLayout | undefined => {
+  if (selected.run.kind === "nativeChart" && side !== "bothSides") return state;
+  return patchSelectedFloatingRunLayout(state, (floating) => {
     if (!floating) return floating;
     if (side === "bothSides") {
       const { wrapText: _removed, ...rest } = floating;
       return rest;
     }
     return { ...floating, wrapText: side };
-  };
-
-  const { paragraphIndex, run: targetRun } = selected;
-  const paragraphs = getParagraphs(state);
-  const nextParagraphs = paragraphs.map(
-    (candidate, candidateIndex): EditorParagraphNode => {
-      if (candidateIndex !== paragraphIndex) return cloneParagraph(candidate);
-      return {
-        ...cloneParagraph(candidate),
-        runs: candidate.runs.map((run): EditorTextRun => {
-          if (run.id !== targetRun.id) return cloneRun(run);
-          if (run.kind === "image") {
-            return {
-              ...run,
-              image: {
-                ...run.image,
-                floating: patchFloating(run.image.floating),
-              },
-            };
-          }
-          if (run.kind === "textBox") {
-            return {
-              ...run,
-              textBox: {
-                ...run.textBox,
-                floating: patchFloating(run.textBox.floating),
-              },
-            };
-          }
-          return cloneRun(run);
-        }),
-      };
-    },
-  );
-
-  return cloneStateWithParagraphs(
-    state,
-    nextParagraphs,
-    preserveSelectionByParagraphOffsets(
-      nextParagraphs,
-      normalizeSelection(state),
-    ),
-  );
+  });
 }

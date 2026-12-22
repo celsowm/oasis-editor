@@ -100,7 +100,7 @@ describe("OX-021 P authored chart resize core", () => {
           ...state.document,
           settings: {
             ...state.document.settings,
-            documentProtection: { enforcement: true },
+            documentProtection: { enforcement: true, sourceXml: "" },
           },
         },
       }),
