@@ -318,13 +318,18 @@ for (const file of files) {
       }
     }
 
-    // Take a screenshot for evidence
-    const screenshotPath = resolve(output, file.replace(/\.docx$/, ".png"));
-    const snapResult = spawnSync("screencapture", ["-x", screenshotPath], {
-      encoding: "utf8",
-    });
-    if (snapResult.status === 0 && existsSync(screenshotPath)) {
-      docEntry.screenshot = screenshotPath;
+    // `screencapture -x` records the WHOLE screen, including unrelated
+    // windows (remote sessions, terminals, other projects). It is therefore
+    // opt-in: set WORD_ORACLE_SCREENSHOTS=1 only on a clean desktop, and do
+    // not publish or commit the images. They do not prove chart rendering.
+    if (process.env.WORD_ORACLE_SCREENSHOTS === "1") {
+      const screenshotPath = resolve(output, file.replace(/\.docx$/, ".png"));
+      const snapResult = spawnSync("screencapture", ["-x", screenshotPath], {
+        encoding: "utf8",
+      });
+      if (snapResult.status === 0 && existsSync(screenshotPath)) {
+        docEntry.screenshot = screenshotPath;
+      }
     }
 
     docEntry.pages = 1;

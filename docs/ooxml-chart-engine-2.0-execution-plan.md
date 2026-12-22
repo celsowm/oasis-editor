@@ -1,6 +1,6 @@
 # Oasis Chart Engine 2.0 — execution plan
 
-Status: proposed, not implemented or qualified
+Status: partially implemented (see section 15); not fully qualified
 Date: 2026-12-22
 Audit baseline: main @ 067c6e8272841eb3aa60a7332481a318713d7618 (v0.0.524)
 Track: OX-021 P–Y (continuation of [native chart execution](./ooxml-native-chart-execution.md))
@@ -317,3 +317,49 @@ test(charts): qualify authored resize across browsers and OOXML round-trip
 
 **Start with P, not new chart families.** No change in this document itself
 implements a feature or certifies compatibility.
+
+## 15. Execution status (2026-12-22)
+
+Evidence recorded per slice. "Done" means implemented, unit-tested and, where
+a UI exists, driven once in Chromium. It does not mean qualified for Word
+visual fidelity.
+
+| Slice | State | Commits |
+| --- | --- | --- |
+| P resize | core and wiring done; browser matrix not run | ba305a2d, ff62d823 |
+| Q placement | core and wiring done (inline, square, top-and-bottom, front, behind); undo/redo, table and multi-page cases not tested | 83a4b56e, 74bfb0b6 |
+| R design | registry, command, ribbon gallery (quick layout, colors, styles) | 5ab56ba1, 5ad978d8, 5e4a876b, b0788ec6 |
+| S data grid | paste TSV/CSV, transpose, series reorder core; paste, transpose and Edit Data ribbon button wired. Rectangular selection, insert/delete rows and columns, number formats and imported-chart range resizing are not done | 9cc5d852, 5110ddf3 |
+| T selection | element model, hit testing and a transient overlay for authored inline charts. Keyboard/list alternative, double-click editor and imported/floating charts are not done | 4ad840cd, a28f1947 |
+| U inspector | chart area fill, direct series colour, title text, value-axis range, legend position, gridlines. Plot-area and per-point formatting are not done | dc9105f8, 5e8912dd, 8482e0cb |
+| V axes and series | value-axis min/max/major unit, logarithmic axis, linear trendline, fixed-value error bars. Date and secondary axes, multi-level categories and filtering are not done | 947d7615, c86df485, 5f611f2f, b3202b9b |
+| W families | not started | |
+| X composition | not started | |
+| Y qualification | partial, below | |
+
+### Qualification evidence
+
+- Repository gates before each push: typecheck, lint (no errors), the full
+  vitest suite, import graph, native-element guard, ribbon audit and icon
+  inventory. All passed for the commits above.
+- CI on the pushed heads: Build and Deploy Demo, Publish npm Package, OOXML
+  Compatibility and the Chromium browser workflows completed successfully for
+  the heads before 8482e0cb. Heads from a28f1947 onward were not all confirmed
+  when this section was written.
+- Word for the web (Safari, signed-in account), measured with
+  `scripts/ooxml/word-oracle-safari.mjs`: 10 generated charts (resized, two
+  floating wraps, fixed and logarithmic axis, trendline, error bars, area fill,
+  series colour, warm palette with quick layout) all opened with no repair
+  prompt. This is an open/no-repair result only. Rendering fidelity and
+  editable-chart round-trip in desktop Word were not measured.
+- The oracle's screenshots were full-screen captures and are not evidence of
+  chart rendering; they were discarded and the runner now takes them only when
+  `WORD_ORACLE_SCREENSHOTS=1`.
+
+### Skipped or not run
+
+- Firefox and WebKit runs of the new chart UI; zoom 50/100/150/200% matrix.
+- Independent OPC/SDK validation of the new corpus beyond the existing gates.
+- Licensed desktop Word runner.
+- Three-cycle edit/export/reimport mutation tests for imported charts.
+
