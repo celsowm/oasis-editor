@@ -53,6 +53,7 @@ import type { ChartInspectorState } from "@/ui/overlays/ChartFormatInspector.js"
 import {
   chartElementsFor,
   resolveChartElementAt,
+  stepChartElement,
 } from "@/ui/app/chartElementSelection.js";
 import type { DragPreviewStore } from "@/ui/canvas/dragPreview.js";
 import type { InteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
@@ -847,8 +848,30 @@ function createEditorInteractionRuntimeImpl(
     chartWasSelectedAtPress = Boolean(selectedAuthoredChartBox());
   };
   const captureEscape = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" || !chartElementId()) return;
-    setChartElementId(null);
+    if (event.key === "Escape" && chartElementId()) {
+      setChartElementId(null);
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    // Keyboard alternative to clicking: Alt+ArrowDown enters the element
+    // walk from a selected chart; arrows then step through the elements.
+    const current = chartElementId();
+    const enter = !current && event.altKey && event.key === "ArrowDown";
+    const step =
+      current && !event.altKey && !event.ctrlKey && !event.metaKey
+        ? event.key === "ArrowRight" || event.key === "ArrowDown"
+          ? 1
+          : event.key === "ArrowLeft" || event.key === "ArrowUp"
+            ? -1
+            : 0
+        : 0;
+    if (!enter && !step) return;
+    const resolved = authoredChartElements();
+    if (!resolved) return;
+    const next = stepChartElement(resolved.elements, current, step || 1);
+    if (!next) return;
+    setChartElementId(next.id);
     event.preventDefault();
     event.stopPropagation();
   };

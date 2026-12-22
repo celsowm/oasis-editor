@@ -39,3 +39,22 @@ export function resolveChartElementAt(
   const hit = hitTestChartElement(elements, { x: localX, y: localY });
   return hit && hit.role !== "chartArea" ? hit : null;
 }
+
+/**
+ * Keyboard walk over the selectable elements (never the bare chart area), in
+ * the scene's stable order. From no selection, forward enters at the first
+ * element and backward at the last; the walk wraps at both ends.
+ */
+export function stepChartElement(
+  elements: readonly ChartElement[],
+  currentId: string | null,
+  direction: 1 | -1,
+): ChartElement | null {
+  const walkable = elements.filter((element) => element.role !== "chartArea");
+  if (walkable.length === 0) return null;
+  const at = currentId
+    ? walkable.findIndex((element) => element.id === currentId)
+    : -1;
+  if (at < 0) return direction === 1 ? walkable[0]! : walkable.at(-1)!;
+  return walkable[(at + direction + walkable.length) % walkable.length]!;
+}

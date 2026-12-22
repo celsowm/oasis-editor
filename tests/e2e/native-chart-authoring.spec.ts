@@ -98,3 +98,28 @@ test("chart: resize previews live while the button is held", async ({
   expect(Math.abs((after?.x ?? 0) - (during?.x ?? 0))).toBeLessThanOrEqual(2);
   expect(Math.abs((after?.y ?? 0) - (during?.y ?? 0))).toBeLessThanOrEqual(2);
 });
+
+test("chart: keyboard walks inner elements without the pointer", async ({
+  page,
+}) => {
+  await openEditor(page);
+  await insertBarChart(page);
+  const pageBox = await page
+    .locator('[data-testid="editor-page"][data-renderer="canvas"]')
+    .first()
+    .boundingBox();
+  if (!pageBox) throw new Error("page not found");
+  await page.mouse.click(pageBox.x + 340, pageBox.y + 240);
+
+  const overlay = page.getByTestId("editor-chart-element-overlay");
+  await expect(overlay).toHaveCount(0);
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(overlay).toBeVisible({ timeout: 10_000 });
+  const first = await overlay.boundingBox();
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(async () => JSON.stringify(await overlay.boundingBox()))
+    .not.toBe(JSON.stringify(first));
+  await page.keyboard.press("Escape");
+  await expect(overlay).toHaveCount(0);
+});

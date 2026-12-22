@@ -3,6 +3,7 @@ import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
 import {
   chartElementsFor,
   resolveChartElementAt,
+  stepChartElement,
 } from "@/ui/app/chartElementSelection.js";
 
 function cache<T>(values: T[]) {
@@ -36,5 +37,34 @@ describe("OX-021 T chart element selection wiring helper", () => {
 
   it("yields no elements for a chart that cannot be laid out", () => {
     expect(chartElementsFor(model, 10, 10)).toEqual([]);
+  });
+});
+
+describe("OX-021 T keyboard element walk", () => {
+  const els = chartElementsFor(model, 480, 288);
+  const walkable = els.filter((e) => e.role !== "chartArea");
+
+  it("enters at the first element forward and the last backward", () => {
+    expect(stepChartElement(els, null, 1)?.id).toBe(walkable[0]!.id);
+    expect(stepChartElement(els, null, -1)?.id).toBe(walkable.at(-1)!.id);
+  });
+
+  it("steps and wraps, never landing on the chart area", () => {
+    let id: string | null = null;
+    const seen: string[] = [];
+    for (let i = 0; i < walkable.length + 1; i += 1) {
+      id = stepChartElement(els, id, 1)!.id;
+      seen.push(id);
+    }
+    expect(seen.slice(0, walkable.length)).toEqual(walkable.map((e) => e.id));
+    expect(seen.at(-1)).toBe(walkable[0]!.id);
+    expect(seen.some((s) => s.startsWith("chartArea"))).toBe(false);
+    expect(stepChartElement(els, walkable[0]!.id, -1)?.id).toBe(
+      walkable.at(-1)!.id,
+    );
+  });
+
+  it("returns null when nothing is selectable", () => {
+    expect(stepChartElement([], null, 1)).toBeNull();
   });
 });
