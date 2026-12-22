@@ -5,6 +5,8 @@ import {
   type ChartSeriesModel,
   type NativeChartModel,
 } from "@/ooxml/word/nativeChartModel.js";
+import { isValidValueAxisScale } from "@/ooxml/word/nativeChartModel.js";
+import type { NativeChartValueAxisScale } from "@/ooxml/word/nativeChartModel.js";
 import { escapeXml } from "./xmlUtils.js";
 
 /** DrawingML chart namespace used by generated `word/charts/chartN.xml`. */
@@ -291,10 +293,18 @@ function serializeValueAxis(options: {
   majorGridlines?: boolean;
   visible?: boolean;
   title?: string;
+  scale?: NativeChartValueAxisScale;
 }): string {
+  const scale =
+    options.scale && isValidValueAxisScale(options.scale)
+      ? options.scale
+      : undefined;
   return (
     `<c:valAx><c:axId val="${options.axId}"/>` +
-    '<c:scaling><c:orientation val="minMax"/></c:scaling>' +
+    '<c:scaling><c:orientation val="minMax"/>' +
+    (scale?.max !== undefined ? `<c:max val="${scale.max}"/>` : "") +
+    (scale?.min !== undefined ? `<c:min val="${scale.min}"/>` : "") +
+    "</c:scaling>" +
     `<c:delete val="${options.visible !== false ? "0" : "1"}"/>` +
     `<c:axPos val="${options.position}"/>` +
     (options.majorGridlines ? "<c:majorGridlines/>" : "") +
@@ -307,6 +317,9 @@ function serializeValueAxis(options: {
     `<c:crossAx val="${options.crossAx}"/>` +
     '<c:crosses val="autoZero"/>' +
     `<c:crossBetween val="${options.crossBetween}"/>` +
+    (scale?.majorUnit !== undefined
+      ? `<c:majorUnit val="${scale.majorUnit}"/>`
+      : "") +
     (options.title
       ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1200"/><a:t>${escapeXml(options.title)}</a:t></a:r></a:p></c:rich></c:tx></c:title>`
       : "") +
@@ -344,6 +357,7 @@ function serializeAxes(
         majorGridlines: gridlines,
         visible: valVisible,
         title: valTitle,
+        scale: model.valueAxisScale,
       })
     );
   }
@@ -366,6 +380,7 @@ function serializeAxes(
       majorGridlines: gridlines,
       visible: valVisible,
       title: valTitle,
+      scale: model.valueAxisScale,
     })
   );
 }

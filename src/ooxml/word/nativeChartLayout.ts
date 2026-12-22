@@ -1,4 +1,6 @@
+import { isValidValueAxisScale } from "@/ooxml/word/nativeChartModel.js";
 import type {
+  NativeChartValueAxisScale,
   ChartCache,
   ChartLabelPosition,
   NativeChartModel,
@@ -105,6 +107,7 @@ function linearScale(
   horizontal: boolean,
   plot: ChartBox,
   includeZero: boolean,
+  fixed?: NativeChartValueAxisScale,
 ): LinearScale | undefined {
   let magnitude = 0;
   for (const value of values) magnitude = Math.max(magnitude, Math.abs(value));
@@ -123,6 +126,35 @@ function linearScale(
     } else {
       low -= 1;
       high += 1;
+    }
+  }
+  if (fixed && isValidValueAxisScale(fixed)) {
+    const lo = fixed.min ?? low * magnitude;
+    const hi = fixed.max ?? high * magnitude;
+    if (lo < hi) {
+      low = lo / magnitude;
+      high = hi / magnitude;
+      if (fixed.majorUnit) {
+        const unit = fixed.majorUnit;
+        const count = Math.floor((hi - lo) / unit + 1e-9);
+        const fixedPosition = (value: number): number => {
+          const f = (value - lo) / (hi - lo);
+          return horizontal
+            ? plot.x + f * plot.width
+            : plot.y + (1 - f) * plot.height;
+        };
+        const stepped = Array.from(
+          { length: count + 1 },
+          (_, i) => lo + i * unit,
+        );
+        return {
+          position: fixedPosition,
+          ticks: stepped.map((value) => ({
+            value,
+            position: fixedPosition(value),
+          })),
+        };
+      }
     }
   }
   const position = (value: number): number => {
@@ -343,7 +375,13 @@ export function layoutNativeChart(
     }
     if (!xValues.length) return unsupported("empty-scatter-data");
     const xScale = linearScale(xValues, true, plot, false);
-    const yScale = linearScale(yValues, false, plot, false);
+    const yScale = linearScale(
+      yValues,
+      false,
+      plot,
+      false,
+      model.valueAxisScale,
+    );
     if (!xScale || !yScale) return unsupported("invalid-scatter-scale");
     scene.ticks = yScale.ticks;
     scene.xTicks = xScale.ticks;
@@ -437,7 +475,7 @@ export function layoutNativeChart(
     // Percent shares always live within at least [-1, 1]; keep zero baseline.
     all.push(0, 1);
   }
-  const scale = linearScale(all, horizontal, plot, true);
+  const scale = linearScale(all, horizontal, plot, true, model.valueAxisScale);
   if (!scale) return unsupported("invalid-cartesian-scale");
   scene.ticks = scale.ticks;
   const position = scale.position;

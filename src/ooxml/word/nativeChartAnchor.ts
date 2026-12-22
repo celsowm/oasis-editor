@@ -198,12 +198,8 @@ export function readNativeChartAnchor(
       },
       locked: bool(anchor.getAttribute("locked")),
       allowOverlap: bool(anchor.getAttribute("allowOverlap")),
-      ...(horizontalPosition.align
-        ? { alignH: horizontalPosition.align }
-        : {}),
-      ...(verticalPosition.align
-        ? { alignV: verticalPosition.align }
-        : {}),
+      ...(horizontalPosition.align ? { alignH: horizontalPosition.align } : {}),
+      ...(verticalPosition.align ? { alignV: verticalPosition.align } : {}),
     };
   } catch {
     return undefined;

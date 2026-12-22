@@ -10,6 +10,7 @@ export const DEFAULT_NATIVE_CHART_AXIS_IDS: readonly [string, string] = [
   "50000002",
 ];
 
+const NUMERIC_VALUE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const MAX_XML_LENGTH = 4_000_000;
 export const NATIVE_CHART_MAX_POINTS = 10_000;
 export const NATIVE_CHART_MAX_SERIES = 128;
@@ -80,6 +81,34 @@ export interface NativeChartStyleConfig {
   seriesColors?: string[];
 }
 
+/** Explicit value-axis scale; absent fields stay automatic. */
+export interface NativeChartValueAxisScale {
+  min?: number;
+  max?: number;
+  majorUnit?: number;
+}
+
+/** True when the scale is internally consistent and finite. */
+export function isValidValueAxisScale(
+  scale: NativeChartValueAxisScale,
+): boolean {
+  const { min, max, majorUnit } = scale;
+  for (const v of [min, max, majorUnit]) {
+    if (v !== undefined && !Number.isFinite(v)) return false;
+  }
+  if (min !== undefined && max !== undefined && min >= max) return false;
+  if (majorUnit !== undefined) {
+    if (majorUnit <= 0) return false;
+    if (
+      min !== undefined &&
+      max !== undefined &&
+      (max - min) / majorUnit > 1000
+    )
+      return false;
+  }
+  return true;
+}
+
 export interface NativeChartModel {
   kind: ChartKind;
   title?: string;
@@ -103,6 +132,8 @@ export interface NativeChartModel {
   scatterStyle?: string;
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
+  /** Explicit value-axis min/max/major unit (OX-021 V). */
+  valueAxisScale?: NativeChartValueAxisScale;
 }
 
 export type NativeChartParseResult =
@@ -435,6 +466,23 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const valueAxisStyle = valueAxis ? axisStyle(valueAxis) : undefined;
     const gridlines = valueAxis ? gridlinesVisible(valueAxis) : undefined;
 
+    const scaleNode = valueAxis && child(valueAxis, "scaling");
+    const numericVal = (el: XmlElement | undefined): number | undefined => {
+      const raw = attr(el)?.trim();
+      return raw && NUMERIC_VALUE.test(raw) ? Number(raw) : undefined;
+    };
+    const parsedScale: NativeChartValueAxisScale = {};
+    const scaleMin = scaleNode && numericVal(child(scaleNode, "min"));
+    const scaleMax = scaleNode && numericVal(child(scaleNode, "max"));
+    const scaleUnit = valueAxis && numericVal(child(valueAxis, "majorUnit"));
+    if (scaleMin !== undefined) parsedScale.min = scaleMin;
+    if (scaleMax !== undefined) parsedScale.max = scaleMax;
+    if (scaleUnit !== undefined) parsedScale.majorUnit = scaleUnit;
+    const valueAxisScale =
+      Object.keys(parsedScale).length && isValidValueAxisScale(parsedScale)
+        ? parsedScale
+        : undefined;
+
     const style: NativeChartStyleConfig = {};
     if (chartStyle) style.chartStyle = chartStyle;
     if (titleVisible !== undefined || title) {
@@ -479,6 +527,7 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
           ? { scatterStyle }
           : {}),
         ...(Object.keys(style).length ? { style } : {}),
+        ...(valueAxisScale ? { valueAxisScale } : {}),
         axisIds: groupAxisIds,
         series,
       },

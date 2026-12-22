@@ -13,6 +13,8 @@ import type {
 } from "@/ooxml/word/nativeChartModel.js";
 export type { NativeChartModel, NativeChartStyleConfig };
 import {
+  isValidValueAxisScale,
+  type NativeChartValueAxisScale,
   DEFAULT_NATIVE_CHART_AXIS_IDS,
   NATIVE_CHART_MAX_POINTS,
   NATIVE_CHART_MAX_SERIES,
@@ -771,6 +773,9 @@ export function nativeChartDataModelEqual(
     left.holeSize !== right.holeSize ||
     left.varyColors !== right.varyColors ||
     left.scatterStyle !== right.scatterStyle ||
+    left.valueAxisScale?.min !== right.valueAxisScale?.min ||
+    left.valueAxisScale?.max !== right.valueAxisScale?.max ||
+    left.valueAxisScale?.majorUnit !== right.valueAxisScale?.majorUnit ||
     !nativeChartStyleEqual(left.style, right.style) ||
     !nativeChartDataLabelsEqual(left.dataLabels, right.dataLabels) ||
     left.axisIds.length !== right.axisIds.length ||
@@ -1117,6 +1122,7 @@ export interface UpdateNativeChartPropertiesOptions {
   varyColors?: boolean | null;
   scatterStyle?: string | null;
   style?: NativeChartStyleConfig | null;
+  valueAxisScale?: NativeChartValueAxisScale | null;
 }
 
 /**
@@ -1191,6 +1197,7 @@ function convertChartModel(
   if (model.numberFormat) next.numberFormat = model.numberFormat;
   if (model.dataLabels) next.dataLabels = { ...model.dataLabels };
   if (model.style) next.style = { ...model.style };
+  if (model.valueAxisScale) next.valueAxisScale = { ...model.valueAxisScale };
   return next;
 }
 
@@ -1223,8 +1230,11 @@ export function updateSelectedNativeChartProperties(
     options.holeSize !== undefined ||
     options.varyColors !== undefined ||
     options.scatterStyle !== undefined ||
-    options.style !== undefined;
+    options.style !== undefined ||
+    options.valueAxisScale !== undefined;
   if (!hasChange) return state;
+  if (options.valueAxisScale && !isValidValueAxisScale(options.valueAxisScale))
+    return state;
 
   const nextKind =
     options.kind && SUPPORTED_KINDS.has(options.kind)
@@ -1285,6 +1295,11 @@ export function updateSelectedNativeChartProperties(
   if (options.style !== undefined) {
     if (options.style === null) delete next.style;
     else next.style = { ...options.style };
+  }
+
+  if (options.valueAxisScale !== undefined) {
+    if (options.valueAxisScale === null) delete next.valueAxisScale;
+    else next.valueAxisScale = { ...options.valueAxisScale };
   }
 
   if (nativeChartDataModelEqual(chart.model, next)) return state;
