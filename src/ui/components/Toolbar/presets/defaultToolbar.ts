@@ -806,6 +806,22 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     content: { kind: "custom", render: (api) => ChartTypeGallery({ api }) },
   });
 
+  // --- Chart Design (contextual tab): Data group (OX-021 S) ---
+  items.push({
+    type: "button",
+    id: "editor-toolbar-chart-edit-data",
+    testId: "editor-toolbar-chart-edit-data",
+    tab: "chartDesign",
+    group: "chartData",
+    row: 1,
+    ribbonSize: "large",
+    iconName: "table",
+    labelKey: "chart.editData",
+    tooltipKey: "chart.editData",
+    isVisible: (api) => api.commands.state("chartContext").isEnabled,
+    command: "openNativeChartData",
+  });
+
   // --- Chart Design (contextual tab): Styles group (OX-021 R) ---
   for (const [id, kind, icon, key, row] of [
     [

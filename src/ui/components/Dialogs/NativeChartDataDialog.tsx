@@ -28,6 +28,11 @@ import {
   type NativeChartDataError,
   type NativeChartDataParseResult,
 } from "@/core/commands/nativeChartData.js";
+import {
+  parseDelimitedGrid,
+  pasteGridIntoDraft,
+  transposeDraft,
+} from "@/core/nativeChartDataGrid.js";
 import { Button } from "@/ui/public/Button.js";
 import { IconButton } from "@/ui/public/IconButton.js";
 import { StatusText } from "@/ui/public/StatusText.js";
@@ -255,6 +260,44 @@ export function NativeChartDataDialog(
     if (focusCell(table, nextRow, nextCol)) event.preventDefault();
   };
 
+  /**
+   * Multi-cell paste (TSV/CSV) anchored at the focused cell. Single values
+   * keep the browser's default text paste. Source-backed charts keep their
+   * fixed shape, so a paste that would grow them is ignored.
+   */
+  const handleGridPaste = (event: ClipboardEvent): void => {
+    const current = draft();
+    if (!current || current.kind === "scatterChart") return;
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    if (!/[\t\r\n]/.test(text.replace(/[\r\n]+$/, ""))) return;
+    const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      "[data-grid-row]",
+    );
+    const row = Number(cell?.getAttribute("data-grid-row"));
+    const col = Number(cell?.getAttribute("data-grid-col"));
+    if (!cell || !Number.isInteger(row) || !Number.isInteger(col)) return;
+    const grid = parseDelimitedGrid(text);
+    if (!grid) return;
+    const next = pasteGridIntoDraft(current, row, col, grid);
+    event.preventDefault();
+    if (!next) return;
+    if (
+      props.sourceBacked &&
+      (next.pointCount !== current.pointCount ||
+        next.series.length !== current.series.length)
+    ) {
+      return;
+    }
+    setDraft(next);
+  };
+
+  const transpose = (): void => {
+    const current = draft();
+    if (!current) return;
+    const next = transposeDraft(current);
+    if (next) setDraft(next);
+  };
+
   const apply = (): void => {
     const current = draft();
     if (!current || !canApply()) return;
@@ -315,6 +358,16 @@ export function NativeChartDataDialog(
                   <Button
                     variant="secondary"
                     size="sm"
+                    icon="rotate-ccw"
+                    disabled={fixedShape() || scatter()}
+                    data-testid="editor-native-chart-data-transpose"
+                    onClick={transpose}
+                  >
+                    {t("dialog.nativeChartData.transpose")}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     icon="plus"
                     disabled={atLimitPoints()}
                     data-testid="editor-native-chart-data-add-point"
@@ -336,7 +389,10 @@ export function NativeChartDataDialog(
                 </StatusText>
               </div>
 
-              <div class="oasis-editor-native-chart-data-grid">
+              <div
+                class="oasis-editor-native-chart-data-grid"
+                onPaste={handleGridPaste}
+              >
                 <Show
                   when={scatter()}
                   fallback={

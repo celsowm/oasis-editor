@@ -617,6 +617,7 @@ export const ptBR = {
   "dialog.nativeChartData.sourceHelp":
     "Este gráfico está conectado a uma pasta de trabalho incorporada. Valores, nomes e categorias são salvos nos dois; a quantidade de séries e pontos permanece fixa.",
   "dialog.nativeChartData.addSeries": "Adicionar Série",
+  "dialog.nativeChartData.transpose": "Alternar Linhas/Colunas",
   "dialog.nativeChartData.addCategory": "Adicionar Categoria",
   "dialog.nativeChartData.addPoint": "Adicionar Ponto",
   "dialog.nativeChartData.category": "Categoria",
@@ -829,6 +830,8 @@ export const ptBR = {
   "ribbon.group.alignment": "Alinhamento",
   "ribbon.group.size": "Tamanho",
   "ribbon.group.imageStyles": "Estilos de Imagem",
+  "ribbon.group.chartData": "Dados",
+  "chart.editData": "Editar Dados",
   "ribbon.group.chartStyles": "Estilos do Gráfico",
   "chart.quickLayout": "Layout Rápido",
   "chart.changeColors": "Alterar Cores",

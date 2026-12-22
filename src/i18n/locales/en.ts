@@ -612,6 +612,7 @@ export const en = {
   "dialog.nativeChartData.sourceHelp":
     "This chart is connected to an embedded workbook. Values, names and categories are saved to both; the series and point count stay fixed.",
   "dialog.nativeChartData.addSeries": "Add Series",
+  "dialog.nativeChartData.transpose": "Switch Rows/Columns",
   "dialog.nativeChartData.addCategory": "Add Category",
   "dialog.nativeChartData.addPoint": "Add Point",
   "dialog.nativeChartData.category": "Category",
@@ -823,6 +824,8 @@ export const en = {
   "ribbon.group.alignment": "Alignment",
   "ribbon.group.size": "Size",
   "ribbon.group.imageStyles": "Picture Styles",
+  "ribbon.group.chartData": "Data",
+  "chart.editData": "Edit Data",
   "ribbon.group.chartStyles": "Chart Styles",
   "chart.quickLayout": "Quick Layout",
   "chart.changeColors": "Change Colors",
