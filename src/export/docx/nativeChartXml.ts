@@ -170,6 +170,11 @@ function serializeSeries(
     const symbol = style === "line" || style === "smooth" ? "none" : "circle";
     parts.push(`<c:marker><c:symbol val="${symbol}"/></c:marker>`);
   }
+  if (series.trendline?.kind === "linear" && model.kind !== "scatterChart") {
+    parts.push(
+      '<c:trendline><c:trendlineType val="linear"/><c:dispRSqr val="0"/><c:dispEq val="0"/></c:trendline>',
+    );
+  }
   if (model.kind === "scatterChart") {
     if (series.xValues) {
       parts.push(

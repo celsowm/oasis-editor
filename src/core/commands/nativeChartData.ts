@@ -752,6 +752,7 @@ export function nativeChartDataModelEqual(
       (a.name ?? "") !== (b.name ?? "") ||
       a.formatCode !== b.formatCode ||
       a.seriesColor !== b.seriesColor ||
+      a.trendline?.kind !== b.trendline?.kind ||
       !numberCacheEqual(a.values, b.values) ||
       !stringCacheEqual(a.categories, b.categories) ||
       !numberCacheEqual(
@@ -1124,6 +1125,8 @@ export interface UpdateNativeChartPropertiesOptions {
   scatterStyle?: string | null;
   style?: NativeChartStyleConfig | null;
   valueAxisScale?: NativeChartValueAxisScale | null;
+  /** Toggle a linear trendline on one series (by series index). */
+  trendline?: { series: number; enabled: boolean };
 }
 
 /**
@@ -1174,6 +1177,8 @@ function convertChartModel(
       }
       if (series.formatCode) nextSeries.formatCode = series.formatCode;
       if (series.seriesColor) nextSeries.seriesColor = series.seriesColor;
+      if (series.trendline && nextKind !== "scatterChart" && !isRadial)
+        nextSeries.trendline = { ...series.trendline };
       return nextSeries;
     }),
   };
@@ -1232,8 +1237,20 @@ export function updateSelectedNativeChartProperties(
     options.varyColors !== undefined ||
     options.scatterStyle !== undefined ||
     options.style !== undefined ||
-    options.valueAxisScale !== undefined;
+    options.valueAxisScale !== undefined ||
+    options.trendline !== undefined;
   if (!hasChange) return state;
+  if (options.trendline) {
+    const target = chart.model.series.find(
+      (s) => s.index === options.trendline!.series,
+    );
+    const family =
+      chart.model.kind === "barChart" || chart.model.kind === "lineChart";
+    const stacked =
+      chart.model.grouping === "stacked" ||
+      chart.model.grouping === "percentStacked";
+    if (!target || !family || stacked) return state;
+  }
   if (options.valueAxisScale && !isValidValueAxisScale(options.valueAxisScale))
     return state;
   if (options.valueAxisScale?.logBase !== undefined) {
@@ -1304,6 +1321,16 @@ export function updateSelectedNativeChartProperties(
     else next.style = { ...options.style };
   }
 
+  if (options.trendline) {
+    const { series: seriesIndex, enabled } = options.trendline;
+    next.series = next.series.map((s) => {
+      if (s.index !== seriesIndex) return s;
+      const { trendline: _drop, ...rest } = s;
+      return enabled
+        ? { ...rest, trendline: { kind: "linear" as const } }
+        : rest;
+    });
+  }
   if (options.valueAxisScale !== undefined) {
     if (options.valueAxisScale === null) delete next.valueAxisScale;
     else next.valueAxisScale = { ...options.valueAxisScale };

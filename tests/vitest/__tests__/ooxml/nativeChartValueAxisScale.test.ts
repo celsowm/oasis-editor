@@ -166,3 +166,63 @@ describe("OX-021 V value axis scale", () => {
     expect(next).not.toBe(state);
   });
 });
+
+describe("OX-021 V linear trendline", () => {
+  const line: NativeChartModel = {
+    ...base,
+    series: [
+      {
+        index: 0,
+        order: 0,
+        name: "S",
+        categories: cache(["a", "b", "c", "d"]),
+        values: cache([2, 4, 6, 8]),
+        trendline: { kind: "linear" },
+      },
+    ],
+  };
+
+  it("draws a least-squares line across the first and last points", () => {
+    const s = scene(line);
+    const lines = s.primitives.filter((p) => p.kind === "line");
+    expect(lines).toHaveLength(1);
+    const t = lines[0]!;
+    if (t.kind !== "line") throw Error("line");
+    const bars = s.primitives.filter((p) => p.kind === "rect");
+    // Perfectly linear data: the fitted ends sit at the bar tops.
+    expect(t.from.y).toBeCloseTo((bars[0] as { box: { y: number } }).box.y, 3);
+    expect(t.to.y).toBeCloseTo((bars[3] as { box: { y: number } }).box.y, 3);
+    expect(scene({ ...line, series: [{ ...line.series[0]!, trendline: undefined }] })
+      .primitives.some((p) => p.kind === "line")).toBe(false);
+    expect(
+      scene({ ...line, grouping: "stacked" }).primitives.some((p) => p.kind === "line"),
+    ).toBe(false);
+  });
+
+  it("round-trips through ChartML and toggles via the command", () => {
+    const xml = serializeNativeChartXml(line);
+    expect(xml).toContain('<c:trendline><c:trendlineType val="linear"/>');
+    expect(xml.indexOf("<c:trendline")).toBeLessThan(xml.indexOf("<c:cat>"));
+    const parsed = parseNativeChart(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.series[0]?.trendline).toEqual({ kind: "linear" });
+
+    const state = selectedChart();
+    const on = updateSelectedNativeChartProperties(state, {
+      trendline: { series: 0, enabled: true },
+    });
+    expect(on).not.toBe(state);
+    expect(
+      updateSelectedNativeChartProperties(on, { trendline: { series: 0, enabled: true } }),
+    ).toBe(on);
+    expect(
+      updateSelectedNativeChartProperties(state, { trendline: { series: 99, enabled: true } }),
+    ).toBe(state);
+    const off = updateSelectedNativeChartProperties(on, {
+      trendline: { series: 0, enabled: false },
+    });
+    const run = getParagraphs(off)[0]!.runs.find((r) => r.kind === "nativeChart");
+    if (!run || run.kind !== "nativeChart") throw Error("run");
+    expect(run.nativeChart.model.series[0]?.trendline).toBeUndefined();
+  });
+});

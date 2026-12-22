@@ -48,6 +48,8 @@ export interface ChartSeriesModel {
   formatCode?: string;
   /** Per-series colour override (#RRGGBB), from `c:spPr/c:solidFill/c:srgbClr`. */
   seriesColor?: string;
+  /** Linear trendline (`c:trendline`), drawn by the shared layout. */
+  trendline?: { kind: "linear" };
 }
 
 export type ChartLabelPosition = "t" | "b" | "l" | "r" | "ctr";
@@ -307,6 +309,8 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
   }
   const seriesFormat = formatCode(child(element, "numFmt"));
   const seriesColor = seriesColorOverride(element);
+  const trendNode = child(element, "trendline");
+  const trendType = trendNode && attr(child(trendNode, "trendlineType"));
   return {
     index,
     order,
@@ -316,6 +320,9 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     values: cache(values, numeric),
     ...(seriesFormat ? { formatCode: seriesFormat } : {}),
     ...(seriesColor ? { seriesColor } : {}),
+    ...(trendType === "linear"
+      ? { trendline: { kind: "linear" as const } }
+      : {}),
   };
 }
 

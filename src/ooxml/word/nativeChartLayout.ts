@@ -733,5 +733,53 @@ export function layoutNativeChart(
       }
     }
   }
+  if (!stacked && !horizontal && !percent) {
+    for (const [seriesPosition, series] of model.series.entries()) {
+      if (series.trendline?.kind !== "linear") continue;
+      const data = rawValues[seriesPosition]!;
+      const pts: { x: number; y: number }[] = [];
+      for (let index = 0; index < count; index += 1) {
+        const value = data.get(index);
+        if (finite(value)) pts.push({ x: index, y: value });
+      }
+      const fit = linearFit(pts);
+      if (!fit) continue;
+      const at = (index: number): ChartXY => ({
+        x: plot.x + (index + 0.5) * slot,
+        y: position(fit.slope * index + fit.intercept),
+      });
+      scene.primitives.push({
+        kind: "line",
+        from: at(pts[0]!.x),
+        to: at(pts[pts.length - 1]!.x),
+        series: series.index,
+      });
+    }
+  }
   return { kind: "scene", scene };
+}
+
+/** Ordinary least squares over at least two points with distinct x. */
+export function linearFit(
+  points: readonly { x: number; y: number }[],
+): { slope: number; intercept: number } | undefined {
+  const n = points.length;
+  if (n < 2) return undefined;
+  let sx = 0;
+  let sy = 0;
+  for (const p of points) {
+    sx += p.x;
+    sy += p.y;
+  }
+  const mx = sx / n;
+  const my = sy / n;
+  let num = 0;
+  let den = 0;
+  for (const p of points) {
+    num += (p.x - mx) * (p.y - my);
+    den += (p.x - mx) ** 2;
+  }
+  if (den === 0 || !Number.isFinite(num / den)) return undefined;
+  const slope = num / den;
+  return { slope, intercept: my - slope * mx };
 }
