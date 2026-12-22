@@ -572,6 +572,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       selectedFloatingChartBox: interaction.selectedFloatingChartBox,
       selectedAuthoredChartBox: interaction.selectedAuthoredChartBox,
       selectedChartElementBox: interaction.selectedChartElementBox,
+      chartInspector: interaction.chartInspector,
+      onChartPropertiesChange: interaction.updateChartProperties,
       onChartResizeStart: interaction.startChartResize,
       selectedFloatingAnchor,
       selectedTextBoxBox,

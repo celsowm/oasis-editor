@@ -44,6 +44,12 @@ import {
 import type { AnchorDragTarget, CaretBox } from "@/ui/editorUiTypes.js";
 import { createSignal, onCleanup } from "solid-js";
 import type { ChartElement } from "@/ooxml/word/nativeChartElements.js";
+import { resolveChartStyle } from "@/ooxml/word/nativeChartPreviewStyle.js";
+import {
+  updateSelectedNativeChartProperties,
+  type UpdateNativeChartPropertiesOptions,
+} from "@/core/commands/nativeChartData.js";
+import type { ChartInspectorState } from "@/ui/overlays/ChartFormatInspector.js";
 import {
   chartElementsFor,
   resolveChartElementAt,
@@ -789,6 +795,39 @@ function createEditorInteractionRuntimeImpl(
       height: element.bounds.height,
     };
   };
+  const chartInspector = (): ChartInspectorState | null => {
+    const id = chartElementId();
+    const resolved = id ? authoredChartElements() : null;
+    const element = resolved?.elements.find((e) => e.id === id);
+    const selected = getResizableNativeChart(state);
+    if (!resolved || !element || selected?.run.kind !== "nativeChart") {
+      return null;
+    }
+    const model = selected.run.nativeChart.model;
+    const series =
+      element.series === undefined
+        ? undefined
+        : model.series.find((s) => s.index === element.series);
+    const position = series ? model.series.indexOf(series) : -1;
+    const style = resolveChartStyle(state.document.design?.themeData, model);
+    return {
+      left: resolved.box.left + resolved.box.width + 12,
+      // Clear of the floating layout-options button at the chart corner.
+      top: resolved.box.top + 40,
+      role: element.role,
+      ...(series ? { series: series.index } : {}),
+      ...(series?.name ? { seriesName: series.name } : {}),
+      ...(position >= 0 ? { seriesColor: style.seriesColors[position] } : {}),
+      model,
+    };
+  };
+  const updateChartProperties = (
+    options: UpdateNativeChartPropertiesOptions,
+  ): void => {
+    applyTransactionalState((current) =>
+      updateSelectedNativeChartProperties(current, options),
+    );
+  };
   const capturePress = (event: PointerEvent): void => {
     if (event.button !== 0) return;
     chartWasSelectedAtPress = Boolean(selectedAuthoredChartBox());
@@ -1041,6 +1080,8 @@ function createEditorInteractionRuntimeImpl(
     selectedChartBox,
     selectedAuthoredChartBox,
     selectedChartElementBox,
+    chartInspector,
+    updateChartProperties,
     selectedFloatingChartBox,
     startChartResize,
     anchorMarkerDrag,

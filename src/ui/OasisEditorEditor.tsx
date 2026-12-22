@@ -44,6 +44,7 @@ import type {
 import type { EditorComment } from "@/core/model.js";
 import { FloatingAnchorMarkerOverlay } from "./overlays/FloatingAnchorMarkerOverlay.js";
 import { ResizeHandlesOverlay } from "./overlays/ResizeHandlesOverlay.js";
+import { ChartFormatInspector } from "./overlays/ChartFormatInspector.js";
 import { ImageCropPreviewOverlay } from "./overlays/ImageCropPreviewOverlay.js";
 import { TableHandlesOverlay } from "./overlays/TableHandlesOverlay.js";
 import { calculateFitWidthZoom, clampZoom } from "./app/editorZoom.js";
@@ -660,6 +661,15 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                     "pointer-events": "none",
                     "z-index": "4",
                   }}
+                />
+              )}
+            </Show>
+
+            <Show when={overlays().onChartPropertiesChange}>
+              {(onChange) => (
+                <ChartFormatInspector
+                  state={() => overlays().chartInspector?.() ?? null}
+                  onUpdate={onChange()}
                 />
               )}
             </Show>
