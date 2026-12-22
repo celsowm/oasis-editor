@@ -260,6 +260,21 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "chartType",
     row: 1,
   },
+  "editor-toolbar-chart-quick-layout": {
+    tab: "chartDesign",
+    group: "chartStyles",
+    row: 1,
+  },
+  "editor-toolbar-chart-colors": {
+    tab: "chartDesign",
+    group: "chartStyles",
+    row: 1,
+  },
+  "editor-toolbar-chart-styles": {
+    tab: "chartDesign",
+    group: "chartStyles",
+    row: 1,
+  },
   "editor-toolbar-chart-title": {
     tab: "chartDesign",
     group: "chartTitle",

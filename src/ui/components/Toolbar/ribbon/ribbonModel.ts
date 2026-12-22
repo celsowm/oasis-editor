@@ -117,6 +117,7 @@ const GROUP_LABEL_KEYS: Record<string, TranslationKey> = {
   size: "ribbon.group.size",
   imageStyles: "ribbon.group.imageStyles",
   chartType: "ribbon.group.chartType",
+  chartStyles: "ribbon.group.chartStyles",
   chartTitle: "ribbon.group.chartTitle",
   chartLegend: "ribbon.group.chartLegend",
   chartAxes: "ribbon.group.chartAxes",
@@ -256,6 +257,7 @@ const RIBBON_GROUP_ORDER: Partial<Record<RibbonTabId, Record<string, number>>> =
     },
     chartDesign: {
       chartType: 10,
+      chartStyles: 15,
       chartTitle: 20,
       chartLegend: 30,
       chartAxes: 40,
@@ -474,6 +476,7 @@ const RIBBON_GROUP_RESIZE_DEFAULTS: Partial<
   },
   chartDesign: {
     chartType: { priority: 30, collapsedIcon: "chart-column" },
+    chartStyles: { priority: 35, collapsedIcon: "grid" },
     chartTitle: { priority: 40, collapsedIcon: "text" },
     chartLegend: { priority: 50, collapsedIcon: "layout" },
     chartAxes: { priority: 60, collapsedIcon: "grid" },

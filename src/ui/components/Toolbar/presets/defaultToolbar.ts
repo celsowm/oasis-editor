@@ -16,6 +16,7 @@ import { MarginsGroup } from "@/ui/components/Toolbar/groups/MarginsGroup.js";
 import { ShapeGallery } from "@/ui/components/Toolbar/ShapeGallery.js";
 import { ChartGallery } from "@/ui/components/Toolbar/ChartGallery.js";
 import { ChartTypeGallery } from "@/ui/components/Toolbar/ChartTypeGallery.js";
+import { ChartPresetGallery } from "@/ui/components/Toolbar/ChartPresetGallery.js";
 import { SymbolMenu } from "@/ui/components/Toolbar/SymbolMenu.js";
 import { QuickTablesGallery } from "@/ui/components/Toolbar/QuickTablesGallery.js";
 import { TableStyleGallery } from "@/ui/components/Toolbar/TableStyleGallery.js";
@@ -804,6 +805,44 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
     panelClass: "oasis-editor-chart-type-panel",
     content: { kind: "custom", render: (api) => ChartTypeGallery({ api }) },
   });
+
+  // --- Chart Design (contextual tab): Styles group (OX-021 R) ---
+  for (const [id, kind, icon, key, row] of [
+    [
+      "editor-toolbar-chart-quick-layout",
+      "layout",
+      "layout",
+      "chart.quickLayout",
+      1,
+    ],
+    [
+      "editor-toolbar-chart-colors",
+      "palette",
+      "chart-column",
+      "chart.changeColors",
+      1,
+    ],
+    ["editor-toolbar-chart-styles", "style", "grid", "chart.styles", 1],
+  ] as const) {
+    items.push({
+      type: "menu",
+      id,
+      testId: id,
+      tab: "chartDesign",
+      group: "chartStyles",
+      row,
+      ribbonSize: "large",
+      iconName: icon,
+      labelKey: key,
+      tooltipKey: key,
+      isVisible: (api) => api.commands.state("chartContext").isEnabled,
+      panelClass: "oasis-editor-chart-type-panel",
+      content: {
+        kind: "custom",
+        render: (api) => ChartPresetGallery({ api, kind }),
+      },
+    });
+  }
 
   // --- Chart Design (contextual tab): Title group ---
   items.push({
