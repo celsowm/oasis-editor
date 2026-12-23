@@ -24,6 +24,7 @@ export type ChartKind =
   | "doughnutChart"
   | "areaChart"
   | "radarChart"
+  | "bubbleChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -50,6 +51,8 @@ export interface ChartSeriesModel {
   name?: string;
   categories?: ChartCache<string>;
   xValues?: ChartCache<number>;
+  /** Bubble sizes (c:bubbleSize); area scales with the value. */
+  bubbleSizes?: ChartCache<number>;
   values: ChartCache<number>;
   /** Series number format code, used when the value axis has none. */
   formatCode?: string;
@@ -169,7 +172,7 @@ export type NativeChartParseResult =
   | { kind: "opaque"; reason: string };
 
 /** Families projected for display only; authoring never creates them. */
-const IMPORT_ONLY_KINDS = new Set<string>(["radarChart"]);
+const IMPORT_ONLY_KINDS = new Set<string>(["radarChart", "bubbleChart"]);
 
 const SUPPORTED_KINDS = new Set<string>([
   "barChart",
@@ -334,8 +337,11 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
   const name = directName ?? (namePoint && child(namePoint, "v")?.textContent);
   const categories = child(element, "cat");
   const x = child(element, "xVal");
-  const values = child(element, kind === "scatterChart" ? "yVal" : "val");
-  if (!values || (kind === "scatterChart" && !x)) {
+  const xy = kind === "scatterChart" || kind === "bubbleChart";
+  const sizes =
+    kind === "bubbleChart" ? child(element, "bubbleSize") : undefined;
+  const values = child(element, xy ? "yVal" : "val");
+  if (!values || (xy && !x)) {
     throw new Error("missing-series-values");
   }
   const seriesFormat = formatCode(child(element, "numFmt"));
@@ -360,6 +366,7 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     ...(name == null ? {} : { name }),
     ...(categories ? { categories: cache(categories, (value) => value) } : {}),
     ...(x ? { xValues: cache(x, numeric) } : {}),
+    ...(sizes ? { bubbleSizes: cache(sizes, numeric) } : {}),
     values: cache(values, numeric),
     ...(seriesFormat ? { formatCode: seriesFormat } : {}),
     ...(seriesColor ? { seriesColor } : {}),
@@ -556,7 +563,9 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         : [];
     // Scatter axes come in x-then-y order; value labels follow the y axis.
     const valueAxis =
-      kind === "scatterChart" ? matchingValueAxes.at(-1) : matchingValueAxes[0];
+      kind === "scatterChart" || kind === "bubbleChart"
+        ? matchingValueAxes.at(-1)
+        : matchingValueAxes[0];
     const numberFormat =
       formatCode(valueAxis && child(valueAxis, "numFmt")) ??
       series

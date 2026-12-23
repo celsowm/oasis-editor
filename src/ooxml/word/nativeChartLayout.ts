@@ -504,7 +504,8 @@ export function layoutNativeChart(
   const isBar = model.kind === "barChart";
   const isLine = model.kind === "lineChart";
   const isArea = model.kind === "areaChart";
-  const isScatter = model.kind === "scatterChart";
+  const isBubble = model.kind === "bubbleChart";
+  const isScatter = model.kind === "scatterChart" || isBubble;
   if (!isRadial && !isBar && !isLine && !isArea && !isScatter) {
     return unsupported("layout-family-not-supported");
   }
@@ -604,12 +605,26 @@ export function layoutNativeChart(
         text: series.name ?? String(series.index + 1),
       }));
     }
-    const style = model.scatterStyle ?? "lineMarker";
+    const style = isBubble ? "marker" : (model.scatterStyle ?? "lineMarker");
     const drawLine = style !== "marker";
     const drawMarker = style !== "line" && style !== "smooth";
+    // Bubble area is proportional to its size; the largest bubble gets a
+    // provisional radius of a ninth of the plot's short side.
+    let maxSize = 0;
+    if (isBubble) {
+      for (const series of model.series) {
+        for (const point of series.bubbleSizes?.points ?? []) {
+          if (finite(point.value) && point.value > maxSize)
+            maxSize = point.value;
+        }
+      }
+      if (!(maxSize > 0)) return unsupported("empty-bubble-sizes");
+    }
+    const maxRadius = Math.min(plot.width, plot.height) / 9;
     for (const series of model.series) {
       const xs = series.xValues ? indexed(series.xValues) : undefined;
       const ys = indexed(series.values);
+      const sizes = isBubble ? indexed(series.bubbleSizes) : undefined;
       let previous: ChartXY | undefined;
       for (let index = 0; index < count; index += 1) {
         const x = xs ? xs.get(index) : index + 1;
@@ -627,11 +642,20 @@ export function layoutNativeChart(
             series: series.index,
           });
         }
+        let radius = 3;
+        if (sizes) {
+          const size = sizes.get(index);
+          if (!finite(size) || size <= 0) {
+            previous = undefined;
+            continue;
+          }
+          radius = maxRadius * Math.sqrt(size / maxSize);
+        }
         if (drawMarker) {
           scene.primitives.push({
             kind: "marker",
             center: current,
-            radius: 3,
+            radius,
             series: series.index,
             point: index,
           });
