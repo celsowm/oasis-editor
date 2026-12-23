@@ -279,6 +279,13 @@ export function layoutDecoratedChart(
     // e.g. 1000%; data labels only reuse an explicit chart/series format.
     const labelCode = model.numberFormat;
     const tickTexts = base.ticks.map((tick) => format(tick.value));
+    const secondaryFormat = (value: number): string =>
+      options.formatTick
+        ? options.formatTick(value)
+        : formatChartNumber(value, model.secondaryAxis?.numberFormat);
+    const secondaryTexts = (base.secondaryTicks ?? []).map((tick) =>
+      secondaryFormat(tick.value),
+    );
     const categoryTexts = base.categories.map((category) => category.text);
     const legendTexts = base.legend.map((entry) => entry.text);
     const th = lineHeight(options, "tick", tickTexts);
@@ -339,6 +346,11 @@ export function layoutDecoratedChart(
     const contentLeft = left;
     if (base.orientation === "vertical") {
       left += Math.min(maxWidth(options, "tick", tickTexts), width * 0.3) + GAP;
+      if (secondaryTexts.length) {
+        right -=
+          Math.min(maxWidth(options, "tick", secondaryTexts), width * 0.3) +
+          GAP;
+      }
       top += th / 2;
       bottom -= Math.max(ch + GAP, th / 2);
     } else if (base.orientation === "horizontal") {
@@ -456,6 +468,33 @@ export function layoutDecoratedChart(
           horizontal ? "center" : "right",
         ),
       );
+    }
+    const secondaryTicks = scene.secondaryTicks;
+    if (secondaryTicks && !horizontal) {
+      const span = p.height / Math.max(1, secondaryTicks.length - 1);
+      for (const tick of secondaryTicks) {
+        if (th > span) continue;
+        append(
+          scene,
+          run(
+            options,
+            "tick",
+            secondaryFormat(tick.value),
+            {
+              x: x2 + GAP,
+              y: tick.position - th / 2,
+              width: width - PAD - (x2 + GAP),
+              height: th,
+            },
+            "left",
+          ),
+        );
+      }
+      scene.rules.push({
+        kind: "axis",
+        from: { x: x2, y: p.y },
+        to: { x: x2, y: y2 },
+      });
     }
     const xTicks = scene.xTicks;
     if (xTicks) {

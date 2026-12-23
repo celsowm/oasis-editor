@@ -61,6 +61,8 @@ export interface ChartScene {
   ticks: { value: number; position: number }[];
   /** Numeric horizontal axis ticks for scatter charts. */
   xTicks?: { value: number; position: number }[];
+  /** Secondary value-axis ticks of a combo chart (right side, vertical). */
+  secondaryTicks?: { value: number; position: number }[];
   categories: { index: number; text: string; position: number }[];
   legend: { series: number; point?: number; text: string }[];
   primitives: ChartPrimitive[];
@@ -560,8 +562,12 @@ export function layoutNativeChart(
   });
 
   const all: number[] = [];
-  for (const data of plottedValues) {
-    for (const value of data.values()) if (finite(value)) all.push(value);
+  const secondaryValues: number[] = [];
+  for (const [seriesPosition, data] of plottedValues.entries()) {
+    const target = model.series[seriesPosition]!.secondary
+      ? secondaryValues
+      : all;
+    for (const value of data.values()) if (finite(value)) target.push(value);
   }
   if (!all.length) return unsupported("empty-cartesian-data");
   if (percent) {
@@ -571,7 +577,23 @@ export function layoutNativeChart(
   const scale = linearScale(all, horizontal, plot, true, model.valueAxisScale);
   if (!scale) return unsupported("invalid-cartesian-scale");
   scene.ticks = scale.ticks;
-  const position = scale.position;
+  const primaryPosition = scale.position;
+  let secondaryPosition = primaryPosition;
+  if (secondaryValues.length && !horizontal) {
+    const secondary = linearScale(
+      secondaryValues,
+      false,
+      plot,
+      true,
+      model.secondaryAxis?.scale,
+    );
+    if (!secondary) return unsupported("invalid-secondary-scale");
+    scene.secondaryTicks = secondary.ticks;
+    secondaryPosition = secondary.position;
+  }
+  const positionOf = (series: { secondary?: true }) =>
+    series.secondary ? secondaryPosition : primaryPosition;
+  const position = primaryPosition;
 
   const slot = (horizontal ? plot.height : plot.width) / count;
   const categoryMaps = model.series.map((series) =>
@@ -711,7 +733,7 @@ export function layoutNativeChart(
         const end = endFor(index, value);
         const current = {
           x: centers[index]!,
-          y: position(end),
+          y: positionOf(series)(end),
         };
         if (previous) {
           scene.primitives.push({
@@ -817,8 +839,9 @@ export function layoutNativeChart(
               ? ((barOrdinal.get(seriesPosition) ?? 0) - (barCount - 1) / 2) *
                 barWidth
               : 0);
-          const top = { x, y: position(value + bars.value) };
-          const bottom = { x, y: position(value - bars.value) };
+          const at = positionOf(series);
+          const top = { x, y: at(value + bars.value) };
+          const bottom = { x, y: at(value - bars.value) };
           scene.primitives.push(
             { kind: "line", from: top, to: bottom, series: series.index },
             {
@@ -847,7 +870,7 @@ export function layoutNativeChart(
       if (!fit) continue;
       const at = (index: number): ChartXY => ({
         x: plot.x + (index + 0.5) * slot,
-        y: position(fit.slope * index + fit.intercept),
+        y: positionOf(series)(fit.slope * index + fit.intercept),
       });
       scene.primitives.push({
         kind: "line",

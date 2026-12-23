@@ -42,6 +42,8 @@ export interface ChartCache<T> {
 export interface ChartSeriesModel {
   /** Combo chart: this series draws as a line over the bar group. */
   plotAs?: "line";
+  /** Combo line series plotted against the secondary value axis. */
+  secondary?: true;
   index: number;
   order: number;
   name?: string;
@@ -155,6 +157,8 @@ export interface NativeChartModel {
   valueAxisScale?: NativeChartValueAxisScale;
   /** Category axis is a c:dateAx: points space by date value (OX-021 V). */
   dateAxis?: boolean;
+  /** Secondary value axis of a combo chart (OX-021 V/W). */
+  secondaryAxis?: { scale?: NativeChartValueAxisScale; numberFormat?: string };
 }
 
 export type NativeChartParseResult =
@@ -418,22 +422,40 @@ function gridlinesVisible(axis: XmlElement): boolean | undefined {
  * axis ids, columns vertical and unstacked, line standard. Returns the line
  * group, or undefined when the plot is not that combination.
  */
-function comboLineGroup(groups: XmlElement[]): XmlElement | undefined {
+function comboLineGroup(
+  plot: XmlElement,
+  groups: XmlElement[],
+): { line: XmlElement; secondaryValueAxis?: XmlElement } | undefined {
   if (groups.length !== 2) return undefined;
   const bar = groups.find((g) => g.localName === "barChart");
   const line = groups.find((g) => g.localName === "lineChart");
   if (!bar || !line || groups[0] !== bar) return undefined;
-  const ids = (g: XmlElement): string =>
-    children(g, "axId")
-      .map((axis) => String(unsigned(attr(axis), 0xffffffff)))
-      .join(",");
-  if (!ids(bar) || ids(bar) !== ids(line)) return undefined;
+  const idList = (g: XmlElement): string[] =>
+    children(g, "axId").map((axis) => String(unsigned(attr(axis), 0xffffffff)));
+  const barIds = idList(bar);
+  const lineIds = idList(line);
+  if (barIds.length !== 2 || lineIds.length !== 2) return undefined;
   if (attr(child(bar, "barDir")) === "bar") return undefined;
   const barGrouping = attr(child(bar, "grouping"));
   if (barGrouping && barGrouping !== "clustered") return undefined;
   const lineGrouping = attr(child(line, "grouping"));
   if (lineGrouping && lineGrouping !== "standard") return undefined;
-  return line;
+  if (barIds.join(",") === lineIds.join(",")) return { line };
+  // Secondary axes: the line's own category and value axes must exist and
+  // not collide with the primary pair.
+  if (lineIds.some((id) => barIds.includes(id))) return undefined;
+  const axisById = (tag: string, id: string): XmlElement | undefined =>
+    children(plot, tag).find(
+      (axis) => String(unsigned(attr(child(axis, "axId")), 0xffffffff)) === id,
+    );
+  const secondaryValueAxis = lineIds
+    .map((id) => axisById("valAx", id))
+    .find((axis): axis is XmlElement => Boolean(axis));
+  const secondaryCategory = lineIds.some(
+    (id) => axisById("catAx", id) || axisById("dateAx", id),
+  );
+  if (!secondaryValueAxis || !secondaryCategory) return undefined;
+  return { line, secondaryValueAxis };
 }
 
 /**
@@ -464,7 +486,8 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     );
     // One supported family, or a clustered column + line combo that shares
     // its axes (OX-021 W first step). Anything else stays opaque.
-    const comboLine = comboLineGroup(allGroups);
+    const combo = comboLineGroup(plot, allGroups);
+    const comboLine = combo?.line;
     const groups = comboLine ? [allGroups[0]!] : allGroups;
     if (
       groups.length !== 1 ||
@@ -487,6 +510,7 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
       ...lineNodes.map((node): ChartSeriesModel => ({
         ...seriesModel(node, "lineChart"),
         plotAs: "line",
+        ...(combo?.secondaryValueAxis ? { secondary: true as const } : {}),
       })),
     ];
     if (
@@ -589,6 +613,28 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
       ),
     );
 
+    let secondaryAxis: NativeChartModel["secondaryAxis"];
+    if (combo?.secondaryValueAxis) {
+      const axis = combo.secondaryValueAxis;
+      const node = child(axis, "scaling");
+      const sMin = node && numericVal(child(node, "min"));
+      const sMax = node && numericVal(child(node, "max"));
+      const sUnit = numericVal(child(axis, "majorUnit"));
+      const sLog = node && numericVal(child(node, "logBase"));
+      const scale: NativeChartValueAxisScale = {};
+      if (sMin !== undefined) scale.min = sMin;
+      if (sMax !== undefined) scale.max = sMax;
+      if (sUnit !== undefined) scale.majorUnit = sUnit;
+      if (sLog !== undefined) scale.logBase = sLog;
+      const sFormat = formatCode(child(axis, "numFmt"));
+      secondaryAxis = {
+        ...(Object.keys(scale).length && isValidValueAxisScale(scale)
+          ? { scale }
+          : {}),
+        ...(sFormat ? { numberFormat: sFormat } : {}),
+      };
+    }
+
     const style: NativeChartStyleConfig = {};
     const areaFill = colorOverride(child(root, "spPr"));
     if (areaFill) style.areaFill = areaFill;
@@ -637,6 +683,7 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         ...(Object.keys(style).length ? { style } : {}),
         ...(valueAxisScale ? { valueAxisScale } : {}),
         ...(dateAxis ? { dateAxis } : {}),
+        ...(secondaryAxis ? { secondaryAxis } : {}),
         axisIds: groupAxisIds,
         series,
       },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseNativeChart } from "@/ooxml/word/nativeChartModel.js";
+import { layoutDecoratedChart } from "@/ooxml/word/nativeChartDecorations.js";
 import { layoutNativeChart } from "@/ooxml/word/nativeChartLayout.js";
 
 const NS =
@@ -15,12 +16,15 @@ function combo(options: {
   barGrouping?: string;
   lineAxes?: string;
   barDir?: string;
+  secondary?: string;
 }): string {
   return (
     `<?xml version="1.0"?><c:chartSpace ${NS}><c:chart><c:plotArea>` +
     `<c:barChart><c:barDir val="${options.barDir ?? "col"}"/><c:grouping val="${options.barGrouping ?? "clustered"}"/>${ser(0, [4, 8, 6])}${ser(1, [2, 3, 5])}<c:axId val="1"/><c:axId val="2"/></c:barChart>` +
     `<c:lineChart><c:grouping val="standard"/>${ser(2, [5, 7, 9])}${options.lineAxes ?? '<c:axId val="1"/><c:axId val="2"/>'}</c:lineChart>` +
-    '<c:catAx><c:axId val="1"/></c:catAx><c:valAx><c:axId val="2"/></c:valAx></c:plotArea></c:chart></c:chartSpace>'
+    '<c:catAx><c:axId val="1"/></c:catAx><c:valAx><c:axId val="2"/></c:valAx>' +
+    (options.secondary ?? "") +
+    '</c:plotArea></c:chart></c:chartSpace>'
   );
 }
 
@@ -64,14 +68,71 @@ describe("OX-021 W column + line combo", () => {
     expect(second.box.x - first.box.x).toBeCloseTo(first.box.width, 5);
   });
 
-  it("stays opaque when the line uses other axes or columns are stacked/horizontal", () => {
+  it("stays opaque when the line axes collide, or columns are stacked/horizontal", () => {
     for (const options of [
-      { lineAxes: '<c:axId val="3"/><c:axId val="4"/>' },
+      { lineAxes: '<c:axId val="3"/><c:axId val="2"/>' },
       { barGrouping: "stacked" },
       { barDir: "bar" },
     ]) {
       const parsed = parseNativeChart(combo(options));
       expect(parsed.kind).toBe("opaque");
     }
+  });
+});
+
+describe("OX-021 V secondary value axis", () => {
+  const SECONDARY =
+    '<c:catAx><c:axId val="3"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="4"/><c:scaling><c:max val="20"/><c:min val="0"/></c:scaling><c:numFmt formatCode="0.0" sourceLinked="0"/></c:valAx>';
+  const xml = combo({
+    lineAxes: '<c:axId val="3"/><c:axId val="4"/>',
+    secondary: SECONDARY,
+  });
+
+  it("projects the line against its own value axis", () => {
+    const parsed = parseNativeChart(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.series.map((s) => s.secondary)).toEqual([
+      undefined,
+      undefined,
+      true,
+    ]);
+    expect(parsed.chart.secondaryAxis).toEqual({
+      scale: { min: 0, max: 20 },
+      numberFormat: "0.0",
+    });
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    expect(scene.secondaryTicks?.length).toBeGreaterThan(1);
+    expect(scene.secondaryTicks!.map((t) => t.value)).toContain(20);
+    // Values 5,7,9 on a 0..20 axis sit above the middle; the same values on
+    // the primary 0..~9 axis would sit at the very top.
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    const mid = scene.plot.y + scene.plot.height / 2;
+    expect(markers).toHaveLength(3);
+    expect(markers.every((m) => m.center.y > scene.plot.y + 1)).toBe(true);
+    expect(markers[2]!.center.y).toBeGreaterThan(scene.plot.y);
+    expect(markers[0]!.center.y).toBeGreaterThan(mid - 0.001);
+  });
+
+  it("reserves room and paints right-hand tick labels", () => {
+    const parsed = parseNativeChart(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const measure = (text: string) => ({
+      width: text.length * 6,
+      ascent: 9,
+      descent: 3,
+    });
+    const decorated = layoutDecoratedChart(parsed.chart, 480, 300, { measure });
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    const { scene } = decorated;
+    const rightLabels = scene.textRuns.filter(
+      (t) => t.box.x >= scene.plot.x + scene.plot.width,
+    );
+    expect(rightLabels.map((t) => t.text)).toContain("20.0");
+    expect(scene.plot.x + scene.plot.width).toBeLessThan(480 - 8 - 10);
   });
 });
