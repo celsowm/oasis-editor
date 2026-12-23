@@ -262,6 +262,8 @@ function serializeChartGroup(
       return `<c:lineChart>${chartStyle}<c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:marker val="1"/><c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:lineChart>`;
     case "areaChart":
       return `<c:areaChart>${chartStyle}<c:grouping val="${resolveGrouping(model)}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:areaChart>`;
+    case "radarChart":
+      return `<c:radarChart>${chartStyle}<c:radarStyle val="${model.radarStyle === "filled" || model.radarStyle === "marker" ? model.radarStyle : "standard"}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:radarChart>`;
     case "scatterChart":
       return `<c:scatterChart>${chartStyle}<c:scatterStyle val="${resolveScatterStyle(model)}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:scatterChart>`;
     case "pieChart":

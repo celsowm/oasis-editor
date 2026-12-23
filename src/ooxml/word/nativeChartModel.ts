@@ -23,6 +23,7 @@ export type ChartKind =
   | "pieChart"
   | "doughnutChart"
   | "areaChart"
+  | "radarChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -151,6 +152,8 @@ export interface NativeChartModel {
   varyColors?: boolean;
   /** Scatter series style: marker, line, lineMarker, smooth or smoothMarker. */
   scatterStyle?: string;
+  /** Radar style: standard, marker or filled. */
+  radarStyle?: string;
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
@@ -164,6 +167,9 @@ export interface NativeChartModel {
 export type NativeChartParseResult =
   | { kind: "projected"; chart: NativeChartModel }
   | { kind: "opaque"; reason: string };
+
+/** Families projected for display only; authoring never creates them. */
+const IMPORT_ONLY_KINDS = new Set<string>(["radarChart"]);
 
 const SUPPORTED_KINDS = new Set<string>([
   "barChart",
@@ -491,7 +497,10 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const groups = comboLine ? [allGroups[0]!] : allGroups;
     if (
       groups.length !== 1 ||
-      !SUPPORTED_KINDS.has(groups[0]!.localName ?? "")
+      !(
+        SUPPORTED_KINDS.has(groups[0]!.localName ?? "") ||
+        IMPORT_ONLY_KINDS.has(groups[0]!.localName ?? "")
+      )
     ) {
       return {
         kind: "opaque",
@@ -564,6 +573,8 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         : undefined;
     const varyNode = child(group, "varyColors");
     const varyColors = varyNode ? truthyAttr(varyNode) : undefined;
+    const radarStyle =
+      kind === "radarChart" ? attr(child(group, "radarStyle")) : undefined;
     const scatterStyle =
       kind === "scatterChart" ? attr(child(group, "scatterStyle")) : undefined;
 
@@ -683,6 +694,7 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         ...(Object.keys(style).length ? { style } : {}),
         ...(valueAxisScale ? { valueAxisScale } : {}),
         ...(dateAxis ? { dateAxis } : {}),
+        ...(radarStyle ? { radarStyle } : {}),
         ...(secondaryAxis ? { secondaryAxis } : {}),
         axisIds: groupAxisIds,
         series,

@@ -424,6 +424,51 @@ export function layoutDecoratedChart(
         });
       }
     }
+    if (scene.radar) {
+      const { center, spokes, rings } = scene.radar;
+      for (const ring of rings) {
+        for (const [i, from] of ring.points.entries()) {
+          scene.rules.push({
+            kind: "grid",
+            from,
+            to: ring.points[(i + 1) % ring.points.length]!,
+          });
+        }
+      }
+      for (const spoke of spokes) {
+        scene.rules.push({ kind: "grid", from: center, to: spoke.end });
+      }
+      const cellWidth = Math.min(width * 0.28, 140);
+      for (const spoke of spokes) {
+        const cos = Math.cos(spoke.angle);
+        const gap = GAP * 2;
+        const x = spoke.end.x + cos * gap;
+        const align = cos > 0.3 ? "left" : cos < -0.3 ? "right" : "center";
+        const cellX =
+          align === "left"
+            ? x
+            : align === "right"
+              ? x - cellWidth
+              : x - cellWidth / 2;
+        const sin = Math.sin(spoke.angle);
+        const cellY = spoke.end.y + sin * gap - (sin > 0.3 ? 0 : ch);
+        append(
+          scene,
+          run(
+            options,
+            "category",
+            spoke.text,
+            {
+              x: Math.max(PAD, Math.min(cellX, width - PAD - cellWidth)),
+              y: Math.max(PAD, Math.min(cellY, height - PAD - ch)),
+              width: cellWidth,
+              height: ch,
+            },
+            align,
+          ),
+        );
+      }
+    }
     if (scene.orientation === "radial") {
       appendDataLabels(scene, model, options, labelCode);
       return { kind: "scene", scene };
