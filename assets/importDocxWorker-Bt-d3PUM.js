@@ -16638,6 +16638,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			case "barChart": return `<c:barChart>${r}<c:barDir val="${uu(e)}"/><c:grouping val="${du(e)}"/>${o}${n}${i}<c:gapWidth val="150"/><c:axId val="${t[0]}"/><c:axId val="${t[1]}"/></c:barChart>`;
 			case "lineChart": return `<c:lineChart>${r}<c:grouping val="${du(e)}"/>${o}${n}${i}<c:marker val="1"/><c:axId val="${t[0]}"/><c:axId val="${t[1]}"/></c:lineChart>`;
 			case "areaChart": return `<c:areaChart>${r}<c:grouping val="${du(e)}"/>${o}${n}${i}<c:axId val="${t[0]}"/><c:axId val="${t[1]}"/></c:areaChart>`;
+			case "radarChart": return `<c:radarChart>${r}<c:radarStyle val="${"filled" === e.radarStyle || "marker" === e.radarStyle ? e.radarStyle : "standard"}"/>${o}${n}${i}<c:axId val="${t[0]}"/><c:axId val="${t[1]}"/></c:radarChart>`;
 			case "scatterChart": return `<c:scatterChart>${r}<c:scatterStyle val="${pu(e)}"/>${o}${n}${i}<c:axId val="${t[0]}"/><c:axId val="${t[1]}"/></c:scatterChart>`;
 			case "pieChart": return `<c:pieChart>${r}${o}${n}${i}<c:firstSliceAng val="${Math.max(0, Math.min(360, Math.round(e.firstSliceAngle ?? 0)))}"/></c:pieChart>`;
 			case "doughnutChart": return `<c:doughnutChart>${r}${o}${n}${i}<c:firstSliceAng val="${Math.max(0, Math.min(360, Math.round(e.firstSliceAngle ?? 0)))}"/><c:holeSize val="${Math.max(10, Math.min(90, Math.round(e.holeSize ?? 50)))}"/></c:doughnutChart>`;
