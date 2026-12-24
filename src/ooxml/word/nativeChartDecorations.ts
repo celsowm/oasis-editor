@@ -354,13 +354,23 @@ export function layoutDecoratedChart(
       top += th / 2;
       bottom -= Math.max(ch + GAP, th / 2);
     } else if (base.orientation === "horizontal") {
+      const tickMargin = Math.max(
+        Math.min(maxWidth(options, "tick", tickTexts) / 2, width * 0.15),
+        secondaryTexts.length
+          ? Math.min(
+              maxWidth(options, "tick", secondaryTexts) / 2,
+              width * 0.15,
+            )
+          : 0,
+      );
       left += Math.max(
         Math.min(maxWidth(options, "category", categoryTexts), width * 0.35) +
           GAP,
-        Math.min(maxWidth(options, "tick", tickTexts) / 2, width * 0.15),
+        tickMargin,
       );
-      right -= Math.min(maxWidth(options, "tick", tickTexts) / 2, width * 0.15);
+      right -= tickMargin;
       bottom -= th + GAP;
+      if (secondaryTexts.length) top += th + GAP;
     }
 
     const second = layoutNativeChart(model, width, height, {
@@ -515,31 +525,60 @@ export function layoutDecoratedChart(
       );
     }
     const secondaryTicks = scene.secondaryTicks;
-    if (secondaryTicks && !horizontal) {
-      const span = p.height / Math.max(1, secondaryTicks.length - 1);
-      for (const tick of secondaryTicks) {
-        if (th > span) continue;
-        append(
-          scene,
-          run(
-            options,
-            "tick",
-            secondaryFormat(tick.value),
-            {
-              x: x2 + GAP,
-              y: tick.position - th / 2,
-              width: width - PAD - (x2 + GAP),
-              height: th,
-            },
-            "left",
-          ),
-        );
+    if (secondaryTicks) {
+      if (horizontal) {
+        const span = p.width / Math.max(1, secondaryTicks.length - 1);
+        for (const tick of secondaryTicks) {
+          if (th > span) continue;
+          const pos = tick.position;
+          const cellWidth = Math.min(span - GAP, pos * 2, (width - pos) * 2);
+          append(
+            scene,
+            run(
+              options,
+              "tick",
+              secondaryFormat(tick.value),
+              {
+                x: pos - cellWidth / 2,
+                y: p.y - GAP - th,
+                width: cellWidth,
+                height: th,
+              },
+              "center",
+            ),
+          );
+        }
+        scene.rules.push({
+          kind: "axis",
+          from: { x: p.x, y: p.y },
+          to: { x: x2, y: p.y },
+        });
+      } else {
+        const span = p.height / Math.max(1, secondaryTicks.length - 1);
+        for (const tick of secondaryTicks) {
+          if (th > span) continue;
+          append(
+            scene,
+            run(
+              options,
+              "tick",
+              secondaryFormat(tick.value),
+              {
+                x: x2 + GAP,
+                y: tick.position - th / 2,
+                width: width - PAD - (x2 + GAP),
+                height: th,
+              },
+              "left",
+            ),
+          );
+        }
+        scene.rules.push({
+          kind: "axis",
+          from: { x: x2, y: p.y },
+          to: { x: x2, y: y2 },
+        });
       }
-      scene.rules.push({
-        kind: "axis",
-        from: { x: x2, y: p.y },
-        to: { x: x2, y: y2 },
-      });
     }
     const xTicks = scene.xTicks;
     if (xTicks) {

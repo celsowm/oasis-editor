@@ -230,16 +230,82 @@ describe("OX-021 W column + line combo", () => {
     ).toBe(true);
   });
 
-  it("keeps horizontal combos with secondary axes opaque", () => {
+  it("projects horizontal bars with a secondary-axis line", () => {
     const parsed = parseNativeChart(
       combo({
         barDir: "bar",
         lineAxes: '<c:axId val="3"/><c:axId val="4"/>',
         secondary:
-          '<c:catAx><c:axId val="3"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="4"/></c:valAx>',
+          '<c:catAx><c:axId val="3"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="4"/><c:scaling><c:max val="20"/><c:min val="0"/></c:scaling><c:numFmt formatCode="0.0" sourceLinked="0"/></c:valAx>',
       }),
     );
-    expect(parsed.kind).toBe("opaque");
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.direction).toBe("bar");
+    expect(parsed.chart.secondaryAxis).toEqual({
+      scale: { min: 0, max: 20 },
+      numberFormat: "0.0",
+    });
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    expect(scene.orientation).toBe("horizontal");
+    // Primary bars still use their own 0..8 scale, not the line's 0..20 axis.
+    expect(Math.max(...scene.ticks.map((t) => t.value))).toBeCloseTo(8, 5);
+    expect(scene.secondaryTicks!.map((t) => t.value)).toContain(20);
+    const rects = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> => p.kind === "rect",
+    );
+    const firstBar = rects.find((r) => r.series === 0 && r.point === 0)!;
+    expect(firstBar.box.x).toBeCloseTo(scene.plot.x, 5);
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    // Values 5, 7, 9 on the 0..20 secondary axis sit along the lower fifth
+    // to under half of the plot width.
+    expect(markers).toHaveLength(3);
+    expect(
+      markers.every(
+        (m) =>
+          m.center.x > scene.plot.x + scene.plot.width * 0.2 &&
+          m.center.x < scene.plot.x + scene.plot.width * 0.5,
+      ),
+    ).toBe(true);
+  });
+
+  it("reserves top room and paints secondary tick labels for horizontal combos", () => {
+    const parsed = parseNativeChart(
+      combo({
+        barDir: "bar",
+        lineAxes: '<c:axId val="3"/><c:axId val="4"/>',
+        secondary:
+          '<c:catAx><c:axId val="3"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="4"/><c:scaling><c:max val="20"/><c:min val="0"/></c:scaling><c:numFmt formatCode="0.0" sourceLinked="0"/></c:valAx>',
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const measure = (text: string) => ({
+      width: text.length * 6,
+      ascent: 9,
+      descent: 3,
+    });
+    const decorated = layoutDecoratedChart(parsed.chart, 480, 300, { measure });
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    const { scene } = decorated;
+    const topLabels = scene.textRuns.filter(
+      (t) => t.role === "tick" && t.box.y + t.box.height <= scene.plot.y,
+    );
+    expect(topLabels.map((t) => t.text)).toContain("20.0");
+    expect(scene.textRuns.some((t) => t.text === "c0")).toBe(true);
+    expect(
+      scene.rules.some(
+        (r) =>
+          r.kind === "axis" &&
+          r.from.x === scene.plot.x &&
+          r.to.x === scene.plot.x + scene.plot.width &&
+          r.from.y === scene.plot.y &&
+          r.to.y === scene.plot.y,
+      ),
+    ).toBe(true);
   });
 });
 

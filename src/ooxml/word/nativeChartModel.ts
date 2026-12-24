@@ -506,8 +506,6 @@ function comboLineGroup(
   const lineGrouping = attr(child(line, "grouping"));
   if (lineGrouping && lineGrouping !== "standard") return undefined;
   if (baseIds.join(",") === lineIds.join(",")) return { line };
-  // Horizontal combos only support the shared primary axes.
-  if (barDir === "bar") return undefined;
   // Secondary axes: the line's own category and value axes must exist and
   // not collide with the primary pair.
   if (lineIds.some((id) => baseIds.includes(id))) return undefined;

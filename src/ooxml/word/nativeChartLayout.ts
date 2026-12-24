@@ -880,10 +880,10 @@ export function layoutNativeChart(
   scene.ticks = scale.ticks;
   const primaryPosition = scale.position;
   let secondaryPosition = primaryPosition;
-  if (secondaryValues.length && !horizontal) {
+  if (secondaryValues.length) {
     const secondary = linearScale(
       secondaryValues,
-      false,
+      horizontal,
       plot,
       true,
       model.secondaryAxis?.scale,
