@@ -452,9 +452,9 @@ function gridlinesVisible(axis: XmlElement): boolean | undefined {
 }
 
 /**
- * A line group that may overlay a bar group: clustered or stacked columns
- * or bars, line standard. Returns the line group, or undefined when the plot
- * is not that combination.
+ * A line group that may overlay a bar group: clustered, stacked or
+ * percent-stacked columns or bars, line standard. Returns the line group, or
+ * undefined when the plot is not that combination.
  */
 function comboLineGroup(
   plot: XmlElement,
@@ -474,7 +474,12 @@ function comboLineGroup(
     return undefined;
   }
   const barGrouping = attr(child(bar, "grouping"));
-  if (barGrouping && barGrouping !== "clustered" && barGrouping !== "stacked") {
+  if (
+    barGrouping &&
+    barGrouping !== "clustered" &&
+    barGrouping !== "stacked" &&
+    barGrouping !== "percentStacked"
+  ) {
     return undefined;
   }
   const lineGrouping = attr(child(line, "grouping"));
@@ -532,8 +537,8 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     ) {
       return { kind: "opaque", reason: "unsupported-3d-or-surface-chart" };
     }
-    // One supported family, or a clustered/stacked bar + line combo that
-    // shares its axes (OX-021 W). Anything else stays opaque.
+    // One supported family, or a clustered/stacked/percent-stacked bar +
+    // line combo sharing its axes (OX-021 W). Anything else stays opaque.
     const combo = comboLineGroup(plot, allGroups);
     const comboLine = combo?.line;
     const groups = comboLine ? [allGroups[0]!] : allGroups;

@@ -73,7 +73,7 @@ describe("OX-021 W column + line combo", () => {
   it("stays opaque when the line axes collide or the bar grouping is unsupported", () => {
     for (const options of [
       { lineAxes: '<c:axId val="3"/><c:axId val="2"/>' },
-      { barGrouping: "percentStacked" },
+      { barGrouping: "standard" },
     ]) {
       const parsed = parseNativeChart(combo(options));
       expect(parsed.kind).toBe("opaque");
@@ -147,6 +147,70 @@ describe("OX-021 W column + line combo", () => {
     expect(markers[0]!.center.y).toBeCloseTo(categoryCenter);
     expect(markers[1]!.center.x).toBeGreaterThan(markers[0]!.center.x);
     expect(markers[2]!.center.x).toBeGreaterThan(markers[1]!.center.x);
+  });
+
+  it("normalizes percent-stacked bars while keeping the line on its own domain", () => {
+    const parsed = parseNativeChart(combo({ barGrouping: "percentStacked" }));
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.grouping).toBe("percentStacked");
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    const rects = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> => p.kind === "rect",
+    );
+    // Each category's stacked bars fill the full 0..100% plot height.
+    for (const point of [0, 1, 2]) {
+      const bars = rects.filter((r) => r.point === point);
+      expect(bars).toHaveLength(2);
+      expect(bars[0]!.box.height + bars[1]!.box.height).toBeCloseTo(
+        scene.plot.height,
+        3,
+      );
+    }
+    // Category 0 totals 6 (4 + 2), so the first bar takes two thirds.
+    const first = rects.find((r) => r.series === 0 && r.point === 0)!;
+    expect(first.box.height).toBeCloseTo((scene.plot.height * 4) / 6, 3);
+    // The raw line values (5, 7, 9) do not distort the percent domain; they
+    // lie above the plot and are clipped by the painter.
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    expect(markers).toHaveLength(3);
+    expect(markers.every((m) => m.center.y < scene.plot.y)).toBe(true);
+  });
+
+  it("percent-stacks bars on the primary axis while the line uses the secondary axis", () => {
+    const xml = combo({
+      barGrouping: "percentStacked",
+      lineAxes: '<c:axId val="3"/><c:axId val="4"/>',
+      secondary:
+        '<c:catAx><c:axId val="3"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="4"/><c:scaling><c:max val="20"/><c:min val="0"/></c:scaling></c:valAx>',
+    });
+    const parsed = parseNativeChart(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    // Line values (up to 9) would expand a shared 0..1 domain if mixed in.
+    expect(Math.max(...scene.ticks.map((t) => t.value))).toBeCloseTo(1, 5);
+    const rects = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> => p.kind === "rect",
+    );
+    const pointZero = rects.filter((r) => r.point === 0);
+    expect(pointZero[0]!.box.height + pointZero[1]!.box.height).toBeCloseTo(
+      scene.plot.height,
+      3,
+    );
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    // Values 5, 7, 9 on the 0..20 secondary axis sit around 25%–45% up.
+    expect(
+      markers.every((m) => m.center.y > scene.plot.y + scene.plot.height * 0.5),
+    ).toBe(true);
   });
 
   it("keeps horizontal combos with secondary axes opaque", () => {

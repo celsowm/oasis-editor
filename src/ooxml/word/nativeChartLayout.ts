@@ -839,7 +839,8 @@ export function layoutNativeChart(
   if (percent) {
     for (let index = 0; index < count; index += 1) {
       let total = 0;
-      for (const data of rawValues) {
+      for (const [seriesPosition, data] of rawValues.entries()) {
+        if (model.series[seriesPosition]!.plotAs === "line") continue;
         const value = data.get(index);
         if (finite(value)) total += Math.abs(value);
       }
@@ -861,9 +862,12 @@ export function layoutNativeChart(
   const all: number[] = [];
   const secondaryValues: number[] = [];
   for (const [seriesPosition, data] of plottedValues.entries()) {
-    const target = model.series[seriesPosition]!.secondary
-      ? secondaryValues
-      : all;
+    const series = model.series[seriesPosition]!;
+    // In a percent-stacked combo, a primary-axis line keeps raw values and
+    // may extend past the 0..1 plot domain (clipped by the painter), just as
+    // bar shares do not grow the axis around it.
+    if (percent && series.plotAs === "line" && !series.secondary) continue;
+    const target = series.secondary ? secondaryValues : all;
     for (const value of data.values()) if (finite(value)) target.push(value);
   }
   if (!all.length) return unsupported("empty-cartesian-data");
