@@ -16,6 +16,8 @@ export const PICTURE_NS =
   "http://schemas.openxmlformats.org/drawingml/2006/picture";
 export const CHART_NS =
   "http://schemas.openxmlformats.org/drawingml/2006/chart";
+export const CHART_EX_NS =
+  "http://schemas.microsoft.com/office/drawing/2014/chartex";
 export const DIAGRAM_NS =
   "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 export const WPS_NS =
@@ -126,8 +128,10 @@ function classify(element: XmlElement): DrawingSceneKind {
   }
   if (descendant(element, DIAGRAM_NS, "relIds")) return "diagram";
   if (descendant(element, CHART_NS, "chart")) return "chart";
+  if (descendant(element, CHART_EX_NS, "chart")) return "chart";
   const data = element.getElementsByTagNameNS(DRAWING_NS, "graphicData")[0];
   const uri = data?.getAttribute("uri") ?? "";
+  if (uri === CHART_EX_NS) return "chart";
   if (/ink/i.test(uri)) return "ink";
   if (descendant(element, DRAWING_NS, "grpSp")) return "group";
   if (descendant(element, DRAWING_NS, "cxnSp")) return "connector";

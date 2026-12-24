@@ -627,6 +627,111 @@ function radial(model: NativeChartModel, scene: ChartScene): ChartLayoutResult {
   return { kind: "scene", scene };
 }
 
+/** Waterfall: subtotal bars reset at zero, deltas accumulate from running total. */
+function waterfall(
+  model: NativeChartModel,
+  scene: ChartScene,
+  count: number,
+): ChartLayoutResult {
+  if (model.series.length !== 1) {
+    return unsupported("waterfall-needs-one-series");
+  }
+  const series = model.series[0]!;
+  const data = indexed(series.values);
+  const subtotals = new Set(model.waterfall?.subtotals ?? []);
+  if (
+    [...subtotals].some(
+      (index) => !Number.isInteger(index) || index < 0 || index >= count,
+    )
+  ) {
+    return unsupported("invalid-waterfall-subtotal");
+  }
+  const bars: Array<{
+    index: number;
+    value: number;
+    start: number;
+    end: number;
+  }> = [];
+  const extentValues: number[] = [];
+  let running = 0;
+  for (let index = 0; index < count; index += 1) {
+    const value = data.get(index);
+    if (!finite(value)) continue;
+    const subtotal = subtotals.has(index);
+    const start = subtotal ? 0 : running;
+    const end = subtotal ? value : running + value;
+    running = end;
+    bars.push({ index, value, start, end });
+    extentValues.push(start, end);
+  }
+  if (!bars.length) return unsupported("empty-waterfall-data");
+  const scale = linearScale(
+    extentValues,
+    false,
+    scene.plot,
+    true,
+    model.valueAxisScale,
+  );
+  if (!scale) return unsupported("invalid-waterfall-scale");
+  scene.ticks = scale.ticks;
+  const categories = categoryLabels(series.categories);
+  const centers = categoryCenters(model, count, scene.plot.x, scene.plot.width);
+  for (let index = 0; index < count; index += 1) {
+    scene.categories.push({
+      index,
+      text: categories.get(index) ?? String(index + 1),
+      position: centers[index]!,
+    });
+  }
+  if (model.legendPosition) {
+    scene.legend = model.series.map((item) => ({
+      series: item.index,
+      text: item.name ?? String(item.index + 1),
+    }));
+  }
+  const slot = scene.plot.width / count;
+  const barWidth = slot * 0.8;
+  for (const bar of bars) {
+    const centerX = scene.plot.x + (bar.index + 0.5) * slot;
+    const startY = scale.position(bar.start);
+    const endY = scale.position(bar.end);
+    const box = {
+      x: centerX - barWidth / 2,
+      y: Math.min(startY, endY),
+      width: barWidth,
+      height: Math.abs(endY - startY),
+    };
+    scene.primitives.push({
+      kind: "rect",
+      series: series.index,
+      point: bar.index,
+      box,
+    });
+    if (model.dataLabels?.showValue) {
+      const requested = model.dataLabels.position;
+      const position = requested ?? (bar.end < bar.start ? "b" : "t");
+      let x = box.x + box.width / 2;
+      let y = box.y + box.height / 2;
+      if (position === "t") y = box.y;
+      else if (position === "b") y = box.y + box.height;
+      else if (position === "l") x = box.x;
+      else if (position === "r") x = box.x + box.width;
+      pushLabel(
+        scene,
+        model,
+        series.index,
+        bar.index,
+        bar.value,
+        x,
+        y,
+        position,
+        requested === "ctr",
+      );
+    }
+  }
+  return { kind: "scene", scene };
+}
+
 /**
  * Local CSS-pixel geometry only. No DOM, Canvas, PDF or font dependency.
  * Auto axes, gap behavior, theme colours and hole size defaults are provisional,
@@ -659,9 +764,21 @@ export function layoutNativeChart(
   const isArea = model.kind === "areaChart";
   const isBubble = model.kind === "bubbleChart";
   const isStock = model.kind === "stockChart";
+  const isWaterfall = model.kind === "waterfallChart";
   const isScatter = model.kind === "scatterChart" || isBubble;
-  if (!isRadial && !isBar && !isLine && !isArea && !isScatter && !isStock) {
+  if (
+    !isRadial &&
+    !isBar &&
+    !isLine &&
+    !isArea &&
+    !isScatter &&
+    !isStock &&
+    !isWaterfall
+  ) {
     return unsupported("layout-family-not-supported");
+  }
+  if (isWaterfall && model.grouping !== undefined) {
+    return unsupported("layout-grouping-not-supported");
   }
   const allowsStacking = isBar || isLine || isArea;
   const groupingAllowed =
@@ -726,6 +843,7 @@ export function layoutNativeChart(
   if (isRadar) return radar(model, scene, count);
   if (isRadial) return radial(model, scene);
   if (isStock) return stock(model, scene, count);
+  if (isWaterfall) return waterfall(model, scene, count);
 
   if (isScatter) {
     const xValues: number[] = [];

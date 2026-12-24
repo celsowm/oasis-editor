@@ -24,6 +24,7 @@ const VML = "urn:schemas-microsoft-com:vml";
 const PICTURE = "http://schemas.openxmlformats.org/drawingml/2006/picture";
 const WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
 const CHART = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+const CHART_EX = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DIAGRAM = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 
 const children = (e: XmlElement): XmlElement[] =>
@@ -48,7 +49,13 @@ function kindOf(e: XmlElement): EditorDocxOpaqueObject["kind"] | undefined {
   if (!data.length) return "drawing";
   for (const g of data) {
     const uri = g.getAttribute("uri");
-    if (uri === CHART || descendants(g, CHART, "chart").length) return "chart";
+    if (
+      uri === CHART ||
+      uri === CHART_EX ||
+      descendants(g, CHART, "chart").length ||
+      descendants(g, CHART_EX, "chart").length
+    )
+      return "chart";
     if (uri === DIAGRAM || descendants(g, DIAGRAM, "relIds").length)
       return "diagram";
     if (uri && /ink/i.test(uri)) return "ink";

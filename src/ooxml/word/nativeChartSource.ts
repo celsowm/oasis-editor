@@ -6,11 +6,16 @@ import type {
   EditorOpcPart,
 } from "@/core/model/types/docxSourcePackage.js";
 import { parseNativeChart, type NativeChartModel } from "./nativeChartModel.js";
+import { parseNativeChartEx } from "./nativeChartExModel.js";
 
 const C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+const CX = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const CHART_TYPE =
   "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+const CHART_EX_REL =
+  "http://schemas.microsoft.com/office/2014/relationships/chartEx";
+const CHART_EX_TYPE = "application/vnd.ms-office.chartex+xml";
 const XLSX_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -76,9 +81,14 @@ export function resolveNativeChart(
       object.fragmentXml,
       "application/xml",
     );
-    const refs = document.getElementsByTagNameNS(C, "chart");
-    if (refs.length !== 1) throw new Error("ambiguous-chart-reference");
-    const relationshipId = refs[0]!.getAttributeNS(R, "id");
+    const classicRefs = document.getElementsByTagNameNS(C, "chart");
+    const chartExRefs = document.getElementsByTagNameNS(CX, "chart");
+    if (classicRefs.length + chartExRefs.length !== 1) {
+      throw new Error("ambiguous-chart-reference");
+    }
+    const isChartEx = chartExRefs.length === 1;
+    const reference = isChartEx ? chartExRefs[0]! : classicRefs[0]!;
+    const relationshipId = reference.getAttributeNS(R, "id");
     if (!relationshipId || !object.relationshipIds.includes(relationshipId)) {
       throw new Error("missing-chart-reference");
     }
@@ -86,17 +96,19 @@ export function resolveNativeChart(
       source,
       object.ownerPath,
       relationshipId,
-      R + "/chart",
+      isChartEx ? CHART_EX_REL : R + "/chart",
     );
     if (
       chartPart.kind !== "xml" ||
       chartPart.encoding !== "utf8" ||
-      chartPart.contentType !== CHART_TYPE ||
+      chartPart.contentType !== (isChartEx ? CHART_EX_TYPE : CHART_TYPE) ||
       !object.partPaths.includes(chartPart.path)
     ) {
       throw new Error("unsupported-chart-part");
     }
-    const projected = parseNativeChart(chartPart.data);
+    const projected = isChartEx
+      ? parseNativeChartEx(chartPart.data)
+      : parseNativeChart(chartPart.data);
     if (projected.kind === "opaque") return projected;
     const chart = projected.chart;
     let workbookPath: string | undefined;

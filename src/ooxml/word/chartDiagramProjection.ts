@@ -12,6 +12,7 @@ import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import { WORD_NS } from "./drawingSceneInventory.js";
 
 const C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+const CX = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DG = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
@@ -81,7 +82,7 @@ export function findChartOrDiagramReference(storyXml: string):
     document.getElementsByTagNameNS(WORD_NS, "drawing"),
   )[0];
   if (!drawing) return undefined;
-  const chart = first(drawing, C, "chart");
+  const chart = first(drawing, C, "chart") ?? first(drawing, CX, "chart");
   if (chart) {
     return {
       kind: "chart",

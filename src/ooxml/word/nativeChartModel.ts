@@ -26,6 +26,7 @@ export type ChartKind =
   | "radarChart"
   | "bubbleChart"
   | "stockChart"
+  | "waterfallChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -164,6 +165,8 @@ export interface NativeChartModel {
     hiLowLines: boolean;
     upDownBars: boolean;
   };
+  /** Waterfall subtotal point indexes (chartEx, import-only). */
+  waterfall?: { subtotals: number[] };
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
@@ -183,6 +186,7 @@ const IMPORT_ONLY_KINDS = new Set<string>([
   "radarChart",
   "bubbleChart",
   "stockChart",
+  "waterfallChart",
 ]);
 
 /** 3D and surface families are explicitly kept opaque, not mis-projected. */

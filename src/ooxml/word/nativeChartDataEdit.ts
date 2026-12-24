@@ -732,6 +732,9 @@ export function planNativeChartDataEdit(
       fail("unsupported-chart-owner");
     }
     const sourceModel = object.chart;
+    if (sourceModel.kind === "waterfallChart") {
+      fail("chartex-data-edit-unsupported");
+    }
     if (!sameChartMetadata(sourceModel, nextModel)) {
       fail("unsupported-chart-metadata-change");
     }
@@ -977,6 +980,9 @@ export function inspectNativeChartDataSourceSupport(
     const object = resolved.object;
     if (object.ownerPath !== source.mainDocumentPart) {
       fail("unsupported-chart-owner");
+    }
+    if (object.chart.kind === "waterfallChart") {
+      fail("chartex-data-edit-unsupported");
     }
     const chartPart = source.parts[object.chartPath];
     if (
