@@ -431,9 +431,9 @@ function gridlinesVisible(axis: XmlElement): boolean | undefined {
 }
 
 /**
- * A line group that may overlay a clustered column group: both on the same
- * axis ids, columns vertical and unstacked, line standard. Returns the line
- * group, or undefined when the plot is not that combination.
+ * A line group that may overlay a bar group: clustered or stacked columns
+ * or bars, line standard. Returns the line group, or undefined when the plot
+ * is not that combination.
  */
 function comboLineGroup(
   plot: XmlElement,
@@ -448,12 +448,19 @@ function comboLineGroup(
   const barIds = idList(bar);
   const lineIds = idList(line);
   if (barIds.length !== 2 || lineIds.length !== 2) return undefined;
-  if (attr(child(bar, "barDir")) === "bar") return undefined;
+  const barDir = attr(child(bar, "barDir"));
+  if (barDir !== undefined && barDir !== "bar" && barDir !== "col") {
+    return undefined;
+  }
   const barGrouping = attr(child(bar, "grouping"));
-  if (barGrouping && barGrouping !== "clustered") return undefined;
+  if (barGrouping && barGrouping !== "clustered" && barGrouping !== "stacked") {
+    return undefined;
+  }
   const lineGrouping = attr(child(line, "grouping"));
   if (lineGrouping && lineGrouping !== "standard") return undefined;
   if (barIds.join(",") === lineIds.join(",")) return { line };
+  // Horizontal combos only support the shared primary axes.
+  if (barDir === "bar") return undefined;
   // Secondary axes: the line's own category and value axes must exist and
   // not collide with the primary pair.
   if (lineIds.some((id) => barIds.includes(id))) return undefined;
@@ -497,8 +504,8 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const allGroups = children(plot).filter((element) =>
       /Chart$/.test(element.localName ?? ""),
     );
-    // One supported family, or a clustered column + line combo that shares
-    // its axes (OX-021 W first step). Anything else stays opaque.
+    // One supported family, or a clustered/stacked bar + line combo that
+    // shares its axes (OX-021 W). Anything else stays opaque.
     const combo = comboLineGroup(plot, allGroups);
     const comboLine = combo?.line;
     const groups = comboLine ? [allGroups[0]!] : allGroups;

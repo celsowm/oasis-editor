@@ -691,9 +691,9 @@ export function layoutNativeChart(
       shareTotals.set(index, total);
     }
   }
-  const plottedValues = model.series.map((_, seriesPosition) => {
+  const plottedValues = model.series.map((series, seriesPosition) => {
     const raw = rawValues[seriesPosition]!;
-    if (!percent) return raw;
+    if (!percent || series.plotAs === "line") return raw;
     return new Map(
       Array.from(raw.entries()).map(([index, value]) => {
         if (!finite(value)) return [index, null] as const;
@@ -777,7 +777,9 @@ export function layoutNativeChart(
   const stackBase = model.series.map(() => new Map<number, number>());
   const stackEnd = model.series.map(() => new Map<number, number>());
   if (stacked) {
-    for (const [seriesPosition] of model.series.entries()) {
+    for (const [seriesPosition, series] of model.series.entries()) {
+      // Combo line series overlay the stack; they are not part of it.
+      if (series.plotAs === "line") continue;
       const data = plottedValues[seriesPosition]!;
       for (let index = 0; index < count; index += 1) {
         const value = data.get(index);
@@ -873,10 +875,10 @@ export function layoutNativeChart(
           continue;
         }
         const end = endFor(index, value);
-        const current = {
-          x: centers[index]!,
-          y: positionOf(series)(end),
-        };
+        const valuePosition = positionOf(series)(end);
+        const current = horizontal
+          ? { x: valuePosition, y: centers[index]! }
+          : { x: centers[index]!, y: valuePosition };
         if (previous) {
           scene.primitives.push({
             kind: "line",
@@ -902,7 +904,7 @@ export function layoutNativeChart(
             rawValue,
             current.x,
             current.y,
-            model.dataLabels?.position ?? "t",
+            model.dataLabels?.position ?? (horizontal ? "r" : "t"),
           );
         }
         previous = current;

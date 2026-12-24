@@ -8,7 +8,9 @@ const NS =
 const ser = (idx: number, values: number[]): string =>
   `<c:ser><c:idx val="${idx}"/><c:order val="${idx}"/><c:cat><c:strLit><c:ptCount val="${values.length}"/>${values
     .map((_, i) => `<c:pt idx="${i}"><c:v>c${i}</c:v></c:pt>`)
-    .join("")}</c:strLit></c:cat><c:val><c:numLit><c:ptCount val="${values.length}"/>${values
+    .join(
+      "",
+    )}</c:strLit></c:cat><c:val><c:numLit><c:ptCount val="${values.length}"/>${values
     .map((v, i) => `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`)
     .join("")}</c:numLit></c:val></c:ser>`;
 
@@ -24,7 +26,7 @@ function combo(options: {
     `<c:lineChart><c:grouping val="standard"/>${ser(2, [5, 7, 9])}${options.lineAxes ?? '<c:axId val="1"/><c:axId val="2"/>'}</c:lineChart>` +
     '<c:catAx><c:axId val="1"/></c:catAx><c:valAx><c:axId val="2"/></c:valAx>' +
     (options.secondary ?? "") +
-    '</c:plotArea></c:chart></c:chartSpace>'
+    "</c:plotArea></c:chart></c:chartSpace>"
   );
 }
 
@@ -68,15 +70,95 @@ describe("OX-021 W column + line combo", () => {
     expect(second.box.x - first.box.x).toBeCloseTo(first.box.width, 5);
   });
 
-  it("stays opaque when the line axes collide, or columns are stacked/horizontal", () => {
+  it("stays opaque when the line axes collide or the bar grouping is unsupported", () => {
     for (const options of [
       { lineAxes: '<c:axId val="3"/><c:axId val="2"/>' },
-      { barGrouping: "stacked" },
-      { barDir: "bar" },
+      { barGrouping: "percentStacked" },
     ]) {
       const parsed = parseNativeChart(combo(options));
       expect(parsed.kind).toBe("opaque");
     }
+  });
+
+  it("stacks columns under an unstacked line overlay", () => {
+    const parsed = parseNativeChart(combo({ barGrouping: "stacked" }));
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.grouping).toBe("stacked");
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    const rects = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> => p.kind === "rect",
+    );
+    // Both column series of each category share the full slot and stack.
+    const a = rects.find((r) => r.series === 0 && r.point === 0)!;
+    const b = rects.find((r) => r.series === 1 && r.point === 0)!;
+    expect(b.box.x).toBeCloseTo(a.box.x, 5);
+    expect(b.box.width).toBeCloseTo(a.box.width, 5);
+    // Series 0 is 4 high and series 1 is 2 high over values [4,8,6]/[2,3,5].
+    expect(a.box.height).toBeCloseTo(b.box.height * 2, 0);
+    expect(b.box.y + b.box.height).toBeCloseTo(a.box.y, 0);
+    // The line overlay keeps raw values (3 points, 2 segments) and is not
+    // included in either stack.
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    expect(markers).toHaveLength(3);
+    expect(
+      scene.primitives.filter((p) => p.kind === "line" && p.series === 2),
+    ).toHaveLength(2);
+    const stackedTop = Math.min(a.box.y, b.box.y);
+    expect(markers[2]!.center.y).toBeLessThan(stackedTop);
+  });
+
+  it("projects horizontal bars with a line overlay on the shared axis", () => {
+    const parsed = parseNativeChart(combo({ barDir: "bar" }));
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.direction).toBe("bar");
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    expect(scene.orientation).toBe("horizontal");
+    const rects = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> => p.kind === "rect",
+    );
+    expect(rects).toHaveLength(6);
+    // Horizontal bars span along x and are split only between the column
+    // series; adjacent slots move down the category axis.
+    const first = rects.find((r) => r.series === 0 && r.point === 0)!;
+    const second = rects.find((r) => r.series === 1 && r.point === 0)!;
+    expect(second.box.y).toBeCloseTo(first.box.y + first.box.height, 5);
+    expect(
+      scene.primitives.filter((p) => p.kind === "line" && p.series === 2),
+    ).toHaveLength(2);
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    expect(markers).toHaveLength(3);
+    // Line points sit on category centres and move along the value axis.
+    const categoryCenter =
+      (first.box.y +
+        first.box.height / 2 +
+        second.box.y +
+        second.box.height / 2) /
+      2;
+    expect(markers[0]!.center.y).toBeCloseTo(categoryCenter);
+    expect(markers[1]!.center.x).toBeGreaterThan(markers[0]!.center.x);
+    expect(markers[2]!.center.x).toBeGreaterThan(markers[1]!.center.x);
+  });
+
+  it("keeps horizontal combos with secondary axes opaque", () => {
+    const parsed = parseNativeChart(
+      combo({
+        barDir: "bar",
+        lineAxes: '<c:axId val="3"/><c:axId val="4"/>',
+        secondary:
+          '<c:catAx><c:axId val="3"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="4"/></c:valAx>',
+      }),
+    );
+    expect(parsed.kind).toBe("opaque");
   });
 });
 
