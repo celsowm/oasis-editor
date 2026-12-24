@@ -25,6 +25,7 @@ export type ChartKind =
   | "areaChart"
   | "radarChart"
   | "bubbleChart"
+  | "stockChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -157,6 +158,12 @@ export interface NativeChartModel {
   scatterStyle?: string;
   /** Radar style: standard, marker or filled. */
   radarStyle?: string;
+  /** Stock chart price layout and optional lines/bars. */
+  stock?: {
+    kind: "hlc" | "ohlc";
+    hiLowLines: boolean;
+    upDownBars: boolean;
+  };
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
@@ -172,7 +179,21 @@ export type NativeChartParseResult =
   | { kind: "opaque"; reason: string };
 
 /** Families projected for display only; authoring never creates them. */
-const IMPORT_ONLY_KINDS = new Set<string>(["radarChart", "bubbleChart"]);
+const IMPORT_ONLY_KINDS = new Set<string>([
+  "radarChart",
+  "bubbleChart",
+  "stockChart",
+]);
+
+/** 3D and surface families are explicitly kept opaque, not mis-projected. */
+const UNSUPPORTED_SURFACE_OR_3D_KINDS = new Set<string>([
+  "surfaceChart",
+  "surface3DChart",
+  "bar3DChart",
+  "line3DChart",
+  "pie3DChart",
+  "area3DChart",
+]);
 
 const SUPPORTED_KINDS = new Set<string>([
   "barChart",
@@ -504,6 +525,13 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const allGroups = children(plot).filter((element) =>
       /Chart$/.test(element.localName ?? ""),
     );
+    if (
+      allGroups.some((g) =>
+        UNSUPPORTED_SURFACE_OR_3D_KINDS.has(g.localName ?? ""),
+      )
+    ) {
+      return { kind: "opaque", reason: "unsupported-3d-or-surface-chart" };
+    }
     // One supported family, or a clustered/stacked bar + line combo that
     // shares its axes (OX-021 W). Anything else stays opaque.
     const combo = comboLineGroup(plot, allGroups);
@@ -527,6 +555,12 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     const lineNodes = comboLine ? children(comboLine, "ser") : [];
     if (nodes.length === 0 || nodes.length + lineNodes.length > MAX_SERIES) {
       return { kind: "opaque", reason: "series-count-limit" };
+    }
+    if (
+      kind === "stockChart" &&
+      (nodes.length < 3 || nodes.length > 4 || lineNodes.length > 0)
+    ) {
+      return { kind: "opaque", reason: "stock-needs-three-or-four-series" };
     }
     const series = [
       ...nodes.map((node) => seriesModel(node, kind)),
@@ -593,6 +627,14 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
       kind === "radarChart" ? attr(child(group, "radarStyle")) : undefined;
     const scatterStyle =
       kind === "scatterChart" ? attr(child(group, "scatterStyle")) : undefined;
+    const stock =
+      kind === "stockChart"
+        ? {
+            kind: nodes.length === 4 ? ("ohlc" as const) : ("hlc" as const),
+            hiLowLines: Boolean(child(group, "hiLowLines")),
+            upDownBars: Boolean(child(group, "upDownBars")),
+          }
+        : undefined;
 
     // --- Slice I: style/theme-aware configuration parsing ---
     const chartStyleNode = child(chart, "chartStyle");
@@ -711,6 +753,7 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
         ...(valueAxisScale ? { valueAxisScale } : {}),
         ...(dateAxis ? { dateAxis } : {}),
         ...(radarStyle ? { radarStyle } : {}),
+        ...(stock ? { stock } : {}),
         ...(secondaryAxis ? { secondaryAxis } : {}),
         axisIds: groupAxisIds,
         series,

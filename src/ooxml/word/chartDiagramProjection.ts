@@ -122,6 +122,8 @@ export function projectCachedChart(
         "areaChart",
         "scatterChart",
         "radarChart",
+        "bubbleChart",
+        "stockChart",
       ] as const
     ).find((name) => first(plot, C, name)) ?? "unknown";
   const series: ChartSeriesProjection[] = [];
