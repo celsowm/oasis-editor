@@ -452,44 +452,65 @@ function gridlinesVisible(axis: XmlElement): boolean | undefined {
 }
 
 /**
- * A line group that may overlay a bar group: clustered, stacked or
- * percent-stacked columns or bars, line standard. Returns the line group, or
- * undefined when the plot is not that combination.
+ * A line group that may overlay a bar or area group: clustered, stacked or
+ * percent-stacked columns or bars, or standard/stacked/percent-stacked areas,
+ * line standard. Returns the line group, or undefined when the plot is not
+ * that combination.
  */
 function comboLineGroup(
   plot: XmlElement,
   groups: XmlElement[],
 ): { line: XmlElement; secondaryValueAxis?: XmlElement } | undefined {
   if (groups.length !== 2) return undefined;
-  const bar = groups.find((g) => g.localName === "barChart");
-  const line = groups.find((g) => g.localName === "lineChart");
-  if (!bar || !line || groups[0] !== bar) return undefined;
-  const idList = (g: XmlElement): string[] =>
-    children(g, "axId").map((axis) => String(unsigned(attr(axis), 0xffffffff)));
-  const barIds = idList(bar);
-  const lineIds = idList(line);
-  if (barIds.length !== 2 || lineIds.length !== 2) return undefined;
-  const barDir = attr(child(bar, "barDir"));
-  if (barDir !== undefined && barDir !== "bar" && barDir !== "col") {
-    return undefined;
-  }
-  const barGrouping = attr(child(bar, "grouping"));
+  const base = groups[0];
+  const line = groups[1];
   if (
-    barGrouping &&
-    barGrouping !== "clustered" &&
-    barGrouping !== "stacked" &&
-    barGrouping !== "percentStacked"
+    !base ||
+    !line ||
+    line.localName !== "lineChart" ||
+    (base.localName !== "barChart" && base.localName !== "areaChart")
   ) {
     return undefined;
   }
+  const idList = (g: XmlElement): string[] =>
+    children(g, "axId").map((axis) => String(unsigned(attr(axis), 0xffffffff)));
+  const baseIds = idList(base);
+  const lineIds = idList(line);
+  if (baseIds.length !== 2 || lineIds.length !== 2) return undefined;
+  let barDir: string | undefined;
+  if (base.localName === "barChart") {
+    barDir = attr(child(base, "barDir"));
+    if (barDir !== undefined && barDir !== "bar" && barDir !== "col") {
+      return undefined;
+    }
+    const barGrouping = attr(child(base, "grouping"));
+    if (
+      barGrouping &&
+      barGrouping !== "clustered" &&
+      barGrouping !== "stacked" &&
+      barGrouping !== "percentStacked"
+    ) {
+      return undefined;
+    }
+  } else {
+    const areaGrouping = attr(child(base, "grouping"));
+    if (
+      areaGrouping &&
+      areaGrouping !== "standard" &&
+      areaGrouping !== "stacked" &&
+      areaGrouping !== "percentStacked"
+    ) {
+      return undefined;
+    }
+  }
   const lineGrouping = attr(child(line, "grouping"));
   if (lineGrouping && lineGrouping !== "standard") return undefined;
-  if (barIds.join(",") === lineIds.join(",")) return { line };
+  if (baseIds.join(",") === lineIds.join(",")) return { line };
   // Horizontal combos only support the shared primary axes.
   if (barDir === "bar") return undefined;
   // Secondary axes: the line's own category and value axes must exist and
   // not collide with the primary pair.
-  if (lineIds.some((id) => barIds.includes(id))) return undefined;
+  if (lineIds.some((id) => baseIds.includes(id))) return undefined;
   const axisById = (tag: string, id: string): XmlElement | undefined =>
     children(plot, tag).find(
       (axis) => String(unsigned(attr(child(axis, "axId")), 0xffffffff)) === id,
@@ -537,8 +558,8 @@ export function parseNativeChart(xml: string): NativeChartParseResult {
     ) {
       return { kind: "opaque", reason: "unsupported-3d-or-surface-chart" };
     }
-    // One supported family, or a clustered/stacked/percent-stacked bar +
-    // line combo sharing its axes (OX-021 W). Anything else stays opaque.
+    // One supported family, or a bar/area + line combo sharing its axes
+    // (OX-021 W). Anything else stays opaque.
     const combo = comboLineGroup(plot, allGroups);
     const comboLine = combo?.line;
     const groups = comboLine ? [allGroups[0]!] : allGroups;

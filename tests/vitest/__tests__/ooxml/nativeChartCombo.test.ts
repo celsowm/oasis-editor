@@ -30,6 +30,23 @@ function combo(options: {
   );
 }
 
+function areaCombo(
+  options: {
+    areaGrouping?: string;
+    lineAxes?: string;
+    secondary?: string;
+  } = {},
+): string {
+  return (
+    `<?xml version="1.0"?><c:chartSpace ${NS}><c:chart><c:plotArea>` +
+    `<c:areaChart><c:grouping val="${options.areaGrouping ?? "standard"}"/>${ser(0, [4, 8, 6])}${ser(1, [2, 3, 5])}<c:axId val="1"/><c:axId val="2"/></c:areaChart>` +
+    `<c:lineChart><c:grouping val="standard"/>${ser(2, [5, 7, 9])}${options.lineAxes ?? '<c:axId val="1"/><c:axId val="2"/>'}</c:lineChart>` +
+    '<c:catAx><c:axId val="1"/></c:catAx><c:valAx><c:axId val="2"/></c:valAx>' +
+    (options.secondary ?? "") +
+    "</c:plotArea></c:chart></c:chartSpace>"
+  );
+}
+
 describe("OX-021 W column + line combo", () => {
   it("projects columns and a line over the shared axis", () => {
     const parsed = parseNativeChart(combo({}));
@@ -223,6 +240,123 @@ describe("OX-021 W column + line combo", () => {
       }),
     );
     expect(parsed.kind).toBe("opaque");
+  });
+});
+
+describe("OX-021 W area + line combo", () => {
+  it("projects filled area series with a line overlay on shared axes", () => {
+    const parsed = parseNativeChart(areaCombo());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.kind).toBe("areaChart");
+    expect(parsed.chart.series.map((s) => s.plotAs)).toEqual([
+      undefined,
+      undefined,
+      "line",
+    ]);
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const prims = layout.scene.primitives;
+    const polygons = prims.filter(
+      (p): p is Extract<typeof p, { kind: "polygon" }> => p.kind === "polygon",
+    );
+    expect(polygons.map((p) => p.series)).toEqual([0, 1]);
+    expect(
+      prims.filter((p) => p.kind === "polygon" && p.series === 2),
+    ).toHaveLength(0);
+    expect(
+      prims.filter((p) => p.kind === "line" && p.series === 2),
+    ).toHaveLength(2);
+    expect(
+      prims.filter((p) => p.kind === "marker" && p.series === 2),
+    ).toHaveLength(3);
+  });
+
+  it("stacks areas under an unstacked line overlay", () => {
+    const parsed = parseNativeChart(areaCombo({ areaGrouping: "stacked" }));
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.grouping).toBe("stacked");
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    const polygons = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "polygon" }> => p.kind === "polygon",
+    );
+    expect(polygons).toHaveLength(2);
+    // Series 1 starts at the top of series 0 for the first category.
+    expect(polygons[1]!.points[5]!.y).toBeCloseTo(polygons[0]!.points[0]!.y, 3);
+    // The line keeps raw values (5 at category 0) and is not stacked on
+    // top of the area total (4 + 2 = 6).
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    expect(markers).toHaveLength(3);
+    expect(markers[0]!.center.y).toBeGreaterThan(polygons[1]!.points[0]!.y);
+  });
+
+  it("percent-stacks areas while keeping the line on its own domain", () => {
+    const parsed = parseNativeChart(
+      areaCombo({ areaGrouping: "percentStacked" }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.grouping).toBe("percentStacked");
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    expect(Math.max(...scene.ticks.map((t) => t.value))).toBeCloseTo(1, 5);
+    const polygons = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "polygon" }> => p.kind === "polygon",
+    );
+    // Category 0 totals 6 (4 + 2): series 0 fills two thirds of the plot and
+    // series 1 fills the remaining third up to the top.
+    const bottom = scene.plot.y + scene.plot.height;
+    expect(polygons[0]!.points[5]!.y).toBeCloseTo(bottom, 3);
+    expect(polygons[0]!.points[0]!.y).toBeCloseTo(
+      scene.plot.y + scene.plot.height * (1 - 4 / 6),
+      3,
+    );
+    expect(polygons[1]!.points[0]!.y).toBeCloseTo(scene.plot.y, 3);
+    expect(polygons[1]!.points[5]!.y).toBeCloseTo(polygons[0]!.points[0]!.y, 3);
+    // Raw line values 5, 7, 9 exceed the 0..1 domain and sit above the plot.
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    expect(markers).toHaveLength(3);
+    expect(markers.every((m) => m.center.y < scene.plot.y)).toBe(true);
+  });
+
+  it("uses the line's secondary value axis over an area base", () => {
+    const parsed = parseNativeChart(
+      areaCombo({
+        lineAxes: '<c:axId val="3"/><c:axId val="4"/>',
+        secondary:
+          '<c:catAx><c:axId val="3"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="4"/><c:scaling><c:max val="20"/><c:min val="0"/></c:scaling></c:valAx>',
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.secondaryAxis?.scale).toEqual({ min: 0, max: 20 });
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const { scene } = layout;
+    const mid = scene.plot.y + scene.plot.height / 2;
+    const markers = scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "marker" }> =>
+        p.kind === "marker" && p.series === 2,
+    );
+    // Values 5, 7, 9 on the 0..20 secondary axis sit in the lower half.
+    expect(markers).toHaveLength(3);
+    expect(markers.every((m) => m.center.y > mid)).toBe(true);
+  });
+
+  it("stays opaque for invalid area grouping or colliding axes", () => {
+    for (const options of [
+      { areaGrouping: "clustered" },
+      { lineAxes: '<c:axId val="3"/><c:axId val="2"/>' },
+    ]) {
+      const parsed = parseNativeChart(areaCombo(options));
+      expect(parsed.kind).toBe("opaque");
+    }
   });
 });
 
