@@ -322,9 +322,10 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     const seriesNode = seriesNodes[0]!;
     const layoutId = seriesNode.getAttribute("layoutId");
     if (!layoutId) return { kind: "opaque", reason: "missing-chartex-layout" };
-    if (layoutId !== "waterfall") {
+    if (layoutId !== "waterfall" && layoutId !== "funnel") {
       return { kind: "opaque", reason: "unsupported-chartex-layout" };
     }
+    const isFunnel = layoutId === "funnel";
     if (booleanAttr(seriesNode, "hidden") === true) {
       return { kind: "opaque", reason: "unsupported-chartex-hidden-series" };
     }
@@ -396,29 +397,39 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
 
     const layoutPr = child(seriesNode, "layoutPr");
     if (layoutPr) {
-      if (
-        children(layoutPr).some(
-          (item) =>
-            item.localName !== "subtotals" && item.localName !== "visibility",
-        )
-      ) {
-        return {
-          kind: "opaque",
-          reason: "unsupported-chartex-layout-properties",
-        };
-      }
-      const layoutVisibility = child(layoutPr, "visibility");
-      if (
-        layoutVisibility &&
-        booleanAttr(layoutVisibility, "connectorLines") === true
-      ) {
-        return {
-          kind: "opaque",
-          reason: "unsupported-chartex-connector-lines",
-        };
+      if (isFunnel) {
+        if (children(layoutPr).length) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-layout-properties",
+          };
+        }
+      } else {
+        if (
+          children(layoutPr).some(
+            (item) =>
+              item.localName !== "subtotals" && item.localName !== "visibility",
+          )
+        ) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-layout-properties",
+          };
+        }
+        const layoutVisibility = child(layoutPr, "visibility");
+        if (
+          layoutVisibility &&
+          booleanAttr(layoutVisibility, "connectorLines") === true
+        ) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-connector-lines",
+          };
+        }
       }
     }
-    const subtotalsNode = layoutPr && child(layoutPr, "subtotals");
+    const subtotalsNode =
+      !isFunnel && layoutPr ? child(layoutPr, "subtotals") : undefined;
     const subtotalSet = new Set<number>();
     if (subtotalsNode) {
       for (const entry of children(subtotalsNode, "idx")) {
@@ -462,6 +473,12 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
         valueAxis = axis;
       }
     }
+    if (isFunnel && valueAxis) {
+      return {
+        kind: "opaque",
+        reason: "unsupported-chartex-funnel-value-axis",
+      };
+    }
     const seriesAxisIds: string[] = [];
     for (const axisIdNode of children(seriesNode, "axisId")) {
       const text = (axisIdNode.textContent ?? "").trim();
@@ -477,6 +494,10 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     let valueAxisScale: NativeChartValueAxisScale | undefined;
     let numberFormat: string | undefined;
     let gridlines: boolean | undefined;
+    const cacheFormat =
+      values.formatCode && values.formatCode !== "General"
+        ? values.formatCode
+        : undefined;
     if (valueAxis) {
       const scaling = child(valueAxis, "valScaling")!;
       const parsedScale: NativeChartValueAxisScale = {};
@@ -493,13 +514,10 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
         valueAxisScale = parsedScale;
       }
       const axisFormat = formatCode(child(valueAxis, "numFmt"));
-      const cacheFormat =
-        values.formatCode && values.formatCode !== "General"
-          ? values.formatCode
-          : undefined;
       numberFormat = axisFormat ?? cacheFormat;
       if (child(valueAxis, "majorGridlines")) gridlines = true;
     }
+    if (!numberFormat) numberFormat = cacheFormat;
 
     const legendNode = child(chart, "legend");
     let legendPosition: string | undefined;
@@ -555,7 +573,7 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     };
 
     const model: NativeChartModel = {
-      kind: "waterfallChart",
+      kind: isFunnel ? "funnelChart" : "waterfallChart",
       ...(title ? { title } : {}),
       ...(legendPosition ? { legendPosition } : {}),
       ...(externalDataRelationshipId ? { externalDataRelationshipId } : {}),
@@ -565,7 +583,7 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       ...(valueAxisScale ? { valueAxisScale } : {}),
       axisIds: modelAxisIds,
       series: [series],
-      waterfall: { subtotals },
+      ...(isFunnel ? {} : { waterfall: { subtotals } }),
     };
     return { kind: "projected", chart: model };
   } catch (error) {

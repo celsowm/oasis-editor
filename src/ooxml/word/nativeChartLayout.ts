@@ -627,6 +627,89 @@ function radial(model: NativeChartModel, scene: ChartScene): ChartLayoutResult {
   return { kind: "scene", scene };
 }
 
+/** Funnel (chartEx, import-only): centered bars in data-row order. */
+function funnel(
+  model: NativeChartModel,
+  scene: ChartScene,
+  count: number,
+): ChartLayoutResult {
+  if (model.series.length !== 1) {
+    return unsupported("funnel-needs-one-series");
+  }
+  const series = model.series[0]!;
+  const data = indexed(series.values);
+  const items: Array<{ index: number; value: number }> = [];
+  for (let index = 0; index < count; index += 1) {
+    const value = data.get(index);
+    if (!finite(value)) continue;
+    if (value < 0) return unsupported("funnel-negative-value");
+    items.push({ index, value });
+  }
+  if (!items.length) return unsupported("empty-funnel-data");
+  const max = Math.max(...items.map((item) => item.value));
+  if (!(max > 0)) return unsupported("empty-funnel-data");
+  const categories = categoryLabels(series.categories);
+  const centers = categoryCenters(
+    model,
+    count,
+    scene.plot.y,
+    scene.plot.height,
+  );
+  for (let index = 0; index < count; index += 1) {
+    scene.categories.push({
+      index,
+      text: categories.get(index) ?? String(index + 1),
+      position: centers[index]!,
+    });
+  }
+  if (model.legendPosition) {
+    scene.legend = model.series.map((item) => ({
+      series: item.index,
+      text: item.name ?? String(item.index + 1),
+    }));
+  }
+  const slot = scene.plot.height / count;
+  const barHeight = slot * 0.86;
+  const centerX = scene.plot.x + scene.plot.width / 2;
+  for (const item of items) {
+    const width = (item.value / max) * scene.plot.width;
+    const centerY = centers[item.index]!;
+    const box = {
+      x: centerX - width / 2,
+      y: centerY - barHeight / 2,
+      width,
+      height: barHeight,
+    };
+    scene.primitives.push({
+      kind: "rect",
+      series: series.index,
+      point: item.index,
+      box,
+    });
+    if (model.dataLabels?.showValue) {
+      const position = model.dataLabels.position ?? "ctr";
+      let x = centerX;
+      let y = centerY;
+      if (position === "t") y = box.y;
+      else if (position === "b") y = box.y + box.height;
+      else if (position === "l") x = box.x;
+      else if (position === "r") x = box.x + box.width;
+      pushLabel(
+        scene,
+        model,
+        series.index,
+        item.index,
+        item.value,
+        x,
+        y,
+        position,
+        position === "ctr",
+      );
+    }
+  }
+  return { kind: "scene", scene };
+}
+
 /** Waterfall: subtotal bars reset at zero, deltas accumulate from running total. */
 function waterfall(
   model: NativeChartModel,
@@ -765,6 +848,7 @@ export function layoutNativeChart(
   const isBubble = model.kind === "bubbleChart";
   const isStock = model.kind === "stockChart";
   const isWaterfall = model.kind === "waterfallChart";
+  const isFunnel = model.kind === "funnelChart";
   const isScatter = model.kind === "scatterChart" || isBubble;
   if (
     !isRadial &&
@@ -773,11 +857,12 @@ export function layoutNativeChart(
     !isArea &&
     !isScatter &&
     !isStock &&
-    !isWaterfall
+    !isWaterfall &&
+    !isFunnel
   ) {
     return unsupported("layout-family-not-supported");
   }
-  if (isWaterfall && model.grouping !== undefined) {
+  if ((isWaterfall || isFunnel) && model.grouping !== undefined) {
     return unsupported("layout-grouping-not-supported");
   }
   const allowsStacking = isBar || isLine || isArea;
@@ -808,7 +893,7 @@ export function layoutNativeChart(
     return unsupported("layout-point-limit");
   }
 
-  const horizontal = isBar && model.direction === "bar";
+  const horizontal = (isBar && model.direction === "bar") || isFunnel;
   const top = model.title ? 32 : 12;
   const left = isRadial ? 12 : 48;
   const bottom = isRadial ? 12 : 28;
@@ -844,6 +929,7 @@ export function layoutNativeChart(
   if (isRadial) return radial(model, scene);
   if (isStock) return stock(model, scene, count);
   if (isWaterfall) return waterfall(model, scene, count);
+  if (isFunnel) return funnel(model, scene, count);
 
   if (isScatter) {
     const xValues: number[] = [];

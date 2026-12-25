@@ -27,6 +27,7 @@ export type ChartKind =
   | "bubbleChart"
   | "stockChart"
   | "waterfallChart"
+  | "funnelChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -187,6 +188,7 @@ const IMPORT_ONLY_KINDS = new Set<string>([
   "bubbleChart",
   "stockChart",
   "waterfallChart",
+  "funnelChart",
 ]);
 
 /** 3D and surface families are explicitly kept opaque, not mis-projected. */

@@ -107,6 +107,54 @@ function chartExXml(
   );
 }
 
+const funnelCategories = [
+  "Visitors",
+  "Leads",
+  "Opportunities",
+  "Quotes",
+  "Customers",
+];
+const funnelValues = [500, 400, 300, 100, 25];
+
+function funnelXml(
+  options: {
+    categories?: string[];
+    values?: number[];
+    valueAxis?: boolean;
+    layoutPr?: string;
+  } = {},
+): string {
+  const dataValues = options.values ?? funnelValues;
+  const dataCategories = (options.categories ?? funnelCategories).slice(
+    0,
+    dataValues.length,
+  );
+  const categoriesXml = `<cx:strDim type="cat"><cx:f>Sheet1!$A$2:$A$6</cx:f><cx:lvl ptCount="${dataCategories.length}">${dataCategories
+    .map((item, index) => `<cx:pt idx="${index}">${item}</cx:pt>`)
+    .join("")}</cx:lvl></cx:strDim>`;
+  const valuesXml = `<cx:numDim type="val"><cx:f>Sheet1!$B$2:$B$6</cx:f><cx:lvl ptCount="${dataValues.length}" formatCode="#,##0">${dataValues
+    .map((value, index) => `<cx:pt idx="${index}">${value}</cx:pt>`)
+    .join("")}</cx:lvl></cx:numDim>`;
+  return (
+    `<?xml version="1.0"?><cx:chartSpace xmlns:cx="${CX}" xmlns:a="${A}" xmlns:r="${R}" version="1.0">` +
+    `<cx:chartData><cx:externalData r:id="rIdWorkbook"/><cx:data id="0">${categoriesXml}${valuesXml}</cx:data></cx:chartData>` +
+    "<cx:chart><cx:title><cx:tx><cx:txData><cx:v>Conversion Funnel</cx:v></cx:txData></cx:tx></cx:title>" +
+    "<cx:plotArea><cx:plotAreaRegion>" +
+    '<cx:series layoutId="funnel"><cx:tx><cx:txData><cx:v>Stages</cx:v></cx:txData></cx:tx>' +
+    '<cx:dataLabels pos="ctr"><cx:numFmt formatCode="#,##0" sourceLinked="0"/><cx:visibility value="1" seriesName="0" categoryName="0"/></cx:dataLabels>' +
+    (options.layoutPr ?? "") +
+    '<cx:dataId val="0"/></cx:series>' +
+    "</cx:plotAreaRegion>" +
+    '<cx:axis id="1"><cx:catScaling gapWidth="0.06"/><cx:tickLabels/></cx:axis>' +
+    (options.valueAxis
+      ? '<cx:axis id="2"><cx:valScaling/><cx:tickLabels/></cx:axis>'
+      : "") +
+    "</cx:plotArea></cx:chart>" +
+    '<cx:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></cx:spPr>' +
+    "</cx:chartSpace>"
+  );
+}
+
 function scene(xml: string) {
   const parsed = parseNativeChartEx(xml);
   if (parsed.kind !== "projected") throw Error(parsed.reason);
@@ -428,6 +476,176 @@ describe("OX-021 W chartEx waterfall projection", () => {
   });
 });
 
+describe("OX-021 W chartEx funnel projection", () => {
+  it("projects funnel data, category axis and labels", () => {
+    const parsed = parseNativeChartEx(funnelXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const model = parsed.chart;
+    expect(model).toMatchObject({
+      kind: "funnelChart",
+      title: "Conversion Funnel",
+      externalDataRelationshipId: "rIdWorkbook",
+      numberFormat: "#,##0",
+      dataLabels: { showValue: true, position: "ctr", formatCode: "#,##0" },
+      axisIds: ["1"],
+      style: {
+        areaFill: "#FFFFFF",
+        title: { visible: true, text: "Conversion Funnel" },
+        axes: { category: { visible: true } },
+      },
+    });
+    expect(model.waterfall).toBeUndefined();
+    expect(model.valueAxisScale).toBeUndefined();
+    expect(model.series).toHaveLength(1);
+    expect(model.series[0]).toMatchObject({
+      index: 0,
+      order: 0,
+      name: "Stages",
+      values: {
+        count: 5,
+        formatCode: "#,##0",
+        points: funnelValues.map((value, index) => ({ index, value })),
+      },
+    });
+    expect(
+      model.series[0]!.categories?.points.map((point) => point.value),
+    ).toEqual(funnelCategories);
+  });
+
+  it("lays out centered horizontal bars in source row order", () => {
+    const parsed = parseNativeChartEx(funnelXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const plot = { x: 80, y: 20, width: 320, height: 250 };
+    const layout = layoutNativeChart(parsed.chart, 480, 300, plot);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const chartScene = layout.scene;
+    expect(chartScene.orientation).toBe("horizontal");
+    expect(chartScene.ticks).toEqual([]);
+    expect(chartScene.categories.map((item) => item.text)).toEqual(
+      funnelCategories,
+    );
+    expect(chartScene.categories.map((item) => item.position)).toEqual([
+      45, 95, 145, 195, 245,
+    ]);
+    const rects = chartScene.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    );
+    expect(rects).toHaveLength(5);
+    const widths = [320, 256, 192, 64, 16];
+    rects.forEach((rect, index) => {
+      expect(rect.point).toBe(index);
+      expect(rect.box.width).toBeCloseTo(widths[index]!, 4);
+      expect(rect.box.x).toBeCloseTo(240 - widths[index]! / 2, 4);
+      expect(rect.box.height).toBeCloseTo(43, 4);
+      expect(rect.box.y).toBeCloseTo(45 + index * 50 - 21.5, 4);
+    });
+    expect(chartScene.dataLabels.map((label) => label.value)).toEqual(
+      funnelValues,
+    );
+    expect(chartScene.dataLabels.map((label) => label.position)).toEqual(
+      Array(5).fill("ctr"),
+    );
+    expect(chartScene.dataLabels.every((label) => label.inside)).toBe(true);
+  });
+
+  it("paints category labels, title and centered value labels", () => {
+    const parsed = parseNativeChartEx(funnelXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const measure = (text: string) => ({
+      width: text.length * 6,
+      ascent: 9,
+      descent: 3,
+    });
+    const decorated = layoutDecoratedChart(parsed.chart, 520, 340, { measure });
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    const texts = decorated.scene.textRuns.map((run) => run.text);
+    expect(texts).toContain("Conversion Funnel");
+    expect(texts).toContain("Visitors");
+    expect(texts).toContain("Customers");
+    expect(texts).toContain("500");
+    expect(texts).toContain("25");
+  });
+
+  it("keeps invalid funnel structures and negative values unsupported", () => {
+    expect(parseNativeChartEx(funnelXml({ valueAxis: true }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-funnel-value-axis",
+    });
+    expect(
+      parseNativeChartEx(
+        funnelXml({ layoutPr: "<cx:layoutPr><cx:subtotals/></cx:layoutPr>" }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout-properties",
+    });
+    const negative = parseNativeChartEx(funnelXml({ values: [50, -10, 20] }));
+    if (negative.kind !== "projected") throw Error(negative.reason);
+    expect(layoutNativeChart(negative.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "funnel-negative-value",
+    });
+    const zero = parseNativeChartEx(funnelXml({ values: [0, 0, 0] }));
+    if (zero.kind !== "projected") throw Error(zero.reason);
+    expect(layoutNativeChart(zero.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "empty-funnel-data",
+    });
+  });
+
+  it("refuses authoring, data edits and opaque transfer for funnels", () => {
+    const parsed = parseNativeChartEx(funnelXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(() => serializeNativeChartXml(parsed.chart)).toThrow(
+      "funnel-chart-is-not-authorable",
+    );
+    const source = chartExSource(funnelXml());
+    const results = resolveNativeCharts(source);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      kind: "projected",
+      object: {
+        chartPath: "word/charts/chartEx1.xml",
+        chart: { kind: "funnelChart" },
+      },
+    });
+    const run = chartExRun(source);
+    expect(inspectNativeChartDataSourceSupport(source, run)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(planNativeChartDataEdit(source, run, parsed.chart)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(
+      planNativeChartResize(source, run, {
+        center: { x: 250, y: 150 },
+        width: 400,
+        height: 300,
+        rotationDeg: 0,
+      }).kind,
+    ).toBe("unsupported");
+    expect(
+      planNativeChartAnchor(source, run, {
+        horizontal: "column",
+        vertical: "paragraph",
+        x: 0,
+        y: 0,
+        wrap: "front",
+        relativeHeight: 0,
+        distances: { top: 0, right: 0, bottom: 0, left: 0 },
+        locked: false,
+        allowOverlap: true,
+      }).kind,
+    ).toBe("unsupported");
+    expect(() =>
+      captureOpaqueTransferManifest(source, source.opaqueObjects![0]!),
+    ).toThrow(/Opaque transfer rejected/);
+  });
+});
+
 function part(
   path: string,
   data: string,
@@ -450,7 +668,7 @@ function alternateContentStory(): string {
   );
 }
 
-function chartExSource(): EditorDocxSourcePackage {
+function chartExSource(xml: string = chartExXml()): EditorDocxSourcePackage {
   const main = part("word/document.xml", alternateContentStory());
   main.relationships = [
     {
@@ -466,7 +684,7 @@ function chartExSource(): EditorDocxSourcePackage {
       resolvedTarget: "word/media/fallback.png",
     },
   ];
-  const chart = part("word/charts/chartEx1.xml", chartExXml(), CX_TYPE);
+  const chart = part("word/charts/chartEx1.xml", xml, CX_TYPE);
   chart.relationships = [
     {
       id: "rIdWorkbook",
