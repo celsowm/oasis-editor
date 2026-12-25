@@ -215,6 +215,123 @@ function histogramXml(
   );
 }
 
+const paretoCategories = [
+  "Late",
+  "Damaged",
+  "Wrong item",
+  "Missing",
+  "Other",
+  "Billing",
+];
+const paretoValues = [12, 30, 7, 18, 3, 9];
+
+function paretoXml(
+  options: {
+    categories?: string[] | null;
+    values?: (number | null)[];
+    layoutPr?: string | null;
+    gap?: string | null;
+    legend?: boolean;
+    title?: string | null;
+    dataLabels?: boolean;
+    formatCode?: string;
+    percentAxis?: string | null;
+    primaryAxis?: string | null;
+    categoryAxis?: string | null;
+    extraAxis?: string;
+    columnAxisIds?: string[];
+    lineAxisIds?: string[];
+    lineOwner?: string | null;
+    lineSpPr?: string;
+    lineExtra?: string;
+    columnExtra?: string;
+    extraSeries?: string;
+    line?: boolean;
+  } = {},
+): string {
+  const dataValues = options.values ?? paretoValues;
+  const dataCategories =
+    options.categories === undefined ? paretoCategories : options.categories;
+  const points = (items: (string | number | null)[]) =>
+    items
+      .map((item, index) =>
+        item === null
+          ? `<cx:pt idx="${index}"></cx:pt>`
+          : `<cx:pt idx="${index}">${item}</cx:pt>`,
+      )
+      .join("");
+  const categoriesXml =
+    dataCategories === null
+      ? ""
+      : `<cx:strDim type="cat"><cx:f>Sheet1!$A$2:$A$9</cx:f><cx:lvl ptCount="${dataCategories.length}">${points(dataCategories)}</cx:lvl></cx:strDim>`;
+  const valuesXml = `<cx:numDim type="val"><cx:f>Sheet1!$B$2:$B$9</cx:f><cx:lvl ptCount="${dataValues.length}" formatCode="${options.formatCode ?? "General"}">${points(dataValues)}</cx:lvl></cx:numDim>`;
+  const layoutPr =
+    options.layoutPr === null
+      ? ""
+      : `<cx:layoutPr>${options.layoutPr ?? "<cx:aggregation/>"}</cx:layoutPr>`;
+  const labels =
+    options.dataLabels === false
+      ? ""
+      : '<cx:dataLabels pos="outEnd"><cx:numFmt formatCode="#,##0" sourceLinked="0"/><cx:visibility value="1" seriesName="0" categoryName="0"/></cx:dataLabels>';
+  const columnSeries =
+    '<cx:series layoutId="clusteredColumn">' +
+    "<cx:tx><cx:txData><cx:v>Values</cx:v></cx:txData></cx:tx>" +
+    labels +
+    (options.columnExtra ?? "") +
+    '<cx:dataId val="0"/>' +
+    layoutPr +
+    (options.columnAxisIds ?? ["1"])
+      .map((id) => `<cx:axisId>${id}</cx:axisId>`)
+      .join("") +
+    "</cx:series>";
+  const lineSeries =
+    options.line === false
+      ? ""
+      : '<cx:series layoutId="paretoLine"' +
+        (options.lineOwner === null
+          ? ""
+          : ` ownerIdx="${options.lineOwner ?? "0"}"`) +
+        ">" +
+        (options.lineSpPr ?? "") +
+        (options.lineExtra ?? "") +
+        (options.lineAxisIds ?? ["2"])
+          .map((id) => `<cx:axisId>${id}</cx:axisId>`)
+          .join("") +
+        "</cx:series>";
+  const gap = options.gap === null ? "" : ` gapWidth="${options.gap ?? "0"}"`;
+  const categoryAxis =
+    options.categoryAxis === null
+      ? ""
+      : (options.categoryAxis ??
+        `<cx:axis id="0"><cx:catScaling${gap}/><cx:tickLabels/></cx:axis>`);
+  const primaryAxis =
+    options.primaryAxis === null
+      ? ""
+      : (options.primaryAxis ??
+        '<cx:axis id="1"><cx:valScaling/><cx:majorGridlines/><cx:tickLabels/></cx:axis>');
+  const percentAxis =
+    options.percentAxis === null
+      ? ""
+      : (options.percentAxis ??
+        '<cx:axis id="2"><cx:valScaling max="1" min="0"/><cx:units unit="percentage"/><cx:tickLabels/></cx:axis>');
+  const title =
+    options.title === null
+      ? ""
+      : `<cx:title><cx:tx><cx:txData><cx:v>${options.title ?? "Pareto"}</cx:v></cx:txData></cx:tx></cx:title>`;
+  const legend = options.legend === false ? "" : '<cx:legend pos="b"/>';
+  return (
+    `<?xml version="1.0"?><cx:chartSpace xmlns:cx="${CX}" xmlns:a="${A}" xmlns:r="${R}" version="1.0">` +
+    `<cx:chartData><cx:externalData r:id="rIdWorkbook"/><cx:data id="0">${categoriesXml}${valuesXml}</cx:data></cx:chartData>` +
+    `<cx:chart>${title}<cx:plotArea><cx:plotAreaRegion>` +
+    columnSeries +
+    lineSeries +
+    (options.extraSeries ?? "") +
+    `</cx:plotAreaRegion>${categoryAxis}${primaryAxis}${percentAxis}${options.extraAxis ?? ""}</cx:plotArea>${legend}</cx:chart>` +
+    '<cx:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></cx:spPr>' +
+    "</cx:chartSpace>"
+  );
+}
+
 function scene(xml: string) {
   const parsed = parseNativeChartEx(xml);
   if (parsed.kind !== "projected") throw Error(parsed.reason);
@@ -1036,6 +1153,563 @@ describe("OX-021 W chartEx histogram projection", () => {
       object: {
         chartPath: "word/charts/chartEx1.xml",
         chart: { kind: "histogramChart" },
+      },
+    });
+    const run = chartExRun(source);
+    expect(inspectNativeChartDataSourceSupport(source, run)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(planNativeChartDataEdit(source, run, parsed.chart)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(
+      planNativeChartResize(source, run, {
+        center: { x: 250, y: 150 },
+        width: 400,
+        height: 300,
+        rotationDeg: 0,
+      }).kind,
+    ).toBe("unsupported");
+    expect(
+      planNativeChartAnchor(source, run, {
+        horizontal: "column",
+        vertical: "paragraph",
+        x: 0,
+        y: 0,
+        wrap: "front",
+        relativeHeight: 0,
+        distances: { top: 0, right: 0, bottom: 0, left: 0 },
+        locked: false,
+        allowOverlap: true,
+      }).kind,
+    ).toBe("unsupported");
+    expect(() =>
+      captureOpaqueTransferManifest(source, source.opaqueObjects![0]!),
+    ).toThrow(/Opaque transfer rejected/);
+  });
+});
+
+describe("OX-021 W chartEx Pareto projection", () => {
+  function paretoScene(
+    xml: string,
+    plot = { x: 80, y: 20, width: 320, height: 250 },
+  ) {
+    const parsed = parseNativeChartEx(xml);
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const layout = layoutNativeChart(parsed.chart, 480, 300, plot);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    return { model: parsed.chart, scene: layout.scene, plot };
+  }
+
+  it("projects category aggregation, secondary percent axis and labels", () => {
+    const parsed = parseNativeChartEx(paretoXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const model = parsed.chart;
+    expect(model).toMatchObject({
+      kind: "paretoChart",
+      title: "Pareto",
+      legendPosition: "b",
+      externalDataRelationshipId: "rIdWorkbook",
+      dataLabels: { showValue: true, formatCode: "#,##0" },
+      pareto: { source: "categories", gapWidth: 0 },
+      axisIds: ["0", "1", "2"],
+      secondaryAxis: { scale: { min: 0, max: 1 }, numberFormat: "0%" },
+      style: {
+        areaFill: "#FFFFFF",
+        title: { visible: true, text: "Pareto" },
+        legend: { visible: true, position: "b" },
+        axes: {
+          category: { visible: true },
+          value: { visible: true },
+          gridlines: { visible: true },
+        },
+      },
+    });
+    expect(model.histogram).toBeUndefined();
+    expect(model.waterfall).toBeUndefined();
+    expect(model.numberFormat).toBeUndefined();
+    expect(model.series).toHaveLength(1);
+    expect(model.series[0]).toMatchObject({
+      index: 0,
+      order: 0,
+      name: "Values",
+      values: {
+        count: paretoValues.length,
+        formatCode: "General",
+        points: paretoValues.map((value, index) => ({ index, value })),
+      },
+    });
+    expect(
+      model.series[0]!.categories?.points.map((point) => point.value),
+    ).toEqual(paretoCategories);
+  });
+
+  it("sorts columns largest first and joins cumulative shares on the percent axis", () => {
+    const { scene: s, plot } = paretoScene(paretoXml());
+    const sortedValues = [30, 18, 12, 9, 7, 3];
+    const sortedLabels = [
+      "Damaged",
+      "Missing",
+      "Late",
+      "Billing",
+      "Wrong item",
+      "Other",
+    ];
+    expect(s.categories.map((item) => item.text)).toEqual(sortedLabels);
+    const slot = plot.width / sortedValues.length;
+    const centers = sortedValues.map(
+      (_, index) => plot.x + (index + 0.5) * slot,
+    );
+    s.categories.forEach((category, index) => {
+      expect(category.index).toBe(index);
+      expect(category.position).toBeCloseTo(centers[index]!, 6);
+    });
+    const rects = s.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    );
+    expect(rects).toHaveLength(sortedValues.length);
+    rects.forEach((rect, index) => {
+      const expectedHeight = (sortedValues[index]! / 30) * plot.height;
+      expect(rect.series).toBe(0);
+      expect(rect.point).toBe(index);
+      expect(rect.box.x).toBeCloseTo(plot.x + index * slot, 6);
+      expect(rect.box.width).toBeCloseTo(slot, 6);
+      expect(rect.box.height).toBeCloseTo(expectedHeight, 6);
+      expect(rect.box.y + rect.box.height).toBeCloseTo(plot.y + plot.height, 6);
+    });
+    expect(s.dataLabels.map((label) => label.value)).toEqual(sortedValues);
+    expect(s.dataLabels.map((label) => label.position)).toEqual(
+      Array(sortedValues.length).fill("t"),
+    );
+    s.dataLabels.forEach((label, index) => {
+      expect(label.series).toBe(0);
+      expect(label.point).toBe(index);
+      expect(label.x).toBeCloseTo(centers[index]!, 6);
+    });
+    expect(s.secondaryTicks?.map((tick) => tick.value)).toEqual([
+      0, 0.25, 0.5, 0.75, 1,
+    ]);
+    expect(s.legend).toEqual([{ series: 0, text: "Values" }]);
+    expect(s.primitives.some((primitive) => primitive.kind === "marker")).toBe(
+      false,
+    );
+    const lines = s.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "line" }> =>
+        primitive.kind === "line",
+    );
+    expect(lines).toHaveLength(sortedValues.length - 1);
+    const total = sortedValues.reduce((sum, value) => sum + value, 0);
+    const shareY = (share: number): number =>
+      plot.y + (1 - share) * plot.height;
+    const shares: number[] = [];
+    let running = 0;
+    for (const value of sortedValues) {
+      running += value;
+      shares.push(running / total);
+    }
+    for (let index = 1; index < sortedValues.length; index += 1) {
+      const line = lines[index - 1]!;
+      expect(line.series).toBe(1);
+      expect(line.from.x).toBeCloseTo(centers[index - 1]!, 6);
+      expect(line.from.y).toBeCloseTo(shareY(shares[index - 1]!), 6);
+      expect(line.to.x).toBeCloseTo(centers[index]!, 6);
+      expect(line.to.y).toBeCloseTo(shareY(shares[index]!), 6);
+    }
+  });
+
+  it("aggregates duplicate categories stably, omits negatives and zero columns", () => {
+    const { scene: s } = paretoScene(
+      paretoXml({
+        categories: ["A", "B", "C", "B", "D", "E", "E"],
+        values: [6, 5, 0, -2, 4, -3, 1],
+      }),
+    );
+    expect(s.categories.map((item) => item.text)).toEqual(["A", "D", "B", "C"]);
+    const rects = s.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    );
+    expect(rects).toHaveLength(3);
+    expect(rects.map((rect) => rect.point)).toEqual([0, 1, 2]);
+    expect(s.dataLabels.map((label) => label.value)).toEqual([6, 4, 3, 0]);
+    const lines = s.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "line" }> =>
+        primitive.kind === "line",
+    );
+    expect(lines).toHaveLength(3);
+    expect(lines[2]!.from.y).toBeCloseTo(lines[2]!.to.y, 6);
+  });
+
+  it("bins values for Pareto columns and orders the bins by count", () => {
+    const parsed = parseNativeChartEx(
+      paretoXml({
+        categories: null,
+        values: [1, 2, 9, 10],
+        layoutPr:
+          '<cx:binning intervalClosed="r"><cx:binSize val="3"/></cx:binning>',
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.pareto).toEqual({ source: "bins", gapWidth: 0 });
+    expect(parsed.chart.histogram).toEqual({
+      intervalClosed: "r",
+      binSize: 3,
+    });
+    const plot = { x: 80, y: 20, width: 320, height: 250 };
+    const layout = layoutNativeChart(parsed.chart, 480, 300, plot);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const s = layout.scene;
+    expect(s.categories.map((item) => item.text)).toEqual([
+      "[1, 4]",
+      "(7, 10]",
+      "(4, 7]",
+    ]);
+    const rects = s.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    );
+    expect(rects.map((rect) => rect.point)).toEqual([0, 1]);
+    expect(rects.every((rect) => rect.box.height > 0)).toBe(true);
+    expect(s.dataLabels.map((label) => label.value)).toEqual([2, 2, 0]);
+    const lines = s.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "line" }> =>
+        primitive.kind === "line",
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines[1]!.from.y).toBeCloseTo(lines[1]!.to.y, 6);
+  });
+
+  it("falls back to automatic binning when layoutPr and categories are absent", () => {
+    const parsed = parseNativeChartEx(
+      paretoXml({
+        categories: null,
+        values: [1, 2, 3, 4],
+        layoutPr: null,
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.pareto).toEqual({ source: "bins", gapWidth: 0 });
+    expect(parsed.chart.histogram).toEqual({ intervalClosed: "r" });
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    expect(layout.scene.dataLabels.map((label) => label.value)).toEqual([3, 1]);
+  });
+
+  it("uses the default category gap and clamps explicit gap widths", () => {
+    const defaultScene = paretoScene(paretoXml({ gap: null }));
+    const slot = defaultScene.plot.width / paretoValues.length;
+    const defaultRect = defaultScene.scene.primitives.find(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    )!;
+    expect(defaultRect.box.width).toBeCloseTo(slot / (4 / 3), 6);
+    const wide = paretoScene(paretoXml({ gap: "9" }));
+    const wideRect = wide.scene.primitives.find(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    )!;
+    expect(wideRect.box.width).toBeCloseTo(slot / 6, 6);
+    const tight = paretoScene(paretoXml({ gap: "-2" }));
+    const tightRect = tight.scene.primitives.find(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    )!;
+    expect(tightRect.box.width).toBeCloseTo(slot, 6);
+  });
+
+  it("parses the Pareto line stroke and falls back to the next palette slot", async () => {
+    const { resolveChartStyle } =
+      await import("@/ooxml/word/nativeChartPreviewStyle.js");
+    const parsed = parseNativeChartEx(
+      paretoXml({
+        lineSpPr:
+          '<cx:spPr><a:ln><a:solidFill><a:srgbClr val="112233"/></a:solidFill></a:ln></cx:spPr>',
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.pareto).toEqual({
+      source: "categories",
+      gapWidth: 0,
+      lineColor: "#112233",
+    });
+    expect(resolveChartStyle(undefined, parsed.chart).seriesColors).toEqual([
+      "#4472c4",
+      "#112233",
+    ]);
+    const defaultStyle = resolveChartStyle(undefined, {
+      ...parsed.chart,
+      pareto: { source: "categories" },
+    });
+    expect(defaultStyle.seriesColors).toEqual(["#4472c4", "#ed7d31"]);
+  });
+
+  it("honours custom secondary axis formats and hides a hidden percent axis", () => {
+    const custom = parseNativeChartEx(
+      paretoXml({
+        percentAxis:
+          '<cx:axis id="2"><cx:valScaling min="0" max="1" majorUnit="0.5"/><cx:units unit="percentage"/><cx:tickLabels/><cx:numFmt formatCode="0.0%" sourceLinked="0"/></cx:axis>',
+      }),
+    );
+    if (custom.kind !== "projected") throw Error(custom.reason);
+    expect(custom.chart.secondaryAxis).toEqual({
+      scale: { min: 0, max: 1, majorUnit: 0.5 },
+      numberFormat: "0.0%",
+    });
+    const customLayout = layoutNativeChart(custom.chart, 520, 340);
+    if (customLayout.kind !== "scene") throw Error(customLayout.reason);
+    expect(
+      customLayout.scene.secondaryTicks?.map((tick) => tick.value),
+    ).toEqual([0, 0.5, 1]);
+    const measure = (text: string) => ({
+      width: text.length * 6,
+      ascent: 9,
+      descent: 3,
+    });
+    const decoratedCustom = layoutDecoratedChart(custom.chart, 520, 340, {
+      measure,
+    });
+    if (decoratedCustom.kind !== "scene") throw Error(decoratedCustom.reason);
+    const customTexts = decoratedCustom.scene.textRuns.map((run) => run.text);
+    expect(customTexts).toContain("0.0%");
+    expect(customTexts).toContain("50.0%");
+    expect(customTexts).toContain("100.0%");
+
+    const hidden = parseNativeChartEx(
+      paretoXml({
+        percentAxis:
+          '<cx:axis id="2" hidden="1"><cx:valScaling min="0" max="1"/><cx:units unit="percentage"/><cx:tickLabels/></cx:axis>',
+      }),
+    );
+    if (hidden.kind !== "projected") throw Error(hidden.reason);
+    expect(hidden.chart.secondaryAxis).toEqual({
+      scale: { min: 0, max: 1 },
+      numberFormat: "0%",
+      visible: false,
+    });
+    const hiddenLayout = layoutNativeChart(hidden.chart, 520, 340);
+    if (hiddenLayout.kind !== "scene") throw Error(hiddenLayout.reason);
+    expect(hiddenLayout.scene.secondaryTicks).toBeUndefined();
+    expect(
+      hiddenLayout.scene.primitives.filter(
+        (primitive) => primitive.kind === "line",
+      ),
+    ).toHaveLength(paretoValues.length - 1);
+    const decoratedHidden = layoutDecoratedChart(hidden.chart, 520, 340, {
+      measure,
+    });
+    if (decoratedHidden.kind !== "scene") throw Error(decoratedHidden.reason);
+    const hiddenTexts = decoratedHidden.scene.textRuns.map((run) => run.text);
+    expect(hiddenTexts).not.toContain("0%");
+    expect(hiddenTexts).not.toContain("100%");
+  });
+
+  it("paints sorted category labels, percent ticks right of the plot and the columns legend once", () => {
+    const parsed = parseNativeChartEx(paretoXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const measure = (text: string) => ({
+      width: text.length * 6,
+      ascent: 9,
+      descent: 3,
+    });
+    const decorated = layoutDecoratedChart(parsed.chart, 640, 400, {
+      measure,
+    });
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    const s = decorated.scene;
+    const categoryRuns = s.textRuns
+      .filter((run) => run.role === "category")
+      .map((run) => run.text);
+    expect(categoryRuns).toEqual([
+      "Damaged",
+      "Missing",
+      "Late",
+      "Billing",
+      "Wrong item",
+      "Other",
+    ]);
+    const percentTicks = s.textRuns.filter(
+      (run) => run.role === "tick" && run.text.endsWith("%"),
+    );
+    expect(percentTicks.map((run) => run.text)).toEqual([
+      "0%",
+      "25%",
+      "50%",
+      "75%",
+      "100%",
+    ]);
+    const zero = percentTicks.find((run) => run.text === "0%")!;
+    const full = percentTicks.find((run) => run.text === "100%")!;
+    expect(full.box.x).toBeCloseTo(zero.box.x, 6);
+    const rects = s.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    );
+    const lastRect = rects[rects.length - 1]!;
+    expect(zero.box.x).toBeGreaterThan(lastRect.box.x + lastRect.box.width);
+    expect(s.legendKeys).toEqual([expect.objectContaining({ series: 0 })]);
+    expect(s.textRuns.filter((run) => run.text === "Values")).toHaveLength(1);
+    const labelTexts = s.textRuns
+      .filter((run) => run.role === "dataLabel")
+      .map((run) => run.text);
+    expect(labelTexts).toEqual(["30", "18", "12", "9", "7", "3"]);
+  });
+
+  it("keeps unsupported structures and invalid Pareto inputs opaque", () => {
+    expect(parseNativeChartEx(paretoXml({ lineOwner: "1" }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-owner",
+    });
+    expect(parseNativeChartEx(paretoXml({ lineOwner: "bad" }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-owner",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({
+          lineExtra: "<cx:tx><cx:txData><cx:v>Line</cx:v></cx:txData></cx:tx>",
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-line-series",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({
+          lineExtra: '<cx:dataPt idx="0"><cx:spPr/></cx:dataPt>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-series-styling",
+    });
+    expect(
+      parseNativeChartEx(paretoXml({ percentAxis: null, lineAxisIds: ["1"] })),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-axes",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({
+          extraAxis:
+            '<cx:axis id="3"><cx:valScaling/><cx:tickLabels/></cx:axis>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-axes",
+    });
+    expect(parseNativeChartEx(paretoXml({ lineAxisIds: ["1", "2"] }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-line-axis",
+    });
+    expect(parseNativeChartEx(paretoXml({ lineAxisIds: ["9"] }))).toEqual({
+      kind: "opaque",
+      reason: "unknown-chartex-axis-id",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({
+          percentAxis:
+            '<cx:axis id="2"><cx:valScaling min="0" max="1"/><cx:units unit="count"/><cx:tickLabels/></cx:axis>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-axis",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({
+          layoutPr: '<cx:aggregation/><cx:binning intervalClosed="r"/>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout-properties",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({ layoutPr: "<cx:aggregation><cx:x/></cx:aggregation>" }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout-properties",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({
+          extraSeries:
+            '<cx:series layoutId="paretoLine"><cx:axisId>2</cx:axisId></cx:series>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-multiple-series",
+    });
+    expect(parseNativeChartEx(paretoXml({ line: false }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout",
+    });
+    expect(
+      parseNativeChartEx(
+        paretoXml({ categories: null, layoutPr: "<cx:aggregation/>" }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-pareto-categories",
+    });
+  });
+
+  it("refuses empty, all-negative and constant binned Pareto layouts", () => {
+    const negative = parseNativeChartEx(
+      paretoXml({ categories: ["A", "B"], values: [-1, -2] }),
+    );
+    if (negative.kind !== "projected") throw Error(negative.reason);
+    expect(layoutNativeChart(negative.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "empty-pareto-data",
+    });
+    const zero = parseNativeChartEx(
+      paretoXml({ categories: ["A", "B"], values: [0, 0] }),
+    );
+    if (zero.kind !== "projected") throw Error(zero.reason);
+    expect(layoutNativeChart(zero.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "empty-pareto-data",
+    });
+    const constant = parseNativeChartEx(
+      paretoXml({
+        categories: null,
+        values: [5, 5, 5],
+        layoutPr: '<cx:binning intervalClosed="r"/>',
+      }),
+    );
+    if (constant.kind !== "projected") throw Error(constant.reason);
+    expect(layoutNativeChart(constant.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "constant-histogram-data",
+    });
+  });
+
+  it("refuses authoring, data edits and opaque transfer for Pareto charts", () => {
+    const parsed = parseNativeChartEx(paretoXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(() => serializeNativeChartXml(parsed.chart)).toThrow(
+      "pareto-chart-is-not-authorable",
+    );
+    const source = chartExSource(paretoXml());
+    const results = resolveNativeCharts(source);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      kind: "projected",
+      object: {
+        chartPath: "word/charts/chartEx1.xml",
+        chart: { kind: "paretoChart" },
       },
     });
     const run = chartExRun(source);

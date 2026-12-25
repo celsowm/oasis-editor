@@ -735,7 +735,8 @@ export function planNativeChartDataEdit(
     if (
       sourceModel.kind === "waterfallChart" ||
       sourceModel.kind === "funnelChart" ||
-      sourceModel.kind === "histogramChart"
+      sourceModel.kind === "histogramChart" ||
+      sourceModel.kind === "paretoChart"
     ) {
       fail("chartex-data-edit-unsupported");
     }
@@ -988,7 +989,8 @@ export function inspectNativeChartDataSourceSupport(
     if (
       object.chart.kind === "waterfallChart" ||
       object.chart.kind === "funnelChart" ||
-      object.chart.kind === "histogramChart"
+      object.chart.kind === "histogramChart" ||
+      object.chart.kind === "paretoChart"
     ) {
       fail("chartex-data-edit-unsupported");
     }

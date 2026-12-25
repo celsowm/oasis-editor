@@ -221,6 +221,32 @@ function colorOverride(spPr: XmlElement | undefined): string | undefined {
   return `#${val.toUpperCase()}`;
 }
 
+/** Read a solid line colour (`a:ln/a:solidFill/a:srgbClr`) from `cx:spPr`. */
+function lineColorOverride(spPr: XmlElement | undefined): string | undefined {
+  if (!spPr) return undefined;
+  const line = Array.from(spPr.childNodes).find(
+    (n): n is XmlElement =>
+      n.nodeType === 1 &&
+      (n as XmlElement).namespaceURI === A &&
+      (n as XmlElement).localName === "ln",
+  );
+  if (!line) return colorOverride(spPr);
+  const solidFill = Array.from(line.childNodes).find(
+    (n): n is XmlElement =>
+      n.nodeType === 1 &&
+      (n as XmlElement).namespaceURI === A &&
+      (n as XmlElement).localName === "solidFill",
+  );
+  if (!solidFill) return undefined;
+  const srgb = Array.from(solidFill.childNodes).find(
+    (n): n is XmlElement =>
+      n.nodeType === 1 && (n as XmlElement).localName === "srgbClr",
+  );
+  const val = srgb?.getAttribute("val");
+  if (!val || !/^[0-9A-Fa-f]{6}$/.test(val)) return undefined;
+  return `#${val.toUpperCase()}`;
+}
+
 function dimensionCache<T>(
   dimension: XmlElement,
   convert: (text: string) => T | null,
@@ -409,18 +435,30 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     const seriesNodes = children(regions[0]!, "series");
     if (seriesNodes.length === 0)
       return { kind: "opaque", reason: "missing-chartex-series" };
-    const seriesNode = seriesNodes[0]!;
+    const columnIndex = seriesNodes.findIndex(
+      (node) => node.getAttribute("layoutId") === "clusteredColumn",
+    );
+    const paretoLines = seriesNodes.filter(
+      (node) => node.getAttribute("layoutId") === "paretoLine",
+    );
+    const isParetoCandidate =
+      seriesNodes.length === 2 &&
+      columnIndex !== -1 &&
+      paretoLines.length === 1;
+    const seriesNode =
+      columnIndex !== -1 ? seriesNodes[columnIndex]! : seriesNodes[0]!;
+    const lineNode = isParetoCandidate ? paretoLines[0]! : undefined;
     const layoutId = seriesNode.getAttribute("layoutId");
     if (!layoutId) return { kind: "opaque", reason: "missing-chartex-layout" };
+    if (seriesNodes.length !== 1 && !isParetoCandidate) {
+      return { kind: "opaque", reason: "unsupported-chartex-multiple-series" };
+    }
     if (
       layoutId !== "waterfall" &&
       layoutId !== "funnel" &&
       layoutId !== "clusteredColumn"
     ) {
       return { kind: "opaque", reason: "unsupported-chartex-layout" };
-    }
-    if (seriesNodes.length !== 1) {
-      return { kind: "opaque", reason: "unsupported-chartex-multiple-series" };
     }
     const isFunnel = layoutId === "funnel";
     const isClusteredColumn = layoutId === "clusteredColumn";
@@ -437,27 +475,113 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
         reason: "unsupported-chartex-series-styling",
       };
     }
+    if (isParetoCandidate && lineNode) {
+      if (booleanAttr(lineNode, "hidden") === true) {
+        return { kind: "opaque", reason: "unsupported-chartex-hidden-series" };
+      }
+      if (
+        children(lineNode, "valueColors").length ||
+        children(lineNode, "valueColorPositions").length ||
+        children(lineNode, "dataPt").length
+      ) {
+        return {
+          kind: "opaque",
+          reason: "unsupported-chartex-series-styling",
+        };
+      }
+      if (lineNode.hasAttribute("ownerIdx")) {
+        const ownerRaw = lineNode.getAttribute("ownerIdx")?.trim() ?? "";
+        const owner = /^\d+$/.test(ownerRaw) ? Number(ownerRaw) : Number.NaN;
+        if (!Number.isSafeInteger(owner) || owner !== columnIndex) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-pareto-owner",
+          };
+        }
+      }
+      if (
+        children(lineNode).some(
+          (item) => item.localName !== "spPr" && item.localName !== "axisId",
+        )
+      ) {
+        return {
+          kind: "opaque",
+          reason: "unsupported-chartex-pareto-line-series",
+        };
+      }
+    }
 
     const layoutPr = child(seriesNode, "layoutPr");
     let histogramBinning:
       NonNullable<NativeChartModel["histogram"]> | undefined;
+    let isPareto = false;
+    let paretoLayout: "aggregation" | "binning" | undefined;
     if (isClusteredColumn) {
-      const binning = layoutPr ? child(layoutPr, "binning") : undefined;
-      if (!binning) {
-        return { kind: "opaque", reason: "unsupported-chartex-layout" };
-      }
+      const binnings = layoutPr ? children(layoutPr, "binning") : [];
+      const aggregations = layoutPr ? children(layoutPr, "aggregation") : [];
       if (
-        children(layoutPr!).length !== 1 ||
-        children(layoutPr!, "binning").length !== 1
+        binnings.length > 1 ||
+        aggregations.length > 1 ||
+        (binnings.length && aggregations.length)
       ) {
         return {
           kind: "opaque",
           reason: "unsupported-chartex-layout-properties",
         };
       }
-      histogramBinning = parseHistogramBinning(binning);
+      if (binnings.length) {
+        if (layoutPr && children(layoutPr).length !== 1) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-layout-properties",
+          };
+        }
+        if (isParetoCandidate && layoutPr) {
+          assertAllowedAttributes(layoutPr, new Set());
+        }
+        histogramBinning = parseHistogramBinning(binnings[0]!);
+        if (isParetoCandidate) {
+          isPareto = true;
+          paretoLayout = "binning";
+        }
+      } else if (aggregations.length) {
+        if (!isParetoCandidate) {
+          return { kind: "opaque", reason: "unsupported-chartex-layout" };
+        }
+        if (layoutPr && children(layoutPr).length !== 1) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-layout-properties",
+          };
+        }
+        if (layoutPr) assertAllowedAttributes(layoutPr, new Set());
+        assertAllowedAttributes(aggregations[0]!, new Set());
+        if (children(aggregations[0]!).length) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-layout-properties",
+          };
+        }
+        isPareto = true;
+        paretoLayout = "aggregation";
+      } else if (isParetoCandidate) {
+        // A Pareto with no cx:aggregation/cx:binning aggregates categories
+        // when categories exist, or falls back to automatic binning.
+        if (layoutPr) {
+          assertAllowedAttributes(layoutPr, new Set());
+          if (children(layoutPr).length) {
+            return {
+              kind: "opaque",
+              reason: "unsupported-chartex-layout-properties",
+            };
+          }
+        }
+        isPareto = true;
+      } else {
+        return { kind: "opaque", reason: "unsupported-chartex-layout" };
+      }
     }
-    const isHistogram = histogramBinning !== undefined;
+    const isHistogram = !isPareto && histogramBinning !== undefined;
 
     const dataIdNode = child(seriesNode, "dataId");
     let dataId: number;
@@ -518,9 +642,28 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       }
     }
     if (!values) return { kind: "opaque", reason: "missing-series-values" };
+    let paretoSource: "categories" | "bins" | undefined;
+    if (isPareto) {
+      if (paretoLayout === "aggregation") {
+        if (!categories) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-pareto-categories",
+          };
+        }
+        paretoSource = "categories";
+      } else if (paretoLayout === "binning") {
+        paretoSource = "bins";
+      } else if (categories) {
+        paretoSource = "categories";
+      } else {
+        paretoSource = "bins";
+        histogramBinning = { intervalClosed: "r" };
+      }
+    }
     const pointCount = Math.max(cacheSpan(values), cacheSpan(categories));
 
-    if (!isHistogram && layoutPr) {
+    if (!isHistogram && !isPareto && layoutPr) {
       if (isFunnel) {
         if (children(layoutPr).length) {
           return {
@@ -553,7 +696,7 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       }
     }
     const subtotalsNode =
-      !isFunnel && !isHistogram && layoutPr
+      !isFunnel && !isHistogram && !isPareto && layoutPr
         ? child(layoutPr, "subtotals")
         : undefined;
     const subtotalSet = new Set<number>();
@@ -576,8 +719,8 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
 
     const axes = children(plot, "axis");
     const axisIds: string[] = [];
+    const valueAxes: XmlElement[] = [];
     let categoryAxis: XmlElement | undefined;
-    let valueAxis: XmlElement | undefined;
     for (const axis of axes) {
       const id = unsigned(axis.getAttribute("id"), 0xffffffff);
       const idText = String(id);
@@ -594,10 +737,69 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
           return { kind: "opaque", reason: "ambiguous-chartex-category-axis" };
         categoryAxis = axis;
       } else {
-        if (valueAxis)
-          return { kind: "opaque", reason: "ambiguous-chartex-value-axis" };
-        valueAxis = axis;
+        valueAxes.push(axis);
       }
+    }
+    const seriesAxisIds: string[] = [];
+    for (const axisIdNode of children(seriesNode, "axisId")) {
+      const text = (axisIdNode.textContent ?? "").trim();
+      const raw = text || axisIdNode.getAttribute("val") || null;
+      const id = String(unsigned(raw, 0xffffffff));
+      if (!axisIds.includes(id)) {
+        return { kind: "opaque", reason: "unknown-chartex-axis-id" };
+      }
+      seriesAxisIds.push(id);
+    }
+    const lineAxisIds: string[] = [];
+    if (isPareto && lineNode) {
+      for (const axisIdNode of children(lineNode, "axisId")) {
+        const text = (axisIdNode.textContent ?? "").trim();
+        const raw = text || axisIdNode.getAttribute("val") || null;
+        const id = String(unsigned(raw, 0xffffffff));
+        if (!axisIds.includes(id)) {
+          return { kind: "opaque", reason: "unknown-chartex-axis-id" };
+        }
+        lineAxisIds.push(id);
+      }
+    }
+    let valueAxis: XmlElement | undefined;
+    let secondaryValueAxis: XmlElement | undefined;
+    if (isPareto) {
+      if (!categoryAxis || valueAxes.length !== 2) {
+        return { kind: "opaque", reason: "unsupported-chartex-pareto-axes" };
+      }
+      if (lineAxisIds.length === 0) {
+        secondaryValueAxis = valueAxes[1]!;
+      } else {
+        const lineValueAxes = valueAxes.filter((axis) =>
+          lineAxisIds.includes(
+            String(unsigned(axis.getAttribute("id"), 0xffffffff)),
+          ),
+        );
+        if (lineValueAxes.length !== 1) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-pareto-line-axis",
+          };
+        }
+        secondaryValueAxis = lineValueAxes[0]!;
+      }
+      valueAxis = valueAxes.find((axis) => axis !== secondaryValueAxis);
+      const unitsNode = child(secondaryValueAxis, "units");
+      if (
+        unitsNode &&
+        unitsNode.getAttribute("unit")?.trim() !== "percentage"
+      ) {
+        return {
+          kind: "opaque",
+          reason: "unsupported-chartex-pareto-axis",
+        };
+      }
+    } else {
+      if (valueAxes.length > 1) {
+        return { kind: "opaque", reason: "ambiguous-chartex-value-axis" };
+      }
+      valueAxis = valueAxes[0];
     }
     if (isHistogram && (!categoryAxis || !valueAxis)) {
       return {
@@ -611,23 +813,31 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
         reason: "unsupported-chartex-funnel-value-axis",
       };
     }
-    const seriesAxisIds: string[] = [];
-    for (const axisIdNode of children(seriesNode, "axisId")) {
-      const text = (axisIdNode.textContent ?? "").trim();
-      const raw = text || axisIdNode.getAttribute("val") || null;
-      const id = String(unsigned(raw, 0xffffffff));
-      if (!axisIds.includes(id)) {
-        return { kind: "opaque", reason: "unknown-chartex-axis-id" };
+    let categoryGapWidth: number | undefined;
+    if (categoryAxis) {
+      const raw = child(categoryAxis, "catScaling")
+        ?.getAttribute("gapWidth")
+        ?.trim();
+      if (raw && NUMERIC_VALUE.test(raw)) {
+        const value = Number(raw);
+        if (Number.isFinite(value)) categoryGapWidth = value;
       }
-      seriesAxisIds.push(id);
     }
-    const modelAxisIds = seriesAxisIds.length ? seriesAxisIds : axisIds;
+    const modelAxisIds = isPareto
+      ? axisIds
+      : seriesAxisIds.length
+        ? seriesAxisIds
+        : axisIds;
 
     let valueAxisScale: NativeChartValueAxisScale | undefined;
+    let secondaryAxis: NativeChartModel["secondaryAxis"];
     let numberFormat: string | undefined;
     let gridlines: boolean | undefined;
+    const keepSeriesNumberFormat = !(isPareto && paretoSource === "bins");
     const cacheFormat =
-      values.formatCode && values.formatCode !== "General"
+      keepSeriesNumberFormat &&
+      values.formatCode &&
+      values.formatCode !== "General"
         ? values.formatCode
         : undefined;
     if (valueAxis) {
@@ -649,7 +859,29 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       numberFormat = axisFormat ?? cacheFormat;
       if (child(valueAxis, "majorGridlines")) gridlines = true;
     }
-    if (!numberFormat) numberFormat = cacheFormat;
+    if (isPareto && secondaryValueAxis) {
+      const scaling = child(secondaryValueAxis, "valScaling")!;
+      const parsedScale: NativeChartValueAxisScale = {};
+      const scaleMin = numericAttr(scaling, "min");
+      const scaleMax = numericAttr(scaling, "max");
+      const scaleUnit = numericAttr(scaling, "majorUnit");
+      if (scaleMin !== undefined) parsedScale.min = scaleMin;
+      if (scaleMax !== undefined) parsedScale.max = scaleMax;
+      if (scaleUnit !== undefined) parsedScale.majorUnit = scaleUnit;
+      const axisFormat =
+        formatCode(child(secondaryValueAxis, "numFmt")) ?? "0%";
+      const hidden = booleanAttr(secondaryValueAxis, "hidden");
+      const hasTickLabels = Boolean(child(secondaryValueAxis, "tickLabels"));
+      secondaryAxis = {
+        ...(Object.keys(parsedScale).length &&
+        isValidValueAxisScale(parsedScale)
+          ? { scale: parsedScale }
+          : {}),
+        numberFormat: axisFormat,
+        ...(hidden === true || !hasTickLabels ? { visible: false } : {}),
+      };
+    }
+    if (!numberFormat && keepSeriesNumberFormat) numberFormat = cacheFormat;
 
     const legendNode = child(chart, "legend");
     let legendPosition: string | undefined;
@@ -666,6 +898,10 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     const seriesNameNode = child(seriesNode, "tx");
     const seriesName = textOf(seriesNameNode);
     const seriesColor = colorOverride(child(seriesNode, "spPr"));
+    const lineColor =
+      isPareto && lineNode
+        ? lineColorOverride(child(lineNode, "spPr"))
+        : undefined;
     const dataLabels = dataLabelsModel(seriesNode);
 
     const style: NativeChartStyleConfig = {};
@@ -704,11 +940,22 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       ...(seriesColor ? { seriesColor } : {}),
     };
 
-    const kind = isHistogram
-      ? "histogramChart"
-      : isFunnel
-        ? "funnelChart"
-        : "waterfallChart";
+    const kind = isPareto
+      ? "paretoChart"
+      : isHistogram
+        ? "histogramChart"
+        : isFunnel
+          ? "funnelChart"
+          : "waterfallChart";
+    const pareto: NativeChartModel["pareto"] = isPareto
+      ? {
+          source: paretoSource!,
+          ...(lineColor ? { lineColor } : {}),
+          ...(categoryGapWidth !== undefined
+            ? { gapWidth: categoryGapWidth }
+            : {}),
+        }
+      : undefined;
     const model: NativeChartModel = {
       kind,
       ...(title ? { title } : {}),
@@ -718,13 +965,19 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       ...(dataLabels ? { dataLabels } : {}),
       ...(Object.keys(style).length ? { style } : {}),
       ...(valueAxisScale ? { valueAxisScale } : {}),
+      ...(secondaryAxis ? { secondaryAxis } : {}),
       axisIds: modelAxisIds,
       series: [series],
-      ...(isHistogram
-        ? { histogram: histogramBinning! }
-        : isFunnel
-          ? {}
-          : { waterfall: { subtotals } }),
+      ...(pareto ? { pareto } : {}),
+      ...(isPareto
+        ? paretoSource === "bins"
+          ? { histogram: histogramBinning ?? { intervalClosed: "r" } }
+          : {}
+        : isHistogram
+          ? { histogram: histogramBinning! }
+          : isFunnel
+            ? {}
+            : { waterfall: { subtotals } }),
     };
     return { kind: "projected", chart: model };
   } catch (error) {

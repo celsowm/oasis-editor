@@ -67,6 +67,21 @@ export function resolveChartStyle(
       seriesColors.push(override ?? COLORS[i % COLORS.length]!);
     }
   }
+  // A Pareto line overlays the single column series but takes the next
+  // palette slot (or its own stroke colour) rather than the column colour.
+  if (model?.kind === "paretoChart" && seriesColors.length < 2) {
+    const direct = model.pareto?.lineColor;
+    if (direct && /^#[0-9A-Fa-f]{6}$/.test(direct)) {
+      seriesColors.push(direct);
+    } else if (useThemeColors) {
+      seriesColors.push(
+        colors[THEME_ACCENT_SLOTS[1]!] ?? COLORS[1 % COLORS.length]!,
+      );
+    } else {
+      const override = model.style?.seriesColors?.[1];
+      seriesColors.push(override ?? COLORS[1 % COLORS.length]!);
+    }
+  }
 
   const textColor = colors.dk1 ?? FIXED_TEXT_COLOR;
   const gridColor = colors.lt2 ?? FIXED_GRID_COLOR;

@@ -29,6 +29,7 @@ export type ChartKind =
   | "waterfallChart"
   | "funnelChart"
   | "histogramChart"
+  | "paretoChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -169,13 +170,22 @@ export interface NativeChartModel {
   };
   /** Waterfall subtotal point indexes (chartEx, import-only). */
   waterfall?: { subtotals: number[] };
-  /** Histogram binning from `cx:layoutPr/cx:binning` (chartEx, import-only). */
+  /** Histogram/Pareto binning from `cx:layoutPr/cx:binning` (chartEx, import-only). */
   histogram?: {
     intervalClosed: "l" | "r";
     underflow?: number;
     overflow?: number;
     binSize?: number;
     binCount?: number;
+  };
+  /** Pareto columns and line style (chartEx, import-only). */
+  pareto?: {
+    /** Columns sum category values or bin raw numeric values. */
+    source: "categories" | "bins";
+    /** Line stroke colour (`cx:spPr/a:ln/a:solidFill/a:srgbClr`). */
+    lineColor?: string;
+    /** Category-axis gap width as a fraction of a column's width. */
+    gapWidth?: number;
   };
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
@@ -184,7 +194,12 @@ export interface NativeChartModel {
   /** Category axis is a c:dateAx: points space by date value (OX-021 V). */
   dateAxis?: boolean;
   /** Secondary value axis of a combo chart (OX-021 V/W). */
-  secondaryAxis?: { scale?: NativeChartValueAxisScale; numberFormat?: string };
+  secondaryAxis?: {
+    scale?: NativeChartValueAxisScale;
+    numberFormat?: string;
+    /** Explicitly hidden secondary axis (chartEx Pareto). */
+    visible?: boolean;
+  };
 }
 
 export type NativeChartParseResult =
@@ -199,6 +214,7 @@ const IMPORT_ONLY_KINDS = new Set<string>([
   "waterfallChart",
   "funnelChart",
   "histogramChart",
+  "paretoChart",
 ]);
 
 /** 3D and surface families are explicitly kept opaque, not mis-projected. */
