@@ -91,6 +91,99 @@ function numericAttr(
   return Number.isFinite(value) ? value : undefined;
 }
 
+function assertAllowedAttributes(
+  element: XmlElement,
+  allowed: ReadonlySet<string>,
+): void {
+  for (const attribute of Array.from(element.attributes)) {
+    const name = attribute.name;
+    if (name === "xmlns" || name.startsWith("xmlns:")) continue;
+    if (attribute.namespaceURI || !allowed.has(attribute.localName ?? name)) {
+      throw new Error("unsupported-chartex-layout-properties");
+    }
+  }
+}
+
+function parseHistogramBinning(
+  binning: XmlElement,
+): NonNullable<NativeChartModel["histogram"]> {
+  assertAllowedAttributes(
+    binning,
+    new Set(["intervalClosed", "underflow", "overflow"]),
+  );
+  let intervalClosed: "l" | "r" = "r";
+  if (binning.hasAttribute("intervalClosed")) {
+    const raw = binning.getAttribute("intervalClosed")?.trim();
+    if (raw !== "l" && raw !== "r") {
+      throw new Error("invalid-chartex-binning");
+    }
+    intervalClosed = raw;
+  }
+  const cutoff = (name: string): number | undefined => {
+    if (!binning.hasAttribute(name)) return undefined;
+    const raw = binning.getAttribute(name)?.trim();
+    if (!raw) throw new Error("invalid-chartex-binning");
+    if (raw.toLowerCase() === "auto") return undefined;
+    if (!NUMERIC_VALUE.test(raw)) {
+      throw new Error("invalid-chartex-binning");
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value)) {
+      throw new Error("invalid-chartex-binning");
+    }
+    return value;
+  };
+  const underflow = cutoff("underflow");
+  const overflow = cutoff("overflow");
+  for (const item of children(binning)) {
+    if (item.localName !== "binSize" && item.localName !== "binCount") {
+      throw new Error("unsupported-chartex-layout-properties");
+    }
+  }
+  const sizes = children(binning, "binSize");
+  const counts = children(binning, "binCount");
+  if (
+    sizes.length > 1 ||
+    counts.length > 1 ||
+    (sizes.length && counts.length)
+  ) {
+    throw new Error("invalid-chartex-binning");
+  }
+  let binSize: number | undefined;
+  let binCount: number | undefined;
+  if (sizes[0]) {
+    assertAllowedAttributes(sizes[0], new Set(["val"]));
+    const raw = sizes[0].getAttribute("val")?.trim();
+    if (!raw || !NUMERIC_VALUE.test(raw)) {
+      throw new Error("invalid-chartex-binning");
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error("invalid-chartex-binning");
+    }
+    binSize = value;
+  }
+  if (counts[0]) {
+    assertAllowedAttributes(counts[0], new Set(["val"]));
+    const raw = counts[0].getAttribute("val")?.trim();
+    if (!raw || !/^\d+$/.test(raw)) {
+      throw new Error("invalid-chartex-binning");
+    }
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < 1 || value > 0xffffffff) {
+      throw new Error("invalid-chartex-binning");
+    }
+    binCount = value;
+  }
+  return {
+    intervalClosed,
+    ...(underflow !== undefined ? { underflow } : {}),
+    ...(overflow !== undefined ? { overflow } : {}),
+    ...(binSize !== undefined ? { binSize } : {}),
+    ...(binCount !== undefined ? { binCount } : {}),
+  };
+}
+
 function textOf(node: XmlElement | undefined): string | undefined {
   if (!node) return undefined;
   const txData = child(node, "txData");
@@ -316,16 +409,21 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     const seriesNodes = children(regions[0]!, "series");
     if (seriesNodes.length === 0)
       return { kind: "opaque", reason: "missing-chartex-series" };
-    if (seriesNodes.length !== 1) {
-      return { kind: "opaque", reason: "unsupported-chartex-multiple-series" };
-    }
     const seriesNode = seriesNodes[0]!;
     const layoutId = seriesNode.getAttribute("layoutId");
     if (!layoutId) return { kind: "opaque", reason: "missing-chartex-layout" };
-    if (layoutId !== "waterfall" && layoutId !== "funnel") {
+    if (
+      layoutId !== "waterfall" &&
+      layoutId !== "funnel" &&
+      layoutId !== "clusteredColumn"
+    ) {
       return { kind: "opaque", reason: "unsupported-chartex-layout" };
     }
+    if (seriesNodes.length !== 1) {
+      return { kind: "opaque", reason: "unsupported-chartex-multiple-series" };
+    }
     const isFunnel = layoutId === "funnel";
+    const isClusteredColumn = layoutId === "clusteredColumn";
     if (booleanAttr(seriesNode, "hidden") === true) {
       return { kind: "opaque", reason: "unsupported-chartex-hidden-series" };
     }
@@ -339,6 +437,27 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
         reason: "unsupported-chartex-series-styling",
       };
     }
+
+    const layoutPr = child(seriesNode, "layoutPr");
+    let histogramBinning:
+      NonNullable<NativeChartModel["histogram"]> | undefined;
+    if (isClusteredColumn) {
+      const binning = layoutPr ? child(layoutPr, "binning") : undefined;
+      if (!binning) {
+        return { kind: "opaque", reason: "unsupported-chartex-layout" };
+      }
+      if (
+        children(layoutPr!).length !== 1 ||
+        children(layoutPr!, "binning").length !== 1
+      ) {
+        return {
+          kind: "opaque",
+          reason: "unsupported-chartex-layout-properties",
+        };
+      }
+      histogramBinning = parseHistogramBinning(binning);
+    }
+    const isHistogram = histogramBinning !== undefined;
 
     const dataIdNode = child(seriesNode, "dataId");
     let dataId: number;
@@ -365,6 +484,12 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       if (!type)
         return { kind: "opaque", reason: "missing-chartex-dimension-type" };
       if (dimension.localName === "strDim") {
+        if (isHistogram) {
+          return {
+            kind: "opaque",
+            reason: "unsupported-chartex-histogram-categories",
+          };
+        }
         if (type !== "cat") {
           return {
             kind: "opaque",
@@ -395,8 +520,7 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     if (!values) return { kind: "opaque", reason: "missing-series-values" };
     const pointCount = Math.max(cacheSpan(values), cacheSpan(categories));
 
-    const layoutPr = child(seriesNode, "layoutPr");
-    if (layoutPr) {
+    if (!isHistogram && layoutPr) {
       if (isFunnel) {
         if (children(layoutPr).length) {
           return {
@@ -429,7 +553,9 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       }
     }
     const subtotalsNode =
-      !isFunnel && layoutPr ? child(layoutPr, "subtotals") : undefined;
+      !isFunnel && !isHistogram && layoutPr
+        ? child(layoutPr, "subtotals")
+        : undefined;
     const subtotalSet = new Set<number>();
     if (subtotalsNode) {
       for (const entry of children(subtotalsNode, "idx")) {
@@ -472,6 +598,12 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
           return { kind: "opaque", reason: "ambiguous-chartex-value-axis" };
         valueAxis = axis;
       }
+    }
+    if (isHistogram && (!categoryAxis || !valueAxis)) {
+      return {
+        kind: "opaque",
+        reason: "unsupported-chartex-histogram-axes",
+      };
     }
     if (isFunnel && valueAxis) {
       return {
@@ -572,8 +704,13 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       ...(seriesColor ? { seriesColor } : {}),
     };
 
+    const kind = isHistogram
+      ? "histogramChart"
+      : isFunnel
+        ? "funnelChart"
+        : "waterfallChart";
     const model: NativeChartModel = {
-      kind: isFunnel ? "funnelChart" : "waterfallChart",
+      kind,
       ...(title ? { title } : {}),
       ...(legendPosition ? { legendPosition } : {}),
       ...(externalDataRelationshipId ? { externalDataRelationshipId } : {}),
@@ -583,7 +720,11 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
       ...(valueAxisScale ? { valueAxisScale } : {}),
       axisIds: modelAxisIds,
       series: [series],
-      ...(isFunnel ? {} : { waterfall: { subtotals } }),
+      ...(isHistogram
+        ? { histogram: histogramBinning! }
+        : isFunnel
+          ? {}
+          : { waterfall: { subtotals } }),
     };
     return { kind: "projected", chart: model };
   } catch (error) {

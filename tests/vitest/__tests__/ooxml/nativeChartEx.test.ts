@@ -155,6 +155,66 @@ function funnelXml(
   );
 }
 
+const histogramValues = [10, 20, 30, 40, 50, 60, 70, 80];
+
+function histogramXml(
+  options: {
+    values?: (number | null)[];
+    binning?: string | null;
+    categories?: boolean;
+    axis?: "both" | "category" | "value" | "none";
+    dataLabels?: boolean;
+  } = {},
+): string {
+  const dataValues = options.values ?? histogramValues;
+  const categoriesXml = options.categories
+    ? `<cx:strDim type="cat"><cx:f>Sheet1!$A$2:$A$9</cx:f><cx:lvl ptCount="${dataValues.length}">${dataValues
+        .map((_, index) => `<cx:pt idx="${index}">Cat ${index + 1}</cx:pt>`)
+        .join("")}</cx:lvl></cx:strDim>`
+    : "";
+  const valuesXml = `<cx:numDim type="val"><cx:f>Sheet1!$B$2:$B$9</cx:f><cx:lvl ptCount="${dataValues.length}" formatCode="General">${dataValues
+    .map((value, index) =>
+      value === null
+        ? `<cx:pt idx="${index}"></cx:pt>`
+        : `<cx:pt idx="${index}">${value}</cx:pt>`,
+    )
+    .join("")}</cx:lvl></cx:numDim>`;
+  const binning =
+    options.binning === undefined
+      ? '<cx:binning intervalClosed="r"><cx:binCount val="4"/></cx:binning>'
+      : options.binning;
+  const layoutPr = binning ? `<cx:layoutPr>${binning}</cx:layoutPr>` : "";
+  const labels =
+    options.dataLabels === false
+      ? ""
+      : '<cx:dataLabels pos="outEnd"><cx:numFmt formatCode="0" sourceLinked="0"/><cx:visibility value="1" seriesName="0" categoryName="0"/></cx:dataLabels>';
+  const axis = options.axis ?? "both";
+  const categoryAxis =
+    axis === "both" || axis === "category"
+      ? '<cx:axis id="0"><cx:catScaling gapWidth="0"/><cx:tickLabels/></cx:axis>'
+      : "";
+  const valueAxis =
+    axis === "both" || axis === "value"
+      ? '<cx:axis id="1"><cx:valScaling/><cx:majorGridlines/><cx:tickLabels/><cx:numFmt formatCode="#,##0" sourceLinked="0"/></cx:axis>'
+      : "";
+  return (
+    `<?xml version="1.0"?><cx:chartSpace xmlns:cx="${CX}" xmlns:a="${A}" xmlns:r="${R}" version="1.0">` +
+    `<cx:chartData><cx:externalData r:id="rIdWorkbook"/><cx:data id="0">${categoriesXml}${valuesXml}</cx:data></cx:chartData>` +
+    "<cx:chart><cx:title><cx:tx><cx:txData><cx:v>Distribution</cx:v></cx:txData></cx:tx></cx:title>" +
+    "<cx:plotArea><cx:plotAreaRegion>" +
+    '<cx:series layoutId="clusteredColumn"><cx:tx><cx:txData><cx:v>Values</cx:v></cx:txData></cx:tx>' +
+    labels +
+    layoutPr +
+    '<cx:dataId val="0"/></cx:series>' +
+    "</cx:plotAreaRegion>" +
+    categoryAxis +
+    valueAxis +
+    "</cx:plotArea></cx:chart>" +
+    '<cx:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></cx:spPr>' +
+    "</cx:chartSpace>"
+  );
+}
+
 function scene(xml: string) {
   const parsed = parseNativeChartEx(xml);
   if (parsed.kind !== "projected") throw Error(parsed.reason);
@@ -608,6 +668,374 @@ describe("OX-021 W chartEx funnel projection", () => {
       object: {
         chartPath: "word/charts/chartEx1.xml",
         chart: { kind: "funnelChart" },
+      },
+    });
+    const run = chartExRun(source);
+    expect(inspectNativeChartDataSourceSupport(source, run)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(planNativeChartDataEdit(source, run, parsed.chart)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(
+      planNativeChartResize(source, run, {
+        center: { x: 250, y: 150 },
+        width: 400,
+        height: 300,
+        rotationDeg: 0,
+      }).kind,
+    ).toBe("unsupported");
+    expect(
+      planNativeChartAnchor(source, run, {
+        horizontal: "column",
+        vertical: "paragraph",
+        x: 0,
+        y: 0,
+        wrap: "front",
+        relativeHeight: 0,
+        distances: { top: 0, right: 0, bottom: 0, left: 0 },
+        locked: false,
+        allowOverlap: true,
+      }).kind,
+    ).toBe("unsupported");
+    expect(() =>
+      captureOpaqueTransferManifest(source, source.opaqueObjects![0]!),
+    ).toThrow(/Opaque transfer rejected/);
+  });
+});
+
+describe("OX-021 W chartEx histogram projection", () => {
+  it("projects histogram data, binning metadata, axes and labels", () => {
+    const parsed = parseNativeChartEx(histogramXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const model = parsed.chart;
+    expect(model).toMatchObject({
+      kind: "histogramChart",
+      title: "Distribution",
+      externalDataRelationshipId: "rIdWorkbook",
+      numberFormat: "#,##0",
+      dataLabels: { showValue: true, formatCode: "0" },
+      axisIds: ["0", "1"],
+      histogram: { intervalClosed: "r", binCount: 4 },
+      style: {
+        areaFill: "#FFFFFF",
+        title: { visible: true, text: "Distribution" },
+        axes: {
+          category: { visible: true },
+          value: { visible: true },
+          gridlines: { visible: true },
+        },
+      },
+    });
+    expect(model.waterfall).toBeUndefined();
+    expect(model.valueAxisScale).toBeUndefined();
+    expect(model.series).toHaveLength(1);
+    expect(model.series[0]).toMatchObject({
+      index: 0,
+      order: 0,
+      name: "Values",
+      values: {
+        count: 8,
+        formatCode: "General",
+        points: histogramValues.map((value, index) => ({ index, value })),
+      },
+    });
+    expect(model.series[0]!.categories).toBeUndefined();
+  });
+
+  it("lays out bin counts as contiguous columns with interval labels", () => {
+    const parsed = parseNativeChartEx(histogramXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const plot = { x: 80, y: 20, width: 320, height: 250 };
+    const layout = layoutNativeChart(parsed.chart, 480, 300, plot);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    const chartScene = layout.scene;
+    expect(chartScene.orientation).toBe("vertical");
+    expect(chartScene.categories.map((item) => item.text)).toEqual([
+      "[10, 27.5]",
+      "(27.5, 45]",
+      "(45, 62.5]",
+      "(62.5, 80]",
+    ]);
+    expect(chartScene.categories.map((item) => item.position)).toEqual([
+      120, 200, 280, 360,
+    ]);
+    const rects = chartScene.primitives.filter(
+      (primitive): primitive is Extract<typeof primitive, { kind: "rect" }> =>
+        primitive.kind === "rect",
+    );
+    expect(rects).toHaveLength(4);
+    rects.forEach((rect, index) => {
+      expect(rect.point).toBe(index);
+      expect(rect.box.x).toBeCloseTo(80 + index * 80, 4);
+      expect(rect.box.y).toBeCloseTo(20, 4);
+      expect(rect.box.width).toBeCloseTo(80, 4);
+      expect(rect.box.height).toBeCloseTo(250, 4);
+    });
+    expect(chartScene.dataLabels.map((label) => label.value)).toEqual([
+      2, 2, 2, 2,
+    ]);
+    expect(chartScene.dataLabels.map((label) => label.position)).toEqual([
+      "t",
+      "t",
+      "t",
+      "t",
+    ]);
+    expect(chartScene.ticks.map((tick) => tick.value)).toEqual([
+      0, 0.5, 1, 1.5, 2,
+    ]);
+  });
+
+  it("applies binSize, cutoff bins and right/left closed intervals", () => {
+    const values = [5, 10, 15, 20, 25, 30, 35];
+    const right = parseNativeChartEx(
+      histogramXml({
+        values,
+        binning:
+          '<cx:binning intervalClosed="r" underflow="10" overflow="30"><cx:binSize val="10"/></cx:binning>',
+      }),
+    );
+    if (right.kind !== "projected") throw Error(right.reason);
+    expect(right.chart.histogram).toEqual({
+      intervalClosed: "r",
+      underflow: 10,
+      overflow: 30,
+      binSize: 10,
+    });
+    const rightLayout = layoutNativeChart(right.chart, 480, 300);
+    if (rightLayout.kind !== "scene") throw Error(rightLayout.reason);
+    expect(rightLayout.scene.categories.map((item) => item.text)).toEqual([
+      "≤ 10",
+      "(10, 20]",
+      "(20, 30]",
+      "> 30",
+    ]);
+    expect(rightLayout.scene.dataLabels.map((label) => label.value)).toEqual([
+      2, 2, 2, 1,
+    ]);
+
+    const left = parseNativeChartEx(
+      histogramXml({
+        values,
+        binning:
+          '<cx:binning intervalClosed="l" underflow="10" overflow="30"><cx:binSize val="10"/></cx:binning>',
+      }),
+    );
+    if (left.kind !== "projected") throw Error(left.reason);
+    const leftLayout = layoutNativeChart(left.chart, 480, 300);
+    if (leftLayout.kind !== "scene") throw Error(leftLayout.reason);
+    expect(leftLayout.scene.categories.map((item) => item.text)).toEqual([
+      "< 10",
+      "[10, 20)",
+      "[20, 30)",
+      "≥ 30",
+    ]);
+    expect(leftLayout.scene.dataLabels.map((label) => label.value)).toEqual([
+      1, 2, 2, 2,
+    ]);
+  });
+
+  it("closes the last left-closed bin at the maximum value", () => {
+    const parsed = parseNativeChartEx(
+      histogramXml({
+        values: [10, 20, 30, 40],
+        binning:
+          '<cx:binning intervalClosed="l"><cx:binCount val="2"/></cx:binning>',
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    expect(layout.scene.categories.map((item) => item.text)).toEqual([
+      "[10, 25)",
+      "[25, 40]",
+    ]);
+    expect(layout.scene.dataLabels.map((label) => label.value)).toEqual([2, 2]);
+  });
+
+  it("uses Scott's rule for automatic binning and ignores auto cutoffs", () => {
+    const parsed = parseNativeChartEx(
+      histogramXml({
+        values: [10, 20, 30, 40],
+        binning:
+          '<cx:binning intervalClosed="r" underflow="auto" overflow="auto"/>',
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(parsed.chart.histogram).toEqual({ intervalClosed: "r" });
+    const layout = layoutNativeChart(parsed.chart, 480, 300);
+    if (layout.kind !== "scene") throw Error(layout.reason);
+    expect(layout.scene.categories.map((item) => item.text)).toEqual([
+      "[10, 38]",
+      "(38, 66]",
+    ]);
+    expect(layout.scene.dataLabels.map((label) => label.value)).toEqual([3, 1]);
+  });
+
+  it("skips empty points, paints text and rejects constant or empty data", () => {
+    const sparse = parseNativeChartEx(
+      histogramXml({ values: [10, null, 20, 30, 40] }),
+    );
+    if (sparse.kind !== "projected") throw Error(sparse.reason);
+    const sparseLayout = layoutNativeChart(sparse.chart, 480, 300);
+    if (sparseLayout.kind !== "scene") throw Error(sparseLayout.reason);
+    expect(
+      sparseLayout.scene.dataLabels.reduce(
+        (sum, label) => sum + label.value,
+        0,
+      ),
+    ).toBe(4);
+
+    const measure = (text: string) => ({
+      width: text.length * 6,
+      ascent: 9,
+      descent: 3,
+    });
+    const decorated = layoutDecoratedChart(sparse.chart, 640, 360, { measure });
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    const texts = decorated.scene.textRuns.map((run) => run.text);
+    expect(texts).toContain("Distribution");
+    expect(texts).toContain("[10, 17.5]");
+
+    const constant = parseNativeChartEx(histogramXml({ values: [5, 5, 5] }));
+    if (constant.kind !== "projected") throw Error(constant.reason);
+    expect(layoutNativeChart(constant.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "constant-histogram-data",
+    });
+
+    const empty = parseNativeChartEx(histogramXml({ values: [] }));
+    if (empty.kind !== "projected") throw Error(empty.reason);
+    expect(layoutNativeChart(empty.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "empty-histogram-data",
+    });
+
+    const tooMany = parseNativeChartEx(
+      histogramXml({
+        binning:
+          '<cx:binning intervalClosed="r"><cx:binCount val="1001"/></cx:binning>',
+      }),
+    );
+    if (tooMany.kind !== "projected") throw Error(tooMany.reason);
+    expect(layoutNativeChart(tooMany.chart, 480, 300)).toEqual({
+      kind: "unsupported",
+      reason: "histogram-too-many-bins",
+    });
+  });
+
+  it("keeps unsupported binning and invalid histogram structures opaque", () => {
+    expect(parseNativeChartEx(histogramXml({ binning: null }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout",
+    });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="r"><cx:binCount val="2"/><cx:binSize val="10"/></cx:binning>',
+        }),
+      ),
+    ).toEqual({ kind: "opaque", reason: "invalid-chartex-binning" });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="r"><cx:binCount val="0"/></cx:binning>',
+        }),
+      ),
+    ).toEqual({ kind: "opaque", reason: "invalid-chartex-binning" });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="r"><cx:binSize val="0"/></cx:binning>',
+        }),
+      ),
+    ).toEqual({ kind: "opaque", reason: "invalid-chartex-binning" });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="x"><cx:binCount val="4"/></cx:binning>',
+        }),
+      ),
+    ).toEqual({ kind: "opaque", reason: "invalid-chartex-binning" });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="r" underflow="bogus"><cx:binCount val="4"/></cx:binning>',
+        }),
+      ),
+    ).toEqual({ kind: "opaque", reason: "invalid-chartex-binning" });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="r"><cx:binCount val="4"/><cx:unknown/></cx:binning>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout-properties",
+    });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="r" unknown="1"><cx:binCount val="4"/></cx:binning>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout-properties",
+    });
+    expect(
+      parseNativeChartEx(
+        histogramXml({
+          binning:
+            '<cx:binning intervalClosed="r"><cx:binCount val="4"/></cx:binning><cx:visibility connectorLines="0"/>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout-properties",
+    });
+    expect(parseNativeChartEx(histogramXml({ categories: true }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-histogram-categories",
+    });
+    expect(parseNativeChartEx(histogramXml({ axis: "category" }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-histogram-axes",
+    });
+    expect(parseNativeChartEx(histogramXml({ axis: "value" }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-histogram-axes",
+    });
+    expect(parseNativeChartEx(histogramXml({ axis: "none" }))).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-histogram-axes",
+    });
+  });
+
+  it("refuses authoring, data edits and opaque transfer for histograms", () => {
+    const parsed = parseNativeChartEx(histogramXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(() => serializeNativeChartXml(parsed.chart)).toThrow(
+      "histogram-chart-is-not-authorable",
+    );
+    const source = chartExSource(histogramXml());
+    const results = resolveNativeCharts(source);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      kind: "projected",
+      object: {
+        chartPath: "word/charts/chartEx1.xml",
+        chart: { kind: "histogramChart" },
       },
     });
     const run = chartExRun(source);

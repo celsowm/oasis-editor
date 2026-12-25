@@ -274,6 +274,9 @@ function serializeChartGroup(
     case "funnelChart":
       // Import-only chartEx family: its source part is preserved, never rewritten.
       throw new Error("funnel-chart-is-not-authorable");
+    case "histogramChart":
+      // Import-only chartEx family: its source part is preserved, never rewritten.
+      throw new Error("histogram-chart-is-not-authorable");
     case "radarChart":
       return `<c:radarChart>${chartStyle}<c:radarStyle val="${model.radarStyle === "filled" || model.radarStyle === "marker" ? model.radarStyle : "standard"}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:radarChart>`;
     case "scatterChart":

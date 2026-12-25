@@ -28,6 +28,7 @@ export type ChartKind =
   | "stockChart"
   | "waterfallChart"
   | "funnelChart"
+  | "histogramChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -168,6 +169,14 @@ export interface NativeChartModel {
   };
   /** Waterfall subtotal point indexes (chartEx, import-only). */
   waterfall?: { subtotals: number[] };
+  /** Histogram binning from `cx:layoutPr/cx:binning` (chartEx, import-only). */
+  histogram?: {
+    intervalClosed: "l" | "r";
+    underflow?: number;
+    overflow?: number;
+    binSize?: number;
+    binCount?: number;
+  };
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
@@ -189,6 +198,7 @@ const IMPORT_ONLY_KINDS = new Set<string>([
   "stockChart",
   "waterfallChart",
   "funnelChart",
+  "histogramChart",
 ]);
 
 /** 3D and surface families are explicitly kept opaque, not mis-projected. */
