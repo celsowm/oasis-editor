@@ -53,6 +53,12 @@ const DETERMINISTIC: ReadonlyArray<[string, number, string]> = [
 ];
 
 describe("formatNumberValue — deterministic formats", () => {
+  it("handles non-finite inputs without recursive or unbounded counting", () => {
+    expect(formatNumberValue(NaN, "cardinalText", "fr-FR")).toBe("NaN");
+    expect(formatNumberValue(Infinity, "upperLetter")).toBe("Infinity");
+    expect(formatNumberValue(Infinity, "none")).toBe("");
+  });
+
   it.each(DETERMINISTIC)("%s of %i is %s", (format, value, expected) => {
     expect(formatNumberValue(value, format, "pt-BR")).toBe(expected);
   });
