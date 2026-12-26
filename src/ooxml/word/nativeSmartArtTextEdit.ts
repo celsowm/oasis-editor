@@ -269,7 +269,14 @@ function context(
     drawingRoot = parse(drawing.data);
   const points = children(required(dataRoot, DGM, "ptLst"));
   const edges = children(required(dataRoot, DGM, "cxnLst"));
-  const shapes = children(required(drawingRoot, DSP, "spTree")).filter(
+  const treeChildren = children(required(drawingRoot, DSP, "spTree"));
+  // Recursive group geometry is read-only. Keep the existing flat lexical
+  // text-edit contract; never infer a grouped label mutation from its preview.
+  if (
+    treeChildren.some((s) => s.namespaceURI === DSP && s.localName === "grpSp")
+  )
+    return fail();
+  const shapes = treeChildren.filter(
     (s) => s.namespaceURI === DSP && s.localName === "sp",
   );
   const dataLines = lineOffsets(data.data),

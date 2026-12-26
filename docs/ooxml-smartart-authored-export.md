@@ -348,3 +348,40 @@ native DOCX reimport. Tests include one-step undo/redo and selection preservatio
 200 deterministic mixed operations, exact source preservation following reimport,
 and the reordered native package's XSD parts. Word desktop regeneration remains
 unqualified.
+
+### Nested foreign drawing groups
+
+The cached drawing projection now flattens supported recursive DSP group
+shapes in native paint order, composing the parent and child coordinate frames
+(including nonzero offsets and child offsets). Positive uniform local group
+scaling and translation are supported; rotated, flipped, nonuniform, hidden,
+paint-inheriting or otherwise unsupported groups still fail closed as one
+scene. The existing top-level fitting behavior is unchanged. Group count,
+nesting depth, leaf count and transformed coordinates are bounded. The
+projected leaves retain presentation/logical IDs, explicit stroke/fill and
+transformed text frames. The source edit contract remains deliberately flat:
+group-containing caches are read-only, and exact authored conversion is still
+required independently. DOCX roundtrip preserves all related source bytes.
+
+Reproduction of the independently constructed, schema-native nested group
+fixture (not a copied Word document):
+
+```sh
+OASIS_GROUPED_SMARTART_DOCX_OUTPUT=/tmp/grouped.docx \
+OASIS_GROUPED_SMARTART_PDF_OUTPUT=/tmp/grouped-oasis.pdf \
+  npx vitest run tests/vitest/__tests__/export/nativeSmartArtGroupedCache.test.ts
+python scripts/ooxml/validate-smartart-cache.py \
+  --schema-page /tmp/ms-diagram-schema.html /tmp/grouped.docx
+soffice --headless --convert-to pdf --outdir /tmp /tmp/grouped.docx
+```
+
+The nested synthetic package passed MS-ODRAWXML/ECMA schema validation.
+An independent LibreOffice Writer export rendered all four labels. Comparing
+the four blue vector fill rectangles in its PDF with Oasis's PDF showed
+less than 0.42 points difference in each bounding coordinate (same color).
+One label wrapped differently in LibreOffice, so this is a geometry witness,
+not a claim of text-layout or Word desktop parity. The complete validation
+corpus contains 80 diagram parts including 16 caches and 16 extension elements.
+The extended SDK corpus now explicitly includes the palette, reordered and
+grouped fixtures, with its strict expected-file inventory and zero-diagnostic
+requirement intact.

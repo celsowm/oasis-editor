@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import JSZip from "jszip";
 import { buildDocxFixture } from "./nativeChartWorkbookFixture.js";
+import { buildGroupedSmartArtFixture } from "./smartArtGroupedFixture.js";
 import {
   createEditorDocument,
   createEditorParagraph,
@@ -493,6 +494,15 @@ describe.skipIf(!out)("OOXML extended characterization corpus", () => {
       ]),
       "word/diagrams/data1.xml",
       "First",
+    );
+
+    // A nested Microsoft diagram-drawing group is part of the actual SDK
+    // qualification corpus, not just an ad hoc local fixture.
+    const group = await buildGroupedSmartArtFixture();
+    expect(group.grouped).toContain("<dsp:grpSp>");
+    await writeFile(
+      join(dir, "smartart-grouped.docx"),
+      new Uint8Array(group.input),
     );
 
     // OX-021 Slice J: source-backed chart DOCX round trip should pass validation.

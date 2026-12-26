@@ -234,6 +234,7 @@ function rootTransform(
   nominalHeight?: number,
 ): Transform {
   only(group, A, ["xfrm"]);
+  if (attr(group, "bwMode") && attr(group, "bwMode") !== "auto") return fail();
   const xfrm = child(group, A, "xfrm");
   if (!xfrm)
     return {
@@ -265,6 +266,85 @@ function rootTransform(
     x: integer(chOff, "x"),
     y: integer(chOff, "y"),
   };
+}
+
+/** Compose a nested group with the already projected parent coordinate
+ * system. Only positive uniform group scaling/translation is qualified: a
+ * nonuniform local group transform can distort glyphs and stroke widths.
+ * Root fitting retains the existing independent axes. */
+function nestedGroupTransform(group: XmlElement, parent: Transform): Transform {
+  only(group, A, ["xfrm"]);
+  if (attr(group, "bwMode") && attr(group, "bwMode") !== "auto") return fail();
+  const xfrm = requireChild(group, A, "xfrm");
+  noRotation(xfrm);
+  only(xfrm, A, ["off", "ext", "chOff", "chExt"]);
+  const off = requireChild(xfrm, A, "off"),
+    ext = requireChild(xfrm, A, "ext"),
+    chOff = requireChild(xfrm, A, "chOff"),
+    chExt = requireChild(xfrm, A, "chExt");
+  const w = integer(ext, "cx"),
+    h = integer(ext, "cy"),
+    childW = integer(chExt, "cx"),
+    childH = integer(chExt, "cy");
+  if (w <= 0 || h <= 0 || childW <= 0 || childH <= 0) return fail();
+  const scaleX = w / childW,
+    scaleY = h / childH;
+  // Allow negligible arithmetic roundoff only, not anisotropic local scales.
+  if (Math.abs(scaleX - scaleY) > Math.max(scaleX, scaleY) * 1e-12)
+    return fail();
+  const sx = parent.sx * scaleX,
+    sy = parent.sy * scaleY;
+  const translatedX = (integer(off, "x") - parent.x) * parent.sx;
+  const translatedY = (integer(off, "y") - parent.y) * parent.sy;
+  if (
+    [translatedX, translatedY, w * parent.sx, h * parent.sy].some(
+      (v) => !Number.isFinite(v) || Math.abs(v) > 100_000,
+    ) ||
+    [sx, sy].some((v) => !Number.isFinite(v) || v < 1e-12 || v > 100_000)
+  )
+    return fail();
+  const x = integer(chOff, "x") - translatedX / sx,
+    y = integer(chOff, "y") - translatedY / sy;
+  if (![x, y].every(Number.isFinite)) return fail();
+  return { sx, sy, x, y };
+}
+
+interface CachedShapeElement {
+  shape: XmlElement;
+  transform: Transform;
+}
+
+/** Flatten only visual leaf shapes, preserving the native depth-first paint
+ * order. A single unsupported group rejects the complete cached scene. */
+function groupLeaves(
+  tree: XmlElement,
+  transform: Transform,
+): CachedShapeElement[] {
+  const result: CachedShapeElement[] = [];
+  let groupCount = 0;
+  const walk = (group: XmlElement, t: Transform, depth: number): void => {
+    if (depth > 16 || ++groupCount > 256) fail();
+    only(group, DSP, ["nvGrpSpPr", "grpSpPr", "sp", "grpSp"]);
+    const nonVisual = requireChild(group, DSP, "nvGrpSpPr");
+    only(nonVisual, DSP, ["cNvPr", "cNvGrpSpPr"]);
+    if (bool(requireChild(nonVisual, DSP, "cNvPr"), "hidden")) fail();
+    requireChild(nonVisual, DSP, "cNvGrpSpPr");
+    requireChild(group, DSP, "grpSpPr");
+    for (const item of children(group)) {
+      if (item.localName === "sp") {
+        if (result.length >= 2000) fail();
+        result.push({ shape: item, transform: t });
+      } else if (item.localName === "grpSp") {
+        walk(
+          item,
+          nestedGroupTransform(requireChild(item, DSP, "grpSpPr"), t),
+          depth + 1,
+        );
+      }
+    }
+  };
+  walk(tree, transform, 0);
+  return result;
 }
 
 function presetPath(geom: XmlElement, b: SmartArtBox): PresetPathSegment[] {
@@ -394,7 +474,12 @@ function textBody(
     right = integer(bodyPr, "rIns", 91440) * t.sx;
   const top = integer(bodyPr, "tIns", 45720) * t.sy,
     bottom = integer(bodyPr, "bIns", 45720) * t.sy;
-  if ([left, right, top, bottom].some((x) => x < 0)) return fail();
+  if (
+    [left, right, top, bottom].some(
+      (x) => !Number.isFinite(x) || x < 0 || x > 100_000,
+    )
+  )
+    return fail();
   const textBox = {
     x: frame.x + left,
     y: frame.y + top,
@@ -505,16 +590,15 @@ export function projectSmartArtCachedScene(
       return undefined;
     only(drawing, DSP, ["spTree"]);
     const tree = requireChild(drawing, DSP, "spTree");
-    only(tree, DSP, ["nvGrpSpPr", "grpSpPr", "sp"]);
-    const t = rootTransform(
+    const root = rootTransform(
       requireChild(tree, DSP, "grpSpPr"),
       width,
       height,
       nominalWidth,
       nominalHeight,
     );
-    const shapeElements = children(tree).filter((x) => x.localName === "sp");
-    if (!shapeElements.length || shapeElements.length > 2000) return undefined;
+    const shapeElements = groupLeaves(tree, root);
+    if (!shapeElements.length) return undefined;
     const points = children(requireChild(data, DGM, "ptLst"));
     if (points.length > 10_000) return undefined;
     const ids = new Map<string, XmlElement>();
@@ -531,7 +615,7 @@ export function projectSmartArtCachedScene(
     }
     const seen = new Set<string>();
     const shapes: CachedSmartArtShape[] = [];
-    for (const shp of shapeElements) {
+    for (const { shape: shp, transform: t } of shapeElements) {
       only(shp, DSP, ["nvSpPr", "spPr", "style", "txBody", "txXfrm"]);
       const nonVisual = requireChild(shp, DSP, "nvSpPr");
       if (bool(requireChild(nonVisual, DSP, "cNvPr"), "hidden"))
