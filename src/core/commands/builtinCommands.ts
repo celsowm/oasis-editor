@@ -347,6 +347,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "insertTable",
   "insertShape",
   "insertNativeChart",
+  "insertNativeSmartArt",
   "setShapeFill",
   "setShapeOutline",
   "setShapeOutlineWidth",

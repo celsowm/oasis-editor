@@ -55,3 +55,16 @@ consumes the same scene. These are Oasis previews, not verified Word layouts.
 The automated tests cover eight families, line/caret geometry, Canvas paragraph
 dispatch and end-to-end PDF export. Imported source-backed diagrams remain
 opaque, and direct node hit-testing/resize handles are not yet implemented.
+
+## Ribbon authoring slice
+
+The Insert ribbon now exposes a SmartArt gallery (eight localized families).
+After insertion the object is selected; reopening the gallery exposes the
+selected diagram's layout, node list, text editor, add-root/add-child,
+promote/demote and node removal commands. Each change uses the existing
+transactional command path. Node clicking and resize handles remain follow-ups.
+
+The UI suite and production app build pass locally. A Playwright regression
+is provided for the actual ribbon authoring workflow; the cloud executor's
+Chromium binary was absent, and Playwright's browser download was unavailable,
+so that browser regression still requires CI qualification.

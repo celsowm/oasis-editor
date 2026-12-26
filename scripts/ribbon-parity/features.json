@@ -3754,11 +3754,15 @@
     {
       "id": "insert.smartArt",
       "wordcraftCommand": "insert.smartArt",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
+      "oasisCommand": "insertNativeSmartArt",
+      "ribbonId": "editor-toolbar-insert-smartart",
+      "tab": "insert",
+      "group": "illustrations",
+      "status": "partial",
+      "exposure": "partial",
+      "semantics": "partial",
       "persistence": "unverified",
-      "notes": "SmartArt: No SmartArt diagram model or insertion workflow is exposed in the default app."
+      "notes": "Authored SmartArt insertion and node editing, shared Canvas/PDF preview and schema-based native DiagramML export. Imported diagrams are preserved but not editable; Word interoperability and full visual/interaction parity remain unverified."
     },
     {
       "id": "insert.chart",

@@ -147,6 +147,7 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
       "editor-toolbar-insert-image",
       "editor-toolbar-insert-shape",
       "editor-toolbar-insert-chart",
+      "editor-toolbar-insert-smartart",
     ]);
     const chart = byId("illustrations").largeItems[2];
     expect(chart?.type).toBe("menu");
@@ -160,13 +161,17 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
     expect(ids(links.rows[1])).toEqual(["editor-toolbar-link"]);
     expect(ids(links.rows[2])).toEqual(["editor-toolbar-unlink"]);
     expect(ids(links.rows[3])).toEqual(["editor-toolbar-insert-bookmark"]);
-    expect(groups.indexOf(links)).toBeLessThan(groups.indexOf(byId("headerFooter")));
+    expect(groups.indexOf(links)).toBeLessThan(
+      groups.indexOf(byId("headerFooter")),
+    );
 
     const controls = byId("controls");
     expect(controls.label).toBe("ribbon.group.controls");
     expect(controls.layout).toBe("two-rows");
     expect(ids(controls.rows[1])).toEqual(["editor-toolbar-insert-date"]);
-    expect(ids(controls.rows[2])).toEqual(["editor-toolbar-insert-content-control"]);
+    expect(ids(controls.rows[2])).toEqual([
+      "editor-toolbar-insert-content-control",
+    ]);
     expect(controls.rows[3]).toEqual([]);
   });
 
@@ -180,24 +185,29 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
       "editor-toolbar-page-number-menu",
       "editor-toolbar-exit-header-footer",
     ]);
-    expect(group.largeItems.slice(0, 2).map((item) =>
-      item.type === "button" ? item.command : undefined,
-    )).toEqual(["editHeader", "editFooter"]);
+    expect(
+      group.largeItems
+        .slice(0, 2)
+        .map((item) => (item.type === "button" ? item.command : undefined)),
+    ).toEqual(["editHeader", "editFooter"]);
     const numbering = group.largeItems[2];
     if (numbering?.type !== "menu" || numbering.content.kind !== "items")
       throw new Error("Page numbering menu is missing");
-    expect(numbering.content.items.map((item) =>
-      item.type === "button" ? item.command : undefined,
-    )).toEqual([
+    expect(
+      numbering.content.items.map((item) =>
+        item.type === "button" ? item.command : undefined,
+      ),
+    ).toEqual([
       "placePageNumberTop",
       "placePageNumberBottom",
       "insertPageNumber",
       "insertPageNumberXOfY",
     ]);
     const exit = group.largeItems[3]!;
-    const api = (isEnabled: boolean) => ({
-      commands: { state: () => ({ isEnabled, isActive: false }) },
-    }) as unknown as ToolbarActionApi;
+    const api = (isEnabled: boolean) =>
+      ({
+        commands: { state: () => ({ isEnabled, isActive: false }) },
+      }) as unknown as ToolbarActionApi;
     expect(exit.isVisible?.(api(false))).toBe(false);
     expect(exit.isVisible?.(api(true))).toBe(true);
   });
@@ -206,9 +216,12 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
     const groups = buildRibbonGroups(items, "references", t);
     const fields = groups.find((group) => group.id === "fields")!;
     expect(fields.layout).toBe("three-rows");
-    expect([1, 2, 3].map((row) => fields.rows[row as 1 | 2 | 3].length)).toEqual([5, 5, 4]);
+    expect(
+      [1, 2, 3].map((row) => fields.rows[row as 1 | 2 | 3].length),
+    ).toEqual([5, 5, 4]);
     expect(fields.resizePolicy.priority).toBeLessThan(
-      groups.find((group) => group.id === "tableOfContents")!.resizePolicy.priority,
+      groups.find((group) => group.id === "tableOfContents")!.resizePolicy
+        .priority,
     );
     expect(fields.resizePolicy.collapsedIcon).toBe("markIndexEntryGlyph");
   });
@@ -218,7 +231,9 @@ describe("WordCraft Ribbon parity: first Oasis exposure slice", () => {
     const rows = groups.find((group) => group.id === "rowsColumns")!;
     expect(rows.largeItems).toHaveLength(0);
     expect(rows.layout).toBe("three-rows");
-    expect([1, 2, 3].map((row) => rows.rows[row as 1 | 2 | 3].length)).toEqual([3, 2, 3]);
+    expect([1, 2, 3].map((row) => rows.rows[row as 1 | 2 | 3].length)).toEqual([
+      3, 2, 3,
+    ]);
     expect(rows.resizePolicy.states).toContain("compact");
     expect(rows.resizePolicy.compactLabels).toBe("hide");
     const dimensions = groups.find((group) => group.id === "dimensions")!;

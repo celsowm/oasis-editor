@@ -14,6 +14,7 @@ import { MetricGroup } from "@/ui/components/Toolbar/groups/MetricGroup.js";
 import { SectionGroup } from "@/ui/components/Toolbar/groups/SectionGroup.js";
 import { MarginsGroup } from "@/ui/components/Toolbar/groups/MarginsGroup.js";
 import { ShapeGallery } from "@/ui/components/Toolbar/ShapeGallery.js";
+import { SmartArtGallery } from "@/ui/components/Toolbar/SmartArtGallery.js";
 import { ChartGallery } from "@/ui/components/Toolbar/ChartGallery.js";
 import { ChartTypeGallery } from "@/ui/components/Toolbar/ChartTypeGallery.js";
 import { ChartPresetGallery } from "@/ui/components/Toolbar/ChartPresetGallery.js";
@@ -569,6 +570,17 @@ export function createDefaultToolbarPreset(t: TranslateFn): ToolbarItem[] {
       kind: "custom",
       render: (api) => ChartGallery({ api }),
     },
+  });
+  items.push({
+    type: "menu",
+    id: "editor-toolbar-insert-smartart",
+    testId: "editor-toolbar-insert-smartart",
+    iconName: "shapes",
+    tooltipKey: "toolbar.smartArt",
+    labelKey: "toolbar.smartArt",
+    ribbonSize: "large",
+    panelClass: "oasis-editor-chart-gallery-panel",
+    content: { kind: "custom", render: (api) => SmartArtGallery({ api }) },
   });
   items.push({
     type: "custom",

@@ -1,3 +1,5 @@
+import { getFocusParagraph } from "@/core/selection/rangeEditing.js";
+import { paragraphOffsetToPosition } from "@/core/model.js";
 import { insertShapeAtSelection } from "@/core/commands/shape.js";
 import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
 import {
@@ -182,9 +184,18 @@ export function buildEssentialsDocument(
         insertNativeChartAtSelection(current, { kind }),
       ),
     insertNativeSmartArt: (layout: string): void =>
-      options.applyTransactionalState((current): EditorState =>
-        insertNativeSmartArtAtSelection(current, { layout }),
-      ),
+      options.applyTransactionalState((current): EditorState => {
+        const next = insertNativeSmartArtAtSelection(current, { layout });
+        if (next === current) return current;
+        const { paragraph, offset } = getFocusParagraph(next);
+        return {
+          ...next,
+          selection: {
+            anchor: paragraphOffsetToPosition(paragraph, offset - 1),
+            focus: paragraphOffsetToPosition(paragraph, offset),
+          },
+        };
+      }),
     getSelectedNativeSmartArtModel: (): SmartArtModel | null => {
       const selected = getSelectedAuthoredSmartArt(options.state());
       if (!selected) return null;

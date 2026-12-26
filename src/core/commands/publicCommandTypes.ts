@@ -469,6 +469,7 @@ export interface OasisCommandPayloads {
   insertTable: InsertTablePayload;
   insertShape: string;
   insertNativeChart: string;
+  insertNativeSmartArt: string;
   setShapeFill: string | null;
   setShapeOutline: string | null;
   setShapeOutlineWidth: number;

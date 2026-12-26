@@ -1,0 +1,75 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { render } from "solid-js/web";
+import { SmartArtGallery } from "@/ui/components/Toolbar/SmartArtGallery.js";
+import { I18nProvider } from "@/i18n/I18nContext.js";
+import { createTranslator } from "@/i18n/index.js";
+import { createDefaultSmartArtModel } from "@/core/commands/nativeSmartArt.js";
+import type { ToolbarActionApi } from "@/ui/components/Toolbar/schema/items.js";
+import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
+
+function mount(model: SmartArtModel | null = null) {
+  const execute = vi.fn();
+  const focusEditor = vi.fn();
+  const api = {
+    commands: {
+      canExecute: () => true,
+      execute,
+      state: () => ({ isEnabled: true, isActive: false, value: model }),
+    },
+    t: createTranslator(() => "pt-BR"),
+    focusEditor,
+  } as unknown as ToolbarActionApi;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const dispose = render(
+    () => (
+      <I18nProvider translator={createTranslator(() => "pt-BR")}>
+        <SmartArtGallery api={api} />
+      </I18nProvider>
+    ),
+    host,
+  );
+  return { host, execute, focusEditor, dispose };
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("SmartArt toolbar", () => {
+  it("offers all eight localized layout families and dispatches insertion", () => {
+    const { host, execute, focusEditor, dispose } = mount();
+    expect(
+      host.querySelectorAll(".oasis-editor-chart-gallery-tile"),
+    ).toHaveLength(8);
+    const org = host.querySelector<HTMLButtonElement>(
+      '[data-testid="editor-toolbar-smartart-orgChart"]',
+    )!;
+    expect(org.getAttribute("aria-label")).toBe("Organograma");
+    org.click();
+    expect(execute).toHaveBeenCalledWith("insertNativeSmartArt", "orgChart");
+    expect(focusEditor).toHaveBeenCalled();
+    dispose();
+  });
+  it("edits the selected node through the command bus", () => {
+    const { host, execute, dispose } = mount(
+      createDefaultSmartArtModel("orgChart"),
+    );
+    const input = host.querySelector<HTMLInputElement>(
+      '[data-testid="editor-smartart-node-text"]',
+    )!;
+    expect(input.value).toBe("Headings");
+    input.value = "Diretoria";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    host
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-apply-text"]',
+      )!
+      .click();
+    expect(execute).toHaveBeenCalledWith("setSmartArtNodeText", {
+      nodeId: "1",
+      text: "Diretoria",
+    });
+    dispose();
+  });
+});

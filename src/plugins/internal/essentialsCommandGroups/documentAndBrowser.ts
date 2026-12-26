@@ -1,4 +1,5 @@
 import type { OasisPlugin } from "@/core/plugin.js";
+import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import type { EditorImageBorder } from "@/core/model.js";
 import type { ImageBorderPatch } from "@/core/commands/image.js";
 import type { ActionCommandBuilder } from "../essentialsCommandBuilders.js";
@@ -117,6 +118,9 @@ export function buildDocumentAndBrowserCommands({
     ),
     insertNativeChart: actionCommand("insertNativeChart", (p): void =>
       document.insertNativeChart(String(p)),
+    ),
+    insertNativeSmartArt: actionCommand("insertNativeSmartArt", (p): void =>
+      document.insertNativeSmartArt(String(p)),
     ),
     setShapeFill: actionCommand("setShapeFill", (p): void =>
       document.setShapeFill(p == null ? null : String(p)),
@@ -533,8 +537,9 @@ export function buildDocumentAndBrowserCommands({
           p as import("@/core/commands/nativeSmartArt.js").SetSmartArtLayoutOptions,
         );
       },
-      (): { isEnabled: boolean } => ({
+      (): { isEnabled: boolean; value: SmartArtModel | null } => ({
         isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+        value: document.getSelectedNativeSmartArtModel(),
       }),
     ),
     removeSmartArtNode: actionCommand(

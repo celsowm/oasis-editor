@@ -309,7 +309,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `insert.quickTables` | `table.quick` | `insertQuickTable` | `insert/tables` | partial | partial | partial | complete |
 | `insert.onlinePictures` | `insert.onlinePicture` | — | — | missing | missing | missing | unverified |
 | `insert.models3d` | `insert.model3d` | — | — | missing | missing | missing | unverified |
-| `insert.smartArt` | `insert.smartArt` | — | — | missing | missing | missing | unverified |
+| `insert.smartArt` | `insert.smartArt` | `insertNativeSmartArt` | `insert/illustrations` | partial | partial | partial | unverified |
 | `insert.chart` | `insert.chart` | `insertNativeChart` | `insert/illustrations` | partial | partial | partial | unverified |
 | `insert.screenshot` | `insert.screenshot` | — | — | missing | missing | missing | unverified |
 | `insert.drawingCanvas` | `insert.canvas` | — | — | missing | missing | missing | unverified |
@@ -863,7 +863,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 296. **insert.quickTables:** The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). An Insert-tab Quick Tables menu offers the calendar, list and matrix templates (a gallery of thumbnail cards, covered by tests/e2e/table-quick-tables.spec.ts); DOCX round-trip and style rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified.
 297. **insert.onlinePictures:** Online Pictures: Oasis can insert a local image, but no online image search/source picker is exposed in the default app.
 298. **insert.models3d:** 3D Models: No 3D model importer, viewer or insertion workflow is exposed.
-299. **insert.smartArt:** SmartArt: No SmartArt diagram model or insertion workflow is exposed in the default app.
+299. **insert.smartArt:** Authored SmartArt insertion and node editing, shared Canvas/PDF preview and schema-based native DiagramML export. Imported diagrams are preserved but not editable; Word interoperability and full visual/interaction parity remain unverified.
 300. **insert.chart:** Inserts an authored inline ChartML chart from a literal-cache model (column, line, area, pie, doughnut, scatter) through the shared insertNativeChart command. The gallery is wired and exported as a new chart part with literal caches; embedded workbook synchronization, chart-type/style editing and Word visual parity remain open (OX-021 F).
 301. **insert.screenshot:** Screenshot: No screen-capture insertion workflow is exposed. Browser screenshot testing utilities are not a user-facing document action.
 302. **insert.drawingCanvas:** Drawing Canvas: The editor uses a canvas renderer, but it does not expose an insertable Drawing Canvas object or drawing-area workflow.
