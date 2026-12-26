@@ -56,10 +56,7 @@ function identifier(element: XmlElement, name: string): string | undefined {
 }
 
 // Undefined means absent; null means present but not a qualified unsigned int.
-function order(
-  element: XmlElement,
-  name: string,
-): number | undefined | null {
+function order(element: XmlElement, name: string): number | undefined | null {
   if (!element.hasAttribute(name)) return undefined;
   const raw = element.getAttribute(name) ?? "";
   if (!/^\d+$/.test(raw)) return null;

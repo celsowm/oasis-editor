@@ -58,10 +58,7 @@ function orderedPoints(graph: DiagramGraph): DiagramPoint[] | undefined {
     }
     points.set(point.id, point);
   }
-  if (
-    rootId === undefined ||
-    graph.connections.length !== points.size - 1
-  ) {
+  if (rootId === undefined || graph.connections.length !== points.size - 1) {
     return undefined;
   }
   const edges = [...graph.connections];
@@ -115,10 +112,9 @@ function boundary(node: HierarchyLayoutNode, toward: Position): Position {
   const from = center(node);
   const dx = toward.x - from.x;
   const dy = toward.y - from.y;
-  const scale = 1 / Math.max(
-    Math.abs(dx) / (node.width / 2),
-    Math.abs(dy) / (node.height / 2),
-  );
+  const scale =
+    1 /
+    Math.max(Math.abs(dx) / (node.width / 2), Math.abs(dy) / (node.height / 2));
   return { x: from.x + dx * scale, y: from.y + dy * scale };
 }
 
@@ -202,7 +198,10 @@ export function layoutDiagramSequence(
     connectors.push({
       sourceId: source.id,
       destinationId: target.id,
-      path: [boundary(source, center(target)), boundary(target, center(source))],
+      path: [
+        boundary(source, center(target)),
+        boundary(target, center(source)),
+      ],
     });
   }
   return { kind, width, height, nodes, connectors };
