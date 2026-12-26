@@ -1,3 +1,4 @@
+import { resolveSmartArtCachedScene } from "@/ooxml/word/nativeSmartArtSource.js";
 import type { EditorDocument } from "@/core/model.js";
 import {
   EFFECTIVE_TEXT_STYLE_DEFAULTS,
@@ -28,6 +29,15 @@ export function collectPdfFontFamilies(
             run.opaque.objectKind === "diagram"))
       ) {
         families.add("Arial");
+      }
+      if (run.kind === "opaque" && run.opaque.objectKind === "diagram") {
+        const cache = resolveSmartArtCachedScene(
+          document.sourcePackage,
+          run.opaque,
+          document.design?.themeData,
+        );
+        for (const shape of cache?.shapes ?? [])
+          for (const p of shape.text?.paragraphs ?? []) families.add(p.family);
       }
       families.add(run.styles?.fontFamily);
     }

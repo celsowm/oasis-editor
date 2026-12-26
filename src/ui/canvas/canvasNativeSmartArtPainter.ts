@@ -2,7 +2,14 @@ import type {
   EditorDocxSourcePackage,
   EditorOpaqueRunData,
 } from "@/core/model.js";
-import { resolveNativeSmartArtRun } from "@/ooxml/word/nativeSmartArtSource.js";
+import type { EditorThemeData } from "@/core/model/types/document.js";
+import type { CachedSmartArtScene } from "@/ooxml/word/smartArtCachedScene.js";
+import { layoutSmartArtCachedText } from "@/ooxml/word/smartArtCachedTextLayout.js";
+import { resolveMetricCompatibleFamily } from "@/export/pdf/fonts/officeFontAssets.js";
+import {
+  resolveNativeSmartArtRun,
+  resolveSmartArtCachedScene,
+} from "@/ooxml/word/nativeSmartArtSource.js";
 import type { EditorNativeSmartArtData } from "@/core/model.js";
 import {
   layoutNativeSmartArt,
@@ -61,6 +68,72 @@ export function paintNativeSmartArt(
   }
 }
 
+/** Paint shapes in the source cache's z-order, including decorative shapes
+ * that are not logical nodes. Text is clipped to its native box and remains
+ * read-only; no generated source material is written back. */
+export function paintCachedSmartArt(
+  ctx: CanvasRenderingContext2D,
+  scene: CachedSmartArtScene,
+  x: number,
+  y: number,
+): void {
+  ctx.save();
+  try {
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.rect(0, 0, scene.width, scene.height);
+    ctx.clip();
+    for (const shape of scene.shapes) {
+      ctx.beginPath();
+      for (const seg of shape.path) {
+        switch (seg.type) {
+          case "move":
+            ctx.moveTo(seg.x, seg.y);
+            break;
+          case "line":
+            ctx.lineTo(seg.x, seg.y);
+            break;
+          case "cubic":
+            ctx.bezierCurveTo(seg.x1, seg.y1, seg.x2, seg.y2, seg.x, seg.y);
+            break;
+          case "close":
+            ctx.closePath();
+            break;
+        }
+      }
+      if (shape.fill) {
+        ctx.fillStyle = shape.fill;
+        ctx.fill();
+      }
+      if (shape.stroke && shape.lineWidth > 0) {
+        ctx.strokeStyle = shape.stroke;
+        ctx.lineWidth = shape.lineWidth;
+        ctx.stroke();
+      }
+      if (shape.text && shape.text.box.width > 0 && shape.text.box.height > 0) {
+        ctx.save();
+        try {
+          const b = shape.text.box;
+          ctx.beginPath();
+          ctx.rect(b.x, b.y, b.width, b.height);
+          ctx.clip();
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
+          for (const label of layoutSmartArtCachedText(shape.text)) {
+            ctx.fillStyle = label.color;
+            ctx.font = `${label.italic ? "italic " : ""}${label.bold ? "bold " : ""}${label.size}px "${resolveMetricCompatibleFamily(label.family)}"`;
+            ctx.fillText(label.text, label.x, label.baseline);
+          }
+        } finally {
+          ctx.restore();
+        }
+      }
+    }
+  } finally {
+    ctx.restore();
+  }
+}
+
 /** Render a supported imported diagram without converting its source run. */
 export function tryPaintImportedSmartArt(
   ctx: CanvasRenderingContext2D,
@@ -68,7 +141,13 @@ export function tryPaintImportedSmartArt(
   run: EditorOpaqueRunData,
   x: number,
   y: number,
+  theme?: EditorThemeData,
 ): boolean {
+  const cached = resolveSmartArtCachedScene(source, run, theme);
+  if (cached) {
+    paintCachedSmartArt(ctx, cached, x, y);
+    return true;
+  }
   const diagram = resolveNativeSmartArtRun(source, run);
   if (!diagram) return false;
   try {

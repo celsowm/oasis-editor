@@ -1,4 +1,5 @@
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
+import type { EditorThemeData } from "@/core/model/types/document.js";
 import type { EditorNativeSmartArtData } from "@/core/model/types/nativeSmartArt.js";
 import type { EditorOpaqueRunData } from "@/core/model/types/nodes.js";
 import type {
@@ -9,6 +10,7 @@ import type {
 import {
   DIAGRAM_NS,
   DIAGRAM_DRAWING_REL,
+  DIAGRAM_DRAWING_NS,
   DIAGRAM_DRAWING_CONTENT,
   DRAWING_NS,
   serializeDiagramData,
@@ -20,6 +22,11 @@ import {
 } from "./smartArtDiagramDefinitions.js";
 import { parseSmartArtData } from "./smartArtModel.js";
 import { serializeSmartArtDrawingCache } from "./smartArtDrawingCache.js";
+import {
+  projectSmartArtCachedScene,
+  projectSmartArtCacheTheme,
+  type CachedSmartArtScene,
+} from "./smartArtCachedScene.js";
 
 const REL_NS =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -152,7 +159,7 @@ function resolveSource(
     const actualId = roots.get("lo")!.getAttribute("uniqueId");
     if (layoutId && actualId && layoutId !== actualId) return undefined;
     const model = parseSmartArtData(parts.get("dm")!.data);
-    if (!model || model.layout === "unknown") return undefined;
+    if (!model) return undefined;
     return {
       diagram: { model, width: run.width, height: run.height },
       object,
@@ -167,7 +174,174 @@ export function resolveNativeSmartArtRun(
   source: EditorDocxSourcePackage | undefined,
   run: EditorOpaqueRunData,
 ): EditorNativeSmartArtData | undefined {
-  return resolveSource(source, run)?.diagram;
+  const diagram = resolveSource(source, run)?.diagram;
+  return diagram?.model.layout === "unknown" ? undefined : diagram;
+}
+
+function relatedXml(
+  source: EditorDocxSourcePackage,
+  owner: string,
+  type: string,
+  mime: string,
+): XmlElement | undefined {
+  const rels = (ownedPart(source, owner)?.relationships ?? []).filter(
+    (r) => r.type === REL_NS + "/" + type,
+  );
+  if (!rels.length) return undefined;
+  if (
+    rels.length !== 1 ||
+    rels[0]?.targetMode === "External" ||
+    !rels[0]?.resolvedTarget
+  )
+    throw Error("Ambiguous document resource");
+  const part = ownedPart(source, rels[0].resolvedTarget);
+  if (
+    !part ||
+    part.kind !== "xml" ||
+    part.encoding !== "utf8" ||
+    part.contentType !== mime
+  )
+    throw Error("Invalid document resource");
+  return safeXml(part.data);
+}
+
+/** The persisted drawing is a visual witness, never an editable source
+ * projection. Verify the extension's owner-local relationship and closure
+ * before interpreting any geometry or style. An unsupported drawing falls back
+ * atomically to the existing logical preview (or opaque placeholder). */
+export function resolveSmartArtCachedScene(
+  source: EditorDocxSourcePackage | undefined,
+  run: EditorOpaqueRunData,
+  themeOverride?: EditorThemeData,
+): CachedSmartArtScene | undefined {
+  const resolved = resolveSource(source, run);
+  if (!source || !resolved) return undefined;
+  const { object, parts } = resolved;
+  try {
+    const edges = object.edges.filter(
+      (edge) => edge.type === DIAGRAM_DRAWING_REL,
+    );
+    if (edges.length !== 1) return undefined;
+    const edge = edges[0]!;
+    const data = parts.get("dm")!;
+    if (
+      edge.targetMode !== "Internal" ||
+      !edge.resolvedTarget ||
+      ![object.ownerPath, data.path].includes(edge.ownerPath) ||
+      !object.partPaths.includes(edge.resolvedTarget)
+    )
+      return undefined;
+    const rels = (
+      ownedPart(source, edge.ownerPath)?.relationships ?? []
+    ).filter((r) => r.id === edge.relationshipId);
+    if (
+      rels.length !== 1 ||
+      rels[0]!.type !== DIAGRAM_DRAWING_REL ||
+      rels[0]!.targetMode === "External" ||
+      rels[0]!.resolvedTarget !== edge.resolvedTarget
+    )
+      return undefined;
+    const root = safeXml(data.data);
+    const extensions = root.getElementsByTagNameNS(
+      DIAGRAM_DRAWING_NS,
+      "dataModelExt",
+    );
+    if (
+      extensions.length !== 1 ||
+      extensions[0]!.getAttribute("relId") !== edge.relationshipId
+    )
+      return undefined;
+    const extension = extensions[0]!;
+    const parent = extension.parentNode as XmlElement | null;
+    const list = parent?.parentNode as XmlElement | null;
+    if (
+      parent?.namespaceURI !== DRAWING_NS ||
+      parent.localName !== "ext" ||
+      parent.getAttribute("uri") !== DIAGRAM_DRAWING_NS ||
+      list?.namespaceURI !== DIAGRAM_NS ||
+      list.localName !== "extLst" ||
+      list.parentNode !== root ||
+      (extension.getAttribute("minVer") &&
+        extension.getAttribute("minVer") !== DIAGRAM_NS)
+    )
+      return undefined;
+    const drawing = ownedPart(source, edge.resolvedTarget);
+    if (
+      !drawing ||
+      drawing.kind !== "xml" ||
+      drawing.encoding !== "utf8" ||
+      drawing.contentType !== DIAGRAM_DRAWING_CONTENT ||
+      drawing.relationships?.length
+    )
+      return undefined;
+    const theme = projectSmartArtCacheTheme(
+      relatedXml(
+        source,
+        source.mainDocumentPart,
+        "theme",
+        "application/vnd.openxmlformats-officedocument.theme+xml",
+      ),
+    );
+    if (themeOverride?.colors)
+      Object.assign(theme.colors, themeOverride.colors);
+    theme.major =
+      themeOverride?.fonts?.major?.majorHAnsi ??
+      themeOverride?.fonts?.major?.latin ??
+      theme.major;
+    theme.minor =
+      themeOverride?.fonts?.minor?.minorHAnsi ??
+      themeOverride?.fonts?.minor?.latin ??
+      theme.minor;
+    // Word settings may remap logical theme tokens. Keep direct lt/dk slots
+    // concrete and map accent/alias slots through the actual related settings.
+    const settings = relatedXml(
+      source,
+      source.mainDocumentPart,
+      "settings",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml",
+    );
+    const map = settings?.getElementsByTagNameNS(WORD, "clrSchemeMapping");
+    if (map && map.length > 1) return undefined;
+    if (map?.length === 1) {
+      const aliases: Record<string, string> = {
+        light1: "lt1",
+        dark1: "dk1",
+        light2: "lt2",
+        dark2: "dk2",
+        hyperlink: "hlink",
+        followedHyperlink: "folHlink",
+      };
+      const original = { ...theme.colors };
+      for (const [from, to] of Object.entries({
+        bg1: "bg1",
+        tx1: "t1",
+        bg2: "bg2",
+        tx2: "t2",
+        accent1: "accent1",
+        accent2: "accent2",
+        accent3: "accent3",
+        accent4: "accent4",
+        accent5: "accent5",
+        accent6: "accent6",
+        hlink: "hyperlink",
+        folHlink: "followedHyperlink",
+      })) {
+        const key = map[0]!.getAttributeNS(WORD, to);
+        if (key) theme.colors[from] = original[aliases[key] ?? key] ?? "";
+      }
+    }
+    return projectSmartArtCachedScene(
+      safeXml(drawing.data),
+      root,
+      run.width,
+      run.height,
+      theme,
+      object.geometry?.widthEmu,
+      object.geometry?.heightEmu,
+    );
+  } catch {
+    return undefined;
+  }
 }
 
 const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -214,6 +388,7 @@ export function resolveConvertibleSmartArt(
   if (
     !resolved ||
     !source ||
+    resolved.diagram.model.layout === "unknown" ||
     resolved.object.ownerPath !== source.mainDocumentPart ||
     resolved.object.issues.length !== 0 ||
     resolved.object.relationshipIds.length !== 4 ||

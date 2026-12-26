@@ -44,8 +44,14 @@ import {
   isLowercaseSmallCapsChar,
   resolveRenderedTextChar,
 } from "@/core/smallCaps.js";
-import { resolveNativeSmartArtRun } from "@/ooxml/word/nativeSmartArtSource.js";
-import { drawNativeSmartArtToPdf } from "./drawNativeSmartArt.js";
+import {
+  resolveNativeSmartArtRun,
+  resolveSmartArtCachedScene,
+} from "@/ooxml/word/nativeSmartArtSource.js";
+import {
+  drawNativeSmartArtToPdf,
+  drawCachedSmartArtToPdf,
+} from "./drawNativeSmartArt.js";
 import { drawMathExpressionToPdf } from "./drawMath.js";
 import {
   drawAuthoredNativeChartToPdf,
@@ -303,6 +309,15 @@ export async function drawFragmentText(
         paragraph.id,
       )
     ) {
+      return;
+    }
+    const cache = resolveSmartArtCachedScene(
+      document.sourcePackage,
+      fragment.opaque,
+      document.design?.themeData,
+    );
+    if (cache) {
+      drawCachedSmartArtToPdf(writer, fontRegistry, pageIndex, cache, x, y);
       return;
     }
     const diagram = resolveNativeSmartArtRun(

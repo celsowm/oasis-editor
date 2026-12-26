@@ -1,3 +1,5 @@
+import type { CachedSmartArtScene } from "@/ooxml/word/smartArtCachedScene.js";
+import { layoutSmartArtCachedText } from "@/ooxml/word/smartArtCachedTextLayout.js";
 import type { EditorNativeSmartArtData } from "@/core/model.js";
 import type {
   OasisPdfWriter,
@@ -76,6 +78,91 @@ export function drawNativeSmartArtToPdf(
           color: SMARTART_PAINT.text,
           bold: false,
         });
+      }
+    }
+  } finally {
+    writer.restoreGraphicsState(pageIndex);
+  }
+}
+
+/** The drawing cache is the visual authority of this supported imported
+ * subset. Its native decorative geometry and text retain source z-order. */
+export function drawCachedSmartArtToPdf(
+  writer: OasisPdfWriter,
+  fonts: PdfFontRegistry,
+  pageIndex: number,
+  scene: CachedSmartArtScene,
+  x: number,
+  y: number,
+): void {
+  const xx = (v: number): number => pxToPt(x + v);
+  const yy = (v: number): number => pxToPt(y + v);
+  writer.saveGraphicsState(pageIndex);
+  try {
+    writer.clipRect(
+      pageIndex,
+      xx(0),
+      yy(0),
+      pxToPt(scene.width),
+      pxToPt(scene.height),
+    );
+    for (const shape of scene.shapes) {
+      const segments: OasisPdfPathSegment[] = shape.path.map((seg) => {
+        switch (seg.type) {
+          case "close":
+            return seg;
+          case "move":
+          case "line":
+            return { type: seg.type, x: xx(seg.x), y: yy(seg.y) };
+          case "cubic":
+            return {
+              type: "cubic",
+              x1: xx(seg.x1),
+              y1: yy(seg.y1),
+              x2: xx(seg.x2),
+              y2: yy(seg.y2),
+              x: xx(seg.x),
+              y: yy(seg.y),
+            };
+        }
+      });
+      writer.drawPath(pageIndex, {
+        segments,
+        fill: shape.fill,
+        stroke: shape.lineWidth > 0 ? shape.stroke : undefined,
+        lineWidth: pxToPt(shape.lineWidth),
+      });
+      if (shape.text && shape.text.box.width > 0 && shape.text.box.height > 0) {
+        const b = shape.text.box;
+        writer.saveGraphicsState(pageIndex);
+        try {
+          writer.clipRect(
+            pageIndex,
+            xx(b.x),
+            yy(b.y),
+            pxToPt(b.width),
+            pxToPt(b.height),
+          );
+          for (const label of layoutSmartArtCachedText(shape.text)) {
+            const face = fonts.resolveFontFace({
+              fontFamily: label.family,
+              bold: label.bold,
+              italic: label.italic,
+            });
+            writer.drawText(pageIndex, {
+              x: xx(label.x),
+              y: yy(label.baseline),
+              text: label.text,
+              fontSize: pxToPt(label.size),
+              color: label.color,
+              bold: label.bold,
+              italic: label.italic,
+              fontResourceName: face.writerResourceName,
+            });
+          }
+        } finally {
+          writer.restoreGraphicsState(pageIndex);
+        }
       }
     }
   } finally {

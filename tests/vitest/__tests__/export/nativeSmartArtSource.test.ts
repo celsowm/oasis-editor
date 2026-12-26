@@ -30,8 +30,10 @@ import {
 } from "@/import/docx/opc/sourcePackage.js";
 import {
   resolveNativeSmartArtRun,
+  resolveSmartArtCachedScene,
   resolveConvertibleSmartArt,
 } from "@/ooxml/word/nativeSmartArtSource.js";
+import { paintCachedSmartArt } from "@/ui/canvas/canvasNativeSmartArtPainter.js";
 import { drawParagraph } from "@/ui/canvas/canvasParagraphPainter.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { extractPdfPages } from "../../../../scripts/extract-pdf-lines.mjs";
@@ -54,6 +56,85 @@ async function fixture() {
     .find((r) => r.kind === "opaque" && r.opaque.objectKind === "diagram");
   if (!run || run.kind !== "opaque") throw Error("No imported diagram");
   return { buffer, doc, source: sourcePackage, run: run.opaque };
+}
+
+/** Build an independent foreign-style persisted scene with an intentionally
+ * unknown layout definition and decorative arrow. No external test document
+ * or licensed shape definition is copied. */
+async function foreignCacheFixture() {
+  const base = createEditorDocument([
+    createEditorParagraph("Surrounding text"),
+  ]);
+  const state = insertNativeSmartArtAtSelection(
+    createEditorStateFromDocument({
+      ...base,
+      design: {
+        themeId: "office",
+        themeData: {
+          colors: { accent1: "#336699" },
+          fonts: { minor: { minorHAnsi: "Calibri" } },
+        },
+      },
+    }),
+    { layout: "orgChart", width: 320, height: 180 },
+  );
+  const zip = await JSZip.loadAsync(
+    await exportEditorDocumentToDocx(state.document),
+  );
+  const cachePath = "word/diagrams/drawing1.xml",
+    dataPath = "word/diagrams/data1.xml",
+    layoutPath = "word/diagrams/layout1.xml";
+  const original = await zip.file(cachePath)!.async("string");
+  const ids = Array.from(
+    original.matchAll(/<dsp:sp modelId="([^"]+)"/g),
+    (m) => m[1]!,
+  );
+  expect(ids).toHaveLength(7);
+  const E = 9525;
+  function shape(
+    id: string,
+    ordinal: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    preset: string,
+    text?: string,
+  ) {
+    const fill = text
+      ? '<a:schemeClr val="accent1"/>'
+      : '<a:schemeClr val="accent1"><a:tint val="50000"/></a:schemeClr>';
+    return `<dsp:sp modelId="${id}"><dsp:nvSpPr><dsp:cNvPr id="${ordinal}" name="Fixture ${ordinal}"/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm><a:off x="${x * E}" y="${y * E}"/><a:ext cx="${w * E}" cy="${h * E}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom><a:solidFill>${fill}</a:solidFill><a:ln w="9525">${text ? '<a:solidFill><a:schemeClr val="lt1"/></a:solidFill>' : "<a:noFill/>"}</a:ln><a:effectLst/></dsp:spPr>${text ? `<dsp:style><a:effectRef idx="0"/><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dsp:style><dsp:txBody><a:bodyPr anchor="ctr" lIns="19050" rIns="19050" tIns="19050" bIns="19050"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr sz="1200"/><a:t>${text}</a:t></a:r></a:p></dsp:txBody>` : ""}</dsp:sp>`;
+  }
+  const labels = ["Alpha", "Beta", "Gamma", "Delta"];
+  const cache = `<dsp:drawing xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name="Fixture"/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>${shape(ids[0]!, 1, 6, 30, 300, 120, "rightArrow")}${labels.map((label, i) => shape(ids[3 + i]!, 2 + i, 10 + i * 74, 58, 65, 64, "roundRect", label)).join("")}</dsp:spTree></dsp:drawing>`;
+  zip.file(cachePath, cache);
+  for (const path of [dataPath, layoutPath])
+    zip.file(
+      path,
+      (await zip.file(path)!.async("string")).replaceAll(
+        "urn:oasis-editor:smartart:orgChart",
+        "urn:fixture:unrecognized-layout",
+      ),
+    );
+  const input = await zip.generateAsync({ type: "arraybuffer" });
+  const doc = await attachDocxSourcePackage(
+    await importDocxToEditorDocument(input),
+    input,
+  );
+  const r = getDocumentParagraphs(doc)
+    .flatMap((p) => p.runs)
+    .find((r) => r.kind === "opaque" && r.opaque.objectKind === "diagram");
+  if (!r || r.kind !== "opaque") throw Error("missing fixture diagram");
+  return {
+    doc,
+    run: r.opaque,
+    source: doc.sourcePackage!,
+    cachePath,
+    cache,
+    labels,
+    input,
+  };
 }
 
 describe("source-backed SmartArt preview", () => {
@@ -335,6 +416,99 @@ describe("source-backed SmartArt preview", () => {
     };
     expect(resolveNativeSmartArtRun(modified, run)).toBeDefined();
     expect(resolveConvertibleSmartArt(modified, run)).toBeUndefined();
+  });
+
+  it("paints the independently persisted scene, not the unknown logical layout", async () => {
+    const { doc, run, source, cachePath, cache, labels } =
+      await foreignCacheFixture();
+    expect(resolveNativeSmartArtRun(source, run)).toBeUndefined();
+    expect(resolveConvertibleSmartArt(source, run)).toBeUndefined();
+    const scene = resolveSmartArtCachedScene(source, run);
+    expect(scene?.shapes).toHaveLength(5);
+    expect(scene?.shapes[0]?.text).toBeUndefined();
+    expect(scene?.shapes[0]?.fill).toBe("#BEC6D4");
+    expect(scene?.shapes[0]?.path[0]).toEqual({ type: "move", x: 6, y: 60 });
+    expect(scene?.shapes[1]?.fill).toBe("#336699");
+    expect(scene?.shapes[1]?.stroke).toBe("#FFFFFF");
+    expect(scene?.shapes[1]?.path.some((p) => p.type === "cubic")).toBe(true);
+    expect(scene?.shapes[1]?.text?.paragraphs[0]).toMatchObject({
+      text: "Alpha",
+      family: "Calibri",
+      size: 16,
+      color: "#FFFFFF",
+    });
+    const moved = resolveSmartArtCachedScene(source, {
+      ...run,
+      width: 160,
+      height: 90,
+    });
+    expect(moved?.shapes[0]?.path[0]).toEqual({ type: "move", x: 3, y: 30 });
+    expect(moved?.shapes[1]?.text?.paragraphs[0]?.size).toBe(8);
+    const themed = resolveSmartArtCachedScene(source, run, {
+      colors: { accent1: "#CC3300" },
+      fonts: { minor: { minorHAnsi: "Arial" } },
+    });
+    expect(themed?.shapes[1]?.fill).toBe("#CC3300");
+    expect(themed?.shapes[1]?.text?.paragraphs[0]?.family).toBe("Arial");
+    const fillText = vi.fn(),
+      bezierCurveTo = vi.fn(),
+      fills: string[] = [];
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get: (_t, key) =>
+        key === "fillText"
+          ? fillText
+          : key === "bezierCurveTo"
+            ? bezierCurveTo
+            : () => undefined,
+      set: (_t, key, value) => {
+        if (key === "fillStyle") fills.push(value as string);
+        return true;
+      },
+    });
+    paintCachedSmartArt(ctx, scene!, 0, 0);
+    expect(fills).toContain("#336699");
+    expect(bezierCurveTo).toHaveBeenCalled();
+    expect(fillText.mock.calls.map((c) => c[0])).toEqual(labels);
+    const pdf = await (await exportEditorDocumentToPdfBlob(doc)).arrayBuffer();
+    const text = extractPdfPages(Buffer.from(pdf))
+      .flatMap((p) => p.lines.map((line) => line.text))
+      .join(" ");
+    for (const label of labels) expect(text).toContain(label);
+    expect(text).not.toContain("Headings");
+    const reexport = await JSZip.loadAsync(
+      await exportEditorDocumentToDocxPreservingSource(doc),
+    );
+    expect(await reexport.file(cachePath)?.async("string")).toBe(cache);
+  }, 20000);
+
+  it("rejects an unsupported cached scene as a whole and does not follow a substituted relationship", async () => {
+    const { source, run, cachePath } = await foreignCacheFixture();
+    for (const mutate of [
+      (xml: string) => xml.replace('prst="rightArrow"', 'prst="cloud"'),
+      (xml: string) => xml.replace("<a:xfrm>", '<a:xfrm rot="60000">'),
+      (xml: string) =>
+        xml.replace(
+          "<a:effectLst/>",
+          "<a:effectLst><a:outerShdw/></a:effectLst>",
+        ),
+      (xml: string) =>
+        xml.replace(
+          "<a:avLst/>",
+          '<a:avLst><a:gd name="adj" fmla="val 60000"/></a:avLst>',
+        ),
+      (xml: string) => xml.replace(/modelId="[^"]+"/, 'modelId="not-in-data"'),
+      (xml: string) => xml.replace("<a:noFill/>", "<a:gradFill/>"),
+    ]) {
+      const changed = structuredClone(source);
+      changed.parts[cachePath]!.data = mutate(changed.parts[cachePath]!.data);
+      expect(resolveSmartArtCachedScene(changed, run)).toBeUndefined();
+    }
+    const changed = structuredClone(source);
+    const drawingRel = changed.parts[
+      changed.mainDocumentPart
+    ]!.relationships!.find((r) => r.type.endsWith("/diagramDrawing"))!;
+    drawingRel.targetMode = "External";
+    expect(resolveSmartArtCachedScene(changed, run)).toBeUndefined();
   });
 
   it("renders actual imported node labels in Canvas and vector PDF instead of a placeholder", async () => {

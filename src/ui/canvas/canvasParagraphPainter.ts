@@ -473,6 +473,7 @@ export function drawParagraph(
               object,
               rect.left,
               rect.top,
+              state.document.design?.themeData,
             )
           ) {
             ctx.save();

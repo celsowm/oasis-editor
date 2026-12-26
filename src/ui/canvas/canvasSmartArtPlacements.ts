@@ -3,7 +3,10 @@ import type {
   EditorLayoutLine,
 } from "@/core/model.js";
 import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
-import { resolveNativeSmartArtRun } from "@/ooxml/word/nativeSmartArtSource.js";
+import {
+  resolveNativeSmartArtRun,
+  resolveSmartArtCachedScene,
+} from "@/ooxml/word/nativeSmartArtSource.js";
 import { resolveInlineObjectRect } from "./canvasInlineReaders.js";
 
 interface Options {
@@ -30,7 +33,8 @@ export function collectInlineSmartArtPlacements(
       const diagram =
         fragment.nativeSmartArt ??
         (fragment.opaque &&
-          resolveNativeSmartArtRun(options.source, fragment.opaque));
+          (resolveNativeSmartArtRun(options.source, fragment.opaque) ??
+            resolveSmartArtCachedScene(options.source, fragment.opaque)));
       if (!diagram || fragment.endOffset !== fragment.startOffset + 1) continue;
       const slot = line.slots.find((s) => s.offset === fragment.startOffset);
       if (!slot) continue;

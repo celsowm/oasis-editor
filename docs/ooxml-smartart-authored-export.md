@@ -171,3 +171,46 @@ reader consuming the persisted drawing, not Microsoft Word compatibility.
 The geometry module is deliberately independent of browser font imports; the
 DOCX import worker can recognize regenerated cache bytes without including the
 Canvas/PDF font asset pipeline. Preview labels are attached separately.
+
+## Source-backed visual cache projection
+
+The Canvas and PDF readers now prefer a verified, owner-related persisted
+`dsp:drawing` over a reconstructed logical preview. This read-only projection
+keeps shape order, decorative presentation points, coordinates, default
+rectangle/rounded-rectangle/ellipse/right-arrow geometry, numeric custom
+paths (move/line/cubic/close), solid RGB and related-theme colors, linear-light
+tint/shade, explicit outlines, native text boxes/insets, and simple uniform
+paragraph text formatting. The projection supports root group scaling and
+current document theme edits. Fonts and wrapping are metric-based previews,
+not the Word shaping engine. Unknown layout identifiers can still render
+a supported cache. Nested groups, non-default preset adjustments, rotated
+or flipped shapes, gradients, non-neutral unsupported color transforms,
+complex text/outline/effects and other unsupported geometry intentionally
+fall back as a whole to the logical preview or opaque placeholder. No
+foreign cache is converted to editable authored content implicitly.
+
+### Independent Word-origin witness
+
+The pinned LibreOffice regression document below identifies Microsoft Office
+Word in its application metadata. It contains a process diagram with a pale
+themed background arrow and three rounded rectangles, including native
+`txXfrm` text frames. Before this slice the logical preview did not paint the
+decorative arrow, exact position or colors. The new projector reproduced
+all four shapes and three searchable labels; source-preserving DOCX export
+retained all five diagram XML parts byte-for-byte.
+
+```sh
+curl -fsSL 'https://raw.githubusercontent.com/LibreOffice/core/57450afb768c085df0ba2344aa94b5f843060178/sw/qa/extras/ooxmlexport/data/smartart.docx' -o /tmp/word-smartart.docx
+OASIS_WORD_SMARTART_FIXTURE=/tmp/word-smartart.docx OASIS_SMARTART_PDF_OUTPUT=/tmp/oasis-smartart.pdf npx vitest run tests/vitest/__tests__/export/nativeSmartArtExternalCorpus.test.ts
+```
+
+The independent LibreOffice and Oasis PDF renderings were inspected side by
+side at 96 DPI. On the 816×1056 page both captured the arrow, boxes and
+three labels; the blue-region bounds were (98,197)–(669,330) in LibreOffice
+and (97,198)–(671,330) in Oasis, with the same principal node fill
+`#4F81BD`. The background tint differed by one blue channel value
+(`#D0D8E7` versus `#D0D8E8`). These are measurements of one specific
+Word-origin witness, not universal desktop Word fidelity or native editing
+qualification. An independent original synthetic package tests unknown
+layouts, current theme overrides, scaling, unsupported-feature fallback,
+Canvas and PDF text, and preservation without a third-party binary fixture.
