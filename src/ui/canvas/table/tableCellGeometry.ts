@@ -121,6 +121,20 @@ export function fitImagesToCellWidth(
   }
   let changed = false;
   const runs: EditorTextRun[] = paragraph.runs.map((run) => {
+    if (run.kind === "nativeSmartArt") {
+      const { width: w, height: h } = run.nativeSmartArt;
+      if (w <= maxImageWidthPx) return run;
+      const scale = maxImageWidthPx / w;
+      changed = true;
+      return {
+        ...run,
+        nativeSmartArt: {
+          ...run.nativeSmartArt,
+          width: Math.max(1, Math.floor(w * scale)),
+          height: Math.max(1, Math.floor(h * scale)),
+        },
+      };
+    }
     if (run.kind === "nativeChart") {
       const { width: w, height: h } = run.nativeChart;
       if (w <= maxImageWidthPx) return run;

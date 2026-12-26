@@ -44,6 +44,7 @@ import {
   isLowercaseSmallCapsChar,
   resolveRenderedTextChar,
 } from "@/core/smallCaps.js";
+import { drawNativeSmartArtToPdf } from "./drawNativeSmartArt.js";
 import { drawMathExpressionToPdf } from "./drawMath.js";
 import {
   drawAuthoredNativeChartToPdf,
@@ -319,6 +320,20 @@ export async function drawFragmentText(
         lineWidth: 0.75,
       });
     }
+    return;
+  }
+  if (fragment.nativeSmartArt) {
+    const slot = line.slots.find((c) => c.offset === fragment.startOffset);
+    if (!slot) return;
+    const diagram = fragment.nativeSmartArt;
+    drawNativeSmartArtToPdf(
+      writer,
+      fontRegistry,
+      pageIndex,
+      diagram,
+      originX + slot.left,
+      originY + line.top + line.height - diagram.height,
+    );
     return;
   }
   if (fragment.nativeChart) {

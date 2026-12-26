@@ -42,3 +42,16 @@ Build one deterministic shared layout scene for Canvas/PDF/cache generation,
 then provide typed source-backed node editing with source-overlay audits.
 Qualify organization chart, process, cycle and pyramid with generated fixtures
 opened and edited in Word desktop.
+
+## Visual preview slice
+
+A shared deterministic geometry scene now feeds Canvas and PDF. Inline
+measurement reserves the diagram dimensions; table fitting scales the authored
+object without changing its aspect ratio. The scene includes hierarchical
+connectors, process flow, circular arrangement, matrix/list and pyramid nodes.
+The PDF uses vector paths and searchable labels; the Canvas paragraph painter
+consumes the same scene. These are Oasis previews, not verified Word layouts.
+
+The automated tests cover eight families, line/caret geometry, Canvas paragraph
+dispatch and end-to-end PDF export. Imported source-backed diagrams remain
+opaque, and direct node hit-testing/resize handles are not yet implemented.

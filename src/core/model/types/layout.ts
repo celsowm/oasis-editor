@@ -12,6 +12,7 @@ import type {
   EditorNativeChartData,
   NativeChartAnchorPlacement,
 } from "./nativeChart.js";
+import type { EditorNativeSmartArtData } from "./nativeSmartArt.js";
 import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
 
 export interface FloatingNativeChart {
@@ -61,6 +62,7 @@ export interface EditorLayoutFragment {
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
   nativeChart?: EditorNativeChartData;
+  nativeSmartArt?: EditorNativeSmartArtData;
   math?: EditorMathExpression;
   opaque?: EditorOpaqueRunData;
   /** Qualified, derived floating chart; never persisted in the editor model. */

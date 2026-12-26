@@ -76,6 +76,7 @@ export function measureParagraphMinContentWidthPx(
       run.kind === "nativeChart" && !run.nativeChart.floating
         ? run.nativeChart.width
         : 0,
+      run.kind === "nativeSmartArt" ? run.nativeSmartArt.width : 0,
       run.kind === "opaque" ? run.opaque.width : 0,
     );
   }, 0);
@@ -122,6 +123,7 @@ export function measureParagraphMaxContentWidthPx(
       run.kind === "nativeChart" && !run.nativeChart.floating
         ? run.nativeChart.width
         : 0,
+      run.kind === "nativeSmartArt" ? run.nativeSmartArt.width : 0,
     );
   }, 0);
   return Math.max(1, inset + widest, inlineObject);

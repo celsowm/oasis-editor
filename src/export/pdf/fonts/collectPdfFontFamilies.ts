@@ -22,6 +22,7 @@ export function collectPdfFontFamilies(
     for (const run of paragraph.runs) {
       if (
         run.kind === "nativeChart" ||
+        run.kind === "nativeSmartArt" ||
         (run.kind === "opaque" && run.opaque.objectKind === "chart")
       ) {
         families.add("Arial");

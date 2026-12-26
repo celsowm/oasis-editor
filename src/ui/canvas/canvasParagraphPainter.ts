@@ -16,6 +16,7 @@ import {
 import { createEditorLogger } from "@/utils/logger.js";
 import { CANVAS_MUTED_MARK_COLOR } from "./canvasTheme.js";
 import { resolveListPrefix } from "./listNumbering.js";
+import { paintNativeSmartArt } from "./canvasNativeSmartArtPainter.js";
 import { paintTextBox } from "./canvasTextBoxPainter.js";
 import {
   paintAuthoredNativeChart,
@@ -480,6 +481,21 @@ export function drawParagraph(
             }
             ctx.restore();
           }
+        }
+      } else if (fragment.nativeSmartArt) {
+        const slot = slotByOffset.get(fragment.startOffset);
+        if (slot) {
+          const diagram = fragment.nativeSmartArt;
+          const rect = resolveInlineObjectRect({
+            originLeft: originX,
+            originTop: originY,
+            lineTop: line.top,
+            lineHeight: line.height,
+            slotLeft: slot.left,
+            objectWidth: diagram.width,
+            objectHeight: diagram.height,
+          });
+          paintNativeSmartArt(ctx, diagram, rect.left, rect.top);
         }
       } else if (fragment.nativeChart) {
         if (fragment.floatingChart) continue;

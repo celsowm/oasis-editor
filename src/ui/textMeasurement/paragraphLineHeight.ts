@@ -104,6 +104,7 @@ export function getParagraphLineHeight(
       runLineHeight + baselineShiftPx,
       imageHeight,
       chartHeight,
+      run.kind === "nativeSmartArt" ? run.nativeSmartArt.height : 0,
     );
   }, 0);
 
