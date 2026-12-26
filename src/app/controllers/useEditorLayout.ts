@@ -36,6 +36,11 @@ import {
   CARET_OFFSCREEN_SLACK_PX,
   caretBarWithinRect,
 } from "@/ui/caret/caretTiming.js";
+import {
+  computeCaretScrollDelta,
+  isWholeStorySelection,
+  shouldRevealCaret,
+} from "@/ui/caret/caretScrollFollow.js";
 import { roundTo } from "@/utils/round.js";
 import type { CaretVisualHint } from "@/ui/caret/visualCaretIndex.js";
 import type {
@@ -89,7 +94,7 @@ interface UseEditorLayoutProps {
 }
 
 type LayoutSyncReason =
-  "selection" | "scroll" | "content-change" | "resize" | "import";
+  "selection" | "scroll" | "content-change" | "resize" | "import" | "view";
 
 export interface LayoutInvalidation {
   dirtyParagraphIds?: string[];
@@ -256,8 +261,30 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
   };
 
   let reportedCaretCause: CaretCause | undefined;
+  let reportedCaretCauseExpiry: ReturnType<typeof setTimeout> | undefined;
+  const clearReportedCaretCause = (): void => {
+    reportedCaretCause = undefined;
+    if (reportedCaretCauseExpiry !== undefined) {
+      clearTimeout(reportedCaretCauseExpiry);
+      reportedCaretCauseExpiry = undefined;
+    }
+  };
   const reportCaretCause = (cause: CaretCause): void => {
     reportedCaretCause = cause;
+    if (reportedCaretCauseExpiry !== undefined) {
+      clearTimeout(reportedCaretCauseExpiry);
+    }
+    // If the key produces no layout sync (e.g. a consumed Escape), the cause
+    // expires before a later pointer sync could mistake it for a reveal.
+    reportedCaretCauseExpiry = setTimeout((): void => {
+      reportedCaretCauseExpiry = undefined;
+      reportedCaretCause = undefined;
+    }, 0);
+  };
+  const takeReportedCaretCause = (): CaretCause | undefined => {
+    const cause = reportedCaretCause;
+    clearReportedCaretCause();
+    return cause;
   };
 
   const causeForSyncReason = (reason: LayoutSyncReason): CaretCause => {
@@ -268,6 +295,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
         return "typing";
       case "resize":
       case "import":
+      case "view":
         return "view";
       default:
         return "programmatic";
@@ -410,7 +438,12 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
 
   let syncRequestId = 0;
 
-  const syncInputBox = (reason: LayoutSyncReason = "selection"): void => {
+  const syncInputBox = (
+    reason: LayoutSyncReason = "selection",
+    options: { suppressCaretReveal?: boolean } = {},
+  ): void => {
+    const reportedCause = takeReportedCaretCause();
+    const suppressCaretReveal = options.suppressCaretReveal === true;
     const surface = props.surfaceRef();
     if (!surface) {
       props.proofing?.syncSnapshot(null);
@@ -537,15 +570,11 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     setSelectedTableBox(geometry.selectedTableBox);
     setInputBox(geometry.inputBox);
     setCaretBox(geometry.caretBox);
-    caretSurfaceOrigin = {
-      left: snapshot.surfaceRect.left,
-      top: snapshot.surfaceRect.top,
-    };
     if (geometry.caretBox.visible) {
       const box = geometry.caretBox;
-      const originX = snapshot.surfaceRect.left;
-      const originY = snapshot.surfaceRect.top;
-      const bar = {
+      let originX = snapshot.surfaceRect.left;
+      let originY = snapshot.surfaceRect.top;
+      let bar = {
         start: { x: box.left + originX, y: box.top + originY },
         end: { x: box.left + originX, y: box.top + originY + box.height },
       };
@@ -566,9 +595,70 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
             right: originX + snapshot.surfaceRect.width,
             bottom: originY + snapshot.surfaceRect.height,
           };
+      const cause = reportedCause ?? causeForSyncReason(reason);
+      const revealCaret =
+        shouldRevealCaret(cause, {
+          suppress:
+            suppressCaretReveal ||
+            props.interactionCoordinator?.isActive() === true ||
+            dragPreviewStore.get() !== null,
+        }) && !isWholeStorySelection(props.state);
+      if (viewportElement && viewportRect && revealCaret) {
+        const zoom = props.zoomFactor?.() ?? 1;
+        const scale = zoom > 0 ? zoom : 1;
+        const caretScreenLeft = snapshot.surfaceRect.left + box.left * scale;
+        const caretScreenTop = snapshot.surfaceRect.top + box.top * scale;
+        const caretRect = {
+          left: caretScreenLeft,
+          top: caretScreenTop,
+          // The overlay paints a 2px border inside the zoomed layer.
+          right: caretScreenLeft + Math.max(2, 2 * scale),
+          bottom: caretScreenTop + Math.max(1, box.height * scale),
+        };
+        const scrollViewport = {
+          left: viewportRect.left,
+          top: viewportRect.top,
+          right:
+            viewportRect.left +
+            (viewportElement.clientWidth || viewportRect.width),
+          bottom:
+            viewportRect.top +
+            (viewportElement.clientHeight || viewportRect.height),
+        };
+        const delta = computeCaretScrollDelta(caretRect, scrollViewport);
+        if (delta.left !== 0 || delta.top !== 0) {
+          const beforeLeft = viewportElement.scrollLeft;
+          const beforeTop = viewportElement.scrollTop;
+          if (delta.left !== 0) {
+            viewportElement.scrollLeft = beforeLeft + delta.left;
+          }
+          if (delta.top !== 0) {
+            viewportElement.scrollTop = beforeTop + delta.top;
+          }
+          const appliedLeft = viewportElement.scrollLeft - beforeLeft;
+          const appliedTop = viewportElement.scrollTop - beforeTop;
+          if (appliedLeft !== 0 || appliedTop !== 0) {
+            // Mirror the applied scroll in the local coordinate frame so the
+            // next placement describes the caret where it now paints.
+            originX -= appliedLeft;
+            originY -= appliedTop;
+            bar = {
+              start: {
+                x: bar.start.x - appliedLeft,
+                y: bar.start.y - appliedTop,
+              },
+              end: {
+                x: bar.end.x - appliedLeft,
+                y: bar.end.y - appliedTop,
+              },
+            };
+          }
+        }
+      }
+      caretSurfaceOrigin = { left: originX, top: originY };
       caretAdapter?.place({
         bar,
-        cause: reportedCaretCause ?? causeForSyncReason(reason),
+        cause,
         visible: true,
         onscreen: caretBarWithinRect(
           bar,
@@ -579,21 +669,43 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
         documentId: props.state.document.id,
         viewport: visibleRect,
       });
-      reportedCaretCause = undefined;
     } else {
       hidePaintedCaret();
     }
   };
 
+  let pendingSyncReason: LayoutSyncReason | undefined;
+  let pendingSuppressCaretReveal = false;
+  const mergeSyncReasons = (
+    pending: LayoutSyncReason | undefined,
+    next: LayoutSyncReason,
+  ): LayoutSyncReason => {
+    if (pending === undefined) return next;
+    // A document edit and its selection/decoration effects arrive in one
+    // microtask batch; editing must keep its typing reveal even when the
+    // layout-decorating effects also request a view sync.
+    if (pending === "content-change" || next === "content-change") {
+      return "content-change";
+    }
+    return next;
+  };
   const requestInputBoxSync = (
     reason: LayoutSyncReason = "selection",
   ): void => {
+    pendingSyncReason = mergeSyncReasons(pendingSyncReason, reason);
+    if (props.interactionCoordinator?.isActive() === true) {
+      pendingSuppressCaretReveal = true;
+    }
     const requestId = ++syncRequestId;
     queueMicrotask((): void => {
       if (requestId !== syncRequestId) {
         return;
       }
-      syncInputBox(reason);
+      const resolvedReason = pendingSyncReason ?? reason;
+      const suppress = pendingSuppressCaretReveal;
+      pendingSyncReason = undefined;
+      pendingSuppressCaretReveal = false;
+      syncInputBox(resolvedReason, { suppressCaretReveal: suppress });
     });
   };
 
@@ -684,7 +796,11 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
       bumpLayoutMetricsEpoch();
     }
 
-    requestInputBoxSync("content-change");
+    const layoutChanged =
+      invalidation.dirtyAll === true ||
+      invalidation.structureChanged === true ||
+      (invalidation.dirtyParagraphIds?.length ?? 0) > 0;
+    requestInputBoxSync(layoutChanged ? "content-change" : "selection");
   };
 
   const stabilizeLayoutAfterImport = async (): Promise<void> => {
@@ -709,14 +825,17 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     requestInputBoxSync("selection");
   });
 
+  let lastLayoutDocument = props.state.document;
   createEffect((): void => {
-    props.state.document;
+    const document = props.state.document;
     props.state.activeSectionIndex;
     props.state.activeZone;
+    const documentChanged = document !== lastLayoutDocument;
+    lastLayoutDocument = document;
     if (props.isImporting?.()) {
       return;
     }
-    requestInputBoxSync("content-change");
+    requestInputBoxSync(documentChanged ? "content-change" : "view");
   });
 
   // The markup toggle is a view flag: flip the overlay without an edit. Show
@@ -729,13 +848,13 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
     props.state.showMarkupComments;
     props.state.showMarkupFormatting;
     props.state.markupAuthors;
-    requestInputBoxSync("content-change");
+    requestInputBoxSync("view");
   });
 
   // Display for Review re-projects the document; flip layout with the mode.
   createEffect((): void => {
     props.state.reviewDisplayMode;
-    requestInputBoxSync("content-change");
+    requestInputBoxSync("view");
   });
 
   createEffect((): void => {
@@ -766,6 +885,7 @@ function useEditorLayoutImpl(props: UseEditorLayoutProps) {
 
   const onCleanupHook = (): void => {
     syncRequestId += 1;
+    clearReportedCaretCause();
     canvasSnapshotProvider.clear();
   };
 

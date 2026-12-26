@@ -300,6 +300,65 @@ test("Caret 2.0 PageDown moves by a viewport and PageUp returns", async ({
   expect(startTop).toBeLessThanOrEqual(1);
 });
 
+test("Caret 2.0 arrow navigation scrolls the viewport to follow the caret", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  await focusCanvas(page);
+  const read = () =>
+    page.evaluate(() => {
+      const viewport = document.querySelector(
+        ".oasis-editor-editor",
+      ) as HTMLElement;
+      const caretElement = document.querySelector(
+        ".oasis-editor-caret",
+      ) as HTMLElement;
+      const viewRect = viewport.getBoundingClientRect();
+      const caretRect = caretElement.getBoundingClientRect();
+      return {
+        scrollTop: viewport.scrollTop,
+        viewTop: viewRect.top,
+        viewBottom: viewRect.bottom,
+        caretTop: caretRect.top,
+        caretBottom: caretRect.bottom,
+      };
+    });
+
+  await page.keyboard.insertText("word ".repeat(900));
+  await expect
+    .poll(async () => (await read()).scrollTop, { timeout: 10_000 })
+    .toBeGreaterThan(100);
+  // Move to the document start; Home is a keyboard reveal, so the view
+  // returns toward the top before the arrow walk.
+  await page.keyboard.press("Control+Home");
+
+  await page.waitForTimeout(250);
+  const atStart = await read();
+  // Home's keyboard reveal leaves the caret inside the top margin.
+  expect(atStart.caretTop).toBeGreaterThanOrEqual(atStart.viewTop - 1);
+  expect(atStart.caretBottom).toBeLessThanOrEqual(atStart.viewBottom + 1);
+
+  for (let index = 0; index < 80; index += 1) {
+    await page.keyboard.press("ArrowDown");
+  }
+  await expect
+    .poll(async () => (await read()).scrollTop, { timeout: 10_000 })
+    .toBeGreaterThan(atStart.scrollTop + 100);
+  const afterDown = await read();
+  expect(afterDown.caretTop).toBeGreaterThanOrEqual(afterDown.viewTop - 1);
+  expect(afterDown.caretBottom).toBeLessThanOrEqual(afterDown.viewBottom + 1);
+
+  for (let index = 0; index < 80; index += 1) {
+    await page.keyboard.press("ArrowUp");
+  }
+  await expect
+    .poll(async () => (await read()).scrollTop, { timeout: 10_000 })
+    .toBeLessThan(afterDown.scrollTop - 100);
+  const afterUp = await read();
+  expect(afterUp.caretTop).toBeGreaterThanOrEqual(afterUp.viewTop - 1);
+  expect(afterUp.caretBottom).toBeLessThanOrEqual(afterUp.viewBottom + 1);
+});
+
 test("Caret 2.0 hides on window blur and returns on focus", async ({
   page,
 }) => {
