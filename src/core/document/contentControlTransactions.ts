@@ -1,26 +1,15 @@
 import type { EditorDocxDiagnostic } from "@/core/model/types/docxSourcePackage.js";
 import type {
   EditorDocument,
-  EditorBlockNode,
-  EditorParagraphNode,
-  EditorPosition,
   EditorSdtBlockWrapper,
-  EditorSdtPr,
   EditorState,
-  EditorTextRun,
   ContentControlBindingConflictPolicy,
-} from "@/core/model.js";
-import {
-  paragraphOffsetToPosition,
-  positionToParagraphOffset,
 } from "@/core/model.js";
 import {
   countCustomXmlSequence,
   resolveCustomXmlBinding,
   writeCustomXmlBinding,
 } from "@/ooxml/word/customXmlBinding.js";
-import { transformBookmarksAcrossParagraphEdit } from "./bookmarkAnchors.js";
-import { transformCommentsAcrossParagraphEdit } from "./commentAnchors.js";
 import { traverseContentControlStories } from "./contentControlTraversal.js";
 import { isDocumentReadOnly } from "./documentProtection.js";
 import {
@@ -28,23 +17,24 @@ import {
   contentControlValueFromStore,
 } from "./contentControlValues.js";
 
-type Content = { id?: string };
-interface ControlSpan {
-  paragraph: EditorParagraphNode;
-  start: number;
-  end: number;
-  inline: boolean;
-}
-interface ControlPiece {
-  owner: string;
-  value: Content | EditorTextRun[];
-  span?: ControlSpan;
-}
-interface Control {
-  wrapper: EditorSdtBlockWrapper;
-  pieces: ControlPiece[];
-}
+import {
+  collectControls,
+  getPlainSpan,
+  spanValue,
+  type Control,
+  type ControlSpan,
+} from "./contentControlIndex.js";
+import {
+  isFormControlEdit,
+  lockedChange,
+  validateContentControlLocks,
+} from "./contentControlProtection.js";
+import {
+  applyBindingEdits,
+  type BindingEdit,
+} from "./contentControlBindingEdits.js";
 
+export { validateContentControlLocks };
 /**
  * OX-012 binding-conflict resolution policy.
  *
@@ -63,294 +53,6 @@ export function resolveBindingConflict(
   if (editedValues.length === 0) return undefined;
   if (policy === "document-order") return editedValues[0];
   return new Set(editedValues).size === 1 ? editedValues[0] : undefined;
-}
-
-const controlCache = new WeakMap<EditorDocument, Map<string, Control>>();
-
-function collectControls(document: EditorDocument): Map<string, Control> {
-  const cached = controlCache.get(document);
-  if (cached) return cached;
-  const controls = new Map<string, Control>();
-  const add = (wrapper: EditorSdtBlockWrapper, piece: ControlPiece): void => {
-    const control = controls.get(wrapper.groupId);
-    if (control) control.pieces.push(piece);
-    else controls.set(wrapper.groupId, { wrapper, pieces: [piece] });
-  };
-  const singleParagraph = (
-    blocks: EditorBlockNode[],
-  ): EditorParagraphNode | undefined =>
-    blocks.length === 1 && blocks[0]?.type === "paragraph"
-      ? blocks[0]
-      : undefined;
-  const addStructural = (
-    node: Content & { sdtWrappers?: EditorSdtBlockWrapper[] },
-    kind: string,
-    paragraph?: EditorParagraphNode,
-  ): void => {
-    for (const wrapper of node.sdtWrappers ?? []) {
-      add(wrapper, {
-        owner: `${kind}:${node.id}`,
-        value: node,
-        span: paragraph && {
-          paragraph,
-          start: 0,
-          end: paragraph.runs.length,
-          inline: false,
-        },
-      });
-    }
-  };
-  traverseContentControlStories(document, {
-    block: (block) => {
-      addStructural(
-        block,
-        block.type,
-        block.type === "paragraph" ? block : undefined,
-      );
-      if (block.type !== "paragraph") return block;
-      const groups = new Map<string, ControlPiece>();
-      for (const [index, run] of block.runs.entries()) {
-        for (const wrapper of run.sdtWrappers ?? []) {
-          const active = groups.get(wrapper.groupId);
-          if (active?.span?.end === index) {
-            active.span.end += 1;
-            (active.value as EditorTextRun[]).push(run);
-            continue;
-          }
-          const piece: ControlPiece = {
-            owner: `inline:${block.id}`,
-            value: [run],
-            span: {
-              paragraph: block,
-              start: index,
-              end: index + 1,
-              inline: true,
-            },
-          };
-          groups.set(wrapper.groupId, piece);
-          add(wrapper, piece);
-        }
-      }
-      return block;
-    },
-    row: (row) => {
-      addStructural(
-        row,
-        "row",
-        row.cells.length === 1
-          ? singleParagraph(row.cells[0]!.blocks)
-          : undefined,
-      );
-    },
-    cell: (cell) => addStructural(cell, "cell", singleParagraph(cell.blocks)),
-  });
-  controlCache.set(document, controls);
-  return controls;
-}
-
-function getPlainSpan(control: Control | undefined): ControlSpan | undefined {
-  if (!control || control.pieces.length !== 1) return undefined;
-  const { wrapper } = control;
-  if (
-    !["text", "checkbox", "comboBox", "dropDownList", "date"].includes(
-      wrapper.sdtPr.subtype?.kind ?? "",
-    ) ||
-    (wrapper.sdtPr.showingPlcHdr && wrapper.sdtPr.subtype?.kind === "text")
-  )
-    return undefined;
-  const span = control.pieces[0]!.span;
-  if (!span) return undefined;
-  if (
-    wrapper.sdtPr.subtype?.kind !== "text" &&
-    !control.pieces[0]!.owner.startsWith("paragraph:") &&
-    !control.pieces[0]!.owner.startsWith("inline:")
-  )
-    return undefined;
-  const runs = span.paragraph.runs.slice(span.start, span.end);
-  return runs.length &&
-    runs.every(
-      (run) =>
-        run.kind === "text" &&
-        !run.revision &&
-        !run.revisionRangeMarker &&
-        (span.inline
-          ? run.sdtWrappers?.length === 1
-          : !run.sdtWrappers?.length),
-    )
-    ? span
-    : undefined;
-}
-
-function spanValue(span: ControlSpan): string {
-  return span.paragraph.runs
-    .slice(span.start, span.end)
-    .map((run) => run.text)
-    .join("");
-}
-
-function contentSignature(control: Control): string {
-  return JSON.stringify(
-    control.pieces.map(({ value }) => value),
-    (key, value: unknown) => {
-      if (
-        key !== "id" ||
-        typeof value !== "string" ||
-        !value.startsWith("run:")
-      )
-        return value;
-      return undefined;
-    },
-  );
-}
-
-function lockedChange(
-  previous: Map<string, Control>,
-  next: Map<string, Control>,
-): Control | undefined {
-  for (const [id, control] of previous) {
-    const lock = control.wrapper.sdtPr.lock;
-    if (!lock || lock === "unlocked") continue;
-    const candidate = next.get(id);
-    const wrapperSignature = (wrapper: EditorSdtBlockWrapper): string => {
-      if (lock !== "sdtLocked") return JSON.stringify(wrapper);
-      const { showingPlcHdr: _showing, subtype, ...properties } = wrapper.sdtPr;
-      const normalized =
-        subtype?.kind === "checkbox"
-          ? { ...subtype, checked: undefined }
-          : subtype?.kind === "date"
-            ? { ...subtype, fullDate: undefined }
-            : subtype?.kind === "comboBox" || subtype?.kind === "dropDownList"
-              ? { ...subtype, lastSelectedValue: undefined }
-              : subtype;
-      return JSON.stringify({
-        ...wrapper,
-        sdtPr: { ...properties, subtype: normalized },
-      });
-    };
-    if (
-      !candidate ||
-      wrapperSignature(control.wrapper) !== wrapperSignature(candidate.wrapper)
-    )
-      return control;
-    if (
-      control.pieces.length !== candidate.pieces.length ||
-      control.pieces.some(
-        (piece, index) => piece.owner !== candidate.pieces[index]!.owner,
-      )
-    )
-      return control;
-    if (
-      lock !== "sdtLocked" &&
-      contentSignature(control) !== contentSignature(candidate)
-    )
-      return control;
-  }
-  return undefined;
-}
-
-/** Compare documents after masking only the contents of matching simple controls. */
-function isFormControlEdit(
-  previous: EditorDocument,
-  proposed: EditorDocument,
-): boolean {
-  if (previous.sourcePackage !== proposed.sourcePackage) return false;
-  const before = collectControls(previous);
-  const after = collectControls(proposed);
-  const allowed = new Set<string>();
-  for (const [id, control] of before) {
-    const candidate = after.get(id);
-    if (
-      getPlainSpan(control) &&
-      getPlainSpan(candidate) &&
-      control.pieces[0]!.owner === candidate!.pieces[0]!.owner
-    )
-      allowed.add(id);
-  }
-  const normalize = (
-    document: EditorDocument,
-    controls: Map<string, Control>,
-  ): string | null => {
-    const spans = new Map<string, Array<{ id: string; span: ControlSpan }>>();
-    for (const id of allowed) {
-      const span = getPlainSpan(controls.get(id))!;
-      const list = spans.get(span.paragraph.id) ?? [];
-      if (
-        list.some(
-          (item) => item.span.start < span.end && span.start < item.span.end,
-        )
-      )
-        return null;
-      list.push({ id, span });
-      spans.set(span.paragraph.id, list);
-    }
-    const normalizeWrappers = (
-      wrappers?: EditorSdtBlockWrapper[],
-    ): EditorSdtBlockWrapper[] | undefined =>
-      wrappers?.map((wrapper) => {
-        if (!allowed.has(wrapper.groupId)) return wrapper;
-        const {
-          showingPlcHdr: _showing,
-          subtype,
-          ...properties
-        } = wrapper.sdtPr;
-        const normalized =
-          subtype?.kind === "checkbox"
-            ? { ...subtype, checked: undefined }
-            : subtype?.kind === "date"
-              ? { ...subtype, fullDate: undefined }
-              : subtype?.kind === "comboBox" || subtype?.kind === "dropDownList"
-                ? { ...subtype, lastSelectedValue: undefined }
-                : subtype;
-        return { ...wrapper, sdtPr: { ...properties, subtype: normalized } };
-      });
-    const masked = traverseContentControlStories(document, {
-      block: (block) => {
-        if (block.type !== "paragraph") return block;
-        const replacements = spans.get(block.id);
-        if (!replacements) return block;
-        const runs = [...block.runs];
-        for (const { id, span } of replacements.sort(
-          (a, b) => b.span.start - a.span.start,
-        )) {
-          runs.splice(span.start, span.end - span.start, {
-            id: `form:${id}`,
-            kind: "text",
-            text: "",
-            sdtWrappers: normalizeWrappers(block.runs[span.start]?.sdtWrappers),
-          });
-        }
-        return {
-          ...block,
-          sdtWrappers: normalizeWrappers(block.sdtWrappers),
-          runs,
-        };
-      },
-    });
-    const { sourcePackage: _source, ...rest } = masked;
-    return JSON.stringify(rest);
-  };
-  const left = normalize(previous, before);
-  return left !== null && left === normalize(proposed, after);
-}
-
-/** Reject direct core mutations that alter locked wrappers or their contents. */
-export function validateContentControlLocks(
-  previous: EditorState,
-  proposed: EditorState,
-): EditorState {
-  if (previous === proposed || previous.document === proposed.document)
-    return proposed;
-  const before = collectControls(previous.document);
-  if (
-    ![...before.values()].some(
-      (control) =>
-        control.wrapper.sdtPr.lock && control.wrapper.sdtPr.lock !== "unlocked",
-    )
-  )
-    return proposed;
-  return lockedChange(before, collectControls(proposed.document))
-    ? previous
-    : proposed;
 }
 
 const contentControlProjections = new WeakSet<EditorDocument>();
@@ -402,6 +104,38 @@ export function applyCoreContentControlEdit(
   return applyContentControlTransaction(previous, locked, () => {});
 }
 
+function removeTemporaryWrappers(
+  document: EditorDocument,
+  ids: ReadonlySet<string>,
+  paragraphId?: string,
+): EditorDocument {
+  const remove = (
+    wrappers?: EditorSdtBlockWrapper[],
+  ): EditorSdtBlockWrapper[] | undefined => {
+    if (!wrappers?.some((wrapper) => ids.has(wrapper.groupId))) return wrappers;
+    const remaining = wrappers.filter((wrapper) => !ids.has(wrapper.groupId));
+    return remaining.length ? remaining : undefined;
+  };
+  return traverseContentControlStories(document, {
+    block: (block) => {
+      if (
+        block.type !== "paragraph" ||
+        (paragraphId !== undefined && block.id !== paragraphId)
+      )
+        return block;
+      const wrappers = remove(block.sdtWrappers);
+      const runs = block.runs.map((run) => {
+        const next = remove(run.sdtWrappers);
+        return next === run.sdtWrappers ? run : { ...run, sdtWrappers: next };
+      });
+      return wrappers === block.sdtWrappers &&
+        runs.every((run, index) => run === block.runs[index])
+        ? block
+        : { ...block, sdtWrappers: wrappers, runs };
+    },
+  });
+}
+
 /** Set the semantic value of a checkbox or list control as one validated edit. */
 export function setContentControlValue(
   state: EditorState,
@@ -445,28 +179,11 @@ export function setContentControlValue(
   ]);
   const updated = applyContentControlTransaction(state, proposed, report);
   if (updated === state || !control.wrapper.sdtPr.temporary) return updated;
-  const removeWrapper = (
-    wrappers: EditorSdtBlockWrapper[] | undefined,
-  ): EditorSdtBlockWrapper[] | undefined => {
-    if (!wrappers?.some((wrapper) => wrapper.groupId === groupId))
-      return wrappers;
-    const remaining = wrappers.filter((wrapper) => wrapper.groupId !== groupId);
-    return remaining.length ? remaining : undefined;
-  };
-  const document = traverseContentControlStories(updated.document, {
-    block: (block) => {
-      if (block.type !== "paragraph" || block.id !== span.paragraph.id)
-        return block;
-      return {
-        ...block,
-        sdtWrappers: removeWrapper(block.sdtWrappers),
-        runs: block.runs.map((run) => ({
-          ...run,
-          sdtWrappers: removeWrapper(run.sdtWrappers),
-        })),
-      };
-    },
-  });
+  const document = removeTemporaryWrappers(
+    updated.document,
+    new Set([groupId]),
+    span.paragraph.id,
+  );
   const locked = lockedChange(
     collectControls(state.document),
     collectControls(document),
@@ -526,115 +243,10 @@ export function inspectContentControlBindings(
   return diagnostics;
 }
 
-interface BindingEdit {
-  span: ControlSpan;
-  value: string;
-  control: Control;
-  properties?: EditorSdtPr;
-}
-
 interface BindingPeer {
   span: ControlSpan;
   value: string | null;
   control: Control;
-}
-
-function applyBindingEdits(
-  state: EditorState,
-  edits: BindingEdit[],
-): EditorState {
-  const byParagraph = new Map<string, BindingEdit[]>();
-  for (const edit of edits) {
-    const list = byParagraph.get(edit.span.paragraph.id);
-    if (list) list.push(edit);
-    else byParagraph.set(edit.span.paragraph.id, [edit]);
-  }
-  let { bookmarks, comments } = state.document;
-  let { anchor, focus } = state.selection;
-  const document = traverseContentControlStories(state.document, {
-    block: (block) => {
-      if (block.type !== "paragraph") return block;
-      const replacements = byParagraph.get(block.id);
-      if (!replacements) return block;
-      let paragraph = block;
-      for (const { span, value, control, properties } of replacements.sort(
-        (a, b) => b.span.start - a.span.start,
-      )) {
-        const old = paragraph;
-        const start = old.runs
-          .slice(0, span.start)
-          .reduce((sum, run) => sum + run.text.length, 0);
-        const length = old.runs
-          .slice(span.start, span.end)
-          .reduce((sum, run) => sum + run.text.length, 0);
-        const original = old.runs.slice(span.start, span.end);
-        let offset = 0;
-        const replaceWrappers = (
-          wrappers: EditorSdtBlockWrapper[] | undefined,
-        ): EditorSdtBlockWrapper[] | undefined =>
-          properties && wrappers
-            ? wrappers.map((wrapper) =>
-                wrapper.groupId === control.wrapper.groupId
-                  ? { ...wrapper, sdtPr: properties }
-                  : wrapper,
-              )
-            : wrappers;
-        const replacement = original.map((run, index): EditorTextRun => {
-          const text = value.slice(
-            offset,
-            index === original.length - 1
-              ? undefined
-              : offset + run.text.length,
-          );
-          offset += text.length;
-          return run.text === text && !properties
-            ? run
-            : { ...run, text, sdtWrappers: replaceWrappers(run.sdtWrappers) };
-        });
-        const runs = [
-          ...old.runs.slice(0, span.start),
-          ...replacement,
-          ...old.runs.slice(span.end),
-        ];
-        paragraph = {
-          ...old,
-          runs,
-          sdtWrappers: replaceWrappers(old.sdtWrappers),
-        };
-        const remap = (position: EditorPosition): EditorPosition => {
-          if (position.paragraphId !== old.id) return position;
-          const offset = positionToParagraphOffset(old, position);
-          const nextOffset =
-            offset <= start
-              ? offset
-              : offset >= start + length
-                ? offset + value.length - length
-                : start + Math.min(offset - start, value.length);
-          return paragraphOffsetToPosition(paragraph, nextOffset);
-        };
-        anchor = remap(anchor);
-        focus = remap(focus);
-        if (bookmarks)
-          bookmarks = transformBookmarksAcrossParagraphEdit(
-            bookmarks,
-            [old],
-            [paragraph],
-          );
-        if (comments)
-          comments = transformCommentsAcrossParagraphEdit(
-            comments,
-            [old],
-            [paragraph],
-          );
-      }
-      return paragraph;
-    },
-  });
-  return {
-    ...state,
-    document: { ...document, bookmarks, comments },
-    selection: { ...state.selection, anchor, focus },
-  };
 }
 
 /** Refresh supported controls from package data when a document is opened. */
@@ -897,28 +509,7 @@ function validateContentControlTransaction(
         "this temporary control cannot be removed safely.",
       );
     const ids = new Set(temporaryControls.map(([id]) => id));
-    const remove = (
-      wrappers?: EditorSdtBlockWrapper[],
-    ): EditorSdtBlockWrapper[] | undefined => {
-      if (!wrappers?.some((wrapper) => ids.has(wrapper.groupId)))
-        return wrappers;
-      const rest = wrappers.filter((wrapper) => !ids.has(wrapper.groupId));
-      return rest.length ? rest : undefined;
-    };
-    const document = traverseContentControlStories(result.document, {
-      block: (block) => {
-        if (block.type !== "paragraph") return block;
-        const wrappers = remove(block.sdtWrappers);
-        const runs = block.runs.map((run) => {
-          const next = remove(run.sdtWrappers);
-          return next === run.sdtWrappers ? run : { ...run, sdtWrappers: next };
-        });
-        return wrappers === block.sdtWrappers &&
-          runs.every((run, index) => run === block.runs[index])
-          ? block
-          : { ...block, sdtWrappers: wrappers, runs };
-      },
-    });
+    const document = removeTemporaryWrappers(result.document, ids);
     const blocked = lockedChange(before, collectControls(document));
     if (blocked)
       return reject(
