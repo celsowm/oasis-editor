@@ -196,6 +196,7 @@ export function useEditorInteractionWiring(
   });
 
   const textInput = createEditorTextInput({
+    onTextEntry: surfaceEvents.resetClickStreak,
     state,
     isReadOnly: ctx.isReadOnly,
     logger: ctx.logger,

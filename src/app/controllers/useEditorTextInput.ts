@@ -10,6 +10,8 @@ import { cloneStyle } from "@/core/textStyle/textStyleMutations.js";
 import { markStart, markEnd } from "@/utils/performanceMetrics.js";
 
 export interface UseEditorTextInputProps {
+  /** Text entry interrupts a sequence of clicks or taps. */
+  onTextEntry?: () => void;
   state: () => EditorState;
   isReadOnly: () => boolean;
   logger: { debug: (msg: string) => void; info: (msg: string) => void };
@@ -120,6 +122,7 @@ function createEditorTextInputImpl(deps: UseEditorTextInputProps) {
     if (text.length === 0) {
       return;
     }
+    deps.onTextEntry?.();
 
     if (composing()) {
       // Fallback for browsers whose `compositionupdate.data` is empty; the
@@ -171,6 +174,7 @@ function createEditorTextInputImpl(deps: UseEditorTextInputProps) {
   };
 
   const handleCompositionStart = (): void => {
+    deps.onTextEntry?.();
     deps.logger.debug("input:composition start");
     resetComposition();
     justCommitted = null;
