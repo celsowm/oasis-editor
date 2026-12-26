@@ -4,8 +4,6 @@
  */
 import ts from "typescript";
 import {
-  root,
-  source,
   parse,
   getString,
   getName,
@@ -64,11 +62,11 @@ export function collectBuiltinCommands() {
 
 export function collectPresetItems() {
   const presetPath = "src/ui/components/Toolbar/presets/defaultToolbar.ts";
-  const file = parse(presetPath);
-  const componentImports = collectNamedImportSources(file, presetPath);
+  const preset = parse(presetPath);
+  const imports = collectNamedImportSources(preset, presetPath);
   const items = new Map();
 
-  const addItem = (node, parentId = undefined) => {
+  const addItem = (node, componentImports, parentId = undefined) => {
     if (!ts.isObjectLiteralExpression(node)) return;
     const id = getString(getExpression(node, "id"));
     if (!id) return;
@@ -105,22 +103,39 @@ export function collectPresetItems() {
         ? getExpression(menu, "items")
         : undefined;
       if (nested && ts.isArrayLiteralExpression(nested)) {
-        for (const child of nested.elements) addItem(child, id);
+        for (const child of nested.elements) addItem(child, componentImports, id);
       }
     }
   };
-  const visit = (node) => {
-    if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.expression.getText(file) === "items" &&
-      node.expression.name.text === "push"
-    ) {
-      for (const arg of node.arguments) addItem(arg);
-    }
-    ts.forEachChild(node, visit);
+  // Follow the preset's item builders in registration order. Resolve custom
+  // controls relative to the file that declares each item.
+  const collectItems = (file, componentImports) => {
+    const visit = (node) => {
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression;
+        if (
+          ts.isPropertyAccessExpression(callee) &&
+          callee.expression.getText(file) === "items" &&
+          callee.name.text === "push"
+        ) {
+          for (const arg of node.arguments) addItem(arg, componentImports);
+        } else if (
+          file === preset &&
+          ts.isIdentifier(callee) &&
+          node.arguments[0]?.getText(file) === "items" &&
+          callee.text !== "withDefaultRibbonPlacement"
+        ) {
+          const path = imports.get(callee.text);
+          if (!path) throw new Error("Unresolved preset builder: " + callee.text);
+          const builder = parse(path);
+          collectItems(builder, collectNamedImportSources(builder, path));
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
   };
-  visit(file);
+  collectItems(preset, imports);
 
   // These arrays are currently rendered by active loops in the preset.
   const specsFile = parse("src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts");

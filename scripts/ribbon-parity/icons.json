@@ -325,1021 +325,6 @@
       "origin": "oasis"
     },
     {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 68,
-      "role": "iconName",
-      "name": "themes",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 82,
-      "role": "iconName",
-      "name": "designDefault",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 95,
-      "role": "iconName",
-      "name": "watermark",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 110,
-      "role": "iconName",
-      "name": "pageColor",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 125,
-      "role": "iconName",
-      "name": "pageBorders",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 140,
-      "role": "iconName",
-      "name": "save",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 150,
-      "role": "iconName",
-      "name": "file-plus",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 160,
-      "role": "iconName",
-      "name": "fileImportDocx",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 170,
-      "role": "iconName",
-      "name": "fileExportDocx",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 180,
-      "role": "iconName",
-      "name": "fileExportPdf",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 190,
-      "role": "iconName",
-      "name": "printer",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 202,
-      "role": "iconName",
-      "name": "undo",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 210,
-      "role": "iconName",
-      "name": "redo",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 221,
-      "role": "iconName",
-      "name": "clipboardPaste",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 234,
-      "role": "iconName",
-      "name": "clipboardPaste",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 242,
-      "role": "iconName",
-      "name": "formatPainter",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 250,
-      "role": "iconName",
-      "name": "clipboard",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 261,
-      "role": "iconName",
-      "name": "formatPainter",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 272,
-      "role": "iconName",
-      "name": "formatPainter",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 280,
-      "role": "iconName",
-      "name": "formatPainterContinuous",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 288,
-      "role": "iconName",
-      "name": "formatPainterCancel",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 299,
-      "role": "iconName",
-      "name": "clipboardCut",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 308,
-      "role": "iconName",
-      "name": "copy",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 317,
-      "role": "iconName",
-      "name": "search",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 326,
-      "role": "iconName",
-      "name": "text-select",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 365,
-      "role": "iconName",
-      "name": "a-arrow-up",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 373,
-      "role": "iconName",
-      "name": "a-arrow-down",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 381,
-      "role": "iconName",
-      "name": "case-sensitive",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 440,
-      "role": "iconName",
-      "name": "remove-formatting",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 450,
-      "role": "iconName",
-      "name": "bold",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 458,
-      "role": "iconName",
-      "name": "italic",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 471,
-      "role": "iconName",
-      "name": "strikethrough",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 479,
-      "role": "iconName",
-      "name": "subscript",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 487,
-      "role": "iconName",
-      "name": "superscript",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 497,
-      "role": "iconName",
-      "name": "fontColor",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 507,
-      "role": "iconName",
-      "name": "highlight",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 517,
-      "role": "iconName",
-      "name": "shading",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 530,
-      "role": "iconName",
-      "name": "pageBreak",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 540,
-      "role": "iconName",
-      "name": "image",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 550,
-      "role": "iconName",
-      "name": "shapes",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 564,
-      "role": "iconName",
-      "name": "chart-column",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 578,
-      "role": "iconName",
-      "name": "shapes",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 605,
-      "role": "iconName",
-      "name": "link",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 615,
-      "role": "iconName",
-      "name": "unlink",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 625,
-      "role": "iconName",
-      "name": "bookmark",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 635,
-      "role": "iconName",
-      "name": "calendar",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 645,
-      "role": "iconName",
-      "name": "footnote",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 655,
-      "role": "iconName",
-      "name": "pageHeader",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 665,
-      "role": "iconName",
-      "name": "pageFooter",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 675,
-      "role": "iconName",
-      "name": "pageNumber",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 693,
-      "role": "iconName",
-      "name": "pageNumberTop",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 703,
-      "role": "iconName",
-      "name": "pageNumberBottom",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 713,
-      "role": "iconName",
-      "name": "pageNumber",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 723,
-      "role": "iconName",
-      "name": "pageCount",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 736,
-      "role": "iconName",
-      "name": "x",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 747,
-      "role": "iconName",
-      "name": "file-text",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 758,
-      "role": "iconName",
-      "name": "subtitles",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 772,
-      "role": "iconName",
-      "name": "crop",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 814,
-      "role": "iconName",
-      "name": "shapes",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 832,
-      "role": "iconName",
-      "name": "layout",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 852,
-      "role": "iconName",
-      "name": "grid",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 872,
-      "role": "iconName",
-      "name": "crop",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 894,
-      "role": "iconName",
-      "name": "chart-column",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 911,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 964,
-      "role": "iconName",
-      "name": "text",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 980,
-      "role": "iconName",
-      "name": "layout",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 996,
-      "role": "iconName",
-      "name": "grid",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1010,
-      "role": "iconName",
-      "name": "type",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1026,
-      "role": "iconName",
-      "name": "list",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1059,
-      "role": "iconName",
-      "name": "rotate-ccw",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1067,
-      "role": "iconName",
-      "name": "corner-down-right",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1075,
-      "role": "iconName",
-      "name": "indent-decrease",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1083,
-      "role": "iconName",
-      "name": "indent-increase",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1096,
-      "role": "iconName",
-      "name": "specialIndentFirstLine",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1109,
-      "role": "iconName",
-      "name": "minus",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1119,
-      "role": "iconName",
-      "name": "list-collapse",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1132,
-      "role": "iconName",
-      "name": "list-indent-increase",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1167,
-      "role": "iconName",
-      "name": "markIndexEntryGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1184,
-      "role": "iconName",
-      "name": "insertIndexGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1201,
-      "role": "iconName",
-      "name": "updateIndexGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1212,
-      "role": "iconName",
-      "name": "tableOfContents",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1222,
-      "role": "iconName",
-      "name": "updateTableOfContents",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1233,
-      "role": "iconName",
-      "name": "refresh-cw",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1246,
-      "role": "icon",
-      "name": "tableOfContents",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1252,
-      "role": "icon",
-      "name": "refresh-cw",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1258,
-      "role": "icon",
-      "name": "refresh-cw",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1264,
-      "role": "icon",
-      "name": "updateIndexGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1270,
-      "role": "icon",
-      "name": "updateTableOfContents",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1276,
-      "role": "icon",
-      "name": "refresh-cw",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1306,
-      "role": "icon",
-      "name": "markIndexEntryGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1313,
-      "role": "icon",
-      "name": "markIndexEntryGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1320,
-      "role": "icon",
-      "name": "markIndexEntryGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1327,
-      "role": "icon",
-      "name": "insertIndexGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1334,
-      "role": "icon",
-      "name": "tableOfContents",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1341,
-      "role": "icon",
-      "name": "insertIndexGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1348,
-      "role": "icon",
-      "name": "insertIndexGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1355,
-      "role": "icon",
-      "name": "markIndexEntryGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1387,
-      "role": "iconName",
-      "name": "markIndexEntryGlyph",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1403,
-      "role": "iconName",
-      "name": "reviewPane",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1413,
-      "role": "iconName",
-      "name": "reviewNext",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1441,
-      "role": "iconName",
-      "name": "eye",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1450,
-      "role": "iconName",
-      "name": "reviewTrackChanges",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1460,
-      "role": "iconName",
-      "name": "reviewMarkup",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1481,
-      "role": "iconName",
-      "name": "reviewPane",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1490,
-      "role": "iconName",
-      "name": "reviewAccept",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1500,
-      "role": "iconName",
-      "name": "reviewReject",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1511,
-      "role": "iconName",
-      "name": "reviewAcceptAll",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1520,
-      "role": "iconName",
-      "name": "reviewRejectAll",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1530,
-      "role": "iconName",
-      "name": "reviewPrevious",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1539,
-      "role": "iconName",
-      "name": "reviewNext",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1548,
-      "role": "iconName",
-      "name": "commentNew",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1558,
-      "role": "iconName",
-      "name": "commentsPane",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1568,
-      "role": "iconName",
-      "name": "commentReply",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1577,
-      "role": "iconName",
-      "name": "commentEdit",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1586,
-      "role": "iconName",
-      "name": "commentPrevious",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1595,
-      "role": "iconName",
-      "name": "commentNext",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1604,
-      "role": "iconName",
-      "name": "commentResolve",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1613,
-      "role": "iconName",
-      "name": "commentReopen",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1622,
-      "role": "iconName",
-      "name": "commentDelete",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1633,
-      "role": "iconName",
-      "name": "pageMargins",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1642,
-      "role": "iconName",
-      "name": "pilcrow",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1651,
-      "role": "iconName",
-      "name": "type",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1660,
-      "role": "iconName",
-      "name": "list",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1700,
-      "role": "iconName",
-      "name": "shading",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1718,
-      "role": "iconName",
-      "name": "formatPainter",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1745,
-      "role": "iconName",
-      "name": "tableDistributeRows",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1754,
-      "role": "iconName",
-      "name": "tableDistributeColumns",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1763,
-      "role": "iconName",
-      "name": "tableAutoFit",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1775,
-      "role": "iconName",
-      "name": "tableToText",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1787,
-      "role": "iconName",
-      "name": "textToTable",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1799,
-      "role": "iconName",
-      "name": "splitTable",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1811,
-      "role": "iconName",
-      "name": "sortAscending",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1820,
-      "role": "iconName",
-      "name": "sortDescending",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1832,
-      "role": "iconName",
-      "name": "deleteTable",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1844,
-      "role": "iconName",
-      "name": "repeatHeaderRow",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1855,
-      "role": "iconName",
-      "name": "tableDirection",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1865,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1874,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1883,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1892,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1901,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1910,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1980,
-      "role": "iconName",
-      "name": "tableEraser",
-      "origin": "oasis"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1992,
-      "role": "iconName",
-      "name": "table",
-      "origin": "lucide"
-    },
-    {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 2008,
-      "role": "iconName",
-      "name": "tableVerticalAlign",
-      "origin": "oasis"
-    },
-    {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/buttonSpecs.ts",
       "line": 15,
       "role": "icon",
@@ -1464,6 +449,1021 @@
       "role": "icon",
       "name": "tableAlignRight",
       "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 15,
+      "role": "iconName",
+      "name": "chart-column",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 32,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 85,
+      "role": "iconName",
+      "name": "text",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 101,
+      "role": "iconName",
+      "name": "layout",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 117,
+      "role": "iconName",
+      "name": "grid",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 131,
+      "role": "iconName",
+      "name": "type",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 147,
+      "role": "iconName",
+      "name": "list",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/designItems.ts",
+      "line": 19,
+      "role": "iconName",
+      "name": "themes",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/designItems.ts",
+      "line": 33,
+      "role": "iconName",
+      "name": "designDefault",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/designItems.ts",
+      "line": 46,
+      "role": "iconName",
+      "name": "watermark",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/designItems.ts",
+      "line": 61,
+      "role": "iconName",
+      "name": "pageColor",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/designItems.ts",
+      "line": 76,
+      "role": "iconName",
+      "name": "pageBorders",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/fileItems.ts",
+      "line": 9,
+      "role": "iconName",
+      "name": "save",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/fileItems.ts",
+      "line": 19,
+      "role": "iconName",
+      "name": "file-plus",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/fileItems.ts",
+      "line": 29,
+      "role": "iconName",
+      "name": "fileImportDocx",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/fileItems.ts",
+      "line": 39,
+      "role": "iconName",
+      "name": "fileExportDocx",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/fileItems.ts",
+      "line": 49,
+      "role": "iconName",
+      "name": "fileExportPdf",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/fileItems.ts",
+      "line": 59,
+      "role": "iconName",
+      "name": "printer",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 17,
+      "role": "iconName",
+      "name": "undo",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 25,
+      "role": "iconName",
+      "name": "redo",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 36,
+      "role": "iconName",
+      "name": "clipboardPaste",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 49,
+      "role": "iconName",
+      "name": "clipboardPaste",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 57,
+      "role": "iconName",
+      "name": "formatPainter",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 65,
+      "role": "iconName",
+      "name": "clipboard",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 76,
+      "role": "iconName",
+      "name": "formatPainter",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 87,
+      "role": "iconName",
+      "name": "formatPainter",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 95,
+      "role": "iconName",
+      "name": "formatPainterContinuous",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 103,
+      "role": "iconName",
+      "name": "formatPainterCancel",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 114,
+      "role": "iconName",
+      "name": "clipboardCut",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 123,
+      "role": "iconName",
+      "name": "copy",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 132,
+      "role": "iconName",
+      "name": "search",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 141,
+      "role": "iconName",
+      "name": "text-select",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 180,
+      "role": "iconName",
+      "name": "a-arrow-up",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 188,
+      "role": "iconName",
+      "name": "a-arrow-down",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 196,
+      "role": "iconName",
+      "name": "case-sensitive",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 255,
+      "role": "iconName",
+      "name": "remove-formatting",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 265,
+      "role": "iconName",
+      "name": "bold",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 273,
+      "role": "iconName",
+      "name": "italic",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 286,
+      "role": "iconName",
+      "name": "strikethrough",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 294,
+      "role": "iconName",
+      "name": "subscript",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 302,
+      "role": "iconName",
+      "name": "superscript",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 312,
+      "role": "iconName",
+      "name": "fontColor",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 322,
+      "role": "iconName",
+      "name": "highlight",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 332,
+      "role": "iconName",
+      "name": "shading",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/imageFormatItems.ts",
+      "line": 13,
+      "role": "iconName",
+      "name": "crop",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 16,
+      "role": "iconName",
+      "name": "pageBreak",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 26,
+      "role": "iconName",
+      "name": "image",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 36,
+      "role": "iconName",
+      "name": "shapes",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 50,
+      "role": "iconName",
+      "name": "chart-column",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 64,
+      "role": "iconName",
+      "name": "shapes",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 91,
+      "role": "iconName",
+      "name": "link",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 101,
+      "role": "iconName",
+      "name": "unlink",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 111,
+      "role": "iconName",
+      "name": "bookmark",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 121,
+      "role": "iconName",
+      "name": "calendar",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 131,
+      "role": "iconName",
+      "name": "footnote",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 141,
+      "role": "iconName",
+      "name": "pageHeader",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 151,
+      "role": "iconName",
+      "name": "pageFooter",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 161,
+      "role": "iconName",
+      "name": "pageNumber",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 179,
+      "role": "iconName",
+      "name": "pageNumberTop",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 189,
+      "role": "iconName",
+      "name": "pageNumberBottom",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 199,
+      "role": "iconName",
+      "name": "pageNumber",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 209,
+      "role": "iconName",
+      "name": "pageCount",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 222,
+      "role": "iconName",
+      "name": "x",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 233,
+      "role": "iconName",
+      "name": "file-text",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/insertItems.ts",
+      "line": 244,
+      "role": "iconName",
+      "name": "subtitles",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 33,
+      "role": "iconName",
+      "name": "rotate-ccw",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 41,
+      "role": "iconName",
+      "name": "corner-down-right",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 49,
+      "role": "iconName",
+      "name": "indent-decrease",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 57,
+      "role": "iconName",
+      "name": "indent-increase",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 70,
+      "role": "iconName",
+      "name": "specialIndentFirstLine",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 83,
+      "role": "iconName",
+      "name": "minus",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 93,
+      "role": "iconName",
+      "name": "list-collapse",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 106,
+      "role": "iconName",
+      "name": "list-indent-increase",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 18,
+      "role": "iconName",
+      "name": "markIndexEntryGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 35,
+      "role": "iconName",
+      "name": "insertIndexGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 52,
+      "role": "iconName",
+      "name": "updateIndexGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 63,
+      "role": "iconName",
+      "name": "tableOfContents",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 73,
+      "role": "iconName",
+      "name": "updateTableOfContents",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 84,
+      "role": "iconName",
+      "name": "refresh-cw",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 97,
+      "role": "icon",
+      "name": "tableOfContents",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 103,
+      "role": "icon",
+      "name": "refresh-cw",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 109,
+      "role": "icon",
+      "name": "refresh-cw",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 115,
+      "role": "icon",
+      "name": "updateIndexGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 121,
+      "role": "icon",
+      "name": "updateTableOfContents",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 127,
+      "role": "icon",
+      "name": "refresh-cw",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 157,
+      "role": "icon",
+      "name": "markIndexEntryGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 164,
+      "role": "icon",
+      "name": "markIndexEntryGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 171,
+      "role": "icon",
+      "name": "markIndexEntryGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 178,
+      "role": "icon",
+      "name": "insertIndexGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 185,
+      "role": "icon",
+      "name": "tableOfContents",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 192,
+      "role": "icon",
+      "name": "insertIndexGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 199,
+      "role": "icon",
+      "name": "insertIndexGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 206,
+      "role": "icon",
+      "name": "markIndexEntryGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 238,
+      "role": "iconName",
+      "name": "markIndexEntryGlyph",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 12,
+      "role": "iconName",
+      "name": "reviewPane",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 22,
+      "role": "iconName",
+      "name": "reviewNext",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 50,
+      "role": "iconName",
+      "name": "eye",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 59,
+      "role": "iconName",
+      "name": "reviewTrackChanges",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 69,
+      "role": "iconName",
+      "name": "reviewMarkup",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 90,
+      "role": "iconName",
+      "name": "reviewPane",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 99,
+      "role": "iconName",
+      "name": "reviewAccept",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 109,
+      "role": "iconName",
+      "name": "reviewReject",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 120,
+      "role": "iconName",
+      "name": "reviewAcceptAll",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 129,
+      "role": "iconName",
+      "name": "reviewRejectAll",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 139,
+      "role": "iconName",
+      "name": "reviewPrevious",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 148,
+      "role": "iconName",
+      "name": "reviewNext",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 157,
+      "role": "iconName",
+      "name": "commentNew",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 167,
+      "role": "iconName",
+      "name": "commentsPane",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 177,
+      "role": "iconName",
+      "name": "commentReply",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 186,
+      "role": "iconName",
+      "name": "commentEdit",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 195,
+      "role": "iconName",
+      "name": "commentPrevious",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 204,
+      "role": "iconName",
+      "name": "commentNext",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 213,
+      "role": "iconName",
+      "name": "commentResolve",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 222,
+      "role": "iconName",
+      "name": "commentReopen",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 231,
+      "role": "iconName",
+      "name": "commentDelete",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/smartArtItems.ts",
+      "line": 15,
+      "role": "iconName",
+      "name": "shapes",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/smartArtItems.ts",
+      "line": 33,
+      "role": "iconName",
+      "name": "layout",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/smartArtItems.ts",
+      "line": 53,
+      "role": "iconName",
+      "name": "grid",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/smartArtItems.ts",
+      "line": 73,
+      "role": "iconName",
+      "name": "crop",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 49,
+      "role": "iconName",
+      "name": "shading",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 67,
+      "role": "iconName",
+      "name": "formatPainter",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 94,
+      "role": "iconName",
+      "name": "tableDistributeRows",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 103,
+      "role": "iconName",
+      "name": "tableDistributeColumns",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 112,
+      "role": "iconName",
+      "name": "tableAutoFit",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 124,
+      "role": "iconName",
+      "name": "tableToText",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 136,
+      "role": "iconName",
+      "name": "textToTable",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 148,
+      "role": "iconName",
+      "name": "splitTable",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 160,
+      "role": "iconName",
+      "name": "sortAscending",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 169,
+      "role": "iconName",
+      "name": "sortDescending",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 181,
+      "role": "iconName",
+      "name": "deleteTable",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 193,
+      "role": "iconName",
+      "name": "repeatHeaderRow",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 204,
+      "role": "iconName",
+      "name": "tableDirection",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 214,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 223,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 232,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 241,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 250,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 259,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 329,
+      "role": "iconName",
+      "name": "tableEraser",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 341,
+      "role": "iconName",
+      "name": "table",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 357,
+      "role": "iconName",
+      "name": "tableVerticalAlign",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/viewItems.ts",
+      "line": 9,
+      "role": "iconName",
+      "name": "pageMargins",
+      "origin": "oasis"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/viewItems.ts",
+      "line": 18,
+      "role": "iconName",
+      "name": "pilcrow",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/viewItems.ts",
+      "line": 27,
+      "role": "iconName",
+      "name": "type",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/viewItems.ts",
+      "line": 36,
+      "role": "iconName",
+      "name": "list",
+      "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/primitives/PictureBorderPicker.tsx",
@@ -1947,38 +1947,38 @@
       "expression": "props.submenu ? \"chevron-right\" : undefined"
     },
     {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 944,
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/chartItems.ts",
+      "line": 65,
       "role": "iconName",
       "expression": "icon"
     },
     {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1040,
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 14,
       "role": "iconName",
       "expression": "button.icon"
     },
     {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1050,
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/paragraphItems.ts",
+      "line": 24,
       "role": "iconName",
       "expression": "button.icon"
     },
     {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1288,
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 139,
       "role": "iconName",
       "expression": "button.icon"
     },
     {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1367,
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/referencesItems.ts",
+      "line": 218,
       "role": "iconName",
       "expression": "menu.icon"
     },
     {
-      "file": "src/ui/components/Toolbar/presets/defaultToolbar.ts",
-      "line": 1675,
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/tableItems.ts",
+      "line": 24,
       "role": "iconName",
       "expression": "spec.icon"
     },
