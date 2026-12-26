@@ -646,7 +646,9 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
             <ResizeHandlesOverlay
               box={() => overlays().selectedSmartArtBox?.() ?? null}
               readOnly={
-                Boolean(layout().readOnly) || !overlays().onSmartArtResizeStart
+                Boolean(layout().readOnly) ||
+                !overlays().onSmartArtResizeStart ||
+                Boolean(overlays().selectedSmartArtBox?.()?.sourceBacked)
               }
               variantClass="oasis-editor-smartart-selection-overlay"
               onBodyMouseDown={(event): void =>

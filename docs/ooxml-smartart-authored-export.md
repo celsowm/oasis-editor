@@ -262,3 +262,35 @@ rectangle, retaining all three shapes, original arrow and other labels. This
 is source-backed text editing, not desktop Word recalculation qualification.
 Direct pointer selection of an imported inner node and structural source edits
 remain further work.
+
+## Direct source-node selection and keyboard navigation
+
+The imported label editor no longer requires choosing the node from the
+drop-down first. Clicking a verified cached text shape selects its logical
+node; the source panel opens on that label, while authored controls continue
+to be unavailable. The selected source object has a read-only outer border
+(no resize handles), and Canvas paints the selected shape's temporary amber
+outline. Clicking empty space or a decorative/ineligible topmost shape clears
+the inner selection rather than selecting a hidden node behind it. The
+outline is editor-only and never included in the PDF or DOCX. Alt+Down enters
+the keyboard node walk, arrow keys move through eligible nodes in visual
+paint order, Escape clears inner selection, and moving to another selection
+clears stale state. The toolbar inputs keep their normal keyboard behavior.
+
+Hit testing works in the same local coordinates as the cache painter,
+including table-fitted dimensions and visual zoom. The implementation follows
+the non-zero fill rule, adaptively flattens numeric cubic paths (0.2 px flatness
+with bounded subdivision), includes visible strokes, and visits shapes in
+reverse paint order. Rounded corners, compound holes, decorative overlaps and
+unverified labels deliberately do not behave like rectangular hit boxes.
+
+Tests include a source diagram with a presentation shape moved away from its
+unchanged logical layout, hit at 150% zoom and reduced object dimensions; the
+real cached position wins. Selection is transient, isolated between editor
+instances, and does not create an undo/dirty operation. The independent Word
+fixture additionally exercises click geometry, keyboard selection and source
+text editing. A production browser smoke now covers authored export, DOCX
+reimport, direct child selection, text editing with no resize handles and
+verification of the downloaded XML. The local executor could not download
+the Chromium bundle, so this browser workflow remains a remote CI witness
+rather than a claimed local browser result.
