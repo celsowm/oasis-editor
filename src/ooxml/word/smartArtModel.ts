@@ -14,6 +14,11 @@
 
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 
+import {
+  OASIS_LAYOUT_PREFIX,
+  serializeDiagramData,
+} from "./smartArtDiagramData.js";
+
 const DG = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 
@@ -104,6 +109,17 @@ export function parseSmartArtData(xml: string): SmartArtModel | undefined {
     return undefined;
   }
 
+  const points = first(root, DG, "ptLst");
+  if (
+    points &&
+    Array.from(points.childNodes).some(
+      (child) =>
+        child.nodeType === 1 && (child as XmlElement).hasAttribute("modelId"),
+    )
+  ) {
+    return parseDiagramPoints(root, points);
+  }
+
   const layoutAttr = attr(root, "layout") ?? attr(root, "layoutId");
   const layout = resolveLayout(layoutAttr);
 
@@ -165,10 +181,100 @@ export function parseSmartArtData(xml: string): SmartArtModel | undefined {
   };
 }
 
+/** Parse actual ECMA-376 point/connection lists. Presentation and transition
+ * points are not logical nodes. Reject inconsistent logical forests. */
+function parseDiagramPoints(
+  root: XmlElement,
+  points: XmlElement,
+): SmartArtModel | undefined {
+  const nodes = new Map<string, SmartArtNode>();
+  const documentIds = new Set<string>();
+  let layout: SmartArtLayout = "unknown";
+  const pointNodes = Array.from(points.childNodes).filter(
+    (child): child is XmlElement =>
+      child.nodeType === 1 &&
+      (child as XmlElement).namespaceURI === DG &&
+      (child as XmlElement).localName === "pt",
+  );
+  if (pointNodes.length > MAX_NODES * 10) return undefined;
+  const seen = new Set<string>();
+  for (const point of pointNodes) {
+    const id = attr(point, "modelId");
+    if (!id || seen.has(id)) return undefined;
+    seen.add(id);
+    const kind = attr(point, "type") || "node";
+    const properties = first(point, DG, "prSet");
+    if (kind === "doc") {
+      documentIds.add(id);
+      const layoutId = attr(properties, "loTypeId");
+      layout = resolveLayout(
+        layoutId?.startsWith(OASIS_LAYOUT_PREFIX)
+          ? layoutId.slice(OASIS_LAYOUT_PREFIX.length)
+          : layoutId,
+      );
+      continue;
+    }
+    if (kind !== "node" && kind !== "asst") continue;
+    const body = first(point, DG, "t");
+    const lines = Array.from(body?.getElementsByTagNameNS(A, "p") ?? []).map(
+      (paragraph) =>
+        Array.from(paragraph.getElementsByTagNameNS(A, "t"))
+          .map((text) => text.textContent ?? "")
+          .join(""),
+    );
+    const text = lines.join("\n");
+    if (text.length > MAX_TEXT_LENGTH || nodes.size >= MAX_NODES)
+      return undefined;
+    nodes.set(id, {
+      id,
+      children: [],
+      ...(text ? { text } : {}),
+      ...(attr(properties, "phldr") === "1" ||
+      attr(properties, "phldr") === "true"
+        ? { isPlaceholder: true }
+        : {}),
+    });
+  }
+  if (documentIds.size !== 1) return undefined;
+  const parented = new Set<string>();
+  const connections = Array.from(
+    first(root, DG, "cxnLst")?.getElementsByTagNameNS(DG, "cxn") ?? [],
+  )
+    .filter((edge) => (attr(edge, "type") || "parOf") === "parOf")
+    .sort(
+      (a, b) => Number(attr(a, "srcOrd") || 0) - Number(attr(b, "srcOrd") || 0),
+    );
+  const roots: string[] = [];
+  for (const edge of connections) {
+    const source = attr(edge, "srcId") ?? "";
+    const destination = attr(edge, "destId") ?? "";
+    const child = nodes.get(destination);
+    if (!child || parented.has(destination)) return undefined;
+    parented.add(destination);
+    if (documentIds.has(source)) roots.push(destination);
+    else {
+      const parent = nodes.get(source);
+      if (!parent) return undefined;
+      parent.children.push(destination);
+      child.parentId = source;
+    }
+  }
+  const visited = new Set<string>();
+  const queue = [...roots];
+  while (queue.length) {
+    const id = queue.pop()!;
+    if (visited.has(id)) return undefined;
+    visited.add(id);
+    queue.push(...nodes.get(id)!.children);
+  }
+  if (visited.size !== nodes.size) return undefined;
+  return { layout, nodes, roots };
+}
+
 function resolveLayout(value: string | undefined): SmartArtLayout {
   if (!value) return "unknown";
   const lower = value.toLowerCase();
-  if (lower.includes("org") || lower.includes("hierarchy")) return "orgChart";
+  if (lower.includes("org")) return "orgChart";
   if (lower.includes("process")) return "process";
   if (lower.includes("cycle")) return "cycle";
   if (lower.includes("list")) return "list";
@@ -183,40 +289,7 @@ function resolveLayout(value: string | undefined): SmartArtLayout {
  * Serialize a SmartArt model back to `data{N}.xml` DiagramML.
  */
 export function serializeSmartArtData(model: SmartArtModel): string {
-  const nodeXml = Array.from(model.nodes.values())
-    .map((node) => {
-      const childrenXml = node.children
-        .map((childId) => `<dgm:pt id="${escapeXmlId(childId)}"/>`)
-        .join("");
-      const textXml = node.text
-        ? `<dgm:t>${escapeXmlText(node.text)}</dgm:t>`
-        : "";
-      return `<dgm:pt id="${escapeXmlId(node.id)}">${textXml}<dgm:children>${childrenXml}</dgm:children></dgm:pt>`;
-    })
-    .join("");
-
-  return (
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-    `<dgm:dataModel xmlns:dgm="${DG}" xmlns:a="${A}" layout="${model.layout}">` +
-    `<dgm:ptLst>${nodeXml}</dgm:ptLst>` +
-    `</dgm:dataModel>`
-  );
-}
-
-function escapeXmlId(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function escapeXmlText(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return serializeDiagramData(model);
 }
 
 /**

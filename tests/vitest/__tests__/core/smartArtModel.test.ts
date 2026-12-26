@@ -77,9 +77,7 @@ describe("OX-022 SmartArt model", () => {
     it("returns undefined for invalid or non-dataModel XML", () => {
       expect(parseSmartArtData("<not-xml/>")).toBeUndefined();
       expect(
-        parseSmartArtData(
-          `<root xmlns:dgm="${DG}"><child/></root>`,
-        ),
+        parseSmartArtData(`<root xmlns:dgm="${DG}"><child/></root>`),
       ).toBeUndefined();
     });
 
@@ -120,23 +118,21 @@ describe("OX-022 SmartArt model", () => {
       }
     });
 
-    it("escapes special characters in text and ids", () => {
+    it("escapes special characters in text and assigns valid numeric ids", () => {
       const model: SmartArtModel = {
         layout: "list",
         nodes: new Map([
-          [
-            "a&b",
-            { id: "a&b", text: '<tag>"quoted"</tag>', children: [] },
-          ],
+          ["a&b", { id: "a&b", text: '<tag>"quoted"</tag>', children: [] }],
         ]),
         roots: ["a&b"],
       };
       const xml = serializeSmartArtData(model);
-      expect(xml).toContain("a&amp;b");
+      expect(xml).not.toContain("a&amp;b");
+      expect(xml).toContain('modelId="1"');
       expect(xml).toContain("&lt;tag&gt;");
       const reparsed = parseSmartArtData(xml);
       expect(reparsed).toBeDefined();
-      expect(reparsed!.nodes.get("a&b")!.text).toBe('<tag>"quoted"</tag>');
+      expect(reparsed!.nodes.get("1")!.text).toBe('<tag>"quoted"</tag>');
     });
   });
 
@@ -162,7 +158,11 @@ describe("OX-022 SmartArt model", () => {
 
     it("inserts at a specific sibling position", () => {
       const model = parseSmartArtData(twoLevelXml())!;
-      const next = addSmartArtNode(model, { id: "3", parentId: "1", insertAt: 0 });
+      const next = addSmartArtNode(model, {
+        id: "3",
+        parentId: "1",
+        insertAt: 0,
+      });
       expect(next.nodes.get("1")!.children).toEqual(["3", "2"]);
     });
 

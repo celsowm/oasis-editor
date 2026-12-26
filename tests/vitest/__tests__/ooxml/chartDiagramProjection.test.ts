@@ -20,11 +20,17 @@ const diagramXml = `<?xml version="1.0"?><dgm:dataModel xmlns:dgm="${DG}"><dgm:p
 
 describe("chart and SmartArt projection (OX-021/022 slice A)", () => {
   it("resolves chart and diagram relationship ids from story XML", () => {
-    expect(findChartOrDiagramReference(story(`<c:chart r:id="rId5"/>`))).toEqual({
+    expect(
+      findChartOrDiagramReference(story(`<c:chart r:id="rId5"/>`)),
+    ).toEqual({
       kind: "chart",
       relationshipId: "rId5",
     });
-    expect(findChartOrDiagramReference(story(`<dgm:relIds dgm:data="rId6"/>`))).toEqual({
+    expect(
+      findChartOrDiagramReference(
+        story(`<dgm:relIds r:dm="rId6" r:lo="rId7" r:qs="rId8" r:cs="rId9"/>`),
+      ),
+    ).toEqual({
       kind: "diagram",
       relationshipId: "rId6",
     });

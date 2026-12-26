@@ -95,8 +95,8 @@ export function findChartOrDiagramReference(storyXml: string):
   if (relIds) {
     return {
       kind: "diagram",
-      ...(relIds.getAttributeNS(DG, "data")
-        ? { relationshipId: relIds.getAttributeNS(DG, "data")! }
+      ...(relIds.getAttributeNS(R, "dm")
+        ? { relationshipId: relIds.getAttributeNS(R, "dm")! }
         : {}),
     };
   }
