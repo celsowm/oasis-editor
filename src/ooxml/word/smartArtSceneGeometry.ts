@@ -33,11 +33,7 @@ export interface SmartArtScene {
   connectors: SmartArtSceneConnector[];
 }
 
-export const SMARTART_PAINT = {
-  fill: "#4472c4",
-  stroke: "#264478",
-  text: "#ffffff",
-} as const;
+export { SMARTART_PAINT } from "./smartArtPalette.js";
 
 function rectangle(box: SmartArtBox): SmartArtPoint[] {
   const { x, y, width: w, height: h } = box;

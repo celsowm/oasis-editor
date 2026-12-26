@@ -9,13 +9,14 @@
  *
  * This module parses the dataModel into a typed model and can serialize it
  * back. Editing (add node, promote/demote, change text) is supported;
- * layout/style/colors remain read-only references until separate slices.
+ * authored layouts and named palettes are editable; foreign definitions remain source-backed.
  */
 
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 
 import {
   OASIS_LAYOUT_PREFIX,
+  parseDiagramPalette,
   serializeDiagramData,
 } from "./smartArtDiagramData.js";
 
@@ -24,11 +25,13 @@ const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 
 import type {
   SmartArtLayout,
+  SmartArtPalette,
   SmartArtNode,
   SmartArtModel,
 } from "./smartArtTypes.js";
 export type {
   SmartArtLayout,
+  SmartArtPalette,
   SmartArtNode,
   SmartArtModel,
 } from "./smartArtTypes.js";
@@ -163,6 +166,7 @@ function parseDiagramPoints(
   const nodes = new Map<string, SmartArtNode>();
   const documentIds = new Set<string>();
   let layout: SmartArtLayout = "unknown";
+  let palette: SmartArtPalette | undefined;
   const pointNodes = Array.from(points.childNodes).filter(
     (child): child is XmlElement =>
       child.nodeType === 1 &&
@@ -179,6 +183,7 @@ function parseDiagramPoints(
     const properties = first(point, DG, "prSet");
     if (kind === "doc") {
       documentIds.add(id);
+      palette = parseDiagramPalette(attr(properties, "csTypeId"));
       const layoutId = attr(properties, "loTypeId");
       layout = resolveLayout(
         layoutId?.startsWith(OASIS_LAYOUT_PREFIX)
@@ -248,7 +253,7 @@ function parseDiagramPoints(
     queue.push(...nodes.get(id)!.children);
   }
   if (visited.size !== nodes.size) return undefined;
-  return { layout, nodes, roots };
+  return { layout, nodes, roots, ...(palette ? { palette } : {}) };
 }
 
 function resolveLayout(value: string | undefined): SmartArtLayout {

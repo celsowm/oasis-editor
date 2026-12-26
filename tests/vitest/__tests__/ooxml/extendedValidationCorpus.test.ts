@@ -31,7 +31,12 @@ import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/export
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { attachDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
 import { insertDateField } from "@/core/commands/fieldDate.js";
-import { insertNativeSmartArtAtSelection } from "@/core/commands/nativeSmartArt.js";
+import {
+  createDefaultSmartArtData,
+  insertNativeSmartArtAtSelection,
+} from "@/core/commands/nativeSmartArt.js";
+import { SMARTART_PALETTES } from "@/ooxml/word/smartArtPalette.js";
+import type { SmartArtPalette } from "@/ooxml/word/smartArtTypes.js";
 import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
 import {
   insertCommentAtSelection,
@@ -443,6 +448,25 @@ describe.skipIf(!out)("OOXML extended characterization corpus", () => {
       diagrams.document,
       "word/document.xml",
       "<dgm:relIds",
+    );
+
+    // Named palettes also require valid native data/color/cache parts.
+    const colored = createEditorDocument(
+      (Object.keys(SMARTART_PALETTES) as SmartArtPalette[]).map((palette) => {
+        const data = createDefaultSmartArtData();
+        return createEditorParagraphFromRuns([
+          {
+            text: "\uFFFC",
+            nativeSmartArt: { ...data, model: { ...data.model, palette } },
+          },
+        ]);
+      }),
+    );
+    await save(
+      "smartart-palettes.docx",
+      colored,
+      "word/diagrams/colors2.xml",
+      "Oasis teal",
     );
 
     // OX-021 Slice J: source-backed chart DOCX round trip should pass validation.

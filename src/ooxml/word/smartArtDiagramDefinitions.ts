@@ -1,10 +1,11 @@
 // Original schema-based DiagramML definitions, shared by export and the
 // strict authored-source recognizer. These are not Word gallery equivalents.
-import type { SmartArtLayout } from "./smartArtTypes.js";
+import { smartArtPaint } from "./smartArtPalette.js";
+import type { SmartArtLayout, SmartArtPalette } from "./smartArtTypes.js";
 import {
   diagramLayoutId,
   diagramXml,
-  SMARTART_COLORS_ID,
+  diagramColorId,
   SMARTART_STYLE_ID,
 } from "./smartArtDiagramData.js";
 
@@ -41,10 +42,12 @@ export function styleDefinition(): string {
   );
 }
 
-export function colorDefinition(): string {
+export function colorDefinition(palette?: SmartArtPalette): string {
+  const paint = smartArtPaint(palette);
+  const rgb = (value: string): string => value.slice(1).toUpperCase();
   return diagramXml(
     "colorsDef",
-    ` uniqueId="${SMARTART_COLORS_ID}" minVer="12.0"`,
-    '<dgm:title val="Oasis blue"/><dgm:styleLbl name="node"><dgm:fillClrLst><a:srgbClr val="4472C4"/></dgm:fillClrLst><dgm:linClrLst><a:srgbClr val="264478"/></dgm:linClrLst><dgm:txFillClrLst><a:srgbClr val="FFFFFF"/></dgm:txFillClrLst></dgm:styleLbl>',
+    ` uniqueId="${diagramColorId(palette)}" minVer="12.0"`,
+    `<dgm:title val="Oasis ${palette ?? "blue"}"/><dgm:styleLbl name="node"><dgm:fillClrLst><a:srgbClr val="${rgb(paint.fill)}"/></dgm:fillClrLst><dgm:linClrLst><a:srgbClr val="${rgb(paint.stroke)}"/></dgm:linClrLst><dgm:txFillClrLst><a:srgbClr val="${rgb(paint.text)}"/></dgm:txFillClrLst></dgm:styleLbl>`,
   );
 }

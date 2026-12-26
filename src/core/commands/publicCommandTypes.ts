@@ -531,6 +531,7 @@ export interface OasisCommandPayloads {
   promoteSmartArtNode: string;
   demoteSmartArtNode: string;
   setSmartArtLayout: { layout: string };
+  setSmartArtPalette: import("@/core/commands/nativeSmartArt.js").SetSmartArtPaletteOptions;
   removeSmartArtNode: string;
   convertImportedSmartArt: undefined;
   resizeNativeSmartArt: { width: number; height: number };

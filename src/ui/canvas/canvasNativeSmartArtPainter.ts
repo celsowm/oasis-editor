@@ -11,10 +11,9 @@ import {
   resolveSmartArtCachedScene,
 } from "@/ooxml/word/nativeSmartArtSource.js";
 import type { EditorNativeSmartArtData } from "@/core/model.js";
-import {
-  layoutNativeSmartArt,
-  SMARTART_PAINT,
-} from "@/ooxml/word/nativeSmartArtLayout.js";
+import { layoutNativeSmartArt } from "@/ooxml/word/nativeSmartArtLayout.js";
+
+import { smartArtPaint } from "@/ooxml/word/smartArtPalette.js";
 
 export function paintNativeSmartArt(
   ctx: CanvasRenderingContext2D,
@@ -23,6 +22,7 @@ export function paintNativeSmartArt(
   y: number,
   selectedNodeId?: string,
 ): void {
+  const paint = smartArtPaint(diagram.model.palette);
   const scene = layoutNativeSmartArt(
     diagram.model,
     diagram.width,
@@ -34,7 +34,7 @@ export function paintNativeSmartArt(
     ctx.beginPath();
     ctx.rect(0, 0, scene.width, scene.height);
     ctx.clip();
-    ctx.strokeStyle = SMARTART_PAINT.stroke;
+    ctx.strokeStyle = paint.stroke;
     ctx.lineWidth = 1.5;
     for (const { points } of scene.connectors) {
       ctx.beginPath();
@@ -49,13 +49,12 @@ export function paintNativeSmartArt(
         i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y),
       );
       ctx.closePath();
-      ctx.fillStyle = SMARTART_PAINT.fill;
+      ctx.fillStyle = paint.fill;
       ctx.fill();
-      ctx.strokeStyle =
-        node.id === selectedNodeId ? "#f59e0b" : SMARTART_PAINT.stroke;
+      ctx.strokeStyle = node.id === selectedNodeId ? "#f59e0b" : paint.stroke;
       ctx.lineWidth = node.id === selectedNodeId ? 3 : 1.5;
       ctx.stroke();
-      ctx.fillStyle = SMARTART_PAINT.text;
+      ctx.fillStyle = paint.text;
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       for (const label of node.label) {

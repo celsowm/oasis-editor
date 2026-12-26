@@ -115,6 +115,7 @@ export function cloneNativeSmartArtData(
 function cloneSmartArtModel(model: SmartArtModel): SmartArtModel {
   return {
     layout: model.layout,
+    ...(model.palette ? { palette: model.palette } : {}),
     nodes: new Map(
       Array.from(model.nodes, ([id, node]) => [
         id,

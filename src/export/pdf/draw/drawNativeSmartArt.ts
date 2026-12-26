@@ -7,10 +7,9 @@ import type {
 } from "@/export/pdf/OasisPdfWriter.js";
 import type { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { pxToPt } from "@/export/pdf/units.js";
-import {
-  layoutNativeSmartArt,
-  SMARTART_PAINT,
-} from "@/ooxml/word/nativeSmartArtLayout.js";
+import { layoutNativeSmartArt } from "@/ooxml/word/nativeSmartArtLayout.js";
+
+import { smartArtPaint } from "@/ooxml/word/smartArtPalette.js";
 
 export function drawNativeSmartArtToPdf(
   writer: OasisPdfWriter,
@@ -20,6 +19,7 @@ export function drawNativeSmartArtToPdf(
   x: number,
   y: number,
 ): void {
+  const paint = smartArtPaint(diagram.model.palette);
   const scene = layoutNativeSmartArt(
     diagram.model,
     diagram.width,
@@ -50,7 +50,7 @@ export function drawNativeSmartArtToPdf(
           y1: yy(a.y),
           x2: xx(b.x),
           y2: yy(b.y),
-          stroke: SMARTART_PAINT.stroke,
+          stroke: paint.stroke,
           lineWidth: pxToPt(1.5),
         });
       }
@@ -64,8 +64,8 @@ export function drawNativeSmartArtToPdf(
       segments.push({ type: "close" });
       writer.drawPath(pageIndex, {
         segments,
-        fill: SMARTART_PAINT.fill,
-        stroke: SMARTART_PAINT.stroke,
+        fill: paint.fill,
+        stroke: paint.stroke,
         lineWidth: pxToPt(1.5),
       });
       for (const label of node.label) {
@@ -75,7 +75,7 @@ export function drawNativeSmartArtToPdf(
           text: label.text,
           fontSize: pxToPt(label.size),
           fontResourceName: face.writerResourceName,
-          color: SMARTART_PAINT.text,
+          color: paint.text,
           bold: false,
         });
       }

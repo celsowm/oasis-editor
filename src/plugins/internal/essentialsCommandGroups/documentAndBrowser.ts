@@ -581,6 +581,22 @@ export function buildDocumentAndBrowserCommands({
         value: document.getSelectedNativeSmartArtModel(),
       }),
     ),
+    setSmartArtPalette: actionCommand(
+      "setSmartArtPalette",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.setNativeSmartArtPalette(
+          p as import("@/core/commands/nativeSmartArt.js").SetSmartArtPaletteOptions,
+        );
+      },
+      () => {
+        const model = document.getSelectedNativeSmartArtModel();
+        return {
+          isEnabled: model !== null,
+          value: model ? (model.palette ?? "blue") : null,
+        };
+      },
+    ),
     removeSmartArtNode: actionCommand(
       "removeSmartArtNode",
       (p): void => {

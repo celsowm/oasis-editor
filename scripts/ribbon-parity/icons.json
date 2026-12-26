@@ -1838,7 +1838,7 @@
     },
     {
       "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
-      "line": 189,
+      "line": 191,
       "role": "icon",
       "name": "shapes",
       "origin": "lucide"

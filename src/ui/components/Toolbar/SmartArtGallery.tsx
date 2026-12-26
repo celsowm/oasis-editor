@@ -7,9 +7,11 @@ import { useI18n } from "@/i18n/I18nContext.js";
 import type { TranslationKey } from "@/i18n/index.js";
 import type {
   SmartArtLayout,
+  SmartArtPalette,
   SmartArtModel,
   SmartArtNode,
 } from "@/ooxml/word/smartArtModel.js";
+import { SMARTART_PALETTES } from "@/ooxml/word/smartArtPalette.js";
 import type { ToolbarActionApi } from "./schema/items.js";
 import { SurfaceButton } from "@/ui/public/SurfaceButton.js";
 import { SelectField } from "@/ui/public/SelectField.js";
@@ -232,6 +234,56 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
           }))}
           onChange={(layout) => doAction("setSmartArtLayout", { layout })}
         />
+        <Text>{t("toolbar.smartArt.changeColors")}</Text>
+        <div
+          role="group"
+          aria-label={t("toolbar.smartArt.changeColors")}
+          style={{
+            display: "grid",
+            "grid-template-columns": "repeat(3, 1fr)",
+            gap: "4px",
+          }}
+        >
+          <For each={Object.keys(SMARTART_PALETTES) as SmartArtPalette[]}>
+            {(palette) => (
+              <SurfaceButton
+                data-testid={`editor-smartart-palette-${palette}`}
+                title={t(
+                  `toolbar.smartArt.palette.${palette}` as TranslationKey,
+                )}
+                aria-label={t(
+                  `toolbar.smartArt.palette.${palette}` as TranslationKey,
+                )}
+                active={(model()?.palette ?? "blue") === palette}
+                aria-pressed={(model()?.palette ?? "blue") === palette}
+                disabled={
+                  !props.api.commands.canExecute("setSmartArtPalette", {
+                    palette,
+                  })
+                }
+                onClick={() => doAction("setSmartArtPalette", { palette })}
+              >
+                <Text
+                  aria-hidden="true"
+                  style={{
+                    display: "inline-block",
+                    width: "30px",
+                    height: "18px",
+                    "border-radius": "3px",
+                    background: SMARTART_PALETTES[palette].fill,
+                    border: `2px solid ${SMARTART_PALETTES[palette].stroke}`,
+                    color: SMARTART_PALETTES[palette].text,
+                    "font-size": "12px",
+                    "line-height": "14px",
+                    "text-align": "center",
+                  }}
+                >
+                  Aa
+                </Text>
+              </SurfaceButton>
+            )}
+          </For>
+        </div>
         <Show when={size()}>
           <NumberField
             data-testid="editor-smartart-width"

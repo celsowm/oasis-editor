@@ -90,6 +90,29 @@ describe("SmartArt toolbar", () => {
     });
     dispose();
   });
+  it("shows six localized swatches, active palette, and dispatches a palette change", () => {
+    const { host, execute, dispose } = mount({
+      ...createDefaultSmartArtModel("orgChart"),
+      palette: "teal",
+    });
+    expect(
+      host.querySelectorAll('[data-testid^="editor-smartart-palette-"]'),
+    ).toHaveLength(6);
+    const teal = host.querySelector(
+      '[data-testid="editor-smartart-palette-teal"]',
+    )!;
+    expect(teal.getAttribute("aria-label")).toBe("Verde-petróleo");
+    expect(teal.getAttribute("aria-pressed")).toBe("true");
+    const blue = host.querySelector<HTMLButtonElement>(
+      '[data-testid="editor-smartart-palette-blue"]',
+    )!;
+    expect(blue.getAttribute("aria-pressed")).toBe("false");
+    blue.click();
+    expect(execute).toHaveBeenCalledWith("setSmartArtPalette", {
+      palette: "blue",
+    });
+    dispose();
+  });
   it("offers explicit conversion only for an eligible selected source", () => {
     const { host, execute, dispose } = mount(null, true);
     host
@@ -113,6 +136,9 @@ describe("SmartArt toolbar", () => {
     ).toBeNull();
     expect(
       host.querySelector('[data-testid="editor-smartart-resize"]'),
+    ).toBeNull();
+    expect(
+      host.querySelector('[data-testid^="editor-smartart-palette-"]'),
     ).toBeNull();
     expect(
       host.querySelector('[data-testid="editor-toolbar-smartart-orgChart"]'),

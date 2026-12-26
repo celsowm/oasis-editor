@@ -34,6 +34,7 @@ import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import type {
   AddSmartArtShapeOptions,
   SetSmartArtLayoutOptions,
+  SetSmartArtPaletteOptions,
   SetSmartArtNodeTextOptions,
 } from "@/core/commands/nativeSmartArt.js";
 import type { OasisBuiltinCommand } from "@/core/commands/builtinCommands.js";
@@ -308,6 +309,7 @@ export interface EssentialsDocumentCapability {
   demoteNativeSmartArtNode: (nodeId: string) => void;
   /** Change the SmartArt layout family. */
   setNativeSmartArtLayout: (options: SetSmartArtLayoutOptions) => void;
+  setNativeSmartArtPalette: (options: SetSmartArtPaletteOptions) => void;
   /** Remove a SmartArt node and all its descendants. */
   removeNativeSmartArtNode: (nodeId: string) => void;
   openSymbolDialog: () => void;
