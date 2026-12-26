@@ -214,3 +214,51 @@ Word-origin witness, not universal desktop Word fidelity or native editing
 qualification. An independent original synthetic package tests unknown
 layouts, current theme overrides, scaling, unsupported-feature fallback,
 Canvas and PDF text, and preservation without a third-party binary fixture.
+
+## Bounded source-preserving text editing
+
+The Insert gallery now exposes a separate text-only panel when a selected
+imported main-story diagram has verified editable labels. The panel lists
+eligible logical nodes; structural controls (layout, add/remove, promote,
+resize) remain authored-only. Exact Oasis-authored sources may still opt into
+explicit conversion before editing.
+
+A transaction stages logical node IDs and replacement strings, not XML or
+relationship IDs, against one uniquely identified original diagram occurrence.
+Multiple eligible labels of that diagram can be changed before saving.
+Only one simple existing DrawingML paragraph/run/text per logical node and its
+single associated presentation shape are supported. The planner verifies the
+`presOf` connection and `presAssocID`, matching logical/cached labels, an
+unambiguous owner-local five-part package, unique incoming relationships for
+both modified parts, and a supported read-only cache. Placeholder, complex,
+shared, stale and protected cases fail closed. Text must be a single line of
+valid XML characters (up to 4096 UTF-16 code units); formatting and geometry
+are not recalculated. The original package and history snapshots stay
+immutable, with preview data derived by the same planner for Canvas/PDF.
+Editing another diagram before save/reopen and combining opaque mutation
+intents are deliberately not yet supported.
+
+The XML DOM determines the exact namespaced text element and source location.
+An independently checked lexical splice replaces only its character data,
+including escaped Unicode, without reserializing the source XML. The patched
+parts are reparsed and every selected label is checked again. Source overlay
+is audited unmodified first, then the final DOCX must match the exact derived
+two-part patch and all unchanged dependencies. Tests cover CRLF and alternate
+XML namespace prefixes, multi-node edits, escaping, invalid/conflicting/stale
+intents, independent preview, dirty/undo snapshot behavior, and reimport.
+
+The optional real Word-origin witness now also changes the first label to
+`Nó & <A>`, confirms the edited Oasis PDF, and verifies that the only
+differences in the five diagram parts are the exact escaped text replacements
+in the data and persisted drawing. To independently open the edited DOCX:
+
+```sh
+OASIS_WORD_SMARTART_FIXTURE=/tmp/word-smartart.docx OASIS_SMARTART_EDITED_DOCX_OUTPUT=/tmp/edited-smartart.docx npx vitest run tests/vitest/__tests__/export/nativeSmartArtExternalCorpus.test.ts
+soffice --headless --convert-to pdf --outdir /tmp /tmp/edited-smartart.docx
+```
+
+Local LibreOffice Writer rendered the changed label in the original rounded
+rectangle, retaining all three shapes, original arrow and other labels. This
+is source-backed text editing, not desktop Word recalculation qualification.
+Direct pointer selection of an imported inner node and structural source edits
+remain further work.

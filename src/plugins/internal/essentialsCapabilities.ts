@@ -1,3 +1,4 @@
+import type { SmartArtSourceTextNode } from "@/ooxml/word/nativeSmartArtTextEdit.js";
 import type { NativeChartPresetRef } from "@/core/nativeChartPresets.js";
 import type {
   EditorColumnsSettings,
@@ -294,6 +295,7 @@ export interface EssentialsDocumentCapability {
   resizeNativeSmartArt: (size: { width: number; height: number }) => void;
   /** Returns the selected authored SmartArt's model, or null when none is selected. */
   getSelectedNativeSmartArtModel: () => SmartArtModel | null;
+  getSelectedImportedSmartArtTextNodes: () => SmartArtSourceTextNode[];
   getSelectedSmartArtNodeId: () => string | undefined;
   selectSmartArtNode: (id?: string) => void;
   /** Add a new SmartArt shape (node) to the selected diagram. */

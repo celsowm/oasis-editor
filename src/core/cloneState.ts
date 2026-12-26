@@ -209,6 +209,14 @@ export function cloneEditorState(source: EditorState): EditorState {
     document: {
       ...source.document,
       sections: source.document.sections?.map(cloneSection),
+      nativeSmartArtTextIntent: source.document.nativeSmartArtTextIntent
+        ? {
+            ...source.document.nativeSmartArtTextIntent,
+            edits: source.document.nativeSmartArtTextIntent.edits.map((e) => ({
+              ...e,
+            })),
+          }
+        : undefined,
       footnotes: cloneFootnotes(source.document.footnotes),
       endnotes: cloneEndnotes(source.document.endnotes),
       comments: cloneComments(source.document.comments),

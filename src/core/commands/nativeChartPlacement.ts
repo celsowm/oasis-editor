@@ -31,6 +31,7 @@ function authoredFloatingMoveAllowed(state: EditorState): boolean {
     doc.opaqueDeletionIntents?.length ||
     doc.nativeChartAnchorIntent ||
     doc.nativeChartResizeIntent ||
+    doc.nativeSmartArtTextIntent ||
     doc.nativeChartDataIntent
   );
 }

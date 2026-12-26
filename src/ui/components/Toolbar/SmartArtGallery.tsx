@@ -1,3 +1,7 @@
+import {
+  isAllowedSourceSmartArtText,
+  type SmartArtSourceTextNode,
+} from "@/ooxml/word/nativeSmartArtTextEdit.js";
 import { For, Show, createEffect, createSignal, type JSX } from "solid-js";
 import { useI18n } from "@/i18n/I18nContext.js";
 import type { TranslationKey } from "@/i18n/index.js";
@@ -24,10 +28,98 @@ const layouts = [
   "relationship",
 ] as const;
 
+function ImportedSmartArtTextPanel(props: {
+  api: ToolbarActionApi;
+  nodes: SmartArtSourceTextNode[];
+}): JSX.Element {
+  const t = useI18n(),
+    [selected, setSelected] = createSignal(""),
+    [draft, setDraft] = createSignal<string | undefined>(undefined);
+  const active = (): SmartArtSourceTextNode | undefined =>
+    props.nodes.find((n) => n.id === selected()) ?? props.nodes[0];
+  createEffect(() => {
+    active()?.id;
+    active()?.text;
+    setDraft(undefined);
+  });
+  const valid = (): boolean => {
+    const text = draft();
+    return isAllowedSourceSmartArtText(text) && text !== active()?.text;
+  };
+  return (
+    <div
+      class="oasis-editor-toolbar-list-options"
+      style={{
+        display: "grid",
+        gap: "8px",
+        padding: "12px",
+        "min-width": "240px",
+      }}
+      data-testid="editor-smartart-source-node-editor"
+    >
+      <Text>{t("toolbar.smartArt.editSourceText")}</Text>
+      <Show
+        when={props.api.commands.state("convertImportedSmartArt").isEnabled}
+      >
+        <SurfaceButton
+          data-testid="editor-smartart-convert"
+          onClick={() => props.api.commands.execute("convertImportedSmartArt")}
+        >
+          {t("toolbar.smartArt.convert")}
+        </SurfaceButton>
+      </Show>
+      <SelectField
+        label={t("toolbar.smartArt.node")}
+        value={active()?.id}
+        options={props.nodes.map((n) => ({
+          value: n.id,
+          label: n.text || n.id,
+        }))}
+        onChange={(id) => {
+          setSelected(id);
+          setDraft(undefined);
+        }}
+      />
+      <TextField
+        label={t("toolbar.smartArt.text")}
+        data-testid="editor-smartart-source-node-text"
+        maxLength={4096}
+        value={draft() ?? active()?.text ?? ""}
+        onChange={setDraft}
+      />
+      <SurfaceButton
+        data-testid="editor-smartart-source-apply-text"
+        disabled={!valid() || !active()}
+        onClick={() => {
+          const node = active();
+          if (
+            node &&
+            valid() &&
+            props.api.commands.canExecute("setSmartArtNodeText", {
+              nodeId: node.id,
+              text: draft(),
+            })
+          )
+            props.api.commands.execute("setSmartArtNodeText", {
+              nodeId: node.id,
+              text: draft(),
+            });
+        }}
+      >
+        {t("generic.save")}
+      </SurfaceButton>
+    </div>
+  );
+}
+
 export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
   const t = useI18n();
   const model = (): SmartArtModel | null =>
     props.api.commands.state("setSmartArtLayout").value as SmartArtModel | null;
+  const sourceNodes = (): SmartArtSourceTextNode[] => {
+    const value = props.api.commands.state("setSmartArtNodeText").value;
+    return Array.isArray(value) ? (value as SmartArtSourceTextNode[]) : [];
+  };
   const [selected, setSelected] = createSignal("");
   const [draft, setDraft] = createSignal<string | undefined>(undefined);
   const size = (): { width: number; height: number } | null =>
@@ -69,41 +161,53 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
     <Show
       when={model()}
       fallback={
-        <div class="oasis-editor-chart-gallery">
-          <Show
-            when={props.api.commands.state("convertImportedSmartArt").isEnabled}
-          >
-            <SurfaceButton
-              class="oasis-editor-chart-gallery-tile oasis-editor-toolbar-list-options"
-              data-testid="editor-smartart-convert"
-              onClick={() =>
-                props.api.commands.execute("convertImportedSmartArt")
-              }
-            >
-              <Text size="sm">{t("toolbar.smartArt.convert")}</Text>
-            </SurfaceButton>
-          </Show>
-          <For each={layouts}>
-            {(layout) => (
-              <SurfaceButton
-                class="oasis-editor-chart-gallery-tile"
-                icon="shapes"
-                label={label(layout)}
-                data-testid={`editor-toolbar-smartart-${layout}`}
-                disabled={
-                  !props.api.commands.canExecute("insertNativeSmartArt")
+        <Show
+          when={sourceNodes().length > 0}
+          fallback={
+            <div class="oasis-editor-chart-gallery">
+              <Show
+                when={
+                  props.api.commands.state("convertImportedSmartArt").isEnabled
                 }
-                onClick={() => {
-                  if (props.api.commands.canExecute("insertNativeSmartArt"))
-                    props.api.commands.execute("insertNativeSmartArt", layout);
-                  props.api.focusEditor();
-                }}
               >
-                <Text size="sm">{label(layout)}</Text>
-              </SurfaceButton>
-            )}
-          </For>
-        </div>
+                <SurfaceButton
+                  class="oasis-editor-chart-gallery-tile oasis-editor-toolbar-list-options"
+                  data-testid="editor-smartart-convert"
+                  onClick={() =>
+                    props.api.commands.execute("convertImportedSmartArt")
+                  }
+                >
+                  <Text size="sm">{t("toolbar.smartArt.convert")}</Text>
+                </SurfaceButton>
+              </Show>
+              <For each={layouts}>
+                {(layout) => (
+                  <SurfaceButton
+                    class="oasis-editor-chart-gallery-tile"
+                    icon="shapes"
+                    label={label(layout)}
+                    data-testid={`editor-toolbar-smartart-${layout}`}
+                    disabled={
+                      !props.api.commands.canExecute("insertNativeSmartArt")
+                    }
+                    onClick={() => {
+                      if (props.api.commands.canExecute("insertNativeSmartArt"))
+                        props.api.commands.execute(
+                          "insertNativeSmartArt",
+                          layout,
+                        );
+                      props.api.focusEditor();
+                    }}
+                  >
+                    <Text size="sm">{label(layout)}</Text>
+                  </SurfaceButton>
+                )}
+              </For>
+            </div>
+          }
+        >
+          <ImportedSmartArtTextPanel api={props.api} nodes={sourceNodes()} />
+        </Show>
       }
     >
       <div

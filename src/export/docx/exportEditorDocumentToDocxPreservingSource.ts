@@ -1,3 +1,6 @@
+import { validateSourceSmartArtTextIntent } from "@/core/commands/nativeSmartArtSourceText.js";
+import { projectSourceSmartArtTextPlan } from "@/ooxml/word/nativeSmartArtTextEdit.js";
+import { applySourceSmartArtText } from "./opc/applySourceSmartArtText.js";
 import {
   auditOpaqueObjectPreservation,
   inspectDocxOpaqueObjects,
@@ -99,6 +102,8 @@ export async function exportEditorDocumentToDocxPreservingSource(
       document.nativeChartDataIntent
     )
       throw Error("Chart mutation source missing");
+    if (document.nativeSmartArtTextIntent)
+      throw Error("SmartArt mutation source missing");
     return exportEditorDocumentToDocx(document);
   }
 
@@ -112,6 +117,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
   const resize = validateNativeChartResizeIntent(document, source);
   const anchor = validateNativeChartAnchorIntent(document, source);
   const data = validateNativeChartDataIntent(document, source);
+  const smartArtText = validateSourceSmartArtTextIntent(document, source);
   const exportDocument: EditorDocument = { ...document, sourcePackage: source };
   synchronizeBoundContentControls(exportDocument);
 
@@ -138,6 +144,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
     resize ||
     anchor ||
     data ||
+    smartArtText ||
     document.opaqueDeletionIntents?.length
   ) {
     const { captureDocxSourcePackage } =
@@ -184,8 +191,30 @@ export async function exportEditorDocumentToDocxPreservingSource(
       output = await applyNativeChartData(output, source, outputPackage, data);
       outputPackage = await captureDocxSourcePackage(output);
     }
+    let expectedSource = source;
+    if (smartArtText) {
+      const unmodified = auditOpaqueObjectPreservation(
+        source,
+        outputPackage,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        authoredDiagrams,
+      );
+      if (unmodified.length)
+        throw new OpaqueObjectPreservationError(unmodified);
+      output = await applySourceSmartArtText(
+        output,
+        source,
+        outputPackage,
+        smartArtText,
+      );
+      expectedSource = projectSourceSmartArtTextPlan(source, smartArtText);
+      outputPackage = await captureDocxSourcePackage(output);
+    }
     const diagnostics = auditOpaqueObjectPreservation(
-      source,
+      expectedSource,
       outputPackage,
       document.opaqueDeletionIntents,
       plan ? expectedOpaqueRelocation(source, plan) : undefined,
@@ -234,6 +263,8 @@ export async function exportEditorDocumentToDocxBlobPreservingSource(
       document.nativeChartDataIntent
     )
       throw Error("Chart mutation source missing");
+    if (document.nativeSmartArtTextIntent)
+      throw Error("SmartArt mutation source missing");
     return exportEditorDocumentToDocxBlob(document);
   }
   const buffer = await exportEditorDocumentToDocxPreservingSource(

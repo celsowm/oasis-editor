@@ -927,6 +927,7 @@ function getSelectedSourceBackedNativeChart(
   if (
     !state.document.sourcePackage ||
     state.trackChangesEnabled ||
+    state.document.nativeSmartArtTextIntent ||
     state.document.nativeChartResizeIntent ||
     state.document.nativeChartAnchorIntent ||
     state.document.opaqueRelocationIntent ||

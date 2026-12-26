@@ -32,6 +32,7 @@ export function validateNativeChartResizeIntent(
     document.opaqueDeletionIntents?.length ||
     document.opaqueRelocationIntent ||
     document.nativeChartAnchorIntent ||
+    document.nativeSmartArtTextIntent ||
     document.nativeChartDataIntent ||
     document.settings?.documentProtection?.enforcement ||
     intent.ownerPath !== source.mainDocumentPart ||

@@ -20,6 +20,7 @@ import type {
 import type { EditorReviewActivity } from "./documentReviewActivity.js";
 import type { EditorNamedStyle } from "./styles.js";
 import type { EditorDocxSourcePackage } from "./docxSourcePackage.js";
+import type { SmartArtSourceTextIntent } from "./nativeSmartArt.js";
 import type {
   EditorNativeChartDataDraft,
   NativeChartAnchorPlacement,
@@ -349,6 +350,8 @@ export interface EditorDocument {
     runId: string;
     draft: EditorNativeChartDataDraft;
   }>;
+  /** Pending bounded SmartArt source text/cache edit. Original OPC bytes remain immutable. */
+  nativeSmartArtTextIntent?: SmartArtSourceTextIntent;
   opaqueDeletionIntents?: ReadonlyArray<{
     ownerPath: string;
     ordinal: number;

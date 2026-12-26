@@ -1,8 +1,8 @@
 /**
  * OX-022 SmartArt commands — editing operations on SmartArt diagrams.
  *
- * Operates on authored SmartArt runs (nativeSmartArt kind). Source-backed
- * SmartArt remains read-only until a separate editing path exists.
+ * Structural operations act on authored SmartArt runs (nativeSmartArt kind).
+ * Plain source-backed labels use a separate validated preservation intent.
  *
  * Mirrors the command structure in nativeChartData.ts.
  */
@@ -31,6 +31,7 @@ import {
   replaceAuthoredSmartArtData,
   replaceAuthoredSmartArtModel,
 } from "@/core/commands/nativeSmartArtReplace.js";
+import { setImportedSmartArtNodeText } from "./nativeSmartArtSourceText.js";
 import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
 import { createEditorStyledRun } from "@/core/editorState.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
@@ -110,7 +111,10 @@ export function setNativeSmartArtNodeText(
   options: SetSmartArtNodeTextOptions,
 ): EditorState {
   const selected = getSelectedAuthoredSmartArt(state);
-  if (!selected) return state;
+  if (!selected)
+    return typeof options.text === "string"
+      ? setImportedSmartArtNodeText(state, options.nodeId, options.text)
+      : state;
   const data = getRunNativeSmartArt(selected.run);
   if (!data) return state;
   const model: SmartArtModel = data.model;

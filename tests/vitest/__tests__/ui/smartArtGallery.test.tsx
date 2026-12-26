@@ -11,6 +11,7 @@ function mount(
   model: SmartArtModel | null = null,
   convertible = false,
   selectedNodeId?: string,
+  sourceNodes: { id: string; text: string }[] = [],
 ) {
   const execute = vi.fn();
   const focusEditor = vi.fn();
@@ -22,13 +23,15 @@ function mount(
         isEnabled: command === "convertImportedSmartArt" ? convertible : true,
         isActive: false,
         value:
-          command === "selectSmartArtNode"
-            ? selectedNodeId
-            : command === "resizeNativeSmartArt"
-              ? model
-                ? { width: 480, height: 288 }
-                : null
-              : model,
+          command === "setSmartArtNodeText"
+            ? sourceNodes
+            : command === "selectSmartArtNode"
+              ? selectedNodeId
+              : command === "resizeNativeSmartArt"
+                ? model
+                  ? { width: 480, height: 288 }
+                  : null
+                : model,
       }),
     },
     t: createTranslator(() => "pt-BR"),
@@ -97,6 +100,41 @@ describe("SmartArt toolbar", () => {
     expect(execute).toHaveBeenCalledWith("convertImportedSmartArt");
     dispose();
   });
+  it("offers only a source text editor for verified imported nodes", () => {
+    const { host, execute, dispose } = mount(null, false, undefined, [
+      { id: "source-1", text: "Importado" },
+      { id: "source-2", text: "Segundo" },
+    ]);
+    expect(
+      host.querySelector('[data-testid="editor-smartart-source-node-editor"]'),
+    ).not.toBeNull();
+    expect(
+      host.querySelector('[data-testid="editor-smartart-node-editor"]'),
+    ).toBeNull();
+    expect(
+      host.querySelector('[data-testid="editor-smartart-resize"]'),
+    ).toBeNull();
+    expect(
+      host.querySelector('[data-testid="editor-toolbar-smartart-orgChart"]'),
+    ).toBeNull();
+    const input = host.querySelector<HTMLInputElement>(
+      '[data-testid="editor-smartart-source-node-text"]',
+    )!;
+    expect(input.value).toBe("Importado");
+    input.value = "Novo texto";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    host
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-source-apply-text"]',
+      )!
+      .click();
+    expect(execute).toHaveBeenCalledWith("setSmartArtNodeText", {
+      nodeId: "source-1",
+      text: "Novo texto",
+    });
+    dispose();
+  });
+
   it("dispatches new dimensions without mutating the model", () => {
     const { host, execute, dispose } = mount(
       createDefaultSmartArtModel("orgChart"),

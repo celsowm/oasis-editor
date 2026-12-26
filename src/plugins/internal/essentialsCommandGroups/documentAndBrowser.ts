@@ -538,9 +538,13 @@ export function buildDocumentAndBrowserCommands({
           p as import("@/core/commands/nativeSmartArt.js").SetSmartArtNodeTextOptions,
         );
       },
-      (): { isEnabled: boolean } => ({
-        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
-      }),
+      () => {
+        const authored = document.getSelectedNativeSmartArtModel();
+        const value = authored
+          ? []
+          : document.getSelectedImportedSmartArtTextNodes();
+        return { isEnabled: authored !== null || value.length > 0, value };
+      },
     ),
     promoteSmartArtNode: actionCommand(
       "promoteSmartArtNode",

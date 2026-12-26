@@ -41,6 +41,7 @@ export const ptBR = {
   "toolbar.smartArt.resize": "Redimensionar",
   "toolbar.smartArt.convert": "Editar SmartArt importado do Oasis",
   "toolbar.smartArt.edit": "Editar diagrama",
+  "toolbar.smartArt.editSourceText": "Editar texto do diagrama importado",
   "toolbar.smartArt.node": "Nó",
   "toolbar.smartArt.text": "Texto do nó",
   "toolbar.smartArt.add": "Adicionar filho",

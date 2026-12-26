@@ -30,3 +30,18 @@ export interface EditorNativeSmartArtData {
   /** Typed SmartArt model (layout, nodes, relationships). */
   model: SmartArtModel;
 }
+
+/** Plain label edits staged against one exact imported diagram occurrence.
+ * XML parts, relationship IDs and edited byte strings are always derived. */
+export interface SmartArtSourceTextEdit {
+  readonly nodeId: string;
+  readonly text: string;
+}
+export interface SmartArtSourceTextIntent {
+  readonly ownerPath: string;
+  readonly ordinal: number;
+  readonly signature: string;
+  readonly paragraphId: string;
+  readonly runId: string;
+  readonly edits: readonly SmartArtSourceTextEdit[];
+}

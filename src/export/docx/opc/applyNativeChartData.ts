@@ -25,6 +25,7 @@ export function validateNativeChartDataIntent(
   const intent = document.nativeChartDataIntent;
   if (!intent) return undefined;
   if (
+    document.nativeSmartArtTextIntent ||
     document.opaqueDeletionIntents?.length ||
     document.opaqueRelocationIntent ||
     document.nativeChartResizeIntent ||

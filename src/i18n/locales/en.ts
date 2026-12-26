@@ -41,6 +41,7 @@ export const en = {
   "toolbar.smartArt.resize": "Resize",
   "toolbar.smartArt.convert": "Edit imported Oasis SmartArt",
   "toolbar.smartArt.edit": "Edit diagram",
+  "toolbar.smartArt.editSourceText": "Edit imported diagram text",
   "toolbar.smartArt.node": "Node",
   "toolbar.smartArt.text": "Node text",
   "toolbar.smartArt.add": "Add child",

@@ -46,6 +46,15 @@ export function computeLayoutInvalidationFromTransaction(
   for (const p of prevParas) prevById.set(p.id, p);
 
   const dirtyParagraphIds: string[] = [];
+  // Imported SmartArt text edits live in an immutable document intent, not
+  // the paragraph run. Invalidate the old/new occurrence even on undo or
+  // clearing a draft, so the cached canvas paint reflects the actual text.
+  const beforeText = prev.document.nativeSmartArtTextIntent,
+    afterText = next.document.nativeSmartArtTextIntent;
+  if (JSON.stringify(beforeText) !== JSON.stringify(afterText)) {
+    if (beforeText) dirtyParagraphIds.push(beforeText.paragraphId);
+    if (afterText) dirtyParagraphIds.push(afterText.paragraphId);
+  }
   for (const np of nextParas) {
     const pp = prevById.get(np.id);
     if (!pp) {
@@ -109,5 +118,5 @@ export function computeLayoutInvalidationFromTransaction(
     }
   }
 
-  return { dirtyParagraphIds };
+  return { dirtyParagraphIds: [...new Set(dirtyParagraphIds)] };
 }

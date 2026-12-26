@@ -1,3 +1,4 @@
+import { resolveSmartArtTextPreviewSource } from "@/core/commands/nativeSmartArtSourceText.js";
 import type {
   EditorDocument,
   EditorLayoutFragment,
@@ -311,8 +312,13 @@ export async function drawFragmentText(
     ) {
       return;
     }
+    const smartArtSource = resolveSmartArtTextPreviewSource(
+      document,
+      paragraph.id,
+      fragment.opaque,
+    );
     const cache = resolveSmartArtCachedScene(
-      document.sourcePackage,
+      smartArtSource,
       fragment.opaque,
       document.design?.themeData,
     );
@@ -320,10 +326,7 @@ export async function drawFragmentText(
       drawCachedSmartArtToPdf(writer, fontRegistry, pageIndex, cache, x, y);
       return;
     }
-    const diagram = resolveNativeSmartArtRun(
-      document.sourcePackage,
-      fragment.opaque,
-    );
+    const diagram = resolveNativeSmartArtRun(smartArtSource, fragment.opaque);
     if (diagram) {
       drawNativeSmartArtToPdf(writer, fontRegistry, pageIndex, diagram, x, y);
       return;

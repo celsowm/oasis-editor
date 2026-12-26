@@ -44,6 +44,7 @@ export function tryDeleteOpaqueObject(
     state.trackChangesEnabled ||
     target.revision ||
     getActiveZone(state) !== "main" ||
+    state.document.nativeSmartArtTextIntent ||
     state.document.nativeChartDataIntent
   )
     return state;

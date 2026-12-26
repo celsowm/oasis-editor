@@ -23,6 +23,7 @@ export function anchorSelectedNativeChart(
     doc.opaqueDeletionIntents?.length ||
     doc.opaqueRelocationIntent ||
     doc.nativeChartResizeIntent ||
+    doc.nativeSmartArtTextIntent ||
     doc.nativeChartDataIntent
   )
     return state;
@@ -112,6 +113,7 @@ export function moveSelectedNativeChart(
       state.document.opaqueDeletionIntents?.length ||
       state.document.opaqueRelocationIntent ||
       state.document.nativeChartResizeIntent ||
+      state.document.nativeSmartArtTextIntent ||
       state.document.nativeChartDataIntent ||
       selected.run.revision ||
       selected.run.sdtWrappers?.length

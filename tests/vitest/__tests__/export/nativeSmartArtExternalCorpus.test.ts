@@ -1,3 +1,10 @@
+import {
+  getDocumentParagraphs as collectParagraphs,
+  paragraphOffsetToPosition,
+} from "@/core/model.js";
+import { createEditorStateFromDocument } from "@/core/editorState.js";
+import { setNativeSmartArtNodeText } from "@/core/commands/nativeSmartArt.js";
+import { getSelectedImportedSmartArtTextNodes } from "@/core/commands/nativeSmartArtSourceText.js";
 import { describe, it, expect } from "vitest";
 import { readFile, writeFile } from "node:fs/promises";
 import JSZip from "jszip";
@@ -72,6 +79,53 @@ describe.skipIf(!path)("independent Word SmartArt cache witness", () => {
     for (const part of parts)
       expect(await exported.file(part)?.async("string")).toBe(
         await original.file(part)?.async("string"),
+      );
+    const p = collectParagraphs(doc).find((p) => p.runs.includes(run))!;
+    const offset = p.runs
+      .slice(0, p.runs.indexOf(run))
+      .reduce((n, r) => n + r.text.length, 0);
+    const state = {
+      ...createEditorStateFromDocument(doc),
+      selection: {
+        anchor: paragraphOffsetToPosition(p, offset),
+        focus: paragraphOffsetToPosition(p, offset + 1),
+      },
+    };
+    const nodes = getSelectedImportedSmartArtTextNodes(state);
+    expect(nodes.map((n) => n.text)).toEqual(labels);
+    const edited = setNativeSmartArtNodeText(state, {
+      nodeId: nodes[0]!.id,
+      text: "Nó & <A>",
+    });
+    expect(edited.document.nativeSmartArtTextIntent?.edits[0]?.text).toBe(
+      "Nó & <A>",
+    );
+    const editedPdf = Buffer.from(
+      await (
+        await exportEditorDocumentToPdfBlob(edited.document)
+      ).arrayBuffer(),
+    );
+    expect(
+      extractPdfPages(editedPdf)
+        .flatMap((p) => p.lines.map((l) => l.text))
+        .join(" "),
+    ).toContain("Nó & <A>");
+    const editedBuffer = await exportEditorDocumentToDocxPreservingSource(
+      edited.document,
+    );
+    const editedZip = await JSZip.loadAsync(editedBuffer);
+    for (const part of parts) {
+      const before = await original.file(part)!.async("string");
+      expect(await editedZip.file(part)!.async("string")).toBe(
+        /\/(data|drawing)1\.xml$/.test(part)
+          ? before.replace(">Sample<", ">Nó &amp; &lt;A&gt;<")
+          : before,
+      );
+    }
+    if (process.env.OASIS_SMARTART_EDITED_DOCX_OUTPUT)
+      await writeFile(
+        process.env.OASIS_SMARTART_EDITED_DOCX_OUTPUT,
+        new Uint8Array(editedBuffer),
       );
   }, 20000);
 });

@@ -1,3 +1,4 @@
+import { getSelectedImportedSmartArtTextNodes } from "@/core/commands/nativeSmartArtSourceText.js";
 import {
   canConvertSelectedImportedSmartArt,
   convertSelectedImportedSmartArt,
@@ -211,6 +212,8 @@ export function buildEssentialsDocument(
       const data = getRunNativeSmartArt(selected.run);
       return data ? data.model : null;
     },
+    getSelectedImportedSmartArtTextNodes: () =>
+      getSelectedImportedSmartArtTextNodes(options.state()),
     getSelectedSmartArtNodeId: (): string | undefined =>
       getSelectedSmartArtNodeId(options.state()),
     selectSmartArtNode: (id): void =>

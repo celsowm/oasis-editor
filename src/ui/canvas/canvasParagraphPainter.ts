@@ -1,3 +1,4 @@
+import { resolveSmartArtTextPreviewSource } from "@/core/commands/nativeSmartArtSourceText.js";
 import { getSelectedSmartArtNodeId } from "@/core/commands/nativeSmartArtSelection.js";
 import type {
   EditorLayoutLine,
@@ -469,7 +470,11 @@ export function drawParagraph(
             ) &&
             !tryPaintImportedSmartArt(
               ctx,
-              state.document.sourcePackage,
+              resolveSmartArtTextPreviewSource(
+                state.document,
+                fragment.paragraphId,
+                object,
+              ),
               object,
               rect.left,
               rect.top,

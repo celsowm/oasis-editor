@@ -32,6 +32,7 @@ function conversionTarget(state: EditorState):
     fieldSelectionProtected(state) ||
     doc.settings?.documentProtection?.enforcement ||
     doc.opaqueRelocationIntent ||
+    doc.nativeSmartArtTextIntent ||
     doc.nativeChartDataIntent ||
     doc.nativeChartResizeIntent ||
     doc.nativeChartAnchorIntent
