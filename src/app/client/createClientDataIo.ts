@@ -2,7 +2,7 @@ import type {
   OasisEditorDataIoApi,
   OasisEditorDocumentApi,
   OasisEditorClientHost,
-} from "./OasisEditorClient.js";
+} from "./OasisEditorClientTypes.js";
 import type { OasisResult } from "./publicDocumentApi.js";
 import { importHtmlToEditorDocument } from "@/import/html/importHtmlToEditorDocument.js";
 import { exportEditorDocumentToHtml } from "@/export/html/exportEditorDocumentToHtml.js";

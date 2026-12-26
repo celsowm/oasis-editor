@@ -3,7 +3,7 @@ import { getDocumentParagraphs } from "@/core/model.js";
 import type {
   OasisEditorDocumentApi,
   OasisEditorClientHost,
-} from "./OasisEditorClient.js";
+} from "./OasisEditorClientTypes.js";
 /**
  * Compare the editable body first. A text edit can then skip serializing the
  * original DOCX package and embedded media. Undo can restore a different
