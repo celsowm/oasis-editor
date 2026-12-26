@@ -171,8 +171,34 @@ async function settledEntry(
     .locator('[data-testid="editor-page"][data-renderer="canvas"]')
     .first()
     .boundingBox();
-  if (!pageRect) throw new Error("canvas editor page not found");
-  await page.mouse.click(pageRect.x + 40, pageRect.y + 200);
+  const viewportRect = await page
+    .locator('[data-testid="editor-editor"]')
+    .first()
+    .boundingBox();
+  if (!pageRect || !viewportRect) {
+    throw new Error("canvas editor page not found");
+  }
+  // Keyboard caret reveal may scroll the page horizontally, so the neutral
+  // poke has to stay inside the visible intersection of page and viewport.
+  const visibleLeft = Math.max(pageRect.x, viewportRect.x);
+  const visibleTop = Math.max(pageRect.y, viewportRect.y);
+  const visibleRight = Math.min(
+    pageRect.x + pageRect.width,
+    viewportRect.x + viewportRect.width,
+  );
+  const visibleBottom = Math.min(
+    pageRect.y + pageRect.height,
+    viewportRect.y + viewportRect.height,
+  );
+  const pokeX = Math.min(
+    Math.max(pageRect.x + 40, visibleLeft + 12),
+    visibleRight - 12,
+  );
+  const pokeY = Math.min(
+    Math.max(pageRect.y + 200, visibleTop + 12),
+    visibleBottom - 12,
+  );
+  await page.mouse.click(pokeX, pokeY);
   let found: Entry | null = null;
   await expect
     .poll(

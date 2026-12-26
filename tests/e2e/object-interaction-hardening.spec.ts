@@ -850,8 +850,28 @@ test("scrolling during an active resize keeps the preview attached to the pointe
   await page.mouse.move(se.x + 30, se.y + 20, { steps: 4 });
   await page.waitForTimeout(120);
   const beforeWheel = await measureOverlay(page);
+  const readScrollTop = (): Promise<number> =>
+    page.evaluate(
+      () =>
+        document.querySelector<HTMLElement>(".oasis-editor-editor")
+          ?.scrollTop ?? 0,
+    );
   await page.mouse.wheel(0, 480);
-  await page.waitForTimeout(250);
+  // WebKit animates wheel scrolling; wait until it stops before sampling the
+  // overlay, otherwise the expected shift goes stale mid-scroll.
+  let lastScrollTop = await readScrollTop();
+  let stableReads = 0;
+  await expect
+    .poll(
+      async () => {
+        const next = await readScrollTop();
+        stableReads = next === lastScrollTop ? stableReads + 1 : 0;
+        lastScrollTop = next;
+        return stableReads;
+      },
+      { timeout: 5_000, intervals: [100] },
+    )
+    .toBeGreaterThanOrEqual(3);
   const afterWheel = await measureOverlay(page);
   const shift = afterWheel.rect.top - beforeWheel.rect.top;
   const target = { x: se.x + 70, y: se.y + 45 };
