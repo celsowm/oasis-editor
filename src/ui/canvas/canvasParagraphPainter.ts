@@ -16,7 +16,10 @@ import {
 import { createEditorLogger } from "@/utils/logger.js";
 import { CANVAS_MUTED_MARK_COLOR } from "./canvasTheme.js";
 import { resolveListPrefix } from "./listNumbering.js";
-import { paintNativeSmartArt } from "./canvasNativeSmartArtPainter.js";
+import {
+  paintNativeSmartArt,
+  tryPaintImportedSmartArt,
+} from "./canvasNativeSmartArtPainter.js";
 import { paintTextBox } from "./canvasTextBoxPainter.js";
 import {
   paintAuthoredNativeChart,
@@ -456,7 +459,20 @@ export function drawParagraph(
             rect.height = height;
           }
           if (
-            !tryPaintNativeChart(ctx, state, object, rect, fragment.paragraphId)
+            !tryPaintNativeChart(
+              ctx,
+              state,
+              object,
+              rect,
+              fragment.paragraphId,
+            ) &&
+            !tryPaintImportedSmartArt(
+              ctx,
+              state.document.sourcePackage,
+              object,
+              rect.left,
+              rect.top,
+            )
           ) {
             ctx.save();
             ctx.fillStyle = "#f1f5f9";
@@ -495,7 +511,21 @@ export function drawParagraph(
             objectWidth: diagram.width,
             objectHeight: diagram.height,
           });
-          paintNativeSmartArt(ctx, diagram, rect.left, rect.top);
+          const preview = previewStore.for(
+            fragment.paragraphId,
+            fragment.startOffset,
+          );
+          if (preview?.frame) {
+            const { width, height } = preview.frame;
+            paintNativeSmartArt(
+              ctx,
+              { ...diagram, width, height },
+              rect.left + (rect.width - width) / 2 + preview.dx,
+              rect.top + (rect.height - height) / 2 + preview.dy,
+            );
+          } else {
+            paintNativeSmartArt(ctx, diagram, rect.left, rect.top);
+          }
         }
       } else if (fragment.nativeChart) {
         if (fragment.floatingChart) continue;

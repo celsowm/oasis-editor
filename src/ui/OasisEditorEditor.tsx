@@ -643,6 +643,17 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
               }}
             />
 
+            <ResizeHandlesOverlay
+              box={() => overlays().selectedSmartArtBox?.() ?? null}
+              readOnly={
+                Boolean(layout().readOnly) || !overlays().onSmartArtResizeStart
+              }
+              variantClass="oasis-editor-smartart-selection-overlay"
+              onResizeStart={(direction, event): void =>
+                overlays().onSmartArtResizeStart?.(direction, event)
+              }
+            />
+
             <Show when={overlays().selectedChartElementBox?.()}>
               {(box) => (
                 <div

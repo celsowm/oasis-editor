@@ -7,14 +7,23 @@ import { createDefaultSmartArtModel } from "@/core/commands/nativeSmartArt.js";
 import type { ToolbarActionApi } from "@/ui/components/Toolbar/schema/items.js";
 import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 
-function mount(model: SmartArtModel | null = null) {
+function mount(model: SmartArtModel | null = null, convertible = false) {
   const execute = vi.fn();
   const focusEditor = vi.fn();
   const api = {
     commands: {
       canExecute: () => true,
       execute,
-      state: () => ({ isEnabled: true, isActive: false, value: model }),
+      state: (command: string) => ({
+        isEnabled: command === "convertImportedSmartArt" ? convertible : true,
+        isActive: false,
+        value:
+          command === "resizeNativeSmartArt"
+            ? model
+              ? { width: 480, height: 288 }
+              : null
+            : model,
+      }),
     },
     t: createTranslator(() => "pt-BR"),
     focusEditor,
@@ -69,6 +78,37 @@ describe("SmartArt toolbar", () => {
     expect(execute).toHaveBeenCalledWith("setSmartArtNodeText", {
       nodeId: "1",
       text: "Diretoria",
+    });
+    dispose();
+  });
+  it("offers explicit conversion only for an eligible selected source", () => {
+    const { host, execute, dispose } = mount(null, true);
+    host
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-convert"]',
+      )!
+      .click();
+    expect(execute).toHaveBeenCalledWith("convertImportedSmartArt");
+    dispose();
+  });
+  it("dispatches new dimensions without mutating the model", () => {
+    const { host, execute, dispose } = mount(
+      createDefaultSmartArtModel("orgChart"),
+    );
+    const input = host.querySelector<HTMLInputElement>(
+      '[data-testid="editor-smartart-width"]',
+    )!;
+    expect(input.value).toBe("480");
+    input.value = "600";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    host
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-resize"]',
+      )!
+      .click();
+    expect(execute).toHaveBeenCalledWith("resizeNativeSmartArt", {
+      width: 600,
+      height: 288,
     });
     dispose();
   });

@@ -27,7 +27,7 @@ import {
 } from "@/core/geometry/objectTransform.js";
 
 /** Drawing kinds that participate in the shared object scene. */
-export type PlacedObjectKind = "image" | "textBox" | "chart";
+export type PlacedObjectKind = "image" | "textBox" | "chart" | "smartArt";
 
 /** Geometry + identity of one painted drawing, as produced by layout. */
 export interface PlacedObjectPlacement {

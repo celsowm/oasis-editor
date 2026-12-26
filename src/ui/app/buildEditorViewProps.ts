@@ -69,6 +69,8 @@ export interface EditorViewOverlayInput {
   selectedChartElementBox?: OasisEditorEditorOverlayProps["selectedChartElementBox"];
   chartInspector?: OasisEditorEditorOverlayProps["chartInspector"];
   onChartPropertiesChange?: OasisEditorEditorOverlayProps["onChartPropertiesChange"];
+  selectedSmartArtBox?: OasisEditorEditorOverlayProps["selectedSmartArtBox"];
+  onSmartArtResizeStart?: OasisEditorEditorOverlayProps["onSmartArtResizeStart"];
   onChartResizeStart?: OasisEditorEditorOverlayProps["onChartResizeStart"];
   selectedFloatingAnchor?: Accessor<FloatingAnchorBox | null>;
   selectedTextBoxBox: Accessor<SelectedTextBoxBox | null>;
@@ -214,6 +216,8 @@ export function buildEditorViewProps(
     chartInspector: overlayInput.chartInspector,
     onChartPropertiesChange: overlayInput.onChartPropertiesChange,
     onChartResizeStart: overlayInput.onChartResizeStart,
+    selectedSmartArtBox: overlayInput.selectedSmartArtBox,
+    onSmartArtResizeStart: overlayInput.onSmartArtResizeStart,
     selectedFloatingAnchor: overlayInput.selectedFloatingAnchor,
     selectedTextBoxBox: overlayInput.selectedTextBoxBox,
     selectedTableBox: overlayInput.selectedTableBox,

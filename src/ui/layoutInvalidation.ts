@@ -69,6 +69,25 @@ export function computeLayoutInvalidationFromTransaction(
         changed = true;
         break;
       }
+      if (a.kind === "nativeSmartArt" || b.kind === "nativeSmartArt") {
+        if (a.kind !== "nativeSmartArt" || b.kind !== "nativeSmartArt") {
+          changed = true;
+          break;
+        }
+        const ad = a.nativeSmartArt,
+          bd = b.nativeSmartArt;
+        if (
+          ad.width !== bd.width ||
+          ad.height !== bd.height ||
+          ad.model.layout !== bd.model.layout ||
+          JSON.stringify(ad.model.roots) !== JSON.stringify(bd.model.roots) ||
+          JSON.stringify(Array.from(ad.model.nodes)) !==
+            JSON.stringify(Array.from(bd.model.nodes))
+        ) {
+          changed = true;
+          break;
+        }
+      }
       const aImage = getRunImage(a);
       const bImage = getRunImage(b);
       if (

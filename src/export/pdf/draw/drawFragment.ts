@@ -44,6 +44,7 @@ import {
   isLowercaseSmallCapsChar,
   resolveRenderedTextChar,
 } from "@/core/smallCaps.js";
+import { resolveNativeSmartArtRun } from "@/ooxml/word/nativeSmartArtSource.js";
 import { drawNativeSmartArtToPdf } from "./drawNativeSmartArt.js";
 import { drawMathExpressionToPdf } from "./drawMath.js";
 import {
@@ -302,6 +303,14 @@ export async function drawFragmentText(
         paragraph.id,
       )
     ) {
+      return;
+    }
+    const diagram = resolveNativeSmartArtRun(
+      document.sourcePackage,
+      fragment.opaque,
+    );
+    if (diagram) {
+      drawNativeSmartArtToPdf(writer, fontRegistry, pageIndex, diagram, x, y);
       return;
     }
     for (const [x1, y1, x2, y2] of [

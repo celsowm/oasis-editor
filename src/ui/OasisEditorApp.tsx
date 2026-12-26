@@ -575,6 +575,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       chartInspector: interaction.chartInspector,
       onChartPropertiesChange: interaction.updateChartProperties,
       onChartResizeStart: interaction.startChartResize,
+      selectedSmartArtBox: interaction.selectedSmartArtBox,
+      onSmartArtResizeStart: interaction.startSmartArtResize,
       selectedFloatingAnchor,
       selectedTextBoxBox,
       selectedTableBox,

@@ -1,3 +1,8 @@
+import type {
+  EditorDocxSourcePackage,
+  EditorOpaqueRunData,
+} from "@/core/model.js";
+import { resolveNativeSmartArtRun } from "@/ooxml/word/nativeSmartArtSource.js";
 import type { EditorNativeSmartArtData } from "@/core/model.js";
 import {
   layoutNativeSmartArt,
@@ -49,5 +54,23 @@ export function paintNativeSmartArt(
     }
   } finally {
     ctx.restore();
+  }
+}
+
+/** Render a supported imported diagram without converting its source run. */
+export function tryPaintImportedSmartArt(
+  ctx: CanvasRenderingContext2D,
+  source: EditorDocxSourcePackage | undefined,
+  run: EditorOpaqueRunData,
+  x: number,
+  y: number,
+): boolean {
+  const diagram = resolveNativeSmartArtRun(source, run);
+  if (!diagram) return false;
+  try {
+    paintNativeSmartArt(ctx, diagram, x, y);
+    return true;
+  } catch {
+    return false;
   }
 }

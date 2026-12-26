@@ -4,10 +4,12 @@ import type { TranslationKey } from "@/i18n/index.js";
 import type {
   SmartArtLayout,
   SmartArtModel,
+  SmartArtNode,
 } from "@/ooxml/word/smartArtModel.js";
 import type { ToolbarActionApi } from "./schema/items.js";
 import { SurfaceButton } from "@/ui/public/SurfaceButton.js";
 import { SelectField } from "@/ui/public/SelectField.js";
+import { NumberField } from "@/ui/public/NumberField.js";
 import { TextField } from "@/ui/public/TextField.js";
 import { Text } from "@/ui/public/Text.js";
 
@@ -28,11 +30,18 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
     props.api.commands.state("setSmartArtLayout").value as SmartArtModel | null;
   const [selected, setSelected] = createSignal("");
   const [draft, setDraft] = createSignal<string | undefined>(undefined);
+  const size = (): { width: number; height: number } | null =>
+    props.api.commands.state("resizeNativeSmartArt").value as {
+      width: number;
+      height: number;
+    } | null;
+  const [width, setWidth] = createSignal<number | null>(null);
+  const [height, setHeight] = createSignal<number | null>(null);
   const nodeId = (): string => {
     const m = model();
     return m?.nodes.has(selected()) ? selected() : (m?.roots[0] ?? "");
   };
-  const node = () => model()?.nodes.get(nodeId());
+  const node = (): SmartArtNode | undefined => model()?.nodes.get(nodeId());
   const doAction = (command: string, payload: unknown): void => {
     if (props.api.commands.canExecute(command, payload))
       props.api.commands.execute(command, payload);
@@ -54,6 +63,19 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
       when={model()}
       fallback={
         <div class="oasis-editor-chart-gallery">
+          <Show
+            when={props.api.commands.state("convertImportedSmartArt").isEnabled}
+          >
+            <SurfaceButton
+              class="oasis-editor-chart-gallery-tile oasis-editor-toolbar-list-options"
+              data-testid="editor-smartart-convert"
+              onClick={() =>
+                props.api.commands.execute("convertImportedSmartArt")
+              }
+            >
+              <Text size="sm">{t("toolbar.smartArt.convert")}</Text>
+            </SurfaceButton>
+          </Show>
           <For each={layouts}>
             {(layout) => (
               <SurfaceButton
@@ -97,6 +119,40 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
           }))}
           onChange={(layout) => doAction("setSmartArtLayout", { layout })}
         />
+        <Show when={size()}>
+          <NumberField
+            data-testid="editor-smartart-width"
+            label={t("toolbar.smartArt.width")}
+            min={1}
+            max={4096}
+            value={width() ?? size()?.width ?? ""}
+            onChange={setWidth}
+          />
+          <NumberField
+            data-testid="editor-smartart-height"
+            label={t("toolbar.smartArt.height")}
+            min={1}
+            max={4096}
+            value={height() ?? size()?.height ?? ""}
+            onChange={setHeight}
+          />
+          <SurfaceButton
+            data-testid="editor-smartart-resize"
+            disabled={width() === null && height() === null}
+            onClick={() => {
+              const current = size();
+              if (current)
+                doAction("resizeNativeSmartArt", {
+                  width: width() ?? current.width,
+                  height: height() ?? current.height,
+                });
+              setWidth(null);
+              setHeight(null);
+            }}
+          >
+            {t("toolbar.smartArt.resize")}
+          </SurfaceButton>
+        </Show>
         <SelectField
           label={t("toolbar.smartArt.node")}
           value={nodeId()}

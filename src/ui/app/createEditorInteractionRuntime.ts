@@ -1,3 +1,5 @@
+import { createNativeSmartArtResizeAdapter } from "@/app/controllers/nativeSmartArtResizeAdapter.js";
+import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
 import type { EditorClipboardActions } from "./createEditorClipboardActions.js";
 import {
   getSelectedImageRun,
@@ -768,6 +770,56 @@ function createEditorInteractionRuntimeImpl(
       height,
     };
   };
+  const selectedSmartArtBox = (): ReturnType<
+    typeof selectedAuthoredChartBox
+  > => {
+    caretBox();
+    if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
+      return null;
+    const selected = getSelectedAuthoredSmartArt(state);
+    const snapshot = chartSnapshot();
+    if (!selected || !snapshot) return null;
+    const hint = deps.caretHint();
+    const entry = resolvePlacedInstance(
+      (snapshot.inlineSmartArts ?? []).filter(
+        (o) =>
+          o.paragraphId === selected.paragraph.id &&
+          o.startOffset === selected.offset &&
+          o.endOffset === selected.offset + 1,
+      ),
+      hint && hint.paragraphId === selected.paragraph.id
+        ? {
+            pageIndex: hint.pageIndex,
+            columnIndex: hint.columnIndex,
+            tableCellKey: hint.tableCellKey,
+            top: hint.top,
+          }
+        : undefined,
+    );
+    if (!entry) return null;
+    const preview = deps.dragPreviewStore?.for(
+      entry.paragraphId,
+      entry.startOffset,
+    );
+    const width = preview?.frame?.width ?? entry.bounds.width;
+    const height = preview?.frame?.height ?? entry.bounds.height;
+    return {
+      paragraphId: entry.paragraphId,
+      startOffset: entry.startOffset,
+      left:
+        entry.bounds.left -
+        snapshot.surfaceRect.left +
+        (entry.bounds.width - width) / 2 +
+        (preview?.dx ?? 0),
+      top:
+        entry.bounds.top -
+        snapshot.surfaceRect.top +
+        (entry.bounds.height - height) / 2 +
+        (preview?.dy ?? 0),
+      width,
+      height,
+    };
+  };
   // OX-021 T: transient chart element selection (never serialized). The
   // first click selects the chart object; a later click on the already
   // selected chart selects the element under the pointer; Escape walks back.
@@ -972,6 +1024,47 @@ function createEditorInteractionRuntimeImpl(
     );
   };
 
+  const smartArtResize = createResizeSession(
+    createNativeSmartArtResizeAdapter((_state, paragraphId) =>
+      Math.min(
+        4096,
+        chartSnapshot()?.paragraphsById.get(paragraphId)?.[0]?.width ?? 4096,
+      ),
+    ),
+    {
+      state,
+      applyState,
+      updateHistoryState,
+      cloneState,
+      focusInput,
+      logger,
+      zoomFactor,
+      dragPreviewStore: deps.dragPreviewStore,
+      interactionCoordinator: deps.interactionCoordinator,
+    },
+  );
+  const startSmartArtResize = (
+    direction: ResizeHandleDirection,
+    event: PointerEvent,
+  ): void => {
+    const box = selectedSmartArtBox();
+    if (!box || deps.isReadOnly()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    smartArtResize.start(
+      box.paragraphId,
+      box.startOffset,
+      direction,
+      event,
+      cloneState(state),
+      {
+        center: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+        width: box.width,
+        height: box.height,
+        rotationDeg: 0,
+      },
+    );
+  };
   const imageOps = createEditorImageOperations({
     state,
     surfaceRef,
@@ -1083,6 +1176,7 @@ function createEditorInteractionRuntimeImpl(
   // teardown-only: it never writes canonical state or history.
   onCleanup((): void => {
     chartResize.stop();
+    smartArtResize.stop();
     chartMoveOps.cancelFloatingChartMove();
     imageOps.stopImageDrag();
     imageOps.stopImageResize();
@@ -1121,6 +1215,8 @@ function createEditorInteractionRuntimeImpl(
     updateChartProperties,
     selectedFloatingChartBox,
     startChartResize,
+    selectedSmartArtBox,
+    startSmartArtResize,
     anchorMarkerDrag,
     anchorDragTarget,
     anchorDragActive,

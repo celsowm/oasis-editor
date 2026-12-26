@@ -1,3 +1,7 @@
+import {
+  canConvertSelectedImportedSmartArt,
+  convertSelectedImportedSmartArt,
+} from "@/core/commands/nativeSmartArtConversion.js";
 import { getFocusParagraph } from "@/core/selection/rangeEditing.js";
 import { paragraphOffsetToPosition } from "@/core/model.js";
 import { insertShapeAtSelection } from "@/core/commands/shape.js";
@@ -25,6 +29,7 @@ import {
   insertNativeSmartArtAtSelection,
   promoteNativeSmartArtNode,
   removeNativeSmartArtNode,
+  resizeSelectedNativeSmartArtTo,
   setNativeSmartArtLayout,
   setNativeSmartArtNodeText,
 } from "@/core/commands/nativeSmartArt.js";
@@ -204,6 +209,19 @@ export function buildEssentialsDocument(
     },
     canEditNativeSmartArt: (): boolean =>
       getSelectedAuthoredSmartArt(options.state()) !== null,
+    getSelectedSmartArtSize: (): { width: number; height: number } | null => {
+      const selected = getSelectedAuthoredSmartArt(options.state());
+      const data = selected && getRunNativeSmartArt(selected.run);
+      return data ? { width: data.width, height: data.height } : null;
+    },
+    resizeNativeSmartArt: (size): void =>
+      options.applyTransactionalState((current): EditorState =>
+        resizeSelectedNativeSmartArtTo(current, size),
+      ),
+    canConvertImportedSmartArt: (): boolean =>
+      canConvertSelectedImportedSmartArt(options.state()),
+    convertImportedSmartArt: (): void =>
+      options.applyTransactionalState(convertSelectedImportedSmartArt),
     addNativeSmartArtShape: (shapeOptions: AddSmartArtShapeOptions): void =>
       options.applyTransactionalState((current): EditorState =>
         addNativeSmartArtShape(current, shapeOptions),

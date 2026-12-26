@@ -1,3 +1,4 @@
+import { createDefaultSmartArtData } from "@/core/commands/nativeSmartArt.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   createEditorDocument,
@@ -173,5 +174,18 @@ describe("authored native chart double-click opener (OX-021 G)", () => {
     h.surface.handleSurfacePointerDown(pointerDown(2));
     expect(h.openNativeChartData).not.toHaveBeenCalled();
     expect(h.startFloatingChartMove).toHaveBeenCalledOnce();
+  });
+  it("selects a SmartArt object without dispatching chart double-click or chart move", () => {
+    const state = buildState({
+      text: "\uFFFC",
+      nativeSmartArt: createDefaultSmartArtData(),
+    });
+    const old = chartHit(state);
+    const h = harness(state, { ...old, chart: undefined, smartArt: old.chart });
+    h.surface.handleSurfacePointerDown(pointerDown(2));
+    expect(h.state().selection.anchor.offset).toBe(0);
+    expect(h.state().selection.focus.offset).toBe(1);
+    expect(h.openNativeChartData).not.toHaveBeenCalled();
+    expect(h.startFloatingChartMove).not.toHaveBeenCalled();
   });
 });

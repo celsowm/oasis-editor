@@ -23,7 +23,9 @@ export function collectPdfFontFamilies(
       if (
         run.kind === "nativeChart" ||
         run.kind === "nativeSmartArt" ||
-        (run.kind === "opaque" && run.opaque.objectKind === "chart")
+        (run.kind === "opaque" &&
+          (run.opaque.objectKind === "chart" ||
+            run.opaque.objectKind === "diagram"))
       ) {
         families.add("Arial");
       }

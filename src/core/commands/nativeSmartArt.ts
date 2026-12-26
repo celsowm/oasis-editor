@@ -27,7 +27,10 @@ import {
   setSmartArtNodeText,
 } from "@/ooxml/word/smartArtModel.js";
 import { getRunNativeSmartArt } from "@/core/model/runKind.js";
-import { replaceAuthoredSmartArtModel } from "@/core/commands/nativeSmartArtReplace.js";
+import {
+  replaceAuthoredSmartArtData,
+  replaceAuthoredSmartArtModel,
+} from "@/core/commands/nativeSmartArtReplace.js";
 import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
 import { createEditorStyledRun } from "@/core/editorState.js";
 import { isSelectionCollapsed } from "@/core/selection.js";
@@ -354,4 +357,36 @@ export function insertNativeSmartArtAtSelection(
     nextParagraphs,
     withSelection(paragraphOffsetToPosition(nextParagraph, offset + 1)),
   );
+}
+
+export interface ResizeNativeSmartArtOptions {
+  width: number;
+  height: number;
+}
+
+/** Resize the selected authored inline diagram, in CSS pixels, as a single
+ * transaction. Rejected dimensions and unchanged values are no-ops. */
+export function resizeSelectedNativeSmartArtTo(
+  state: EditorState,
+  size: ResizeNativeSmartArtOptions,
+): EditorState {
+  const selected = getSelectedAuthoredSmartArt(state);
+  if (
+    !selected ||
+    selected.run.kind !== "nativeSmartArt" ||
+    !Number.isFinite(size.width) ||
+    !Number.isFinite(size.height) ||
+    size.width < 1 ||
+    size.height < 1 ||
+    size.width > 4096 ||
+    size.height > 4096
+  )
+    return state;
+  const data = selected.run.nativeSmartArt;
+  if (data.width === size.width && data.height === size.height) return state;
+  return replaceAuthoredSmartArtData(state, selected, {
+    ...data,
+    width: size.width,
+    height: size.height,
+  });
 }

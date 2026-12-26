@@ -108,6 +108,7 @@ export function buildCanvasLayoutSnapshot(
   const snapshotPages: CanvasSnapshotPage[] = [];
   const snapshotParagraphs: CanvasSnapshotParagraph[] = [];
   const chartPlacements: PlacedObjectPlacement[] = [];
+  const smartArtPlacements: PlacedObjectPlacement[] = [];
   const floatingChartPlacements: PlacedObjectPlacement[] = [];
   const hasOpaqueObjects = hasFloatingNativeCharts(state.document);
   const inlineImages: CanvasSnapshotInlineImage[] = [];
@@ -172,6 +173,7 @@ export function buildCanvasLayoutSnapshot(
       paragraphIndexById,
       snapshotParagraphs,
       chartPlacements,
+      smartArtPlacements,
       inlineImages,
       floatingImages,
       inlineTextBoxes,
@@ -288,6 +290,7 @@ export function buildCanvasLayoutSnapshot(
     paragraphs: snapshotParagraphs,
     paragraphsById,
     inlineCharts: buildObjectScene(chartPlacements),
+    inlineSmartArts: buildObjectScene(smartArtPlacements),
     floatingCharts: buildObjectScene(floatingChartPlacements),
     inlineImages,
     floatingImages,

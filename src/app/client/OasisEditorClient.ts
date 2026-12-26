@@ -43,7 +43,11 @@ import {
  */
 function documentFingerprint(document: EditorDocument): string | undefined {
   try {
-    return JSON.stringify(document);
+    // Native SmartArt nodes are ordered Maps; default JSON would erase them
+    // and incorrectly mark a node-text edit as clean.
+    return JSON.stringify(document, (_key, value) =>
+      value instanceof Map ? Array.from(value.entries()) : value,
+    );
   } catch {
     return undefined;
   }

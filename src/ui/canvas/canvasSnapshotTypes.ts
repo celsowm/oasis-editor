@@ -175,6 +175,7 @@ export interface CanvasLayoutSnapshot {
   paragraphsById: Map<string, CanvasSnapshotParagraph[]>;
   /** Qualified inline charts, in canonical object-scene coordinates. */
   inlineCharts?: PlacedObject[];
+  inlineSmartArts?: PlacedObject[];
   /** Page-layer floating charts in paint order, independent of inline charts. */
   floatingCharts?: PlacedObject[];
   inlineImages: CanvasSnapshotInlineImage[];

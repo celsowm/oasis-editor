@@ -115,7 +115,12 @@ export function cloneNativeSmartArtData(
 function cloneSmartArtModel(model: SmartArtModel): SmartArtModel {
   return {
     layout: model.layout,
-    nodes: new Map(model.nodes),
+    nodes: new Map(
+      Array.from(model.nodes, ([id, node]) => [
+        id,
+        { ...node, children: [...node.children] },
+      ]),
+    ),
     roots: [...model.roots],
     ...(model.relationshipId ? { relationshipId: model.relationshipId } : {}),
   };

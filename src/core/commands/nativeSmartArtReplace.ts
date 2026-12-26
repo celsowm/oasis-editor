@@ -5,6 +5,7 @@
  */
 
 import type {
+  EditorNativeSmartArtData,
   EditorParagraphNode,
   EditorState,
   EditorTextRun,
@@ -13,7 +14,7 @@ import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import { getParagraphs } from "@/core/model.js";
 import { cloneParagraph, cloneRun } from "@/core/document/clone.js";
 import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
-import { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
+import type { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import { normalizeSelection } from "@/core/selection.js";
 import { preserveSelectionByParagraphOffsets } from "@/core/selection/rangeEditing.js";
 
@@ -25,6 +26,18 @@ export function replaceAuthoredSmartArtModel(
   state: EditorState,
   selected: SelectedObjectRun,
   model: SmartArtModel,
+): EditorState {
+  if (selected.run.kind !== "nativeSmartArt") return state;
+  return replaceAuthoredSmartArtData(state, selected, {
+    ...selected.run.nativeSmartArt,
+    model,
+  });
+}
+
+export function replaceAuthoredSmartArtData(
+  state: EditorState,
+  selected: SelectedObjectRun,
+  data: EditorNativeSmartArtData,
 ): EditorState {
   const { paragraphIndex, run: targetRun } = selected;
   const paragraphs = getParagraphs(state);
@@ -42,10 +55,7 @@ export function replaceAuthoredSmartArtModel(
           run.id === targetRun.id && run.kind === "nativeSmartArt"
             ? {
                 ...run,
-                nativeSmartArt: {
-                  ...run.nativeSmartArt,
-                  model,
-                },
+                nativeSmartArt: data,
               }
             : cloneRun(run),
         ),

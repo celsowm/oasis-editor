@@ -5,6 +5,9 @@
  */
 
 import type { EditorState } from "@/core/model.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
+import { fieldSelectionProtected } from "@/core/document/fieldMutation.js";
+import type { SelectedObjectRun } from "./selectedObjectRun.js";
 import { getSelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 
 /**
@@ -14,9 +17,20 @@ import { getSelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
  */
 export function getSelectedAuthoredSmartArt(
   state: EditorState,
-): import("./selectedObjectRun.js").SelectedObjectRun | null {
+): SelectedObjectRun | null {
+  if (
+    isDocumentTextLocked(state) ||
+    fieldSelectionProtected(state) ||
+    state.trackChangesEnabled ||
+    state.document.settings?.documentProtection?.enforcement
+  )
+    return null;
   return getSelectedObjectRun(
     state,
-    (run): boolean => run.kind === "nativeSmartArt",
+    (run): boolean =>
+      run.kind === "nativeSmartArt" &&
+      !run.revision &&
+      !run.sdtWrappers?.length &&
+      !run.customXmlWrappers?.length,
   );
 }

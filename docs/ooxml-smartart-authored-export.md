@@ -68,3 +68,30 @@ The UI suite and production app build pass locally. A Playwright regression
 is provided for the actual ribbon authoring workflow; the cloud executor's
 Chromium binary was absent, and Playwright's browser download was unavailable,
 so that browser regression still requires CI qualification.
+
+## Source-preview and resize slice
+
+The same preview scene now renders qualified imported inline SmartArt from its
+owner-local OPC relationships. All four expected internal diagram parts must
+resolve, with matching content types and known layout. Ambiguous, external,
+malformed, or unsupported relationships retain the opaque placeholder; the
+preview never rewrites the input package.
+
+For a selected source diagram whose four parts and simple inline geometry
+exactly match Oasis's generated format, the ribbon offers explicit conversion
+to an editable authored run. The original source object is removed only
+through the existing authorized opaque-deletion audit; the newly generated
+replacement and dependency closure are separately audited. Ordinary preview
+and export without conversion preserve original bytes. Foreign/Word-resaved
+custom definitions remain read-only to avoid dropping formatting or caches.
+
+The SmartArt object participates in inline hit testing, selects its replacement
+character, and exposes the shared resize gesture handles plus width/height
+fields. The model transaction invalidates cached paragraph geometry and tracks
+node-only changes in the dirty fingerprint. The test suite validates source
+preservation, conversion and edited export, selection without chart dispatch,
+dimension changes, PDF labels, and the resize adapter. A production smoke
+regression and extended OpenXML validator corpus now cover the actual feature.
+Actual Word desktop execution and browser handle parity remain pending
+qualification; direct inner-node clicking and unsupported imported layouts
+are not yet covered.

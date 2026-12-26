@@ -31,6 +31,7 @@ import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/export
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { attachDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
 import { insertDateField } from "@/core/commands/fieldDate.js";
+import { insertNativeSmartArtAtSelection } from "@/core/commands/nativeSmartArt.js";
 import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
 import {
   insertCommentAtSelection,
@@ -416,26 +417,43 @@ describe.skipIf(!out)("OOXML extended characterization corpus", () => {
     const chartState = insertNativeChartAtSelection(caretState, {
       kind: "barChart",
     });
-    const authoredBytes = await exportEditorDocumentToDocx(
-      chartState.document,
-    );
+    const authoredBytes = await exportEditorDocumentToDocx(chartState.document);
     await writeFile(
       join(dir, "chart-authored.docx"),
       new Uint8Array(authoredBytes),
     );
 
+    // Native SmartArt parts must be valid at the package and SDK level, not
+    // merely individually well-formed DiagramML XML fragments.
+    let diagrams = body();
+    for (const layout of [
+      "orgChart",
+      "process",
+      "cycle",
+      "pyramid",
+      "list",
+      "hierarchy",
+      "matrix",
+      "relationship",
+    ]) {
+      diagrams = insertNativeSmartArtAtSelection(diagrams, { layout });
+    }
+    await save(
+      "smartart-authored.docx",
+      diagrams.document,
+      "word/document.xml",
+      "<dgm:relIds",
+    );
+
     // OX-021 Slice J: source-backed chart DOCX round trip should pass validation.
     const sourceFixture = await buildDocxFixture({ source: "ref" });
-    const importedDoc = await importDocxToEditorDocument(
-      sourceFixture.buffer,
-    );
+    const importedDoc = await importDocxToEditorDocument(sourceFixture.buffer);
     const attached = await attachDocxSourcePackage(
       importedDoc,
       sourceFixture.buffer,
     );
-    const sourceBacked = await exportEditorDocumentToDocxPreservingSource(
-      attached,
-    );
+    const sourceBacked =
+      await exportEditorDocumentToDocxPreservingSource(attached);
     await writeFile(
       join(dir, "chart-source-backed.docx"),
       new Uint8Array(sourceBacked),

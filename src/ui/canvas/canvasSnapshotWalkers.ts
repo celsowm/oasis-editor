@@ -1,3 +1,4 @@
+import { collectInlineSmartArtPlacements } from "./canvasSmartArtPlacements.js";
 import {
   getParagraphText,
   resolveEffectiveParagraphStyle,
@@ -63,6 +64,7 @@ export interface SnapshotWalkContext {
   paragraphIndexById: Map<string, number>;
   snapshotParagraphs: CanvasSnapshotParagraph[];
   chartPlacements?: PlacedObjectPlacement[];
+  smartArtPlacements?: PlacedObjectPlacement[];
   inlineImages: CanvasSnapshotInlineImage[];
   floatingImages: CanvasSnapshotFloatingImage[];
   inlineTextBoxes: CanvasSnapshotInlineTextBox[];
@@ -263,6 +265,20 @@ export function collectSnapshotParagraph(
   ) {
     ctx.chartPlacements.push(
       ...collectInlineChartPlacements({
+        source: state.document.sourcePackage,
+        lines: block.layout.lines,
+        paragraphId,
+        pageIndex: page.index,
+        columnIndex: block.columnIndex,
+        zone,
+        originLeft: blockContentLeft,
+        originTop: lineTopOffset + getParagraphBorderInsets(paragraphStyle).top,
+      }),
+    );
+  }
+  if (ctx.smartArtPlacements && !block.layout.displayOffsetMap) {
+    ctx.smartArtPlacements.push(
+      ...collectInlineSmartArtPlacements({
         source: state.document.sourcePackage,
         lines: block.layout.lines,
         paragraphId,
@@ -502,6 +518,21 @@ export function collectSnapshotTable(
         ctx.chartPlacements.push(
           ...collectInlineChartPlacements({
             source: undefined,
+            lines: paragraphLayout.lines,
+            paragraphId,
+            pageIndex: page.index,
+            columnIndex: block.columnIndex,
+            tableCellKey: `${cell.tableId}:${toDocumentRowIndex(cell.rowIndex)}:${cell.cellIndex}`,
+            zone,
+            originLeft: paragraphLayout.originX,
+            originTop: paragraphLayout.originY,
+          }),
+        );
+      }
+      if (ctx.smartArtPlacements && !isVerticalCell) {
+        ctx.smartArtPlacements.push(
+          ...collectInlineSmartArtPlacements({
+            // Source-backed diagrams in repeated table cells remain conservative.
             lines: paragraphLayout.lines,
             paragraphId,
             pageIndex: page.index,

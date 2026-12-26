@@ -1,6 +1,6 @@
 // ECMA-376 DiagramML data model (CT_DataModel, CT_Pt and CT_Cxn).
 // The document point is separate from the user-visible forest.
-import type { SmartArtModel, SmartArtLayout } from "./smartArtModel.js";
+import type { SmartArtModel, SmartArtLayout } from "./smartArtTypes.js";
 
 export const DIAGRAM_NS =
   "http://schemas.openxmlformats.org/drawingml/2006/diagram";

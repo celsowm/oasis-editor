@@ -288,6 +288,10 @@ export interface EssentialsDocumentCapability {
   canEditNativeChartData: () => boolean;
   /** True when the selected complete object is an editable authored SmartArt. */
   canEditNativeSmartArt: () => boolean;
+  canConvertImportedSmartArt: () => boolean;
+  convertImportedSmartArt: () => void;
+  getSelectedSmartArtSize: () => { width: number; height: number } | null;
+  resizeNativeSmartArt: (size: { width: number; height: number }) => void;
   /** Returns the selected authored SmartArt's model, or null when none is selected. */
   getSelectedNativeSmartArtModel: () => SmartArtModel | null;
   /** Add a new SmartArt shape (node) to the selected diagram. */

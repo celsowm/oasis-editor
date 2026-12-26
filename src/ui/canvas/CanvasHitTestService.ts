@@ -63,6 +63,7 @@ export interface SurfaceHit {
   tableCellAnchorPosition?: EditorPosition;
   caretViewport?: { left: number; top: number; height: number };
   chart?: SurfaceHitImage;
+  smartArt?: SurfaceHitImage;
   image?: SurfaceHitImage;
   textBox?: SurfaceHitTextBox;
 }
@@ -480,7 +481,7 @@ export function resolveCanvasSurfaceHitAtPoint(
             top: chart.bounds.top,
             height: chart.bounds.height,
           },
-          chart: {
+          [chart.kind === "smartArt" ? "smartArt" : "chart"]: {
             paragraphId: chart.paragraphId,
             paragraphOffset: chart.startOffset,
             startOffset: chart.startOffset,
@@ -644,6 +645,18 @@ export function resolveCanvasSurfaceHitAtPoint(
       ),
     );
     if (inlineChartHit) return inlineChartHit;
+  }
+
+  if (snapshot.inlineSmartArts?.length) {
+    const diagramHit = resolveChartHit(
+      hitTestPlacedObjects(
+        snapshot.inlineSmartArts.filter(
+          (object) => object.pageIndex === page.index && object.zone === zone,
+        ),
+        { x: clientX, y: clientY },
+      ),
+    );
+    if (diagramHit) return diagramHit;
   }
 
   const zoneParagraphs = snapshot.paragraphs.filter(

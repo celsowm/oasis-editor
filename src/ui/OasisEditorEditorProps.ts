@@ -78,6 +78,13 @@ export interface OasisEditorEditorOverlayProps {
   onChartPropertiesChange?: (
     options: import("@/core/commands/nativeChartData.js").UpdateNativeChartPropertiesOptions,
   ) => void;
+  selectedSmartArtBox?: Accessor<
+    import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null
+  >;
+  onSmartArtResizeStart?: (
+    direction: ResizeHandleDirection,
+    event: PointerEvent,
+  ) => void;
   onChartResizeStart?: (
     direction: ResizeHandleDirection,
     event: PointerEvent,

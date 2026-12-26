@@ -485,6 +485,28 @@ export function buildDocumentAndBrowserCommands({
         };
       },
     ),
+    resizeNativeSmartArt: actionCommand(
+      "resizeNativeSmartArt",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        const size = p as { width: number; height: number };
+        document.resizeNativeSmartArt(size);
+      },
+      (): {
+        isEnabled: boolean;
+        value: { width: number; height: number } | null;
+      } => ({
+        isEnabled: document.getSelectedSmartArtSize() !== null,
+        value: document.getSelectedSmartArtSize(),
+      }),
+    ),
+    convertImportedSmartArt: actionCommand(
+      "convertImportedSmartArt",
+      (): void => document.convertImportedSmartArt(),
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.canConvertImportedSmartArt(),
+      }),
+    ),
     addSmartArtShape: actionCommand(
       "addSmartArtShape",
       (p): void => {

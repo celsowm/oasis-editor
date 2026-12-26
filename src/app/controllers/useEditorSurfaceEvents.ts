@@ -839,7 +839,8 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       hit.insideTextLine &&
       !hit.image &&
       !hit.textBox &&
-      !hit.chart
+      !hit.chart &&
+      !hit.smartArt
     ) {
       const next = resolveTocLinkNavigation(
         state,
@@ -859,6 +860,7 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     // the same motion is a scroll, and there is no modifier to tell them apart.
     if (
       !hit.chart &&
+      !hit.smartArt &&
       !isTouch(event) &&
       deps.textDrag?.tryStartTextDrag(event, hit)
     ) {
@@ -873,6 +875,30 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
 
     if (isZoneTransition) {
       handleZoneTransitionDown(state, hit, clickDetail);
+      return;
+    }
+    if (hit.smartArt && paragraph) {
+      const start = paragraphOffsetToPosition(
+        paragraph,
+        hit.smartArt.startOffset,
+      );
+      const end = paragraphOffsetToPosition(paragraph, hit.smartArt.endOffset);
+      dragAnchor = null;
+      applyWithZone(
+        state,
+        hit.zone,
+        setSelection(state, { anchor: start, focus: end }),
+        start,
+      );
+      reportObjectInstanceHint(
+        hit,
+        hit.smartArt.startOffset,
+        hit.smartArt.top,
+        hit.smartArt.pageIndex,
+        hit.smartArt.tableCellKey,
+      );
+      stopDragging();
+      deps.focusInputAfterPointerSelection();
       return;
     }
     if (hit.chart && paragraph) {
