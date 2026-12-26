@@ -1,16 +1,6 @@
-import { getSelectedSourceBackedSmartArt } from "@/core/commands/nativeSmartArtSourceText.js";
-import {
-  hitTestSmartArtNode,
-  layoutNativeSmartArt,
-} from "@/ooxml/word/nativeSmartArtLayout.js";
-import { createNativeSmartArtResizeAdapter } from "@/app/controllers/nativeSmartArtResizeAdapter.js";
-import {
-  getSelectedAuthoredSmartArt,
-  getSelectedEditableSmartArt,
-  getSelectedSmartArtNodeId,
-  selectSmartArtNode,
-  stepSelectedSmartArtNode,
-} from "@/core/commands/nativeSmartArtSelection.js";
+import { createChartInteraction } from "./createChartInteraction.js";
+import { createSmartArtInteraction } from "./createSmartArtInteraction.js";
+import type { DiagramInteractionDeps } from "./diagramInteraction.js";
 import type { EditorClipboardActions } from "./createEditorClipboardActions.js";
 import {
   getSelectedImageRun,
@@ -20,11 +10,6 @@ import {
   getSelectedTextBoxRun,
   setSelectedFloatingTextBoxOffset,
 } from "@/core/commands/textBox.js";
-import { createResizeSession } from "@/app/controllers/createResizeSession.js";
-import { createNativeChartResizeAdapter } from "@/app/controllers/nativeChartResizeAdapter.js";
-import { getResizableNativeChart } from "@/core/commands/nativeChartResize.js";
-import { resolvePlacedInstance } from "@/layoutProjection/objectScene.js";
-import type { ResizeHandleDirection } from "@/ui/resizeGeometry.js";
 import { cloneEditorState } from "@/core/cloneState.js";
 import type {
   EditorEditingZone,
@@ -47,7 +32,6 @@ import { createEditorAnchorMarkerDrag } from "@/app/controllers/useEditorAnchorM
 import { useEditorInteractionWiring } from "./useEditorInteractionWiring.js";
 import { createEditorFormatPainter } from "./createEditorFormatPainter.js";
 import type { createEditorDocumentRuntime } from "./createEditorDocumentRuntime.js";
-import { getSelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { SelectedObjectRun } from "@/core/commands/selectedObjectRun.js";
 import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
 import {
@@ -56,18 +40,6 @@ import {
 } from "@/core/geometry/objectSnap.js";
 import type { AnchorDragTarget, CaretBox } from "@/ui/editorUiTypes.js";
 import { createSignal, onCleanup } from "solid-js";
-import type { ChartElement } from "@/ooxml/word/nativeChartElements.js";
-import { resolveChartStyle } from "@/ooxml/word/nativeChartPreviewStyle.js";
-import {
-  updateSelectedNativeChartProperties,
-  type UpdateNativeChartPropertiesOptions,
-} from "@/core/commands/nativeChartData.js";
-import type { ChartInspectorState } from "@/ui/overlays/ChartFormatInspector.js";
-import {
-  chartElementsFor,
-  resolveChartElementAt,
-  stepChartElement,
-} from "@/ui/app/chartElementSelection.js";
 import type { DragPreviewStore } from "@/ui/canvas/dragPreview.js";
 import type { InteractionCoordinator } from "@/app/controllers/interactionCoordinator.js";
 import type { FloatingReanchorTarget } from "@/app/controllers/useEditorAnchorMarker.js";
@@ -666,489 +638,52 @@ function createEditorInteractionRuntimeImpl(
     return resolveSurfaceHitAtPoint(clientX, clientY)?.position ?? null;
   };
 
-  const chartSnapshot = () => {
-    const surface = surfaceRef();
-    return surface
-      ? canvasSnapshotProvider.getCanvasLayoutSnapshot({
-          surface,
-          state,
-          documentLayout: documentLayout(),
-          zoomFactor: zoomFactor(),
-        })
-      : null;
+  const diagramDeps: DiagramInteractionDeps = {
+    state,
+    applyState,
+    updateHistoryState,
+    cloneState,
+    focusInput,
+    logger,
+    zoomFactor,
+    isReadOnly,
+    caretBox,
+    caretHint: deps.caretHint,
+    dragPreviewStore: deps.dragPreviewStore,
+    interactionCoordinator: deps.interactionCoordinator,
+    getSnapshot: () => {
+      const surface = surfaceRef();
+      return surface
+        ? canvasSnapshotProvider.getCanvasLayoutSnapshot({
+            surface,
+            state,
+            documentLayout: documentLayout(),
+            zoomFactor: zoomFactor(),
+          })
+        : null;
+    },
   };
-  const selectedChartBox = () => {
-    // Track the same layout/caret lifecycle as the other overlay accessors.
-    caretBox();
-    const selected = getResizableNativeChart(state);
-    if (!selected || selected.run.kind !== "opaque" || deps.isReadOnly())
-      return null;
-    const snapshot = chartSnapshot();
-    if (!snapshot) return null;
-    const entry = resolvePlacedInstance(
-      (snapshot.inlineCharts ?? []).filter(
-        (o) =>
-          o.paragraphId === selected.paragraph.id &&
-          o.startOffset === selected.offset,
-      ),
-      { pageIndex: deps.caretHint()?.pageIndex },
-    );
-    if (!entry) return null;
-    const preview = deps.dragPreviewStore?.for(
-      entry.paragraphId,
-      entry.startOffset,
-    );
-    const bounds = entry.bounds;
-    const width = preview?.frame?.width ?? bounds.width;
-    const height = preview?.frame?.height ?? bounds.height;
-    return {
-      paragraphId: entry.paragraphId,
-      startOffset: entry.startOffset,
-      left:
-        bounds.left -
-        snapshot.surfaceRect.left +
-        (bounds.width - width) / 2 +
-        (preview?.dx ?? 0),
-      top:
-        bounds.top -
-        snapshot.surfaceRect.top +
-        (bounds.height - height) / 2 +
-        (preview?.dy ?? 0),
-      width,
-      height,
-    };
-  };
-  const selectedAuthoredChartBox = (): {
-    paragraphId: string;
-    startOffset: number;
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null => {
-    caretBox();
-    if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
-      return null;
-    const selected = getResizableNativeChart(state);
-    if (!selected || selected.run.kind !== "nativeChart") return null;
-    const snapshot = chartSnapshot();
-    if (!snapshot) return null;
-    const hint = deps.caretHint();
-    const floating = Boolean(selected.run.nativeChart.floating);
-    const entry = resolvePlacedInstance(
-      (floating
-        ? snapshot.floatingCharts
-        : (snapshot.inlineCharts ?? [])
-      )?.filter(
-        (object) =>
-          object.paragraphId === selected.paragraph.id &&
-          object.startOffset === selected.offset &&
-          object.endOffset === selected.offset + 1,
-      ) ?? [],
-      hint && hint.paragraphId === selected.paragraph.id
-        ? {
-            pageIndex: hint.pageIndex,
-            columnIndex: hint.columnIndex,
-            tableCellKey: hint.tableCellKey,
-            top: hint.top,
-          }
-        : undefined,
-    );
-    if (!entry) return null;
-    // Move and resize gestures preview live: the frame and handles follow
-    // the pointer (centre-anchored delta, like the opaque chart box above)
-    // while canonical state stays at the gesture origin until release.
-    const preview = deps.dragPreviewStore?.for(
-      entry.paragraphId,
-      entry.startOffset,
-    );
-    const width = preview?.frame?.width ?? entry.bounds.width;
-    const height = preview?.frame?.height ?? entry.bounds.height;
-    return {
-      paragraphId: entry.paragraphId,
-      startOffset: entry.startOffset,
-      left:
-        entry.bounds.left -
-        snapshot.surfaceRect.left +
-        (entry.bounds.width - width) / 2 +
-        (preview?.dx ?? 0),
-      top:
-        entry.bounds.top -
-        snapshot.surfaceRect.top +
-        (entry.bounds.height - height) / 2 +
-        (preview?.dy ?? 0),
-      width,
-      height,
-    };
-  };
-  const selectedSmartArtBox = ():
-    | (NonNullable<ReturnType<typeof selectedAuthoredChartBox>> & {
-        sourceBacked: boolean;
-      })
-    | null => {
-    caretBox();
-    if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
-      return null;
-    const authored = getSelectedAuthoredSmartArt(state);
-    const selected = authored ?? getSelectedSourceBackedSmartArt(state);
-    const sourceBacked = !authored;
-    const snapshot = chartSnapshot();
-    if (!selected || !snapshot) return null;
-    const hint = deps.caretHint();
-    const entry = resolvePlacedInstance(
-      (snapshot.inlineSmartArts ?? []).filter(
-        (o) =>
-          o.paragraphId === selected.paragraph.id &&
-          o.startOffset === selected.offset &&
-          o.endOffset === selected.offset + 1,
-      ),
-      hint && hint.paragraphId === selected.paragraph.id
-        ? {
-            pageIndex: hint.pageIndex,
-            columnIndex: hint.columnIndex,
-            tableCellKey: hint.tableCellKey,
-            top: hint.top,
-          }
-        : undefined,
-    );
-    if (!entry) return null;
-    const preview = sourceBacked
-      ? undefined
-      : deps.dragPreviewStore?.for(entry.paragraphId, entry.startOffset);
-    const width = preview?.frame?.width ?? entry.bounds.width;
-    const height = preview?.frame?.height ?? entry.bounds.height;
-    return {
-      paragraphId: entry.paragraphId,
-      startOffset: entry.startOffset,
-      sourceBacked: sourceBacked,
-      left:
-        entry.bounds.left -
-        snapshot.surfaceRect.left +
-        (entry.bounds.width - width) / 2 +
-        (preview?.dx ?? 0),
-      top:
-        entry.bounds.top -
-        snapshot.surfaceRect.top +
-        (entry.bounds.height - height) / 2 +
-        (preview?.dy ?? 0),
-      width,
-      height,
-    };
-  };
-  // The resize overlay captures pointer events after object selection, so its
-  // body must hit-test the same diagram scene rather than falling through to
-  // chart handlers or interpreting unscaled CSS coordinates as local pixels.
-  const selectSmartArtNodeAtOverlay = (
-    event: PointerEvent & { currentTarget: HTMLElement },
-  ): void => {
-    const selected = getSelectedAuthoredSmartArt(state);
-    const box = selectedSmartArtBox();
-    if (selected?.run.kind !== "nativeSmartArt" || !box || deps.isReadOnly())
-      return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const local = {
-      x: ((event.clientX - rect.left) * box.width) / rect.width,
-      y: ((event.clientY - rect.top) * box.height) / rect.height,
-    };
-    const scene = layoutNativeSmartArt(
-      selected.run.nativeSmartArt.model,
-      box.width,
-      box.height,
-    );
-    const hit = hitTestSmartArtNode(scene, local);
-    applyState(selectSmartArtNode(state, hit?.id));
-    focusInput();
-  };
-  // OX-021 T: transient chart element selection (never serialized). The
-  // first click selects the chart object; a later click on the already
-  // selected chart selects the element under the pointer; Escape walks back.
-  const [chartElementId, setChartElementId] = createSignal<string | null>(null);
-  let chartWasSelectedAtPress = false;
-  const authoredChartElements = (): {
-    box: NonNullable<ReturnType<typeof selectedAuthoredChartBox>>;
-    elements: ChartElement[];
-  } | null => {
-    const selected = getResizableNativeChart(state);
-    if (!selected || selected.run.kind !== "nativeChart") return null;
-    const box = selectedAuthoredChartBox();
-    if (!box) return null;
-    const chart = selected.run.nativeChart;
-    return {
-      box,
-      elements: chartElementsFor(
-        chart.model,
-        chart.width,
-        chart.height,
-        state.document.design?.themeData,
-      ),
-    };
-  };
-  const selectedChartElementBox = (): {
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null => {
-    const id = chartElementId();
-    if (!id) return null;
-    const resolved = authoredChartElements();
-    const element = resolved?.elements.find((e) => e.id === id);
-    if (!resolved || !element) return null;
-    return {
-      left: resolved.box.left + element.bounds.x,
-      top: resolved.box.top + element.bounds.y,
-      width: element.bounds.width,
-      height: element.bounds.height,
-    };
-  };
-  const chartInspector = (): ChartInspectorState | null => {
-    const id = chartElementId();
-    const resolved = id ? authoredChartElements() : null;
-    const element = resolved?.elements.find((e) => e.id === id);
-    const selected = getResizableNativeChart(state);
-    if (!resolved || !element || selected?.run.kind !== "nativeChart") {
-      return null;
-    }
-    const model = selected.run.nativeChart.model;
-    const series =
-      element.series === undefined
-        ? undefined
-        : model.series.find((s) => s.index === element.series);
-    const position = series ? model.series.indexOf(series) : -1;
-    const style = resolveChartStyle(state.document.design?.themeData, model);
-    return {
-      left: resolved.box.left + resolved.box.width + 12,
-      // Clear of the floating layout-options button at the chart corner.
-      top: resolved.box.top + 40,
-      role: element.role,
-      ...(series ? { series: series.index } : {}),
-      ...(series?.name ? { seriesName: series.name } : {}),
-      ...(position >= 0 ? { seriesColor: style.seriesColors[position] } : {}),
-      model,
-    };
-  };
-  const updateChartProperties = (
-    options: UpdateNativeChartPropertiesOptions,
-  ): void => {
-    applyTransactionalState((current) =>
-      updateSelectedNativeChartProperties(current, options),
-    );
-  };
-  const capturePress = (event: PointerEvent): void => {
-    if (event.button !== 0) return;
-    chartWasSelectedAtPress = Boolean(selectedAuthoredChartBox());
-  };
-  const captureEscape = (event: KeyboardEvent): void => {
-    // Node selection is view-only. Give keyboard users the same node walk
-    // without hijacking arrow keys in the toolbar's text/number inputs.
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    const editingField =
-      target?.closest("input,textarea,select,[contenteditable=true]") &&
-      target?.getAttribute("data-testid") !== "editor-input";
-    if (!editingField && !deps.isReadOnly()) {
-      const editable = getSelectedEditableSmartArt(state);
-      const selected = editable?.selected;
-      const current = getSelectedSmartArtNodeId(state);
-      if (editable && selected) {
-        if (current && event.key === "Escape") {
-          applyState(selectSmartArtNode(state, undefined));
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        const enter = !current && event.altKey && event.key === "ArrowDown";
-        const step =
-          current && !event.altKey && !event.ctrlKey && !event.metaKey
-            ? event.key === "ArrowRight" || event.key === "ArrowDown"
-              ? 1
-              : event.key === "ArrowLeft" || event.key === "ArrowUp"
-                ? -1
-                : 0
-            : 0;
-        if (enter || step) {
-          const next = stepSelectedSmartArtNode(state, step === -1 ? -1 : 1);
-          if (next.smartArtNodeSelection) {
-            applyState(next);
-            event.preventDefault();
-            event.stopPropagation();
-            return;
-          }
-        }
-      }
-    }
-
-    if (event.key === "Escape" && chartElementId()) {
-      setChartElementId(null);
+  const chart = createChartInteraction({
+    ...diagramDeps,
+    surfaceRef,
+    zoomFactor,
+    applyTransactionalState,
+  });
+  const smartArt = createSmartArtInteraction(diagramDeps);
+  const captureDiagramKey = (event: KeyboardEvent): void => {
+    if (smartArt.handleKey(event) || chart.handleKey(event)) {
       event.preventDefault();
       event.stopPropagation();
-      return;
     }
-    // Keyboard alternative to clicking: Alt+ArrowDown enters the element
-    // walk from a selected chart; arrows then step through the elements.
-    const current = chartElementId();
-    const enter = !current && event.altKey && event.key === "ArrowDown";
-    const step =
-      current && !event.altKey && !event.ctrlKey && !event.metaKey
-        ? event.key === "ArrowRight" || event.key === "ArrowDown"
-          ? 1
-          : event.key === "ArrowLeft" || event.key === "ArrowUp"
-            ? -1
-            : 0
-        : 0;
-    if (!enter && !step) return;
-    const resolved = authoredChartElements();
-    if (!resolved) return;
-    const next = stepChartElement(resolved.elements, current, step || 1);
-    if (!next) return;
-    setChartElementId(next.id);
-    event.preventDefault();
-    event.stopPropagation();
   };
   if (typeof document !== "undefined") {
-    document.addEventListener("pointerdown", capturePress, true);
-    document.addEventListener("keydown", captureEscape, true);
+    document.addEventListener("pointerdown", chart.capturePress, true);
+    document.addEventListener("keydown", captureDiagramKey, true);
     onCleanup((): void => {
-      document.removeEventListener("pointerdown", capturePress, true);
-      document.removeEventListener("keydown", captureEscape, true);
+      document.removeEventListener("pointerdown", chart.capturePress, true);
+      document.removeEventListener("keydown", captureDiagramKey, true);
     });
   }
-  const updateChartElementSelection = (event: PointerEvent): void => {
-    const resolved = chartWasSelectedAtPress ? authoredChartElements() : null;
-    const surface = surfaceRef();
-    if (!resolved || !surface) {
-      setChartElementId(null);
-      return;
-    }
-    const rect = surface.getBoundingClientRect();
-    const zoom = zoomFactor() > 0 ? zoomFactor() : 1;
-    const localX = (event.clientX - rect.left) / zoom - resolved.box.left;
-    const localY = (event.clientY - rect.top) / zoom - resolved.box.top;
-    const hit = resolveChartElementAt(resolved.elements, localX, localY);
-    setChartElementId(hit ? hit.id : null);
-  };
-  const selectedFloatingChartBox = () => {
-    caretBox();
-    if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
-      return null;
-    const selected = getSelectedObjectRun(
-      state,
-      (run) =>
-        run.kind === "opaque" &&
-        run.opaque.objectKind === "chart" &&
-        run.opaque.placement === "anchor",
-    );
-    if (!selected) return null;
-    const snapshot = chartSnapshot();
-    if (!snapshot) return null;
-    const entry = resolvePlacedInstance(
-      (snapshot.floatingCharts ?? []).filter(
-        (object) =>
-          object.paragraphId === selected.paragraph.id &&
-          object.startOffset === selected.offset,
-      ),
-      { pageIndex: deps.caretHint()?.pageIndex },
-    );
-    if (!entry) return null;
-    const preview = deps.dragPreviewStore?.for(
-      entry.paragraphId,
-      entry.startOffset,
-    );
-    return {
-      left: entry.bounds.left - snapshot.surfaceRect.left + (preview?.dx ?? 0),
-      top: entry.bounds.top - snapshot.surfaceRect.top + (preview?.dy ?? 0),
-      width: entry.bounds.width,
-      height: entry.bounds.height,
-    };
-  };
-  const chartResize = createResizeSession(
-    createNativeChartResizeAdapter((_state, paragraphId) => {
-      const width =
-        chartSnapshot()?.paragraphsById.get(paragraphId)?.[0]?.width;
-      return Math.min(4096, width ?? 4096);
-    }),
-    {
-      state,
-      applyState,
-      updateHistoryState,
-      cloneState,
-      focusInput,
-      logger,
-      zoomFactor,
-      dragPreviewStore: deps.dragPreviewStore,
-      interactionCoordinator: deps.interactionCoordinator,
-    },
-  );
-  const startChartResize = (
-    direction: ResizeHandleDirection,
-    event: PointerEvent,
-  ): void => {
-    const box = selectedChartBox() ?? selectedAuthoredChartBox();
-    if (!box || deps.isReadOnly()) return;
-    event.preventDefault();
-    event.stopPropagation();
-    chartResize.start(
-      box.paragraphId,
-      box.startOffset,
-      direction,
-      event,
-      cloneState(state),
-      {
-        center: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
-        width: box.width,
-        height: box.height,
-        rotationDeg: 0,
-      },
-    );
-  };
-
-  const smartArtResize = createResizeSession(
-    createNativeSmartArtResizeAdapter((_state, paragraphId) =>
-      Math.min(
-        4096,
-        chartSnapshot()?.paragraphsById.get(paragraphId)?.[0]?.width ?? 4096,
-      ),
-    ),
-    {
-      state,
-      applyState,
-      updateHistoryState,
-      cloneState,
-      focusInput,
-      logger,
-      zoomFactor,
-      dragPreviewStore: deps.dragPreviewStore,
-      interactionCoordinator: deps.interactionCoordinator,
-    },
-  );
-  const startSmartArtResize = (
-    direction: ResizeHandleDirection,
-    event: PointerEvent,
-  ): void => {
-    const box = selectedSmartArtBox();
-    if (
-      !box ||
-      box.sourceBacked ||
-      deps.isReadOnly() ||
-      !getSelectedAuthoredSmartArt(state)
-    )
-      return;
-    event.preventDefault();
-    event.stopPropagation();
-    smartArtResize.start(
-      box.paragraphId,
-      box.startOffset,
-      direction,
-      event,
-      cloneState(state),
-      {
-        center: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
-        width: box.width,
-        height: box.height,
-        rotationDeg: 0,
-      },
-    );
-  };
   const imageOps = createEditorImageOperations({
     state,
     surfaceRef,
@@ -1259,8 +794,8 @@ function createEditorInteractionRuntimeImpl(
   // test disposing mid-rotate caught the stranded cursor rule). Stop is
   // teardown-only: it never writes canonical state or history.
   onCleanup((): void => {
-    chartResize.stop();
-    smartArtResize.stop();
+    chart.stopResize();
+    smartArt.stopResize();
     chartMoveOps.cancelFloatingChartMove();
     imageOps.stopImageDrag();
     imageOps.stopImageResize();
@@ -1284,7 +819,7 @@ function createEditorInteractionRuntimeImpl(
       return;
     }
     styleController.clearPendingCaretTextStyle();
-    updateChartElementSelection(event);
+    chart.updateChartElementSelection(event);
     event.preventDefault();
     focusInput();
   };
@@ -1292,16 +827,16 @@ function createEditorInteractionRuntimeImpl(
   return {
     selectedImageRun,
     selectedTextBoxRun,
-    selectedChartBox,
-    selectedAuthoredChartBox,
-    selectedChartElementBox,
-    chartInspector,
-    updateChartProperties,
-    selectedFloatingChartBox,
-    startChartResize,
-    selectedSmartArtBox,
-    startSmartArtResize,
-    selectSmartArtNodeAtOverlay,
+    selectedChartBox: chart.selectedChartBox,
+    selectedAuthoredChartBox: chart.selectedAuthoredChartBox,
+    selectedChartElementBox: chart.selectedChartElementBox,
+    chartInspector: chart.chartInspector,
+    updateChartProperties: chart.updateChartProperties,
+    selectedFloatingChartBox: chart.selectedFloatingChartBox,
+    startChartResize: chart.startChartResize,
+    selectedSmartArtBox: smartArt.selectedSmartArtBox,
+    startSmartArtResize: smartArt.startSmartArtResize,
+    selectSmartArtNodeAtOverlay: smartArt.selectSmartArtNodeAtOverlay,
     anchorMarkerDrag,
     anchorDragTarget,
     anchorDragActive,
