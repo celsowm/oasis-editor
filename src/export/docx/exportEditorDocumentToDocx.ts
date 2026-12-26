@@ -56,6 +56,10 @@ import {
 } from "@/ooxml/word/opaqueObjects.js";
 import { planOpaqueStoryRelocation } from "@/ooxml/word/opaqueStoryRelocation.js";
 import { normalizeOpcPartPath } from "@/ooxml/opc/packageXml.js";
+import {
+  serializeNativeSmartArtParts,
+  smartArtPartDescriptors,
+} from "./nativeSmartArtXml.js";
 import { serializeNativeChartXml } from "./nativeChartXml.js";
 import { normalizeAuthoredChartFloating } from "@/core/nativeChartFloating.js";
 
@@ -69,6 +73,7 @@ function buildPartContext(
   const imageMap = new Map<string, string>();
   const charts: DocContext["charts"] = [];
   const chartMap = new Map<string, string>();
+  const smartArts: DocContext["smartArts"] = [];
   const textBoxDocPrIds = new Map<string, number>();
   const hyperlinks: Array<{ rId: string; href: string }> = [];
   const hyperlinkMap = new Map<string, string>();
@@ -126,6 +131,34 @@ function buildPartContext(
           xml: serializeNativeChartXml(chart.model),
         });
         chartMap.set(run.id, rId);
+      }
+
+      if (
+        run.kind === "nativeSmartArt" &&
+        !smartArts.some((entry) => entry.runId === run.id)
+      ) {
+        let number = state.nextSmartArtId;
+        while (
+          smartArtPartDescriptors(number).some(
+            (part) =>
+              state.occupiedPartPaths?.has(part.path) ||
+              state.occupiedRelationshipIds?.has(part.rId),
+          )
+        )
+          number++;
+        state.nextSmartArtId = number + 1;
+        const data = run.nativeSmartArt;
+        const width =
+          Number.isFinite(data.width) && data.width > 0 ? data.width : 480;
+        const height =
+          Number.isFinite(data.height) && data.height > 0 ? data.height : 288;
+        smartArts.push({
+          runId: run.id,
+          docPrId: state.nextSmartArtDocPrId++,
+          cx: Math.round(width * EMU_PER_PX),
+          cy: Math.round(height * EMU_PER_PX),
+          parts: serializeNativeSmartArtParts(data.model, number),
+        });
       }
 
       if (run.kind !== "image") {
@@ -198,6 +231,7 @@ function buildPartContext(
     imageMap,
     charts,
     chartMap,
+    smartArts,
     textBoxDocPrIds,
     hyperlinks,
     hyperlinkMap,
@@ -238,7 +272,8 @@ function writeNotePart(
   if (
     part.partContext.images.length > 0 ||
     part.partContext.hyperlinks.length > 0 ||
-    part.partContext.charts.length > 0
+    part.partContext.charts.length > 0 ||
+    part.partContext.smartArts.length > 0
   ) {
     zip.file(
       `word/_rels/${partName}.xml.rels`,
@@ -246,6 +281,7 @@ function writeNotePart(
         part.partContext.images,
         part.partContext.hyperlinks,
         part.partContext.charts,
+        part.partContext.smartArts,
       ),
     );
   }
@@ -340,6 +376,8 @@ async function buildDocx(
     // High base so text-box docPr ids never collide with image docPr ids.
     nextTextBoxDocPrId: 1000001,
     nextChartId: 1,
+    nextSmartArtId: 1,
+    nextSmartArtDocPrId: 3000001,
     nextChartDocPrId: 2000001,
     occupiedPartPaths,
     occupiedRelationshipIds,
@@ -519,6 +557,13 @@ async function buildDocx(
     ...(footnotesPart?.partContext.charts ?? []),
     ...(endnotesPart?.partContext.charts ?? []),
   ];
+  const allSmartArts = [
+    ...bodyContext.smartArts,
+    ...parts.flatMap((part) => part.context.smartArts),
+    ...(commentPartContext?.smartArts ?? []),
+    ...(footnotesPart?.partContext.smartArts ?? []),
+    ...(endnotesPart?.partContext.smartArts ?? []),
+  ].flatMap((entry) => entry.parts);
   const imageExtensions = allImages
     .filter((img): boolean => img.kind === "embedded")
     .map((img): string | undefined =>
@@ -546,6 +591,7 @@ async function buildDocx(
       hasTheme,
       commentMetadataParts,
       allCharts.map((chart): string => chart.chartPath),
+      allSmartArts,
     ),
   );
   zip.file("_rels/.rels", buildRootRelationshipsXml());
@@ -575,6 +621,7 @@ async function buildDocx(
     bodyContext.images.length > 0 ||
     bodyContext.hyperlinks.length > 0 ||
     bodyContext.charts.length > 0 ||
+    bodyContext.smartArts.length > 0 ||
     parts.length > 0 ||
     hasFootnotes ||
     hasEndnotes ||
@@ -599,6 +646,7 @@ async function buildDocx(
         hasTheme,
         commentMetadataParts,
         bodyContext.charts,
+        bodyContext.smartArts,
       ),
     );
   }
@@ -658,7 +706,8 @@ async function buildDocx(
     if (
       part.context.images.length > 0 ||
       part.context.hyperlinks.length > 0 ||
-      part.context.charts.length > 0
+      part.context.charts.length > 0 ||
+      part.context.smartArts.length > 0
     ) {
       zip.file(
         `word/_rels/${part.path}.rels`,
@@ -666,6 +715,7 @@ async function buildDocx(
           part.context.images,
           part.context.hyperlinks,
           part.context.charts,
+          part.context.smartArts,
         ),
       );
     }
@@ -687,7 +737,8 @@ async function buildDocx(
       commentPartContext &&
       (commentPartContext.images.length > 0 ||
         commentPartContext.hyperlinks.length > 0 ||
-        commentPartContext.charts.length > 0)
+        commentPartContext.charts.length > 0 ||
+        commentPartContext.smartArts.length > 0)
     ) {
       zip.file(
         "word/_rels/comments.xml.rels",
@@ -695,6 +746,7 @@ async function buildDocx(
           commentPartContext.images,
           commentPartContext.hyperlinks,
           commentPartContext.charts,
+          commentPartContext.smartArts,
         ),
       );
     }
@@ -713,6 +765,8 @@ async function buildDocx(
   for (const chart of allCharts) {
     zip.file(chart.chartPath, chart.xml);
   }
+
+  for (const part of allSmartArts) zip.file(part.path, part.xml);
 
   return zip.generateAsync({ type: "arraybuffer" });
 }

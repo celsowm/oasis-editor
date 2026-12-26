@@ -134,6 +134,25 @@ export async function exportEditorDocumentToDocxPreservingSource(
   ) {
     const { captureDocxSourcePackage } =
       await import("@/import/docx/opc/sourcePackage.js");
+    // The rebuild can contain unchanged opaque source fragments, but only
+    // newly generated diagrams have four fresh, fully resolved dependencies.
+    const rebuiltPackage = await captureDocxSourcePackage(rebuilt);
+    const authoredDiagrams = {
+      package: rebuiltPackage,
+      objects: (rebuiltPackage.opaqueObjects ?? []).filter(
+        (object) =>
+          object.kind === "diagram" &&
+          object.issues.length === 0 &&
+          object.relationshipIds.length === 4 &&
+          object.partPaths.length === 4 &&
+          object.partPaths.every(
+            (path) =>
+              /^word\/diagrams\/(data|layout|style|colors)\d+\.xml$/.test(
+                path,
+              ) && !Object.hasOwn(source.parts, path),
+          ),
+      ),
+    };
     let outputPackage = await captureDocxSourcePackage(output);
     if (resize) {
       output = await applyNativeChartResize(
@@ -168,6 +187,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
           ? expectedNativeChartAnchor(source, anchor)
           : undefined,
       data ? expectedNativeChartData(data) : undefined,
+      authoredDiagrams,
     );
     if (diagnostics.length)
       throw new OpaqueObjectPreservationError(diagnostics);
@@ -181,6 +201,10 @@ export async function exportEditorDocumentToDocxPreservingSource(
           source,
           afterPruning,
           intents,
+          undefined,
+          undefined,
+          undefined,
+          authoredDiagrams,
         );
         if (finalDiagnostics.length)
           throw new OpaqueObjectPreservationError(finalDiagnostics);

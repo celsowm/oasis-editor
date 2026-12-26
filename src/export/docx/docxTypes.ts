@@ -61,6 +61,23 @@ export interface DocChartEntry {
   xml: string;
 }
 
+export interface DocSmartArtPart {
+  attribute: "dm" | "lo" | "qs" | "cs";
+  relationship: string;
+  rId: string;
+  path: string;
+  contentType: string;
+  xml: string;
+}
+
+export interface DocSmartArtEntry {
+  runId: string;
+  docPrId: number;
+  cx: number;
+  cy: number;
+  parts: DocSmartArtPart[];
+}
+
 export interface DocContext {
   /** Internal source-backed rebuild only; exact raw fragments from fresh source inspection. */
   authorizedOpaqueFragments?: ReadonlyMap<
@@ -95,6 +112,7 @@ export interface DocContext {
   charts: DocChartEntry[];
   /** Maps an authored native-chart run id to its allocated relationship id. */
   chartMap: Map<string, string>;
+  smartArts: DocSmartArtEntry[];
   /**
    * Maps a text-box run id to the unique `wp:docPr/@id` assigned to its
    * drawing. Text boxes carry no relationship (unlike images), so their docPr
@@ -149,6 +167,8 @@ export interface ExportBuildState {
    */
   nextTextBoxDocPrId: number;
   nextChartId: number;
+  nextSmartArtId: number;
+  nextSmartArtDocPrId: number;
   /** High base for authored chart `wp:docPr/@id` values. */
   nextChartDocPrId: number;
   /** Source-package part paths that generated chart parts must not overwrite. */

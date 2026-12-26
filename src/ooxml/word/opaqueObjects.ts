@@ -429,6 +429,10 @@ export function auditOpaqueObjectPreservation(
     chartPath: string;
     workbookPath?: string;
   },
+  authoredDiagrams?: {
+    package: EditorDocxSourcePackage;
+    objects: readonly EditorDocxOpaqueObject[];
+  },
 ): EditorDocxDiagnostic[] {
   const before = inspectDocxOpaqueObjects(source),
     after = inspectDocxOpaqueObjects(output);
@@ -602,6 +606,42 @@ export function auditOpaqueObjectPreservation(
         });
       }
     }
+  }
+  // Only compare authored additions to the actual canonical rebuild, not to
+  // caller-supplied raw XML or relationship names in the final package.
+  for (const expected of authoredDiagrams?.objects ?? []) {
+    const match = after.objects.findIndex(
+      (object, index) =>
+        !used.has(index) &&
+        object.kind === "diagram" &&
+        object.ownerPath === expected.ownerPath &&
+        object.signature === expected.signature &&
+        JSON.stringify(object.edges) === JSON.stringify(expected.edges) &&
+        JSON.stringify(object.partPaths) ===
+          JSON.stringify(expected.partPaths) &&
+        expected.partPaths.every((path) => {
+          const a = authoredDiagrams?.package.parts[path];
+          const b = output.parts[path];
+          return (
+            !Object.hasOwn(source.parts, path) &&
+            a &&
+            b &&
+            a.kind === b.kind &&
+            a.contentType === b.contentType &&
+            a.encoding === b.encoding &&
+            a.data === b.data
+          );
+        }),
+    );
+    if (match < 0) {
+      issues.push({
+        level: "error",
+        code: "authored-diagram-changed-or-missing",
+        partPath: expected.ownerPath,
+        message:
+          "Authored diagram or its generated dependency changed during source overlay.",
+      });
+    } else used.add(match);
   }
   after.objects.forEach((object, index) => {
     if (!used.has(index))

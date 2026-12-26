@@ -1,0 +1,44 @@
+# OX-022 authored SmartArt: native package slice
+
+The authored object previously fell back to its U+FFFC text placeholder. In
+addition, the old data serializer used non-schema `id`, `layout` and
+`children` markup. The native export now emits the four DiagramML parts
+(data, layout, style, colors), their story relationships and OPC content types,
+with an inline DrawingML reference instead of placeholder text.
+
+The logical model is represented by a document point, numeric point IDs,
+parent-of connections with sibling order, DrawingML text bodies, and matching
+layout/style/color IDs. Arbitrary editor IDs are mapped to numeric OOXML IDs;
+malformed forests fail closed. The reader accepts actual point/connection lists
+and retains the previous legacy in-memory fixture reader.
+
+## Scope and evidence
+
+- Package tests cover all eight existing layout families, dimensions, distinct
+  diagrams, source-package collision avoidance, and byte-preserving re-export of
+  imported native diagrams.
+- Re-import uses the existing opaque source-backed diagram path. It preserves
+  native package contents, but does **not** yet restore editing in Oasis.
+- The generated layout, style and color definitions are initial schema-based
+  definitions, not qualified Word gallery equivalents. In particular, complex
+  hierarchical layout, presentation nodes, connector behavior, cached drawing
+  generation and visual parity require additional work.
+- No Word desktop compatibility or visual rendering claim is made. Validate
+  Word opening without repair, actual shape placement and node editing on a
+  real installation before calling this feature fully qualified.
+
+## Reproduce schema validation
+
+Fetch the pinned official ECMA schemas via `npm run ooxml:schemas`.
+Run `npx vitest run tests/vitest/__tests__/export/docxNativeSmartArtExport.test.ts`
+to verify package contracts. To validate all exported diagram parts against the
+official transitional XSD, export an authored document for each family and
+validate each `word/diagrams/*.xml` against
+`test-results/ooxml/ecma/transitional/dml-diagram.xsd` (e.g. using lxml).
+
+## Next slice
+
+Build one deterministic shared layout scene for Canvas/PDF/cache generation,
+then provide typed source-backed node editing with source-overlay audits.
+Qualify organization chart, process, cycle and pyramid with generated fixtures
+opened and edited in Word desktop.

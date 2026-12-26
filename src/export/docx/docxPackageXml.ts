@@ -6,7 +6,11 @@ import {
 } from "@/ooxml/word/commentMetadataParts.js";
 import type { EditorFontInfo, EditorFootnoteSettings } from "@/core/model.js";
 import { imageContentTypeDefaults } from "@/utils/imageFormats.js";
-import type { DocContext, PartDefinition } from "./docxTypes.js";
+import type {
+  DocContext,
+  DocSmartArtPart,
+  PartDefinition,
+} from "./docxTypes.js";
 import {
   escapeXml,
   OFFICE_REL_NS,
@@ -33,6 +37,7 @@ export function buildContentTypesXml(
   hasTheme = false,
   commentMetadataParts?: CommentMetadataParts,
   chartPaths: Iterable<string> = [],
+  diagramParts: DocSmartArtPart[] = [],
 ): string {
   const commentMetadataOverrides = commentMetadataParts
     ? (Object.keys(COMMENT_METADATA_PARTS) as CommentMetadataKind[])
@@ -47,6 +52,12 @@ export function buildContentTypesXml(
     .map(
       (path): string =>
         `<Override PartName="/${escapeXml(path)}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`,
+    )
+    .join("");
+  const diagramOverrides = diagramParts
+    .map(
+      (part) =>
+        `<Override PartName="/${escapeXml(part.path)}" ContentType="${part.contentType}"/>`,
     )
     .join("");
   const overrides = parts
@@ -89,7 +100,7 @@ export function buildContentTypesXml(
     hasFontTable
       ? '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>'
       : ""
-  }${hasTheme ? '<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' : ""}${commentMetadataOverrides}${chartOverrides}${overrides}</Types>`;
+  }${hasTheme ? '<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' : ""}${commentMetadataOverrides}${chartOverrides}${diagramOverrides}${overrides}</Types>`;
 }
 
 export function buildRootRelationshipsXml(): string {
@@ -110,6 +121,7 @@ export function buildDocumentRelationshipsXml(
   hasTheme = false,
   commentMetadataParts?: CommentMetadataParts,
   charts: DocContext["charts"] = [],
+  smartArts: DocContext["smartArts"] = [],
 ): string {
   let rels = "";
   if (hasStyles)
@@ -124,6 +136,11 @@ export function buildDocumentRelationshipsXml(
   for (const img of images) {
     const targetMode = img.kind === "linked" ? ' TargetMode="External"' : "";
     rels += `<Relationship Id="${img.rId}" Type="${OFFICE_REL_NS}/image" Target="${escapeXml(img.target)}"${targetMode}/>`;
+  }
+  for (const diagram of smartArts) {
+    for (const part of diagram.parts) {
+      rels += `<Relationship Id="${part.rId}" Type="${OFFICE_REL_NS}/${part.relationship}" Target="${escapeXml(part.path.slice("word/".length))}"/>`;
+    }
   }
   for (const chart of charts) {
     rels += `<Relationship Id="${chart.rId}" Type="${OFFICE_REL_NS}/chart" Target="${escapeXml(chart.target)}"/>`;
@@ -305,6 +322,7 @@ export function buildPartRelationshipsXml(
   images: DocContext["images"],
   hyperlinks: DocContext["hyperlinks"],
   charts: DocContext["charts"] = [],
+  smartArts: DocContext["smartArts"] = [],
 ): string {
   let rels = "";
   for (const hyperlink of hyperlinks) {
@@ -313,6 +331,11 @@ export function buildPartRelationshipsXml(
   for (const img of images) {
     const targetMode = img.kind === "linked" ? ' TargetMode="External"' : "";
     rels += `<Relationship Id="${img.rId}" Type="${OFFICE_REL_NS}/image" Target="${escapeXml(img.target)}"${targetMode}/>`;
+  }
+  for (const diagram of smartArts) {
+    for (const part of diagram.parts) {
+      rels += `<Relationship Id="${part.rId}" Type="${OFFICE_REL_NS}/${part.relationship}" Target="${escapeXml(part.path.slice("word/".length))}"/>`;
+    }
   }
   for (const chart of charts) {
     rels += `<Relationship Id="${chart.rId}" Type="${OFFICE_REL_NS}/chart" Target="${escapeXml(chart.target)}"/>`;

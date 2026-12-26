@@ -6,6 +6,7 @@ import { materializeRunStyle } from "./styleMaterialization.js";
 import { serializeRunProperties } from "./runPropertiesXml.js";
 import { serializeRunText } from "./runTextXml.js";
 import { serializeImageRun } from "./imageRunXml.js";
+import { serializeNativeSmartArtRun } from "./nativeSmartArtRunXml.js";
 import { serializeNativeChartRun } from "./nativeChartRunXml.js";
 import {
   serializeTextBoxRun,
@@ -119,7 +120,8 @@ export function serializeRun(
       }
       return asText();
     },
-    nativeSmartArt: (): string => asText(),
+    nativeSmartArt: (r): string =>
+      serializeNativeSmartArtRun(r.id, context, runProps()),
     image: (r): string => {
       const rId = context.imageMap.get(r.id);
       if (rId) {
