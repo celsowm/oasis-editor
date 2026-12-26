@@ -609,6 +609,15 @@ export function buildDocumentAndBrowserCommands({
         };
       },
     ),
+    resetSmartArtFormatting: actionCommand(
+      "resetSmartArtFormatting",
+      () => document.resetNativeSmartArtFormatting(),
+      () => ({
+        isEnabled:
+          (document.getSelectedNativeSmartArtModel()?.palette ?? "blue") !==
+          "blue",
+      }),
+    ),
     removeSmartArtNode: actionCommand(
       "removeSmartArtNode",
       (p): void => {

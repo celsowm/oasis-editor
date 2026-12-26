@@ -32,6 +32,7 @@ import {
   promoteNativeSmartArtNode,
   removeNativeSmartArtNode,
   resizeSelectedNativeSmartArtTo,
+  resetNativeSmartArtFormatting,
   setNativeSmartArtLayout,
   setNativeSmartArtPalette,
   setNativeSmartArtNodeText,
@@ -263,6 +264,8 @@ export function buildEssentialsDocument(
       options.applyTransactionalState((current): EditorState =>
         setNativeSmartArtLayout(current, layoutOptions),
       ),
+    resetNativeSmartArtFormatting: (): void =>
+      options.applyTransactionalState(resetNativeSmartArtFormatting),
     setNativeSmartArtPalette: (
       paletteOptions: SetSmartArtPaletteOptions,
     ): void =>

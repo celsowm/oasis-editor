@@ -5383,11 +5383,20 @@
     {
       "id": "smartArt.reset",
       "wordcraftCommand": "smartArt.reset",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Full graphic reset (layout/style/node formatting) is not implemented. Authored palette can separately return to default blue."
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Restores the default blue palette in one undoable edit, retaining layout, size, hierarchy and labels. Limited to authored diagrams and palette formatting.",
+      "oasisCommand": "resetSmartArtFormatting",
+      "ribbonId": null,
+      "tab": "smartArtDesign",
+      "group": "smartArtStyles",
+      "uiPath": "SmartArt Design > Change colors",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
+        "token": "editor-smartart-reset-formatting"
+      }
     },
     {
       "id": "chart.changeType",

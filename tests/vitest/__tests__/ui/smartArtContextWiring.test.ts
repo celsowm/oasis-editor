@@ -117,6 +117,18 @@ describe("SmartArt contextual ribbon wiring", () => {
     expect(h.tab()).toBeUndefined();
     expect(h.controls()).toEqual([]);
   });
+  it("enables reset only for an editable diagram with custom colors", () => {
+    const h = setup(authored());
+    expect(h.state("resetSmartArtFormatting").isEnabled).toBe(false);
+    h.commands.setSmartArtPalette!.execute({ palette: "teal" });
+    expect(h.state("resetSmartArtFormatting").isEnabled).toBe(true);
+    h.readOnly(true);
+    expect(h.state("resetSmartArtFormatting").isEnabled).toBe(false);
+    h.readOnly(false);
+    h.commands.resetSmartArtFormatting!.execute();
+    expect(h.state("resetSmartArtFormatting").isEnabled).toBe(false);
+    expect(h.applyTransactionalState).toHaveBeenCalledTimes(2);
+  });
   it("exposes source text/explicit conversion only on imported diagram", async () => {
     const input = await exportEditorDocumentToDocx(authored().document);
     const doc = await attachDocxSourcePackage(
@@ -129,6 +141,7 @@ describe("SmartArt contextual ribbon wiring", () => {
     expect(h.state("setSmartArtNodeText").isEnabled).toBe(true);
     expect(h.state("convertImportedSmartArt").isEnabled).toBe(true);
     expect(h.state("setSmartArtPalette").isEnabled).toBe(false);
+    expect(h.state("resetSmartArtFormatting").isEnabled).toBe(false);
     expect(h.state("resizeNativeSmartArt").isEnabled).toBe(false);
     expect(h.state("moveSmartArtNode").isEnabled).toBe(false);
     h.commands.convertImportedSmartArt!.execute();

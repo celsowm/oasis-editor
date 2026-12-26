@@ -52,6 +52,7 @@ export const ptBR = {
   "toolbar.smartArt.moveDown": "Mover para baixo",
   "toolbar.smartArt.remove": "Remover nó",
   "toolbar.smartArt.changeColors": "Alterar cores",
+  "toolbar.smartArt.resetFormatting": "Restaurar cores padrão",
   "toolbar.smartArt.palette.blue": "Azul (padrão)",
   "toolbar.smartArt.palette.teal": "Verde-petróleo",
   "toolbar.smartArt.palette.green": "Verde",

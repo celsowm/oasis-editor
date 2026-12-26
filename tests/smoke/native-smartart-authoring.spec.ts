@@ -59,6 +59,13 @@ test("production SmartArt ribbon creates, edits and resizes an authored diagram"
   await expect(
     page.getByTestId("editor-smartart-palette-blue"),
   ).toHaveAttribute("aria-pressed", "false");
+  const reset = page.getByTestId("editor-smartart-reset-formatting");
+  await reset.click();
+  await expect(reset).toBeDisabled();
+  await expect(page.getByTestId("editor-smartart-palette-blue")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await colorsMenu.click();
   await sizeMenu.click();
   const width = page.getByTestId("editor-smartart-width");

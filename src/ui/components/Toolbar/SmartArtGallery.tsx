@@ -329,6 +329,15 @@ export function SmartArtGallery(props: {
               )}
             </For>
           </div>
+          <SurfaceButton
+            data-testid="editor-smartart-reset-formatting"
+            disabled={
+              !props.api.commands.state("resetSmartArtFormatting").isEnabled
+            }
+            onClick={() => doAction("resetSmartArtFormatting", undefined)}
+          >
+            {t("toolbar.smartArt.resetFormatting")}
+          </SurfaceButton>
         </Show>
         <Show when={show("size") && size()}>
           <NumberField

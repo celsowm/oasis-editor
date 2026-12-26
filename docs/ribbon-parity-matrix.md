@@ -464,7 +464,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `smartArt.textPane` | `smartArt.textPane` | `setSmartArtNodeText` | SmartArt Design > Edit diagram | menu-only | menu-only | partial | partial |
 | `smartArt.layouts` | `smartArt.layout` | `setSmartArtLayout` | SmartArt Design > Layout | menu-only | menu-only | partial | partial |
 | `smartArt.styles` | `smartArt.colors` | `setSmartArtPalette` | SmartArt Design > Change colors | menu-only | menu-only | partial | partial |
-| `smartArt.reset` | `smartArt.reset` | — | — | missing | missing | missing | unverified |
+| `smartArt.reset` | `smartArt.reset` | `resetSmartArtFormatting` | SmartArt Design > Change colors | menu-only | menu-only | partial | partial |
 | `chart.changeType` | `chart.type` | — | — | missing | missing | missing | unverified |
 | `chart.editData` | `chart.editData` | — | — | missing | missing | missing | unverified |
 | `chart.title` | `chart.title` | — | — | missing | missing | missing | unverified |
@@ -1018,7 +1018,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 451. **smartArt.textPane:** Node text editor with direct node selection, not a persistent outline pane. Qualified source-backed labels are editable without layout conversion.
 452. **smartArt.layouts:** Eight editable authored layout families; gallery equivalence and desktop Word recalculation not qualified.
 453. **smartArt.styles:** Six named accessible palettes across Canvas, PDF and native DOCX; not the complete Word theme/quick-style gallery.
-454. **smartArt.reset:** Full graphic reset (layout/style/node formatting) is not implemented. Authored palette can separately return to default blue.
+454. **smartArt.reset:** Restores the default blue palette in one undoable edit, retaining layout, size, hierarchy and labels. Limited to authored diagrams and palette formatting.
 455. **chart.changeType:** Change Chart Type: No chart data model or chart-type conversion workflow is exposed.
 456. **chart.editData:** Edit Data: No embedded chart data source or editing workflow is exposed.
 457. **chart.title:** Chart Title: No chart object/title element or chart formatting workflow is exposed.

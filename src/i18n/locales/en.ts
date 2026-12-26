@@ -52,6 +52,7 @@ export const en = {
   "toolbar.smartArt.moveDown": "Move down",
   "toolbar.smartArt.remove": "Remove node",
   "toolbar.smartArt.changeColors": "Change colors",
+  "toolbar.smartArt.resetFormatting": "Restore default colors",
   "toolbar.smartArt.palette.blue": "Blue (default)",
   "toolbar.smartArt.palette.teal": "Teal",
   "toolbar.smartArt.palette.green": "Green",

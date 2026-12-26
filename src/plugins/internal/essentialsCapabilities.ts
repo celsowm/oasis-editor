@@ -312,6 +312,7 @@ export interface EssentialsDocumentCapability {
   /** Change the SmartArt layout family. */
   setNativeSmartArtLayout: (options: SetSmartArtLayoutOptions) => void;
   setNativeSmartArtPalette: (options: SetSmartArtPaletteOptions) => void;
+  resetNativeSmartArtFormatting: () => void;
   /** Remove a SmartArt node and all its descendants. */
   removeNativeSmartArtNode: (nodeId: string) => void;
   openSymbolDialog: () => void;
