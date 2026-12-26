@@ -17,6 +17,8 @@ import {
 import {
   insertNativeSmartArtAtSelection,
   setNativeSmartArtNodeText,
+  addNativeSmartArtShape,
+  resizeSelectedNativeSmartArtTo,
 } from "@/core/commands/nativeSmartArt.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
@@ -66,7 +68,7 @@ describe("source-backed SmartArt preview", () => {
     const rebuilt = await JSZip.loadAsync(
       await exportEditorDocumentToDocxPreservingSource(doc),
     );
-    for (const name of ["data", "layout", "style", "colors"]) {
+    for (const name of ["data", "layout", "style", "colors", "drawing"]) {
       const path = `word/diagrams/${name}1.xml`;
       expect(await rebuilt.file(path)?.async("string")).toBe(
         await original.file(path)?.async("string"),
@@ -80,10 +82,12 @@ describe("source-backed SmartArt preview", () => {
     const dataPath = "word/diagrams/data1.xml";
     const layoutPath = "word/diagrams/layout1.xml";
     const uri = "urn:microsoft.com/office/officeart/2005/8/layout/default";
-    const data = (await zip.file(dataPath)!.async("string")).replace(
-      'loTypeId="urn:oasis-editor:smartart:orgChart"',
-      `loTypeId="${uri}" loCatId="list"`,
-    );
+    const data = (await zip.file(dataPath)!.async("string"))
+      .replace(
+        'loTypeId="urn:oasis-editor:smartart:orgChart"',
+        `loTypeId="${uri}" loCatId="list"`,
+      )
+      .replace(/<dgm:extLst>.*?<\/dgm:extLst>/, "");
     const layout = (await zip.file(layoutPath)!.async("string")).replace(
       "urn:oasis-editor:smartart:orgChart",
       uri,
@@ -102,7 +106,7 @@ describe("source-backed SmartArt preview", () => {
     zip.file(
       relPath,
       (await zip.file(relPath)!.async("string")).replace(
-        /<Relationship\b[^>]*Type="[^"]*\/diagram(?:QuickStyle|Colors)"[^>]*\/>/g,
+        /<Relationship\b[^>]*Type="[^"]*\/diagram(?:QuickStyle|Colors|Drawing)"[^>]*\/>/g,
         "",
       ),
     );
@@ -110,12 +114,13 @@ describe("source-backed SmartArt preview", () => {
     zip.file(
       contentPath,
       (await zip.file(contentPath)!.async("string")).replace(
-        /<Override\b[^>]*PartName="\/word\/diagrams\/(?:style|colors)1.xml"[^>]*\/>/g,
+        /<Override\b[^>]*PartName="\/word\/diagrams\/(?:style|colors|drawing)1.xml"[^>]*\/>/g,
         "",
       ),
     );
     zip.remove("word/diagrams/style1.xml");
     zip.remove("word/diagrams/colors1.xml");
+    zip.remove("word/diagrams/drawing1.xml");
     const input = await zip.generateAsync({ type: "arraybuffer" });
     const doc = await attachDocxSourcePackage(
       await importDocxToEditorDocument(input),
@@ -243,6 +248,76 @@ describe("source-backed SmartArt preview", () => {
     expect(again.opaqueObjects?.[0]?.partPaths).toContain(
       "word/diagrams/data2.xml",
     );
+    expect(again.opaqueObjects?.[0]?.partPaths).toContain(
+      "word/diagrams/drawing2.xml",
+    );
+    expect(
+      await zip.file("word/diagrams/drawing2.xml")?.async("string"),
+    ).toContain("Diretoria");
+    expect(await zip.file("word/diagrams/drawing1.xml")?.async("string")).toBe(
+      source.parts["word/diagrams/drawing1.xml"]?.data,
+    );
+  });
+
+  it("reopens an edited canonical graph with arbitrary node IDs and fractional dimensions", async () => {
+    let state = insertNativeSmartArtAtSelection(
+      createEditorStateFromDocument(
+        createEditorDocument([createEditorParagraph("Neighbor")]),
+      ),
+      { layout: "pyramid" },
+    );
+    const paragraph = getParagraphs(state)[0]!;
+    const offset = paragraph.runs
+      .slice(
+        0,
+        paragraph.runs.findIndex((r) => r.kind === "nativeSmartArt"),
+      )
+      .reduce((n, r) => n + r.text.length, 0);
+    state = {
+      ...state,
+      selection: {
+        anchor: paragraphOffsetToPosition(paragraph, offset),
+        focus: paragraphOffsetToPosition(paragraph, offset + 1),
+      },
+    };
+    state = addNativeSmartArtShape(state, {
+      id: "custom-node",
+      parentId: "1",
+      insertAt: 0,
+      text: "New <node> & label",
+    });
+    state = setNativeSmartArtNodeText(state, { nodeId: "2", text: "" });
+    state = resizeSelectedNativeSmartArtTo(state, {
+      width: 331.123456,
+      height: 201.654321,
+    });
+    const buffer = await exportEditorDocumentToDocx(state.document);
+    const doc = await attachDocxSourcePackage(
+      await importDocxToEditorDocument(buffer),
+      buffer,
+    );
+    const run = getDocumentParagraphs(doc)
+      .flatMap((p) => p.runs)
+      .find((r) => r.kind === "opaque");
+    if (!run || run.kind !== "opaque") throw Error("No imported diagram");
+    const editable = resolveConvertibleSmartArt(doc.sourcePackage, run.opaque);
+    expect(editable?.diagram.model.nodes.get("2")?.text).toBe(
+      "New <node> & label",
+    );
+    expect(editable?.diagram.model.nodes.get("3")?.text).toBeUndefined();
+    expect(editable?.diagram.width).toBeCloseTo(331.123456, 3);
+  });
+
+  it("rejects a foreign drawing cache while retaining the source preview", async () => {
+    const { source, run } = await fixture();
+    const path = "word/diagrams/drawing1.xml";
+    const changed = structuredClone(source);
+    changed.parts[path]!.data = changed.parts[path]!.data.replace(
+      "SmartArt node",
+      "Foreign node",
+    );
+    expect(resolveNativeSmartArtRun(changed, run)).toBeDefined();
+    expect(resolveConvertibleSmartArt(changed, run)).toBeUndefined();
   });
 
   it("rejects noncanonical source style instead of discarding it", async () => {

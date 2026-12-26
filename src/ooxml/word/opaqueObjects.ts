@@ -1,3 +1,8 @@
+import {
+  DIAGRAM_DRAWING_NS as DIAGRAM_CACHE,
+  DIAGRAM_DRAWING_REL,
+  DIAGRAM_DRAWING_CONTENT,
+} from "./smartArtDiagramData.js";
 import type { EditorOpaqueRunData } from "@/core/model/types/nodes.js";
 import {
   DOMParser,
@@ -26,12 +31,6 @@ const WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
 const CHART = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const CHART_EX = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DIAGRAM = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-const DIAGRAM_CACHE =
-  "http://schemas.microsoft.com/office/drawing/2008/diagram";
-const DIAGRAM_DRAWING_REL =
-  "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
-const DIAGRAM_DRAWING_CONTENT =
-  "application/vnd.ms-office.drawingml.diagramDrawing+xml";
 
 const children = (e: XmlElement): XmlElement[] =>
   Array.from(e.childNodes).filter((n): n is XmlElement => n.nodeType === 1);

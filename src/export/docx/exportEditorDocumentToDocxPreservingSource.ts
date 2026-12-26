@@ -28,7 +28,11 @@ import {
   validateNativeChartDataIntent,
 } from "./opc/applyNativeChartData.js";
 import { applyPackageCoreTimestamps } from "@/ooxml/opc/coreProperties.js";
-import type { EditorDocument, EditorDocxSourcePackage } from "@/core/model.js";
+import {
+  getDocumentParagraphs,
+  type EditorDocument,
+  type EditorDocxSourcePackage,
+} from "@/core/model.js";
 import {
   exportEditorDocumentToDocx,
   exportEditorDocumentToDocxBlob,
@@ -112,6 +116,9 @@ export async function exportEditorDocumentToDocxPreservingSource(
   synchronizeBoundContentControls(exportDocument);
 
   const hasOpaqueObjects = inspected.objects.length > 0;
+  const hasAuthoredSmartArt = getDocumentParagraphs(exportDocument).some(
+    (paragraph) => paragraph.runs.some((run) => run.kind === "nativeSmartArt"),
+  );
   const relocation = document.opaqueRelocationIntent;
   const plan = relocation
     ? planOpaqueStoryRelocation(source, relocation, relocation.destinationOwner)
@@ -125,6 +132,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
   }
   if (
     hasOpaqueObjects ||
+    hasAuthoredSmartArt ||
     options.requireOpaquePreservation ||
     plan ||
     resize ||
@@ -135,7 +143,7 @@ export async function exportEditorDocumentToDocxPreservingSource(
     const { captureDocxSourcePackage } =
       await import("@/import/docx/opc/sourcePackage.js");
     // The rebuild can contain unchanged opaque source fragments, but only
-    // newly generated diagrams have four fresh, fully resolved dependencies.
+    // newly generated diagrams have four or five fresh, fully resolved dependencies.
     const rebuiltPackage = await captureDocxSourcePackage(rebuilt);
     const authoredDiagrams = {
       package: rebuiltPackage,
@@ -144,10 +152,10 @@ export async function exportEditorDocumentToDocxPreservingSource(
           object.kind === "diagram" &&
           object.issues.length === 0 &&
           object.relationshipIds.length === 4 &&
-          object.partPaths.length === 4 &&
+          (object.partPaths.length === 4 || object.partPaths.length === 5) &&
           object.partPaths.every(
             (path) =>
-              /^word\/diagrams\/(data|layout|style|colors)\d+\.xml$/.test(
+              /^word\/diagrams\/(data|layout|style|colors|drawing)\d+\.xml$/.test(
                 path,
               ) && !Object.hasOwn(source.parts, path),
           ),

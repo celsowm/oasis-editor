@@ -12,6 +12,7 @@ import {
   layoutNativeSmartArt,
   hitTestSmartArtNode,
 } from "@/ooxml/word/nativeSmartArtLayout.js";
+import { layoutSmartArtGeometry } from "@/ooxml/word/smartArtSceneGeometry.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { drawParagraph } from "@/ui/canvas/canvasParagraphPainter.js";
 import { exportEditorDocumentToPdfBlob } from "@/export/pdf/exportEditorDocumentToPdf.js";
@@ -36,6 +37,15 @@ describe("authored SmartArt shared scene", () => {
         layoutNativeSmartArt(data.model, data.width, data.height),
       );
       expect(scene.nodes.map((node) => node.id)).toEqual(["1", "2", "3", "4"]);
+      const geometry = layoutSmartArtGeometry(
+        data.model,
+        data.width,
+        data.height,
+      );
+      expect(geometry.connectors).toEqual(scene.connectors);
+      expect(geometry.nodes).toEqual(
+        scene.nodes.map((node) => ({ ...node, label: [] })),
+      );
       for (const node of scene.nodes) {
         expect(node.box.width).toBeGreaterThan(0);
         expect(node.box.height).toBeGreaterThan(0);

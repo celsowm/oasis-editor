@@ -139,7 +139,7 @@ export function buildDocumentRelationshipsXml(
   }
   for (const diagram of smartArts) {
     for (const part of diagram.parts) {
-      rels += `<Relationship Id="${part.rId}" Type="${OFFICE_REL_NS}/${part.relationship}" Target="${escapeXml(part.path.slice("word/".length))}"/>`;
+      rels += `<Relationship Id="${part.rId}" Type="${part.attribute === "drawing" ? part.relationship : OFFICE_REL_NS + "/" + part.relationship}" Target="${escapeXml(part.path.slice("word/".length))}"/>`;
     }
   }
   for (const chart of charts) {
@@ -334,7 +334,7 @@ export function buildPartRelationshipsXml(
   }
   for (const diagram of smartArts) {
     for (const part of diagram.parts) {
-      rels += `<Relationship Id="${part.rId}" Type="${OFFICE_REL_NS}/${part.relationship}" Target="${escapeXml(part.path.slice("word/".length))}"/>`;
+      rels += `<Relationship Id="${part.rId}" Type="${part.attribute === "drawing" ? part.relationship : OFFICE_REL_NS + "/" + part.relationship}" Target="${escapeXml(part.path.slice("word/".length))}"/>`;
     }
   }
   for (const chart of charts) {

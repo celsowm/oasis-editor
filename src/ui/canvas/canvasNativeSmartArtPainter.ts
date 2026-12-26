@@ -29,7 +29,7 @@ export function paintNativeSmartArt(
     ctx.clip();
     ctx.strokeStyle = SMARTART_PAINT.stroke;
     ctx.lineWidth = 1.5;
-    for (const points of scene.connectors) {
+    for (const { points } of scene.connectors) {
       ctx.beginPath();
       points.forEach((p, i) =>
         i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y),

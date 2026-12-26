@@ -17,6 +17,7 @@ import {
   OPC_CONTENT_TYPES_NAMESPACE,
   OPC_RELATIONSHIPS_NAMESPACE,
 } from "@/ooxml/opc/packageXml.js";
+import { DIAGRAM_DRAWING_REL } from "@/ooxml/word/smartArtDiagramData.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
 
 type Intent = NonNullable<EditorDocument["opaqueDeletionIntents"]>[number];
@@ -216,6 +217,10 @@ export function planOpaqueDependencyPruning(
         object.issues.length
       )
         return empty("Ambiguous deletion intent");
+      if (object.edges.some((edge) => edge.type === DIAGRAM_DRAWING_REL))
+        return empty(
+          "Implicit diagram cache dependency requires conservative retention",
+        );
       for (const path of object.partPaths)
         if (safeCandidate(path, source, output)) candidates.add(path);
       for (const id of object.relationshipIds) idSet.add(id);

@@ -17,13 +17,10 @@ import { auditOpaqueObjectPreservation } from "@/ooxml/word/opaqueObjects.js";
 
 const DSP = "http://schemas.microsoft.com/office/drawing/2008/diagram";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
-const REL =
-  "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
-const TYPE = "application/vnd.ms-office.drawingml.diagramDrawing+xml";
 const cachePath = "word/diagrams/drawing1.xml";
 // A minimal independent schema-shaped persisted group; its contents should
 // be preserved even though the logical preview doesn't evaluate the cache.
-const cacheXml = `<dsp:drawing xmlns:dsp="${DSP}" xmlns:a="${A}"><dsp:spTree><dsp:nvGrpSpPr><a:cNvPr id="0" name="Cache"/><a:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/></dsp:spTree></dsp:drawing>`;
+const cacheXml = `<dsp:drawing xmlns:dsp="${DSP}" xmlns:a="${A}"><dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name="Cache"/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/></dsp:spTree></dsp:drawing>`;
 
 async function cachedPackage(relationship = true) {
   const state = insertNativeSmartArtAtSelection(
@@ -35,33 +32,17 @@ async function cachedPackage(relationship = true) {
   const zip = await JSZip.loadAsync(
     await exportEditorDocumentToDocx(state.document),
   );
-  const dataPath = "word/diagrams/data1.xml";
-  const data = await zip.file(dataPath)!.async("string");
-  zip.file(
-    dataPath,
-    data.replace(
-      "</dgm:dataModel>",
-      `<dgm:extLst><a:ext uri="${DSP}"><dsp:dataModelExt xmlns:dsp="${DSP}" relId="rIdDrawingCache" minVer="http://schemas.openxmlformats.org/drawingml/2006/diagram"/></a:ext></dgm:extLst></dgm:dataModel>`,
-    ),
-  );
+  // Replace the authored drawing with a distinct foreign cache using the
+  // generated implicit relationship; optionally remove that relationship.
   const relPath = "word/_rels/document.xml.rels";
-  const rels = await zip.file(relPath)!.async("string");
-  if (relationship)
+  if (!relationship)
     zip.file(
       relPath,
-      rels.replace(
-        "</Relationships>",
-        `<Relationship Id="rIdDrawingCache" Type="${REL}" Target="diagrams/drawing1.xml"/></Relationships>`,
+      (await zip.file(relPath)!.async("string")).replace(
+        /<Relationship\b[^>]*Id="rIdOasisDiagram1drawing"[^>]*\/>/,
+        "",
       ),
     );
-  const types = await zip.file("[Content_Types].xml")!.async("string");
-  zip.file(
-    "[Content_Types].xml",
-    types.replace(
-      "</Types>",
-      `<Override PartName="/${cachePath}" ContentType="${TYPE}"/></Types>`,
-    ),
-  );
   zip.file(cachePath, cacheXml);
   return zip.generateAsync({ type: "arraybuffer" });
 }
@@ -77,7 +58,7 @@ describe("SmartArt implicit drawing-cache relationship preservation", () => {
       expect.arrayContaining([
         expect.objectContaining({
           ownerPath: "word/document.xml",
-          relationshipId: "rIdDrawingCache",
+          relationshipId: "rIdOasisDiagram1drawing",
           resolvedTarget: cachePath,
         }),
       ]),

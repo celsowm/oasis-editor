@@ -8,6 +8,8 @@ import type {
 } from "@/core/model/types/docxSourcePackage.js";
 import {
   DIAGRAM_NS,
+  DIAGRAM_DRAWING_REL,
+  DIAGRAM_DRAWING_CONTENT,
   DRAWING_NS,
   serializeDiagramData,
 } from "./smartArtDiagramData.js";
@@ -17,6 +19,7 @@ import {
   colorDefinition,
 } from "./smartArtDiagramDefinitions.js";
 import { parseSmartArtData } from "./smartArtModel.js";
+import { serializeSmartArtDrawingCache } from "./smartArtDrawingCache.js";
 
 const REL_NS =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -214,13 +217,43 @@ export function resolveConvertibleSmartArt(
     resolved.object.ownerPath !== source.mainDocumentPart ||
     resolved.object.issues.length !== 0 ||
     resolved.object.relationshipIds.length !== 4 ||
-    resolved.object.partPaths.length !== 4
+    ![4, 5].includes(resolved.object.partPaths.length)
   )
     return undefined;
   const { diagram, object, parts } = resolved;
   try {
+    let dataXml = serializeDiagramData(diagram.model);
+    if (object.partPaths.length === 5) {
+      const edges = object.edges.filter(
+        (edge) => edge.type === DIAGRAM_DRAWING_REL,
+      );
+      if (edges.length !== 1) return undefined;
+      const edge = edges[0]!;
+      if (
+        edge.ownerPath !== object.ownerPath ||
+        edge.targetMode !== "Internal" ||
+        !edge.resolvedTarget
+      )
+        return undefined;
+      const drawingPart = ownedPart(source, edge.resolvedTarget);
+      if (
+        !drawingPart ||
+        drawingPart.contentType !== DIAGRAM_DRAWING_CONTENT ||
+        drawingPart.kind !== "xml" ||
+        drawingPart.relationships?.length
+      )
+        return undefined;
+      const generated = serializeSmartArtDrawingCache(
+        diagram.model,
+        diagram.width,
+        diagram.height,
+        edge.relationshipId,
+      );
+      if (drawingPart.data !== generated.drawing) return undefined;
+      dataXml = generated.data;
+    }
     if (
-      parts.get("dm")?.data !== serializeDiagramData(diagram.model) ||
+      parts.get("dm")?.data !== dataXml ||
       parts.get("lo")?.data !== layoutDefinition(diagram.model.layout) ||
       parts.get("qs")?.data !== styleDefinition() ||
       parts.get("cs")?.data !== colorDefinition() ||

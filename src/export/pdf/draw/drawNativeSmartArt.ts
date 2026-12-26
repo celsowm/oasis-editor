@@ -39,7 +39,7 @@ export function drawNativeSmartArtToPdf(
       pxToPt(scene.width),
       pxToPt(scene.height),
     );
-    for (const points of scene.connectors) {
+    for (const { points } of scene.connectors) {
       for (let i = 1; i < points.length; i++) {
         const a = points[i - 1]!,
           b = points[i]!;

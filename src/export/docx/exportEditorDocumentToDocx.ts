@@ -68,6 +68,7 @@ function buildPartContext(
   numberingContext: NumberingContext,
   state: ExportBuildState,
   document: EditorDocument,
+  includeSmartArtCache = false,
 ): DocContext {
   const images: DocContext["images"] = [];
   const imageMap = new Map<string, string>();
@@ -139,7 +140,7 @@ function buildPartContext(
       ) {
         let number = state.nextSmartArtId;
         while (
-          smartArtPartDescriptors(number).some(
+          smartArtPartDescriptors(number, includeSmartArtCache).some(
             (part) =>
               state.occupiedPartPaths?.has(part.path) ||
               state.occupiedRelationshipIds?.has(part.rId),
@@ -157,7 +158,11 @@ function buildPartContext(
           docPrId: state.nextSmartArtDocPrId++,
           cx: Math.round(width * EMU_PER_PX),
           cy: Math.round(height * EMU_PER_PX),
-          parts: serializeNativeSmartArtParts(data.model, number),
+          parts: serializeNativeSmartArtParts(
+            data.model,
+            number,
+            includeSmartArtCache ? { width, height } : undefined,
+          ),
         });
       }
 
@@ -421,6 +426,7 @@ async function buildDocx(
       numberingContext,
       buildState,
       document,
+      true, // MS-ODRAWXML §2.1.3: persisted drawing is related to the main Word story.
     ),
   );
   const hasComments = commentPlan !== undefined;

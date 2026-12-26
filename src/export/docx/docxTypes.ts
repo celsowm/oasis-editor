@@ -62,7 +62,7 @@ export interface DocChartEntry {
 }
 
 export interface DocSmartArtPart {
-  attribute: "dm" | "lo" | "qs" | "cs";
+  attribute: "dm" | "lo" | "qs" | "cs" | "drawing";
   relationship: string;
   rId: string;
   path: string;

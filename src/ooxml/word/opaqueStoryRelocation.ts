@@ -5,6 +5,7 @@ import type {
   EditorOpcRelationship,
   EditorOpaqueRunData,
 } from "@/core/model.js";
+import { DIAGRAM_DRAWING_REL } from "./smartArtDiagramData.js";
 import { resolveOpcRelationshipTarget } from "@/ooxml/opc/packageXml.js";
 import {
   inspectDocxOpaqueObjects,
@@ -100,6 +101,14 @@ export function planOpaqueStoryRelocation(
     object.ordinal !== identity.ordinal
   )
     throw Error("Ambiguous original object");
+  // The cached drawing is linked through a plain relId inside diagram data,
+  // not a relationship attribute of the story fragment. Do not move it until
+  // the destination story and that implicit dependency are both qualified.
+  if (
+    object.kind === "diagram" &&
+    object.edges.some((edge) => edge.type === DIAGRAM_DRAWING_REL)
+  )
+    throw Error("Cached SmartArt story relocation is not qualified");
   const dest = source.parts[destinationOwner]!;
   const main = source.parts[source.mainDocumentPart];
   const supportedStory = (path: string): boolean => {

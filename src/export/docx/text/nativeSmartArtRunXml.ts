@@ -11,6 +11,7 @@ export function serializeNativeSmartArtRun(
   const diagram = context.smartArts.find((entry) => entry.runId === runId);
   if (!diagram) throw new Error("Missing native SmartArt export context");
   const attributes = diagram.parts
+    .filter((part) => part.attribute !== "drawing")
     .map((part) => ` r:${part.attribute}="${part.rId}"`)
     .join("");
   const graphicXml = `<a:graphic xmlns:a="${DRAWING_NS}"><a:graphicData uri="${DIAGRAM_NS}"><dgm:relIds xmlns:dgm="${DIAGRAM_NS}" xmlns:r="${OFFICE_REL_NS}"${attributes}/></a:graphicData></a:graphic>`;

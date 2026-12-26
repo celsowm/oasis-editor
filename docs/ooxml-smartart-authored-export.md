@@ -2,7 +2,7 @@
 
 The authored object previously fell back to its U+FFFC text placeholder. In
 addition, the old data serializer used non-schema `id`, `layout` and
-`children` markup. The native export now emits the four DiagramML parts
+`children` markup. The initial native export emitted the four DiagramML parts
 (data, layout, style, colors), their story relationships and OPC content types,
 with an inline DrawingML reference instead of placeholder text.
 
@@ -17,12 +17,13 @@ and retains the previous legacy in-memory fixture reader.
 - Package tests cover all eight existing layout families, dimensions, distinct
   diagrams, source-package collision avoidance, and byte-preserving re-export of
   imported native diagrams.
-- Re-import uses the existing opaque source-backed diagram path. It preserves
-  native package contents, but does **not** yet restore editing in Oasis.
+- Re-import uses the existing opaque source-backed diagram path. Later slices
+  support explicit conversion of exactly recognized Oasis-authored diagrams.
 - The generated layout, style and color definitions are initial schema-based
   definitions, not qualified Word gallery equivalents. In particular, complex
-  hierarchical layout, presentation nodes, connector behavior, cached drawing
-  generation and visual parity require additional work.
+  hierarchical layout and connector behavior during Word recalculation, and
+  visual parity, require additional work. The later cache slice below adds
+  persisted geometry and presentation nodes.
 - No Word desktop compatibility or visual rendering claim is made. Validate
   Word opening without repair, actual shape placement and node editing on a
   real installation before calling this feature fully qualified.
@@ -33,10 +34,10 @@ Fetch the pinned official ECMA schemas via `npm run ooxml:schemas`.
 Run `npx vitest run tests/vitest/__tests__/export/docxNativeSmartArtExport.test.ts`
 to verify package contracts. To validate all exported diagram parts against the
 official transitional XSD, export an authored document for each family and
-validate each `word/diagrams/*.xml` against
+validate the four standard DiagramML parts against
 `test-results/ooxml/ecma/transitional/dml-diagram.xsd` (e.g. using lxml).
 
-## Next slice
+## Initial implementation plan
 
 Build one deterministic shared layout scene for Canvas/PDF/cache generation,
 then provide typed source-backed node editing with source-overlay audits.
@@ -72,8 +73,8 @@ so that browser regression still requires CI qualification.
 ## Source-preview and resize slice
 
 The same preview scene now renders qualified imported inline SmartArt from its
-owner-local OPC relationships. All four expected internal diagram parts must
-resolve, with matching content types and known layout. Ambiguous, external,
+owner-local OPC relationships. The initial preview required all four internal diagram parts to resolve,
+with matching content types and known layout. Ambiguous, external,
 malformed, or unsupported relationships retain the opaque placeholder; the
 preview never rewrites the input package.
 
@@ -113,4 +114,60 @@ As an independent smoke witness, the official Microsoft
 was decoded from Flat OPC to DOCX without changing its diagram XML.
 Oasis imported and previewed it, emitted all three labels in searchable PDF,
 and re-exported the two diagram parts byte-for-byte. This does not qualify
-Oasis-produced files in desktop Word or demonstrate native cache generation.
+Oasis-produced files in desktop Word.
+
+## Main-story native drawing cache and presentation graph
+
+For authored SmartArt in the main Word story, export now writes the fifth
+`word/diagrams/drawingN.xml` part, following Microsoft's
+[Diagram Layout part](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/ec96c9e0-757a-4f24-9725-c52d3c34e310)
+and [extension schema](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/e1b56dd5-305b-4b3b-a983-28df1d4ffc3f).
+The cache's relationship belongs to the main story, and the data model
+references it through `dsp:dataModelExt/@relId`, not a fifth graphic attribute.
+Other stories retain the original four-part format pending qualification.
+
+The logical forest remains editable; each cached node and connector has a
+distinct presentation point linked to its logical node or parent/sibling
+transition. Cached shapes consume the shared Canvas/PDF scene polygons and
+connector polylines in EMUs, with matching fill/stroke, and retain the complete
+node text in native DrawingML text bodies. Native wrapping and glyph placement
+may differ from the Oasis preview. IDs and extent rounding are deterministic,
+including arbitrary editor IDs, reordering, empty labels and fractional sizes.
+
+Source-aware export audits the new fifth dependency, including when adding
+the first diagram to a previously plain source document. Exact legacy four-part
+or new five-part authored diagrams can be converted for editing. Any foreign
+cache change prevents conversion; cached source graphs are retained conservatively
+when deleting/replacing an object until an exclusive implicit-edge graph cut
+is qualified. Cross-story relocation of a cached opaque diagram fails closed.
+
+### Reproducible schema witness
+
+Run the existing production corpus generator, then validate the standard
+and Microsoft extension schemas independently. The latter requires Python
+`lxml` and the official Microsoft schema page downloaded locally:
+
+```sh
+npm run ooxml:schemas
+OOXML_VALIDATION_CORPUS=test-results/ooxml-validation/corpus npx vitest run tests/vitest/__tests__/ooxml/extendedValidationCorpus.test.ts
+curl -fsSL 'https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/e1b56dd5-305b-4b3b-a983-28df1d4ffc3f' -o /tmp/ms-diagram-schema.html
+python scripts/ooxml/validate-smartart-cache.py --schema-page /tmp/ms-diagram-schema.html test-results/ooxml-validation/corpus/extended/smartart-authored.docx
+```
+
+Local result: 40 diagram parts, including eight drawing caches and eight
+extension elements, validated without diagnostics. The independent OpenXML SDK
+corpus runs in CI. Desktop Word opening, cache consumption, subsequent native
+node editing/recalculation, and foreign cache visual fidelity still require
+separate qualification.
+
+An additional independent LibreOffice Writer smoke check opened the eight-diagram
+production corpus and generated four PDF pages containing all 32 labels. On the
+first page, the cached organization chart and process rendered recognizable blue
+shapes, white labels and connecting lines. A negative control with only the
+drawing-cache parts, relationships and extensions removed retained the logical
+text but did not paint the visible shapes on that page. This demonstrates a
+reader consuming the persisted drawing, not Microsoft Word compatibility.
+
+The geometry module is deliberately independent of browser font imports; the
+DOCX import worker can recognize regenerated cache bytes without including the
+Canvas/PDF font asset pipeline. Preview labels are attached separately.
