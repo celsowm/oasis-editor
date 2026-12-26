@@ -251,6 +251,11 @@ export function setNativeSmartArtPalette(
   return replaceAuthoredSmartArtModel(state, selected, model);
 }
 
+/** Restore the default paint without changing geometry or node content. */
+export function resetNativeSmartArtFormatting(state: EditorState): EditorState {
+  return setNativeSmartArtPalette(state, { palette: "blue" });
+}
+
 /**
  * Remove a SmartArt node and all its descendants.
  */

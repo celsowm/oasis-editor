@@ -11,6 +11,7 @@ import {
   removeNativeSmartArtNode,
   setNativeSmartArtNodeText,
   setNativeSmartArtPalette,
+  resetNativeSmartArtFormatting,
   moveNativeSmartArtNode,
   promoteNativeSmartArtNode,
   demoteNativeSmartArtNode,
@@ -159,8 +160,13 @@ describe("SmartArt transaction invalidation", () => {
     expect(model(undo.nextState)).toEqual(model(original));
     const redo = takeEditorRedoStep(undo.history, undo.nextState)!;
     expect(model(redo.nextState).model.palette).toBe("teal");
-    const reset = setNativeSmartArtPalette(redo.nextState, { palette: "blue" });
-    expect(model(reset)).toEqual(model(original));
+    state = redo.nextState;
+    tx.applyTransactionalState(resetNativeSmartArtFormatting);
+    expect(model(state)).toEqual(model(original));
+    expect(getSelectedSmartArtNodeId(state)).toBe("3");
+    expect(resetNativeSmartArtFormatting(state)).toBe(state);
+    const undoReset = takeEditorUndoStep(tx.getHistoryState(), state)!;
+    expect(model(undoReset.nextState).model.palette).toBe("teal");
   });
 
   it("invalidates the cached paragraph when editing nodes or resizing", () => {
