@@ -1,3 +1,7 @@
+import { hitTestCachedSmartArtNode } from "@/ooxml/word/smartArtCachedHitTest.js";
+import { resolveSmartArtCachedScene } from "@/ooxml/word/nativeSmartArtSource.js";
+import { listSourceSmartArtTextNodes } from "@/ooxml/word/nativeSmartArtTextEdit.js";
+import { resolveSmartArtTextPreviewSource } from "@/core/commands/nativeSmartArtSourceText.js";
 import {
   layoutNativeSmartArt,
   hitTestSmartArtNode,
@@ -485,6 +489,57 @@ export function resolveCanvasSurfaceHitAtPoint(
                 })?.id;
               } catch {
                 /* Unsupported model: select the containing object only. */
+              }
+              break;
+            }
+            if (
+              offset === chart.startOffset &&
+              run.kind === "opaque" &&
+              run.opaque.objectKind === "diagram"
+            ) {
+              // Match the exact painted occurrence, even when table fitting
+              // reduced source dimensions. Selection command rechecks locks,
+              // source edit eligibility and occurrence identity after the hit.
+              if (
+                !state.trackChangesEnabled &&
+                !state.document.settings?.documentProtection?.enforcement
+              ) {
+                const originalSource = state.document.sourcePackage;
+                const source = resolveSmartArtTextPreviewSource(
+                  state.document,
+                  segment.paragraph.id,
+                  run.opaque,
+                );
+                const scene = resolveSmartArtCachedScene(
+                  source,
+                  {
+                    ...run.opaque,
+                    width: chart.bounds.width,
+                    height: chart.bounds.height,
+                  },
+                  state.document.design?.themeData,
+                );
+                if (scene) {
+                  const candidates = new Set(
+                    scene.shapes.filter((s) => s.text).map((s) => s.logicalId),
+                  );
+                  const id = hitTestCachedSmartArtNode(
+                    scene,
+                    {
+                      x: clientX - chart.bounds.left,
+                      y: clientY - chart.bounds.top,
+                    },
+                    candidates,
+                  );
+                  if (
+                    id &&
+                    listSourceSmartArtTextNodes(
+                      originalSource,
+                      run.opaque,
+                    ).some((n) => n.id === id)
+                  )
+                    nodeId = id;
+                }
               }
               break;
             }

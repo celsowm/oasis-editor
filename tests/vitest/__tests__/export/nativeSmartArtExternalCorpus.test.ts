@@ -1,3 +1,9 @@
+import { hitTestCachedSmartArtNode } from "@/ooxml/word/smartArtCachedHitTest.js";
+import {
+  getSelectedSmartArtNodeId,
+  selectSmartArtNode,
+  stepSelectedSmartArtNode,
+} from "@/core/commands/nativeSmartArtSelection.js";
 import {
   getDocumentParagraphs as collectParagraphs,
   paragraphOffsetToPosition,
@@ -93,7 +99,24 @@ describe.skipIf(!path)("independent Word SmartArt cache witness", () => {
     };
     const nodes = getSelectedImportedSmartArtTextNodes(state);
     expect(nodes.map((n) => n.text)).toEqual(labels);
-    const edited = setNativeSmartArtNodeText(state, {
+    const eligible = new Set(nodes.map((node) => node.id));
+    const box = scene!.shapes[1]!.text!.box;
+    const hit = hitTestCachedSmartArtNode(
+      scene!,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      eligible,
+    );
+    expect(hit).toBe(nodes[0]!.id);
+    expect(
+      hitTestCachedSmartArtNode(scene!, { x: 400, y: 60 }, eligible),
+    ).toBeUndefined();
+    const focused = selectSmartArtNode(state, hit);
+    expect(focused.document).toBe(state.document);
+    const second = stepSelectedSmartArtNode(focused, 1);
+    expect(getSelectedSmartArtNodeId(second)).toBe(nodes[1]!.id);
+    const back = stepSelectedSmartArtNode(second, -1);
+    expect(getSelectedSmartArtNodeId(back)).toBe(nodes[0]!.id);
+    const edited = setNativeSmartArtNodeText(back, {
       nodeId: nodes[0]!.id,
       text: "Nó & <A>",
     });

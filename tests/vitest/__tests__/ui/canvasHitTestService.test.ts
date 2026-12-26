@@ -1,3 +1,9 @@
+import JSZip from "jszip";
+import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
+import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
+import { attachDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
+import { getDocumentParagraphs } from "@/core/model.js";
+import { resolveSmartArtCachedScene } from "@/ooxml/word/nativeSmartArtSource.js";
 import { createDefaultSmartArtData } from "@/core/commands/nativeSmartArt.js";
 import { layoutNativeSmartArt } from "@/ooxml/word/nativeSmartArtLayout.js";
 import { describe, expect, it } from "vitest";
@@ -714,6 +720,126 @@ describe("canvas hit-test service authored chart table cell", () => {
 });
 
 describe("SmartArt node hit testing", () => {
+  it("selects a relocated imported cache shape at nonzero surface origin and 150% zoom", async () => {
+    const diagram = createDefaultSmartArtData({ width: 320, height: 180 });
+    const authored = createEditorDocument([
+      createEditorParagraphFromRuns([
+        { text: "AB" },
+        { text: "\uFFFC", nativeSmartArt: diagram },
+        { text: "C" },
+      ]),
+    ]);
+    const zip = await JSZip.loadAsync(
+      await exportEditorDocumentToDocx(authored),
+    );
+    const data = await zip.file("word/diagrams/data1.xml")!.async("string");
+    const presId = data.match(
+      /<dgm:pt modelId="([^"]+)" type="pres"><dgm:prSet presAssocID="3"/,
+    )?.[1];
+    expect(presId).toBeTruthy();
+    const path = "word/diagrams/drawing1.xml",
+      original = await zip.file(path)!.async("string");
+    const matching = original.match(
+      new RegExp('<dsp:sp modelId="' + presId + '">[\\s\\S]*?</dsp:sp>'),
+    )?.[0];
+    expect(matching).toBeTruthy();
+    // Keep the logical org chart unchanged: only the actual persisted
+    // presentation node is moved to a different, unobstructed position.
+    zip.file(
+      path,
+      original.replace(
+        matching!,
+        matching!.replace(
+          /<a:off x="[^"]+" y="[^"]+"\/>/,
+          '<a:off x="114300" y="114300"/>',
+        ),
+      ),
+    );
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const doc = await attachDocxSourcePackage(
+      await importDocxToEditorDocument(bytes),
+      bytes,
+    );
+    const paragraph = getDocumentParagraphs(doc).find((p) =>
+      p.runs.some((r) => r.kind === "opaque"),
+    )!;
+    const sourceRun = paragraph.runs.find((r) => r.kind === "opaque")!;
+    if (sourceRun.kind !== "opaque") throw Error("Expected source diagram");
+    const state = createEditorStateFromDocument(doc);
+    const { snapshot } = createSnapshotWithInlineImage();
+    snapshot.surfaceRect = {
+      ...snapshot.surfaceRect,
+      left: 25,
+      top: 40,
+    } as DOMRect;
+    const segment = {
+      ...snapshot.paragraphs[0]!,
+      paragraph,
+      paragraphId: paragraph.id,
+      endOffset: 4,
+      textLength: 4,
+    };
+    snapshot.paragraphs = [segment];
+    snapshot.paragraphsById = new Map([[paragraph.id, [segment]]]);
+    snapshot.inlineImages = [];
+    snapshot.inlineSmartArts = buildObjectScene([
+      {
+        kind: "smartArt",
+        floating: false,
+        paragraphId: paragraph.id,
+        startOffset: 2,
+        endOffset: 3,
+        zone: "main",
+        pageIndex: 0,
+        left: 120,
+        top: 210,
+        width: 240,
+        height: 135,
+      },
+    ]);
+    const scene = resolveSmartArtCachedScene(doc.sourcePackage, {
+      ...sourceRun.opaque,
+      width: 240,
+      height: 135,
+    })!;
+    const moved = scene.shapes.find((s) => s.logicalId === "3")!;
+    const box = moved.text!.box;
+    const point = {
+      x: 120 + box.x + box.width / 2,
+      y: 210 + box.y + box.height / 2,
+    };
+    const old = layoutNativeSmartArt(diagram.model, 240, 135).nodes.find(
+      (n) => n.id === "3",
+    )!.box;
+    expect(point.y - 210).toBeLessThan(old.y);
+    const hit = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      zoomFactor: 1.5,
+      clientX: 25 + (point.x - 25) * 1.5,
+      clientY: 40 + (point.y - 40) * 1.5,
+    });
+    expect(hit?.smartArt?.nodeId).toBe("3");
+    expect(hit?.smartArt?.startOffset).toBe(2);
+    const previousPosition = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      zoomFactor: 1.5,
+      clientX: 25 + (120 + old.x + old.width / 2 - 25) * 1.5,
+      clientY: 40 + (210 + old.y + old.height / 2 - 40) * 1.5,
+    });
+    expect(previousPosition?.smartArt?.nodeId).not.toBe("3");
+    const locked = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state: { ...state, trackChangesEnabled: true },
+      zoomFactor: 1.5,
+      clientX: 25 + (point.x - 25) * 1.5,
+      clientY: 40 + (point.y - 40) * 1.5,
+    });
+    expect(locked?.smartArt).toBeDefined();
+    expect(locked?.smartArt?.nodeId).toBeUndefined();
+  });
+
   it("resolves the actual painted child after preceding text at 150% zoom", () => {
     const diagram = createDefaultSmartArtData({ width: 320, height: 180 });
     const paragraph = createEditorParagraphFromRuns([

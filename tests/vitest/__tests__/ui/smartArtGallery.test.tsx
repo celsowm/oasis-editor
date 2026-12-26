@@ -135,6 +135,29 @@ describe("SmartArt toolbar", () => {
     dispose();
   });
 
+  it("opens the imported text panel on the directly selected logical node", () => {
+    const { host, execute, dispose } = mount(null, false, "source-2", [
+      { id: "source-1", text: "Importado" },
+      { id: "source-2", text: "Segundo" },
+    ]);
+    const input = host.querySelector<HTMLInputElement>(
+      '[data-testid="editor-smartart-source-node-text"]',
+    )!;
+    expect(input.value).toBe("Segundo");
+    input.value = "Diretoria";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    host
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-source-apply-text"]',
+      )!
+      .click();
+    expect(execute).toHaveBeenCalledWith("setSmartArtNodeText", {
+      nodeId: "source-2",
+      text: "Diretoria",
+    });
+    dispose();
+  });
+
   it("dispatches new dimensions without mutating the model", () => {
     const { host, execute, dispose } = mount(
       createDefaultSmartArtModel("orgChart"),

@@ -79,7 +79,10 @@ export interface OasisEditorEditorOverlayProps {
     options: import("@/core/commands/nativeChartData.js").UpdateNativeChartPropertiesOptions,
   ) => void;
   selectedSmartArtBox?: Accessor<
-    import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null
+    | (import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox & {
+        sourceBacked?: boolean;
+      })
+    | null
   >;
   onSmartArtNodePointerDown?: (
     event: PointerEvent & { currentTarget: HTMLElement },

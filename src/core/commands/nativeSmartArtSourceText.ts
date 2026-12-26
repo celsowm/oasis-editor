@@ -34,7 +34,9 @@ function conflict(doc: EditorDocument): boolean {
     doc.settings?.documentProtection?.enforcement,
   );
 }
-function sourceSelection(state: EditorState): SelectedObjectRun | null {
+export function getSelectedSourceBackedSmartArt(
+  state: EditorState,
+): SelectedObjectRun | null {
   const doc = state.document;
   if (
     !doc.sourcePackage ||
@@ -77,7 +79,7 @@ function sourceSelection(state: EditorState): SelectedObjectRun | null {
 export function getSelectedImportedSmartArtTextNodes(
   state: EditorState,
 ): SmartArtSourceTextNode[] {
-  const selected = sourceSelection(state);
+  const selected = getSelectedSourceBackedSmartArt(state);
   if (!selected || selected.run.kind !== "opaque") return [];
   const nodes = listSourceSmartArtTextNodes(
     state.document.sourcePackage,
@@ -104,7 +106,7 @@ export function setImportedSmartArtNodeText(
   nodeId: string,
   text: string,
 ): EditorState {
-  const selected = sourceSelection(state);
+  const selected = getSelectedSourceBackedSmartArt(state);
   if (!selected || selected.run.kind !== "opaque" || typeof text !== "string")
     return state;
   const doc = state.document;

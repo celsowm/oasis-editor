@@ -1,3 +1,4 @@
+import { getSelectedSourceBackedSmartArt } from "@/core/commands/nativeSmartArtSourceText.js";
 import {
   hitTestSmartArtNode,
   layoutNativeSmartArt,
@@ -5,8 +6,10 @@ import {
 import { createNativeSmartArtResizeAdapter } from "@/app/controllers/nativeSmartArtResizeAdapter.js";
 import {
   getSelectedAuthoredSmartArt,
+  getSelectedEditableSmartArt,
   getSelectedSmartArtNodeId,
   selectSmartArtNode,
+  stepSelectedSmartArtNode,
 } from "@/core/commands/nativeSmartArtSelection.js";
 import type { EditorClipboardActions } from "./createEditorClipboardActions.js";
 import {
@@ -778,13 +781,17 @@ function createEditorInteractionRuntimeImpl(
       height,
     };
   };
-  const selectedSmartArtBox = (): ReturnType<
-    typeof selectedAuthoredChartBox
-  > => {
+  const selectedSmartArtBox = ():
+    | (NonNullable<ReturnType<typeof selectedAuthoredChartBox>> & {
+        sourceBacked: boolean;
+      })
+    | null => {
     caretBox();
     if (deps.isReadOnly() || (state.activeZone ?? "main") !== "main")
       return null;
-    const selected = getSelectedAuthoredSmartArt(state);
+    const authored = getSelectedAuthoredSmartArt(state);
+    const selected = authored ?? getSelectedSourceBackedSmartArt(state);
+    const sourceBacked = !authored;
     const snapshot = chartSnapshot();
     if (!selected || !snapshot) return null;
     const hint = deps.caretHint();
@@ -805,15 +812,15 @@ function createEditorInteractionRuntimeImpl(
         : undefined,
     );
     if (!entry) return null;
-    const preview = deps.dragPreviewStore?.for(
-      entry.paragraphId,
-      entry.startOffset,
-    );
+    const preview = sourceBacked
+      ? undefined
+      : deps.dragPreviewStore?.for(entry.paragraphId, entry.startOffset);
     const width = preview?.frame?.width ?? entry.bounds.width;
     const height = preview?.frame?.height ?? entry.bounds.height;
     return {
       paragraphId: entry.paragraphId,
       startOffset: entry.startOffset,
+      sourceBacked: sourceBacked,
       left:
         entry.bounds.left -
         snapshot.surfaceRect.left +
@@ -940,9 +947,10 @@ function createEditorInteractionRuntimeImpl(
       target?.closest("input,textarea,select,[contenteditable=true]") &&
       target?.getAttribute("data-testid") !== "editor-input";
     if (!editingField && !deps.isReadOnly()) {
-      const selected = getSelectedAuthoredSmartArt(state);
+      const editable = getSelectedEditableSmartArt(state);
+      const selected = editable?.selected;
       const current = getSelectedSmartArtNodeId(state);
-      if (selected?.run.kind === "nativeSmartArt") {
+      if (editable && selected) {
         if (current && event.key === "Escape") {
           applyState(selectSmartArtNode(state, undefined));
           event.preventDefault();
@@ -959,17 +967,9 @@ function createEditorInteractionRuntimeImpl(
                 : 0
             : 0;
         if (enter || step) {
-          const model = selected.run.nativeSmartArt.model;
-          const ids = layoutNativeSmartArt(
-            model,
-            selected.run.nativeSmartArt.width,
-            selected.run.nativeSmartArt.height,
-          ).nodes.map((n) => n.id);
-          const index = current ? ids.indexOf(current) : -1;
-          const next =
-            ids[Math.max(0, Math.min(ids.length - 1, index + (step || 1)))];
-          if (next) {
-            applyState(selectSmartArtNode(state, next));
+          const next = stepSelectedSmartArtNode(state, step === -1 ? -1 : 1);
+          if (next.smartArtNodeSelection) {
+            applyState(next);
             event.preventDefault();
             event.stopPropagation();
             return;
@@ -1126,7 +1126,13 @@ function createEditorInteractionRuntimeImpl(
     event: PointerEvent,
   ): void => {
     const box = selectedSmartArtBox();
-    if (!box || deps.isReadOnly()) return;
+    if (
+      !box ||
+      box.sourceBacked ||
+      deps.isReadOnly() ||
+      !getSelectedAuthoredSmartArt(state)
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
     smartArtResize.start(

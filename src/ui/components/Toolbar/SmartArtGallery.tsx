@@ -33,10 +33,11 @@ function ImportedSmartArtTextPanel(props: {
   nodes: SmartArtSourceTextNode[];
 }): JSX.Element {
   const t = useI18n(),
-    [selected, setSelected] = createSignal(""),
     [draft, setDraft] = createSignal<string | undefined>(undefined);
-  const active = (): SmartArtSourceTextNode | undefined =>
-    props.nodes.find((n) => n.id === selected()) ?? props.nodes[0];
+  const active = (): SmartArtSourceTextNode | undefined => {
+    const selected = props.api.commands.state("selectSmartArtNode").value;
+    return props.nodes.find((n) => n.id === selected) ?? props.nodes[0];
+  };
   createEffect(() => {
     active()?.id;
     active()?.text;
@@ -76,7 +77,8 @@ function ImportedSmartArtTextPanel(props: {
           label: n.text || n.id,
         }))}
         onChange={(id) => {
-          setSelected(id);
+          if (props.api.commands.canExecute("selectSmartArtNode", id))
+            props.api.commands.execute("selectSmartArtNode", id);
           setDraft(undefined);
         }}
       />

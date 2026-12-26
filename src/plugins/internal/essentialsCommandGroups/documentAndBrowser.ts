@@ -526,7 +526,9 @@ export function buildDocumentAndBrowserCommands({
           document.selectSmartArtNode(p);
       },
       (): { isEnabled: boolean; value: string | undefined } => ({
-        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+        isEnabled:
+          document.getSelectedNativeSmartArtModel() !== null ||
+          document.getSelectedImportedSmartArtTextNodes().length > 0,
         value: document.getSelectedSmartArtNodeId(),
       }),
     ),

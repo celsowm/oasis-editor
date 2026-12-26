@@ -479,6 +479,9 @@ export function drawParagraph(
               rect.left,
               rect.top,
               state.document.design?.themeData,
+              state.smartArtNodeSelection?.runId === fragment.runId
+                ? getSelectedSmartArtNodeId(state)
+                : undefined,
             )
           ) {
             ctx.save();

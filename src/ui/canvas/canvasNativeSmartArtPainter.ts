@@ -69,13 +69,14 @@ export function paintNativeSmartArt(
 }
 
 /** Paint shapes in the source cache's z-order, including decorative shapes
- * that are not logical nodes. Text is clipped to its native box and remains
- * read-only; no generated source material is written back. */
+ * that are not logical nodes. Text is clipped to its native box; transient
+ * selection highlighting never changes the cached source or PDF output. */
 export function paintCachedSmartArt(
   ctx: CanvasRenderingContext2D,
   scene: CachedSmartArtScene,
   x: number,
   y: number,
+  selectedNodeId?: string,
 ): void {
   ctx.save();
   try {
@@ -110,6 +111,13 @@ export function paintCachedSmartArt(
         ctx.lineWidth = shape.lineWidth;
         ctx.stroke();
       }
+      if (shape.text && shape.logicalId === selectedNodeId) {
+        // Transient editor-only outline; the source cache and PDF painter
+        // retain the original stroke and geometry.
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
       if (shape.text && shape.text.box.width > 0 && shape.text.box.height > 0) {
         ctx.save();
         try {
@@ -142,10 +150,11 @@ export function tryPaintImportedSmartArt(
   x: number,
   y: number,
   theme?: EditorThemeData,
+  selectedNodeId?: string,
 ): boolean {
   const cached = resolveSmartArtCachedScene(source, run, theme);
   if (cached) {
-    paintCachedSmartArt(ctx, cached, x, y);
+    paintCachedSmartArt(ctx, cached, x, y, selectedNodeId);
     return true;
   }
   const diagram = resolveNativeSmartArtRun(source, run);

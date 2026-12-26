@@ -1,3 +1,11 @@
+import {
+  getSelectedSmartArtNodeId,
+  getSelectedSmartArtNodeOrder,
+  selectSmartArtNode,
+  stepSelectedSmartArtNode,
+  normalizeSmartArtNodeSelection,
+} from "@/core/commands/nativeSmartArtSelection.js";
+import { setSelection } from "@/core/commands/selection.js";
 import { computeLayoutInvalidationFromTransaction } from "@/ui/layoutInvalidation.js";
 import { createOasisEditorClient } from "@/app/client/OasisEditorClient.js";
 import { connectEditorClientHost } from "@/ui/app/connectEditorClientHost.js";
@@ -208,6 +216,83 @@ describe("source SmartArt text transactions", () => {
     );
     expect(reverted.document.nativeSmartArtTextIntent).toBeUndefined();
   }, 20000);
+
+  it("selects and highlights imported nodes transiently, steps by keyboard order and isolates editor instances", async () => {
+    const { state, paragraph } = await fixture();
+    const other = cloneEditorState(state);
+    const order = getSelectedSmartArtNodeOrder(state);
+    expect(order).toHaveLength(4);
+    const entered = stepSelectedSmartArtNode(state, 1);
+    expect(getSelectedSmartArtNodeId(entered)).toBe(order[0]);
+    expect(entered.document).toBe(state.document);
+    const selected = stepSelectedSmartArtNode(entered, 1);
+    expect(getSelectedSmartArtNodeId(selected)).toBe(order[1]);
+    expect(getSelectedSmartArtNodeId(other)).toBeUndefined();
+    expect(selected.document).toBe(state.document);
+    expect(computeLayoutInvalidationFromTransaction(state, selected)).toEqual(
+      {},
+    );
+    expect(selectSmartArtNode(selected, "unowned")).toBe(selected);
+    const edited = setNativeSmartArtNodeText(selected, {
+      nodeId: order[1]!,
+      text: "Clique",
+    });
+    expect(getSelectedSmartArtNodeId(edited)).toBe(order[1]);
+    const block = projectDocumentLayout(edited.document).pages[0]!.blocks[0]!;
+    const strokeColors: string[] = [];
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get: (_t, key) =>
+        key === "measureText"
+          ? () => ({ width: 8 })
+          : key === "font" || key === "fillStyle" || key === "strokeStyle"
+            ? ""
+            : key === "canvas"
+              ? { width: 800, height: 1000 }
+              : () => undefined,
+      set: (_t, key, value) => {
+        if (key === "strokeStyle") strokeColors.push(value as string);
+        return true;
+      },
+    });
+    drawParagraph(
+      ctx,
+      block.sourceBlock as never,
+      block.layout!.lines,
+      edited,
+      100,
+      0,
+      () => undefined,
+      {} as never,
+      0,
+    );
+    expect(strokeColors.filter((c) => c === "#f59e0b")).toHaveLength(1);
+    strokeColors.length = 0;
+    drawParagraph(
+      ctx,
+      block.sourceBlock as never,
+      block.layout!.lines,
+      { ...edited, smartArtNodeSelection: undefined },
+      100,
+      0,
+      () => undefined,
+      {} as never,
+      0,
+    );
+    expect(strokeColors).not.toContain("#f59e0b");
+    expect(
+      getSelectedSmartArtNodeId(selectSmartArtNode(edited, undefined)),
+    ).toBeUndefined();
+    const pos = paragraphOffsetToPosition(paragraph, 0);
+    expect(
+      getSelectedSmartArtNodeId(
+        setSelection(edited, { anchor: pos, focus: pos }),
+      ),
+    ).toBeUndefined();
+    expect(
+      normalizeSmartArtNodeSelection({ ...edited, trackChangesEnabled: true })
+        .smartArtNodeSelection,
+    ).toBeUndefined();
+  });
 
   it("tracks a source-only change through immutable history and the document dirty fingerprint", async () => {
     const { state: original, run, source } = await fixture();
