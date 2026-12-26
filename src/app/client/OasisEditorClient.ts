@@ -1,23 +1,12 @@
-import type { CommandBus } from "@/core/commands/CommandBus.js";
-import type {
-  CommandRef,
-  ResolvedCommandRef,
-} from "@/core/commands/CommandRef.js";
-import { resolveCommandRef } from "@/core/commands/CommandRef.js";
 import type {
   EditorDocument,
   EditorSelection,
   EditorState,
 } from "@/core/model.js";
 import type { Editor } from "@/core/Editor.js";
-import { getDocumentParagraphs } from "@/core/model.js";
 import type { ToolbarCommandState } from "@/ui/components/Toolbar/schema/items.js";
 import type { CaretMotionPreferences } from "@/ui/caret/caretOptions.js";
-import type {
-  InsertTablePayload,
-  SetFontSizePayload,
-  TypedCommandBus,
-} from "@/core/commands/publicCommandTypes.js";
+import type { TypedCommandBus } from "@/core/commands/publicCommandTypes.js";
 import {
   applyDocumentOperations,
   queryDocument,
@@ -30,55 +19,14 @@ import {
 } from "./publicDocumentApi.js";
 import type { ToolbarRegistry } from "@/ui/components/Toolbar/registry/ToolbarRegistry.js";
 import type { MenuRegistry } from "@/ui/components/Menubar/menuRegistry.js";
-import { importHtmlToEditorDocument } from "@/import/html/importHtmlToEditorDocument.js";
 import {
   exportEditorDocumentToHtml,
   type HtmlExportOptions,
 } from "@/export/html/exportEditorDocumentToHtml.js";
 
-/**
- * Compare the editable body first. A text edit can then skip serializing the
- * original DOCX package and embedded media. Undo can restore a different
- * object with the same contents, so compare values rather than identities.
- */
-function documentFingerprint(
-  document: EditorDocument,
-): (next: EditorDocument) => boolean {
-  const serialize = (value: unknown): string | undefined =>
-    JSON.stringify(value, (_key, item) =>
-      item instanceof Map ? Array.from(item.entries()) : item,
-    );
-  try {
-    const { sections, ...rest } = document;
-    const savedText = getDocumentParagraphs(document).map((paragraph) =>
-      paragraph.runs.map((run) => run.text),
-    );
-    const savedSections = serialize(sections);
-    const savedRest = serialize(rest);
-    return (next): boolean => {
-      try {
-        const paragraphs = getDocumentParagraphs(next);
-        if (paragraphs.length !== savedText.length) return false;
-        for (let i = 0; i < paragraphs.length; i++) {
-          const runs = paragraphs[i]!.runs;
-          const text = savedText[i]!;
-          if (runs.length !== text.length) return false;
-          for (let j = 0; j < runs.length; j++) {
-            if (runs[j]!.text !== text[j]) return false;
-          }
-        }
-        if (serialize(next.sections) !== savedSections) return false;
-        const { sections: _, ...other } = next;
-        return serialize(other) === savedRest;
-      } catch {
-        return false;
-      }
-    };
-  } catch {
-    return () => false;
-  }
-}
-
+import { createClientCommands } from "./createClientCommands.js";
+import { createClientDocument } from "./createClientDocument.js";
+import { createClientDataIo } from "./createClientDataIo.js";
 /** UI-related editor state that can be toggled or configured at runtime. */
 export interface OasisEditorUiState {
   showChrome?: boolean;
@@ -458,10 +406,6 @@ export interface OasisEditorClientController extends OasisEditorClient {
   ): void;
 }
 
-function disabledCommandState(): ToolbarCommandState {
-  return { isEnabled: false, isActive: false, value: undefined };
-}
-
 /**
  * Creates a new editor client controller. The client is a lightweight broker
  * that connects the public API surface to the host runtime once mounted.
@@ -478,17 +422,10 @@ export function createOasisEditorClient(): OasisEditorClientController {
   >();
   let disposed = false;
   let disposeHost: (() => void | Promise<void>) | undefined;
-  let dirty = false;
-  /** Fingerprint of the document at the last load/save/mark-clean point. */
-  let savedDocumentFingerprint:
-    ReturnType<typeof documentFingerprint> | undefined;
-  let version = 0;
   const idempotent = new Map<string, OasisResult<ApplyEditValue>>();
   let pendingUiPatch: OasisEditorUiState = {};
   let pendingZoom: number | undefined;
   let pendingZoomDelta = 0;
-  let pendingDocument:
-    { mode: "set" | "load"; document: EditorDocument } | undefined;
   let pendingFocus: "focus" | "blur" | undefined;
 
   const mergeUiPatch = (patch: OasisEditorUiState): OasisEditorUiState => {
@@ -529,7 +466,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
     if (event === "change") {
       const nextDocument = (payload as OasisEditorClientEvents["change"])
         .document;
-      dirty = !savedDocumentFingerprint?.(nextDocument);
+      documents.onChange(nextDocument);
     }
     const handlers = listeners.get(event);
     if (!handlers) return;
@@ -561,76 +498,35 @@ export function createOasisEditorClient(): OasisEditorClientController {
     if (!host) throw new Error("Oasis editor client is not mounted.");
     return host;
   };
-  /** Record the current document as the clean baseline for dirty tracking. */
-  const rememberCleanDocument = (): void => {
-    // A detached client can still be told it is clean; without a host there is
-    // no document to compare against, so the next change simply marks dirty.
-    savedDocumentFingerprint = host
-      ? documentFingerprint(host.getDocument())
-      : undefined;
-  };
-  const normalizePayload = (
-    command: CommandRef,
-    payloadOverride?: unknown,
-  ): ResolvedCommandRef => {
-    const resolved = resolveCommandRef(command, payloadOverride);
-    if (
-      resolved.name === "insertTable" &&
-      resolved.payload &&
-      typeof resolved.payload === "object"
-    ) {
-      const payload = resolved.payload as InsertTablePayload & {
-        cols?: number;
-      };
-      return {
-        ...resolved,
-        payload: {
-          rows: payload.rows,
-          cols: payload.cols ?? payload.columns,
-        },
-      };
-    }
-    if (
-      resolved.name === "setFontSize" &&
-      resolved.payload &&
-      typeof resolved.payload === "object"
-    ) {
-      const payload = resolved.payload as SetFontSizePayload;
-      return { ...resolved, payload: payload.size };
-    }
-    return resolved;
-  };
 
-  const commands: CommandBus<ToolbarCommandState> = {
-    execute(command: CommandRef, payloadOverride?: unknown): unknown {
-      const editor = getRuntimeEditor();
-      if (!editor) {
-        throw new Error("Oasis editor runtime is not ready.");
-      }
-      const resolved = normalizePayload(command, payloadOverride);
-      return editor.commands.execute(resolved.name, resolved.payload);
+  const commands = createClientCommands(getRuntimeEditor);
+  const documents = createClientDocument(
+    () => host,
+    requireHost,
+    () => disposed,
+  );
+  const document = documents.api;
+  const { io, importHtml } = createClientDataIo(
+    requireHost,
+    document,
+    documents.incrementVersion,
+  );
+  const selection: OasisEditorSelectionApi = {
+    get: (): EditorSelection => requireHost().getSelection(),
+    set: (selection): void => requireHost().setSelection(selection),
+  };
+  const focus: OasisEditorFocusApi = {
+    focus: (): void => {
+      if (disposed) return;
+      if (!host) pendingFocus = "focus";
+      else host.focus();
     },
-    canExecute(command: CommandRef, payloadOverride?: unknown): boolean {
-      const editor = getRuntimeEditor();
-      if (!editor) return false;
-      const resolved = normalizePayload(command, payloadOverride);
-      return editor.commands.canExecute(resolved.name, resolved.payload);
-    },
-    state(command: CommandRef): ToolbarCommandState {
-      const editor = getRuntimeEditor();
-      if (!editor) return disabledCommandState();
-      const resolved = resolveCommandRef(command);
-      const registered = editor.commands.get(resolved.name);
-      const state = registered?.refresh?.(resolved.payload);
-      return {
-        isEnabled:
-          state?.isEnabled ?? editor.commands.has(resolved.name) ?? false,
-        isActive: Boolean(state?.isActive),
-        value: state?.value,
-      };
+    blur: (): void => {
+      if (disposed) return;
+      if (!host) pendingFocus = "blur";
+      else host.blur();
     },
   };
-
   return {
     ready,
     commands,
@@ -647,15 +543,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
         nextHost.adjustZoom?.(pendingZoomDelta);
         pendingZoomDelta = 0;
       }
-      if (pendingDocument) {
-        const queued = pendingDocument;
-        pendingDocument = undefined;
-        nextHost.setDocument(queued.document);
-        if (queued.mode === "load") {
-          dirty = false;
-          rememberCleanDocument();
-        }
-      }
+      documents.connect(nextHost);
       if (pendingFocus) {
         const focusAction = pendingFocus;
         pendingFocus = undefined;
@@ -667,8 +555,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
       disposeHost = dispose;
     },
     resolveReady(editor): void {
-      dirty = false;
-      rememberCleanDocument();
+      document.markClean();
       resolveReady(editor);
       emit("ready", editor);
     },
@@ -686,181 +573,22 @@ export function createOasisEditorClient(): OasisEditorClientController {
     getState(): EditorState {
       return requireHost().getState();
     },
-    getDocument(): EditorDocument {
-      if (!host && pendingDocument) return pendingDocument.document;
-      return requireHost().getDocument();
-    },
-    setDocument(document): void {
-      if (disposed) return;
-      if (!host) {
-        pendingDocument = { mode: "set", document };
-        version += 1;
-        dirty = true;
-        return;
-      }
-      host.setDocument(document);
-      version += 1;
-    },
-    loadDocument(document): void {
-      if (disposed) return;
-      if (!host) {
-        pendingDocument = { mode: "load", document };
-        version += 1;
-        dirty = false;
-        savedDocumentFingerprint = documentFingerprint(document);
-        return;
-      }
-      host.setDocument(document);
-      version += 1;
-      dirty = false;
-      rememberCleanDocument();
-    },
-    updateDocument(updater): void {
-      const currentHost = requireHost();
-      if (currentHost.applyTransactionalState)
-        currentHost.applyTransactionalState((state) => ({
-          ...state,
-          document: updater(state.document),
-        }));
-      else currentHost.setDocument(updater(currentHost.getDocument()));
-      version += 1;
-    },
-    resetDocument(): void {
-      if (disposed) return;
-      if (!host) {
-        pendingDocument = undefined;
-        version += 1;
-        dirty = false;
-        savedDocumentFingerprint = undefined;
-        return;
-      }
-      host.resetDocument();
-      version += 1;
-      dirty = false;
-      rememberCleanDocument();
-    },
-    async save(): Promise<void> {
-      await requireHost().saveDocument();
-      dirty = false;
-      rememberCleanDocument();
-    },
-    isDirty(): boolean {
-      return dirty;
-    },
-    markClean(): void {
-      dirty = false;
-      rememberCleanDocument();
-    },
-    getSelection(): EditorSelection {
-      return requireHost().getSelection();
-    },
-    setSelection(selection): void {
-      requireHost().setSelection(selection);
-    },
-    focusEditor(): void {
-      if (disposed) return;
-      if (!host) {
-        pendingFocus = "focus";
-        return;
-      }
-      host.focus();
-    },
-    blurEditor(): void {
-      if (disposed) return;
-      if (!host) {
-        pendingFocus = "blur";
-        return;
-      }
-      host.blur();
-    },
-    document: {
-      get: (): EditorDocument => {
-        if (!host && pendingDocument) return pendingDocument.document;
-        return requireHost().getDocument();
-      },
-      set: (document): void => {
-        if (disposed) return;
-        if (!host) {
-          pendingDocument = { mode: "set", document };
-          version += 1;
-          dirty = true;
-          return;
-        }
-        host.setDocument(document);
-        version += 1;
-      },
-      load: (document): void => {
-        if (disposed) return;
-        if (!host) {
-          pendingDocument = { mode: "load", document };
-          version += 1;
-          dirty = false;
-          savedDocumentFingerprint = documentFingerprint(document);
-          return;
-        }
-        host.setDocument(document);
-        version += 1;
-        dirty = false;
-        rememberCleanDocument();
-      },
-      update: (updater): void => {
-        const currentHost = requireHost();
-        if (currentHost.applyTransactionalState)
-          currentHost.applyTransactionalState((state) => ({
-            ...state,
-            document: updater(state.document),
-          }));
-        else currentHost.setDocument(updater(currentHost.getDocument()));
-        version += 1;
-      },
-      reset: (): void => {
-        if (disposed) return;
-        if (!host) {
-          pendingDocument = undefined;
-          version += 1;
-          dirty = false;
-          savedDocumentFingerprint = undefined;
-          return;
-        }
-        host.resetDocument();
-        version += 1;
-        dirty = false;
-        rememberCleanDocument();
-      },
-      save: async (): Promise<void> => {
-        await requireHost().saveDocument();
-        dirty = false;
-        rememberCleanDocument();
-      },
-      isDirty: (): boolean => dirty,
-      markClean: (): void => {
-        dirty = false;
-        rememberCleanDocument();
-      },
-      version: (): number => version,
-    },
-    selection: {
-      get: (): EditorSelection => requireHost().getSelection(),
-      set: (selection): void => requireHost().setSelection(selection),
-    },
-    focus: {
-      focus: (): void => {
-        if (disposed) return;
-        if (!host) {
-          pendingFocus = "focus";
-          return;
-        }
-        host.focus();
-      },
-      blur: (): void => {
-        if (disposed) return;
-        if (!host) {
-          pendingFocus = "blur";
-          return;
-        }
-        host.blur();
-      },
-    },
+
+    getDocument: document.get,
+    setDocument: document.set,
+    loadDocument: document.load,
+    updateDocument: document.update,
+    resetDocument: document.reset,
+    save: document.save,
+    isDirty: document.isDirty,
+    markClean: document.markClean,
+    getSelection: selection.get,
+    setSelection: selection.set,
+    focusEditor: focus.focus,
+    blurEditor: focus.blur,
+    document,
+    selection,
+    focus,
     history: {
       undo: (): unknown => commands.execute("undo"),
       redo: (): unknown => commands.execute("redo"),
@@ -870,13 +598,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
     },
     import: {
       docx: (file): Promise<void> => requireHost().importDocx(file),
-      html: async (html): Promise<void> => {
-        const document = importHtmlToEditorDocument(html);
-        requireHost().setDocument(document);
-        version += 1;
-        dirty = false;
-        rememberCleanDocument();
-      },
+      html: async (html): Promise<void> => importHtml(html),
     },
     export: {
       docx: (): Promise<unknown> => requireHost().exportDocx(),
@@ -901,7 +623,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
       ): Promise<OasisResult<ApplyEditValue>> {
         if (
           request.expectedVersion !== undefined &&
-          request.expectedVersion !== version
+          request.expectedVersion !== document.version()
         ) {
           return {
             ok: false,
@@ -909,7 +631,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
               code: "DOCUMENT_VERSION_CONFLICT",
               message: "Document version does not match expectedVersion",
               expectedVersion: request.expectedVersion,
-              actualVersion: version,
+              actualVersion: document.version(),
             },
           };
         }
@@ -927,11 +649,11 @@ export function createOasisEditorClient(): OasisEditorClientController {
               document: applied.document,
             }));
           else host.setDocument(applied.document);
-          version += 1;
+          documents.incrementVersion();
           const result: OasisResult<ApplyEditValue> = {
             ok: true,
             value: applied.value,
-            version,
+            version: document.version(),
             warnings: [],
           };
           if (request.idempotencyKey)
@@ -954,108 +676,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
         }
       },
     },
-    io: {
-      async import(request): Promise<OasisResult<{ format: "docx" | "html" }>> {
-        if (request.signal?.aborted)
-          return {
-            ok: false,
-            error: { code: "ABORTED", message: "Import aborted" },
-          };
-        try {
-          if (request.format === "html") {
-            const html =
-              typeof request.data === "string"
-                ? request.data
-                : request.data instanceof Blob
-                  ? await request.data.text()
-                  : new TextDecoder("utf-8", { fatal: true }).decode(
-                      request.data,
-                    );
-            if (request.signal?.aborted)
-              return {
-                ok: false,
-                error: { code: "ABORTED", message: "Import aborted" },
-              };
-            const document = importHtmlToEditorDocument(html);
-            requireHost().setDocument(document);
-            version += 1;
-            dirty = false;
-            rememberCleanDocument();
-            request.onProgress?.({ phase: "done", progress: 100 });
-            return {
-              ok: true,
-              value: { format: "html" },
-              version,
-              warnings: [],
-            };
-          }
-          const data =
-            request.data instanceof Blob
-              ? request.data
-              : new Blob([
-                  request.data instanceof Uint8Array
-                    ? Uint8Array.from(request.data).buffer
-                    : request.data,
-                ]);
-          const file = new File([data], request.filename ?? "document.docx", {
-            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          });
-          await requireHost().importDocx(file);
-          version += 1;
-          request.onProgress?.({ phase: "done", progress: 100 });
-          return { ok: true, value: { format: "docx" }, version, warnings: [] };
-        } catch (error) {
-          return {
-            ok: false,
-            error: {
-              code: "IMPORT_FAILED",
-              message: error instanceof Error ? error.message : "Import failed",
-            },
-          };
-        }
-      },
-      async export(request): Promise<
-        OasisResult<{
-          format: "docx" | "pdf" | "html";
-          blob: Blob;
-          arrayBuffer: () => Promise<ArrayBuffer>;
-        }>
-      > {
-        try {
-          const value =
-            request.format === "html"
-              ? new Blob(
-                  [
-                    exportEditorDocumentToHtml(requireHost().getDocument(), {
-                      fullDocument: request.fullDocument,
-                    }),
-                  ],
-                  { type: "text/html;charset=utf-8" },
-                )
-              : request.format === "docx"
-                ? await requireHost().exportDocxBlob()
-                : await requireHost().exportPdfBlob();
-          return {
-            ok: true,
-            value: {
-              format: request.format,
-              blob: value,
-              arrayBuffer: () => value.arrayBuffer(),
-            },
-            version,
-            warnings: [],
-          };
-        } catch (error) {
-          return {
-            ok: false,
-            error: {
-              code: "EXPORT_FAILED",
-              message: error instanceof Error ? error.message : "Export failed",
-            },
-          };
-        }
-      },
-    },
+    io,
     ui: {
       state: (): OasisEditorUiState =>
         host
