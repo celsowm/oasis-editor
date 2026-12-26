@@ -81,6 +81,9 @@ export interface OasisEditorEditorOverlayProps {
   selectedSmartArtBox?: Accessor<
     import("./overlays/ResizeHandlesOverlay.js").ResizeHandlesOverlayBox | null
   >;
+  onSmartArtNodePointerDown?: (
+    event: PointerEvent & { currentTarget: HTMLElement },
+  ) => void;
   onSmartArtResizeStart?: (
     direction: ResizeHandleDirection,
     event: PointerEvent,

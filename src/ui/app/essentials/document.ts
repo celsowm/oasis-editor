@@ -33,7 +33,11 @@ import {
   setNativeSmartArtLayout,
   setNativeSmartArtNodeText,
 } from "@/core/commands/nativeSmartArt.js";
-import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
+import {
+  getSelectedAuthoredSmartArt,
+  getSelectedSmartArtNodeId,
+  selectSmartArtNode,
+} from "@/core/commands/nativeSmartArtSelection.js";
 import type {
   AddSmartArtShapeOptions,
   SetSmartArtLayoutOptions,
@@ -207,6 +211,10 @@ export function buildEssentialsDocument(
       const data = getRunNativeSmartArt(selected.run);
       return data ? data.model : null;
     },
+    getSelectedSmartArtNodeId: (): string | undefined =>
+      getSelectedSmartArtNodeId(options.state()),
+    selectSmartArtNode: (id): void =>
+      options.applyState(selectSmartArtNode(options.state(), id)),
     canEditNativeSmartArt: (): boolean =>
       getSelectedAuthoredSmartArt(options.state()) !== null,
     getSelectedSmartArtSize: (): { width: number; height: number } | null => {

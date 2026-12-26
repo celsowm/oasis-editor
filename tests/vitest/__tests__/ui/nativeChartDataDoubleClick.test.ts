@@ -181,10 +181,15 @@ describe("authored native chart double-click opener (OX-021 G)", () => {
       nativeSmartArt: createDefaultSmartArtData(),
     });
     const old = chartHit(state);
-    const h = harness(state, { ...old, chart: undefined, smartArt: old.chart });
+    const h = harness(state, {
+      ...old,
+      chart: undefined,
+      smartArt: { ...old.chart!, nodeId: "3" },
+    });
     h.surface.handleSurfacePointerDown(pointerDown(2));
     expect(h.state().selection.anchor.offset).toBe(0);
     expect(h.state().selection.focus.offset).toBe(1);
+    expect(h.state().smartArtNodeSelection?.nodeId).toBe("3");
     expect(h.openNativeChartData).not.toHaveBeenCalled();
     expect(h.startFloatingChartMove).not.toHaveBeenCalled();
   });

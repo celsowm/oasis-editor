@@ -14,6 +14,7 @@ export function paintNativeSmartArt(
   diagram: EditorNativeSmartArtData,
   x: number,
   y: number,
+  selectedNodeId?: string,
 ): void {
   const scene = layoutNativeSmartArt(
     diagram.model,
@@ -43,6 +44,9 @@ export function paintNativeSmartArt(
       ctx.closePath();
       ctx.fillStyle = SMARTART_PAINT.fill;
       ctx.fill();
+      ctx.strokeStyle =
+        node.id === selectedNodeId ? "#f59e0b" : SMARTART_PAINT.stroke;
+      ctx.lineWidth = node.id === selectedNodeId ? 3 : 1.5;
       ctx.stroke();
       ctx.fillStyle = SMARTART_PAINT.text;
       ctx.textAlign = "left";

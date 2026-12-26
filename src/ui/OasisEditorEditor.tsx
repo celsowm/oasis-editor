@@ -649,6 +649,9 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                 Boolean(layout().readOnly) || !overlays().onSmartArtResizeStart
               }
               variantClass="oasis-editor-smartart-selection-overlay"
+              onBodyMouseDown={(event): void =>
+                overlays().onSmartArtNodePointerDown?.(event)
+              }
               onResizeStart={(direction, event): void =>
                 overlays().onSmartArtResizeStart?.(direction, event)
               }

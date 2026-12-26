@@ -34,3 +34,52 @@ export function getSelectedAuthoredSmartArt(
       !run.customXmlWrappers?.length,
   );
 }
+
+/** Return only a node in the currently selected editable diagram. */
+export function getSelectedSmartArtNodeId(
+  state: EditorState,
+): string | undefined {
+  const focus = state.smartArtNodeSelection;
+  if (!focus) return undefined;
+  const selected = getSelectedAuthoredSmartArt(state);
+  return selected?.run.kind === "nativeSmartArt" &&
+    selected.run.id === focus.runId &&
+    selected.run.nativeSmartArt.model.nodes.has(focus.nodeId)
+    ? focus.nodeId
+    : undefined;
+}
+
+/** View-only operation: no document mutation, history or persisted selection. */
+export function selectSmartArtNode(
+  state: EditorState,
+  nodeId?: string,
+): EditorState {
+  if (nodeId === undefined)
+    return state.smartArtNodeSelection
+      ? { ...state, smartArtNodeSelection: undefined }
+      : state;
+  const selected = getSelectedAuthoredSmartArt(state);
+  if (
+    selected?.run.kind !== "nativeSmartArt" ||
+    !selected.run.nativeSmartArt.model.nodes.has(nodeId)
+  )
+    return state;
+  if (
+    state.smartArtNodeSelection?.runId === selected.run.id &&
+    state.smartArtNodeSelection.nodeId === nodeId
+  )
+    return state;
+  return {
+    ...state,
+    smartArtNodeSelection: { runId: selected.run.id, nodeId },
+  };
+}
+
+export function normalizeSmartArtNodeSelection(
+  state: EditorState,
+): EditorState {
+  return state.smartArtNodeSelection &&
+    getSelectedSmartArtNodeId(state) === undefined
+    ? { ...state, smartArtNodeSelection: undefined }
+    : state;
+}

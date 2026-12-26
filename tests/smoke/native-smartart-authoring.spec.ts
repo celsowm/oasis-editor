@@ -18,8 +18,21 @@ test("production SmartArt ribbon creates, edits and resizes an authored diagram"
   const menu = page.getByTestId("editor-toolbar-insert-smartart");
   await menu.click();
   await page.getByTestId("editor-toolbar-smartart-orgChart").click();
+  const selection = page.locator(".oasis-editor-smartart-selection-overlay");
+  await expect(selection).toBeVisible();
+  const selectedBounds = await selection.boundingBox();
+  if (!selectedBounds) throw Error("SmartArt selection missing");
+  // First child of the default organization chart, using the shared scene's
+  // cell center in the rendered overlay (not a fixed screen coordinate).
+  await page.mouse.click(
+    selectedBounds.x + selectedBounds.width * 0.1833,
+    selectedBounds.y + selectedBounds.height * 0.729,
+  );
   await menu.click();
   await expect(page.getByTestId("editor-smartart-node-editor")).toBeVisible();
+  await expect(page.getByTestId("editor-smartart-node-text")).toHaveValue(
+    "First",
+  );
   const text = page.getByTestId("editor-smartart-node-text");
   await text.fill("Diretoria");
   await page.getByTestId("editor-smartart-apply-text").click();

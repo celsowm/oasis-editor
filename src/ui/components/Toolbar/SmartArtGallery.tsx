@@ -1,4 +1,4 @@
-import { For, Show, createSignal, type JSX } from "solid-js";
+import { For, Show, createEffect, createSignal, type JSX } from "solid-js";
 import { useI18n } from "@/i18n/I18nContext.js";
 import type { TranslationKey } from "@/i18n/index.js";
 import type {
@@ -39,9 +39,15 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
   const [height, setHeight] = createSignal<number | null>(null);
   const nodeId = (): string => {
     const m = model();
+    const active = props.api.commands.state("selectSmartArtNode").value;
+    if (typeof active === "string" && m?.nodes.has(active)) return active;
     return m?.nodes.has(selected()) ? selected() : (m?.roots[0] ?? "");
   };
   const node = (): SmartArtNode | undefined => model()?.nodes.get(nodeId());
+  createEffect((): void => {
+    nodeId();
+    setDraft(undefined);
+  });
   const doAction = (command: string, payload: unknown): void => {
     if (props.api.commands.canExecute(command, payload))
       props.api.commands.execute(command, payload);
@@ -56,6 +62,7 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
     const id = String(n);
     doAction("addSmartArtShape", { id, parentId, text: "" });
     setSelected(id);
+    doAction("selectSmartArtNode", id);
     setDraft(undefined);
   };
   return (
@@ -162,6 +169,7 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
           }))}
           onChange={(id) => {
             setSelected(id);
+            doAction("selectSmartArtNode", id);
             setDraft(undefined);
           }}
         />

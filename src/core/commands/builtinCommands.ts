@@ -391,6 +391,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "removeSmartArtNode",
   "convertImportedSmartArt",
   "resizeNativeSmartArt",
+  "selectSmartArtNode",
   "openFontDialog",
   "openParagraphDialog",
 ] as const;

@@ -74,6 +74,70 @@ describe("source-backed SmartArt preview", () => {
     }
   });
 
+  it("projects a minimized Word-style two-part diagram with a default layout category", async () => {
+    const { buffer } = await fixture();
+    const zip = await JSZip.loadAsync(buffer);
+    const dataPath = "word/diagrams/data1.xml";
+    const layoutPath = "word/diagrams/layout1.xml";
+    const uri = "urn:microsoft.com/office/officeart/2005/8/layout/default";
+    const data = (await zip.file(dataPath)!.async("string")).replace(
+      'loTypeId="urn:oasis-editor:smartart:orgChart"',
+      `loTypeId="${uri}" loCatId="list"`,
+    );
+    const layout = (await zip.file(layoutPath)!.async("string")).replace(
+      "urn:oasis-editor:smartart:orgChart",
+      uri,
+    );
+    zip.file(dataPath, data);
+    zip.file(layoutPath, layout);
+    const storyPath = "word/document.xml";
+    zip.file(
+      storyPath,
+      (await zip.file(storyPath)!.async("string")).replace(
+        / r:(?:qs|cs)="[^"]+"/g,
+        "",
+      ),
+    );
+    const relPath = "word/_rels/document.xml.rels";
+    zip.file(
+      relPath,
+      (await zip.file(relPath)!.async("string")).replace(
+        /<Relationship\b[^>]*Type="[^"]*\/diagram(?:QuickStyle|Colors)"[^>]*\/>/g,
+        "",
+      ),
+    );
+    const contentPath = "[Content_Types].xml";
+    zip.file(
+      contentPath,
+      (await zip.file(contentPath)!.async("string")).replace(
+        /<Override\b[^>]*PartName="\/word\/diagrams\/(?:style|colors)1.xml"[^>]*\/>/g,
+        "",
+      ),
+    );
+    zip.remove("word/diagrams/style1.xml");
+    zip.remove("word/diagrams/colors1.xml");
+    const input = await zip.generateAsync({ type: "arraybuffer" });
+    const doc = await attachDocxSourcePackage(
+      await importDocxToEditorDocument(input),
+      input,
+    );
+    const run = getDocumentParagraphs(doc)
+      .flatMap((p) => p.runs)
+      .find((r) => r.kind === "opaque" && r.opaque.objectKind === "diagram");
+    if (!run || run.kind !== "opaque") throw Error("No imported diagram");
+    expect(
+      resolveNativeSmartArtRun(doc.sourcePackage, run.opaque)?.model.layout,
+    ).toBe("list");
+    expect(
+      resolveConvertibleSmartArt(doc.sourcePackage, run.opaque),
+    ).toBeUndefined();
+    const output = await JSZip.loadAsync(
+      await exportEditorDocumentToDocxPreservingSource(doc),
+    );
+    expect(await output.file(dataPath)?.async("string")).toBe(data);
+    expect(await output.file(layoutPath)?.async("string")).toBe(layout);
+  });
+
   it("does not guess owner, follow external or wrong-type relationships, or interpret mismatched layout", async () => {
     const { source, run } = await fixture();
     expect(

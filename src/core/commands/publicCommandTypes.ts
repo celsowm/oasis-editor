@@ -534,6 +534,7 @@ export interface OasisCommandPayloads {
   removeSmartArtNode: string;
   convertImportedSmartArt: undefined;
   resizeNativeSmartArt: { width: number; height: number };
+  selectSmartArtNode: string | undefined;
 }
 
 /** Maps commands to their typed return values. Commands not listed return `unknown`. */

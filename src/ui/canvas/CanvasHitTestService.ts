@@ -1,4 +1,8 @@
 import {
+  layoutNativeSmartArt,
+  hitTestSmartArtNode,
+} from "@/ooxml/word/nativeSmartArtLayout.js";
+import {
   paragraphOffsetToPosition,
   paragraphOffsetToFieldPosition,
   type EditorEditingZone,
@@ -63,7 +67,7 @@ export interface SurfaceHit {
   tableCellAnchorPosition?: EditorPosition;
   caretViewport?: { left: number; top: number; height: number };
   chart?: SurfaceHitImage;
-  smartArt?: SurfaceHitImage;
+  smartArt?: SurfaceHitImage & { nodeId?: string };
   image?: SurfaceHitImage;
   textBox?: SurfaceHitTextBox;
 }
@@ -464,6 +468,29 @@ export function resolveCanvasSurfaceHitAtPoint(
           );
         });
       if (segment) {
+        let nodeId: string | undefined;
+        if (chart.kind === "smartArt") {
+          let offset = 0;
+          for (const run of segment.paragraph.runs) {
+            if (offset === chart.startOffset && run.kind === "nativeSmartArt") {
+              try {
+                const scene = layoutNativeSmartArt(
+                  run.nativeSmartArt.model,
+                  chart.bounds.width,
+                  chart.bounds.height,
+                );
+                nodeId = hitTestSmartArtNode(scene, {
+                  x: clientX - chart.bounds.left,
+                  y: clientY - chart.bounds.top,
+                })?.id;
+              } catch {
+                /* Unsupported model: select the containing object only. */
+              }
+              break;
+            }
+            offset += run.text.length;
+          }
+        }
         const position = paragraphOffsetToPosition(
           segment.paragraph,
           chart.startOffset,
@@ -490,6 +517,7 @@ export function resolveCanvasSurfaceHitAtPoint(
             ...chart.bounds,
             pageIndex: chart.pageIndex,
             ...(chart.tableCellKey ? { tableCellKey: chart.tableCellKey } : {}),
+            ...(nodeId ? { nodeId } : {}),
           },
         };
       }

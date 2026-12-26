@@ -8,7 +8,10 @@ import {
   createEditorParagraph,
   createEditorStateFromDocument,
 } from "@/core/editorState.js";
-import { layoutNativeSmartArt } from "@/ooxml/word/nativeSmartArtLayout.js";
+import {
+  layoutNativeSmartArt,
+  hitTestSmartArtNode,
+} from "@/ooxml/word/nativeSmartArtLayout.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { drawParagraph } from "@/ui/canvas/canvasParagraphPainter.js";
 import { exportEditorDocumentToPdfBlob } from "@/export/pdf/exportEditorDocumentToPdf.js";
@@ -50,6 +53,39 @@ describe("authored SmartArt shared scene", () => {
       if (layout === "process") expect(scene.connectors).toHaveLength(3);
     },
   );
+
+  it("hit-tests painted node polygons, not blank bounding-box corners or connectors", () => {
+    const data = createDefaultSmartArtData({ layout: "pyramid" });
+    const scene = layoutNativeSmartArt(data.model, data.width, data.height);
+    for (const node of scene.nodes)
+      expect(
+        hitTestSmartArtNode(scene, {
+          x: node.box.x + node.box.width / 2,
+          y: node.box.y + node.box.height / 2,
+        })?.id,
+      ).toBe(node.id);
+    const first = scene.nodes[0]!;
+    expect(
+      hitTestSmartArtNode(scene, {
+        x: first.box.x + 0.1,
+        y: first.box.y + 0.1,
+      }),
+    ).toBeUndefined();
+    const org = layoutNativeSmartArt(
+      createDefaultSmartArtData({ layout: "orgChart" }).model,
+      480,
+      288,
+    );
+    const root = org.nodes[0]!,
+      child = org.nodes[1]!;
+    expect(
+      hitTestSmartArtNode(org, {
+        x: root.box.x + root.box.width / 2,
+        y: (root.box.y + root.box.height + child.box.y) / 2,
+      }),
+    ).toBeUndefined();
+    expect(hitTestSmartArtNode(org, { x: -1, y: 1 })).toBeUndefined();
+  });
 
   it("reserves inline dimensions and draws actual diagram labels through the paragraph painter and PDF export", async () => {
     const state = insertNativeSmartArtAtSelection(

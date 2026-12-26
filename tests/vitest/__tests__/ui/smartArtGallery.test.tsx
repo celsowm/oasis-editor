@@ -7,7 +7,11 @@ import { createDefaultSmartArtModel } from "@/core/commands/nativeSmartArt.js";
 import type { ToolbarActionApi } from "@/ui/components/Toolbar/schema/items.js";
 import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 
-function mount(model: SmartArtModel | null = null, convertible = false) {
+function mount(
+  model: SmartArtModel | null = null,
+  convertible = false,
+  selectedNodeId?: string,
+) {
   const execute = vi.fn();
   const focusEditor = vi.fn();
   const api = {
@@ -18,11 +22,13 @@ function mount(model: SmartArtModel | null = null, convertible = false) {
         isEnabled: command === "convertImportedSmartArt" ? convertible : true,
         isActive: false,
         value:
-          command === "resizeNativeSmartArt"
-            ? model
-              ? { width: 480, height: 288 }
-              : null
-            : model,
+          command === "selectSmartArtNode"
+            ? selectedNodeId
+            : command === "resizeNativeSmartArt"
+              ? model
+                ? { width: 480, height: 288 }
+                : null
+              : model,
       }),
     },
     t: createTranslator(() => "pt-BR"),
@@ -109,6 +115,29 @@ describe("SmartArt toolbar", () => {
     expect(execute).toHaveBeenCalledWith("resizeNativeSmartArt", {
       width: 600,
       height: 288,
+    });
+    dispose();
+  });
+  it("edits the node selected directly on the canvas", () => {
+    const { host, execute, dispose } = mount(
+      createDefaultSmartArtModel("orgChart"),
+      false,
+      "3",
+    );
+    const input = host.querySelector<HTMLInputElement>(
+      '[data-testid="editor-smartart-node-text"]',
+    )!;
+    expect(input.value).toBe("Second");
+    input.value = "Gerência";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    host
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-apply-text"]',
+      )!
+      .click();
+    expect(execute).toHaveBeenCalledWith("setSmartArtNodeText", {
+      nodeId: "3",
+      text: "Gerência",
     });
     dispose();
   });

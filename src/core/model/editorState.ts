@@ -16,6 +16,8 @@ import type { HeaderFooterStoryKind } from "./headerFooterStories.js";
 export interface EditorState {
   document: EditorDocument;
   selection: EditorSelection;
+  /** Transient selected SmartArt node; not part of the document or DOCX. */
+  smartArtNodeSelection?: { runId: string; nodeId: string };
   activeSectionIndex?: number;
   activeZone?: EditorEditingZone;
   /**

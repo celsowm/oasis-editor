@@ -217,6 +217,9 @@ export function cloneEditorState(source: EditorState): EditorState {
       anchor: { ...source.selection.anchor },
       focus: { ...source.selection.focus },
     },
+    smartArtNodeSelection: source.smartArtNodeSelection
+      ? { ...source.smartArtNodeSelection }
+      : undefined,
     activeSectionIndex: source.activeSectionIndex ?? 0,
     activeZone: source.activeZone ?? "main",
     activeFootnoteId: source.activeFootnoteId,

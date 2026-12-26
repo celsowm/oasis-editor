@@ -1,3 +1,4 @@
+import { normalizeSmartArtNodeSelection } from "@/core/commands/nativeSmartArtSelection.js";
 import { createSignal, type Setter } from "solid-js";
 import {
   syncActiveSectionToSelection,
@@ -86,7 +87,9 @@ export function createEditorAppState(options: {
     // would then read from itself and recurse forever on the next property
     // access. Substitute the last committed real state instead.
     const source: EditorState = nextState === state ? stateSnapshot : nextState;
-    const next = syncActiveSectionToSelection(source);
+    const next = normalizeSmartArtNodeSelection(
+      syncActiveSectionToSelection(source),
+    );
     stateSnapshot = next;
     setStateSignal(next);
   };

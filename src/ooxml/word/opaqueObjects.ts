@@ -26,6 +26,12 @@ const WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
 const CHART = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const CHART_EX = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DIAGRAM = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+const DIAGRAM_CACHE =
+  "http://schemas.microsoft.com/office/drawing/2008/diagram";
+const DIAGRAM_DRAWING_REL =
+  "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
+const DIAGRAM_DRAWING_CONTENT =
+  "application/vnd.ms-office.drawingml.diagramDrawing+xml";
 
 const children = (e: XmlElement): XmlElement[] =>
   Array.from(e.childNodes).filter((n): n is XmlElement => n.nodeType === 1);
@@ -237,6 +243,94 @@ export function resolveOpaqueClosure(
     const target = r.resolvedTarget;
     if (parts.has(target)) continue;
     parts.add(target);
+    // MS-ODRAWXML §1.3.4 and §2.1.3: the DSP drawing cache relationship
+    // is named inside the Diagram Data part's plain relId extension, but
+    // lives on the story owner (a sibling of its four DiagramML parts).
+    // The literal drawing fragment has no fifth r:* attribute. Follow this
+    // internal edge explicitly so an audit cannot ignore cached geometry.
+    const targetPart = source.parts[target]!;
+    if (
+      r.type === R + "/diagramData" &&
+      targetPart.kind === "xml" &&
+      targetPart.data.includes(DIAGRAM_CACHE)
+    ) {
+      try {
+        if (
+          targetPart.data.length > 4_000_000 ||
+          /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(targetPart.data)
+        )
+          throw Error("Unsafe diagram data XML");
+        const xml = new DOMParser({
+          onError: (): never => {
+            throw Error("Invalid diagram data XML");
+          },
+        }).parseFromString(targetPart.data, "application/xml");
+        const extensions = Array.from(
+          xml.getElementsByTagNameNS(DIAGRAM_CACHE, "dataModelExt"),
+        );
+        if (extensions.length > 1)
+          throw Error("Ambiguous diagram cache extension");
+        const cacheId = extensions[0]?.getAttribute("relId");
+        if (cacheId) {
+          const cacheOwners = [item.ownerPath, target].filter(
+            (path, i, all) => all.indexOf(path) === i,
+          );
+          const matches = cacheOwners.flatMap((path) =>
+            (source.parts[path]?.relationships ?? [])
+              .filter((rel) => rel.id === cacheId)
+              .map((rel) => ({ path, rel })),
+          );
+          if (!matches.length) {
+            // Microsoft documents the cached drawing as optional. A stale
+            // relId survives in some Word-produced/minimized samples; no
+            // bytes exist to preserve and the logical model is still usable.
+            issues.push({
+              level: "warning",
+              code: "opaque-diagram-cache-absent",
+              message: "Optional diagram drawing cache is not present.",
+              partPath: item.ownerPath,
+              relationshipId: cacheId,
+            });
+          } else if (matches.length !== 1) {
+            issue(
+              "opaque-diagram-cache-relationship",
+              "Diagram drawing cache relationship ambiguous.",
+              item.ownerPath,
+              cacheId,
+            );
+          } else {
+            const { path, rel } = matches[0]!;
+            const part =
+              rel.resolvedTarget &&
+              own(source.parts, rel.resolvedTarget) &&
+              source.parts[rel.resolvedTarget];
+            if (
+              rel.type !== DIAGRAM_DRAWING_REL ||
+              rel.targetMode === "External" ||
+              !part ||
+              part.contentType !== DIAGRAM_DRAWING_CONTENT ||
+              part.kind !== "xml"
+            ) {
+              issue(
+                "opaque-diagram-cache-target",
+                "Diagram drawing cache target is not a qualified internal part.",
+                path,
+                cacheId,
+              );
+            } else queue.push({ ownerPath: path, id: cacheId });
+          }
+        }
+      } catch (error) {
+        issue(
+          "opaque-diagram-cache-invalid",
+          error instanceof Error
+            ? error.message
+            : "Invalid diagram cache extension.",
+          target,
+          item.id,
+        );
+      }
+    }
     for (const next of source.parts[target]!.relationships ?? [])
       queue.push({ ownerPath: target, id: next.id });
   }

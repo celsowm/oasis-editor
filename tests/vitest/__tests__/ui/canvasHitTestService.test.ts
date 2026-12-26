@@ -1,3 +1,5 @@
+import { createDefaultSmartArtData } from "@/core/commands/nativeSmartArt.js";
+import { layoutNativeSmartArt } from "@/ooxml/word/nativeSmartArtLayout.js";
 import { describe, expect, it } from "vitest";
 import {
   createEditorDocument,
@@ -526,27 +528,64 @@ describe("canvas hit-test service behindDoc + pierce", () => {
   });
 });
 
-describe("canvas field control affinity",()=>{
-  it("distinguishes the two sides of an interior shared slot",()=>{
-    const {snapshot}=createSnapshotWithInlineImage();
-    const paragraph:EditorParagraphNode={
-      id:"field-paragraph",type:"paragraph",runs:[
-        {id:"left",kind:"text",text:"A"},
-        {id:"begin",kind:"fieldChar",text:"",fieldChar:{kind:"begin",fieldLock:true}},
-        {id:"code",kind:"fieldInstruction",text:"",fieldInstruction:" PAGE "},
-        {id:"end",kind:"fieldChar",text:"",fieldChar:{kind:"end"}},
-        {id:"right",kind:"text",text:"B"},
+describe("canvas field control affinity", () => {
+  it("distinguishes the two sides of an interior shared slot", () => {
+    const { snapshot } = createSnapshotWithInlineImage();
+    const paragraph: EditorParagraphNode = {
+      id: "field-paragraph",
+      type: "paragraph",
+      runs: [
+        { id: "left", kind: "text", text: "A" },
+        {
+          id: "begin",
+          kind: "fieldChar",
+          text: "",
+          fieldChar: { kind: "begin", fieldLock: true },
+        },
+        {
+          id: "code",
+          kind: "fieldInstruction",
+          text: "",
+          fieldInstruction: " PAGE ",
+        },
+        { id: "end", kind: "fieldChar", text: "", fieldChar: { kind: "end" } },
+        { id: "right", kind: "text", text: "B" },
       ],
     };
-    const entry={...snapshot.paragraphs[0]!,paragraph,paragraphId:paragraph.id,
-      lines:[{startOffset:0,endOffset:2,top:200,height:20,slots:[
-        {offset:0,left:120,top:200,height:20},
-        {offset:1,left:130,top:200,height:20},
-        {offset:2,left:140,top:200,height:20},
-      ]}]};
-    const state=createEditorStateFromDocument(createEditorDocument([paragraph]));
-    const testSnapshot={...snapshot,paragraphs:[entry],paragraphsById:new Map([[paragraph.id,[entry]]]),inlineImages:[]};
-    const at=(clientX:number)=>resolveCanvasSurfaceHitAtPoint({snapshot:testSnapshot,state,clientX,clientY:210});
+    const entry = {
+      ...snapshot.paragraphs[0]!,
+      paragraph,
+      paragraphId: paragraph.id,
+      lines: [
+        {
+          startOffset: 0,
+          endOffset: 2,
+          top: 200,
+          height: 20,
+          slots: [
+            { offset: 0, left: 120, top: 200, height: 20 },
+            { offset: 1, left: 130, top: 200, height: 20 },
+            { offset: 2, left: 140, top: 200, height: 20 },
+          ],
+        },
+      ],
+    };
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const testSnapshot = {
+      ...snapshot,
+      paragraphs: [entry],
+      paragraphsById: new Map([[paragraph.id, [entry]]]),
+      inlineImages: [],
+    };
+    const at = (clientX: number) =>
+      resolveCanvasSurfaceHitAtPoint({
+        snapshot: testSnapshot,
+        state,
+        clientX,
+        clientY: 210,
+      });
     expect(at(129)?.position.fieldBoundaryAffinity).toBe("before-markers");
     expect(at(131)?.position.fieldBoundaryAffinity).toBe("after-markers");
     expect(at(130)?.position.fieldBoundaryAffinity).toBeUndefined();
@@ -671,5 +710,66 @@ describe("canvas hit-test service authored chart table cell", () => {
     expect(hit?.chart?.tableCellKey).toBe("tbl:0:1");
     expect(hit?.tableCellAnchorPosition).toEqual(anchorTwo);
     expect(hit?.paragraphOffset).toBe(0);
+  });
+});
+
+describe("SmartArt node hit testing", () => {
+  it("resolves the actual painted child after preceding text at 150% zoom", () => {
+    const diagram = createDefaultSmartArtData({ width: 320, height: 180 });
+    const paragraph = createEditorParagraphFromRuns([
+      { text: "AB" },
+      { text: "\uFFFC", nativeSmartArt: diagram },
+      { text: "C" },
+    ]);
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const { snapshot } = createSnapshotWithInlineImage();
+    const segment = {
+      ...snapshot.paragraphs[0]!,
+      paragraph,
+      paragraphId: paragraph.id,
+      endOffset: 4,
+      textLength: 4,
+    };
+    snapshot.paragraphs = [segment];
+    snapshot.paragraphsById = new Map([[paragraph.id, [segment]]]);
+    snapshot.inlineImages = [];
+    snapshot.inlineSmartArts = buildObjectScene([
+      {
+        kind: "smartArt",
+        floating: false,
+        paragraphId: paragraph.id,
+        startOffset: 2,
+        endOffset: 3,
+        zone: "main",
+        pageIndex: 0,
+        left: 120,
+        top: 210,
+        width: 320,
+        height: 180,
+      },
+    ]);
+    const scene = layoutNativeSmartArt(diagram.model, 320, 180);
+    const child = scene.nodes.find((n) => n.id === "3")!.box;
+    const hit = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      zoomFactor: 1.5,
+      clientX: (120 + child.x + child.width / 2) * 1.5,
+      clientY: (210 + child.y + child.height / 2) * 1.5,
+    });
+    expect(hit?.smartArt?.nodeId).toBe("3");
+    expect(hit?.smartArt?.startOffset).toBe(2);
+    expect(hit?.chart).toBeUndefined();
+    const blank = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      zoomFactor: 1.5,
+      clientX: 121 * 1.5,
+      clientY: 211 * 1.5,
+    });
+    expect(blank?.smartArt).toBeDefined();
+    expect(blank?.smartArt?.nodeId).toBeUndefined();
   });
 });

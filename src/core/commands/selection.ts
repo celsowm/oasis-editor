@@ -66,6 +66,7 @@ export function setSelection(
 ): EditorState {
   return {
     ...state,
+    smartArtNodeSelection: undefined,
     selection: {
       anchor: clampPosition(state, selection.anchor),
       focus: clampPosition(state, selection.focus),

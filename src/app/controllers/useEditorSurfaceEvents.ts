@@ -1,3 +1,4 @@
+import { selectSmartArtNode } from "@/core/commands/nativeSmartArtSelection.js";
 import {
   type EditorEditingZone,
   type EditorState,
@@ -887,7 +888,10 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
       applyWithZone(
         state,
         hit.zone,
-        setSelection(state, { anchor: start, focus: end }),
+        selectSmartArtNode(
+          setSelection(state, { anchor: start, focus: end }),
+          hit.smartArt.nodeId,
+        ),
         start,
       );
       reportObjectInstanceHint(

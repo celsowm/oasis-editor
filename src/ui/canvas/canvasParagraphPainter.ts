@@ -1,3 +1,4 @@
+import { getSelectedSmartArtNodeId } from "@/core/commands/nativeSmartArtSelection.js";
 import type {
   EditorLayoutLine,
   EditorParagraphNode,
@@ -502,6 +503,10 @@ export function drawParagraph(
         const slot = slotByOffset.get(fragment.startOffset);
         if (slot) {
           const diagram = fragment.nativeSmartArt;
+          const nodeId =
+            state.smartArtNodeSelection?.runId === fragment.runId
+              ? getSelectedSmartArtNodeId(state)
+              : undefined;
           const rect = resolveInlineObjectRect({
             originLeft: originX,
             originTop: originY,
@@ -522,9 +527,10 @@ export function drawParagraph(
               { ...diagram, width, height },
               rect.left + (rect.width - width) / 2 + preview.dx,
               rect.top + (rect.height - height) / 2 + preview.dy,
+              nodeId,
             );
           } else {
-            paintNativeSmartArt(ctx, diagram, rect.left, rect.top);
+            paintNativeSmartArt(ctx, diagram, rect.left, rect.top, nodeId);
           }
         }
       } else if (fragment.nativeChart) {

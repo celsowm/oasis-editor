@@ -48,8 +48,8 @@ function ownedPart(
 }
 
 /**
- * Project one imported inline diagram only if its owner and all four internal
- * relationships are unambiguous. This is a read-only approximate visual view:
+ * Project one imported inline diagram only if its owner-local required data
+ * and layout relationships (and any present style/colors) are unambiguous. This is a read-only approximate visual view:
  * the source graph, layout, style and cached drawing bytes remain untouched.
  * Unsupported/ambiguous diagrams deliberately retain the opaque placeholder.
  */
@@ -79,7 +79,11 @@ function resolveSource(
       object.signature === run.signature &&
       object.fragmentXml === run.fragmentXml,
   );
-  if (matches.length !== 1 || matches[0]!.issues.length) return undefined;
+  if (
+    matches.length !== 1 ||
+    matches[0]!.issues.some((issue) => issue.level === "error")
+  )
+    return undefined;
   const object = matches[0]!;
   try {
     const drawing = safeXml(object.fragmentXml);
@@ -91,6 +95,7 @@ function resolveSource(
     const roots = new Map<string, XmlElement>();
     for (const [attribute, type, mime, rootName] of references) {
       const id = reference.getAttributeNS(REL_NS, attribute);
+      if (!id && (attribute === "qs" || attribute === "cs")) continue;
       if (!id || seen.has(id) || !object.relationshipIds.includes(id))
         return undefined;
       seen.add(id);
@@ -207,6 +212,7 @@ export function resolveConvertibleSmartArt(
     !resolved ||
     !source ||
     resolved.object.ownerPath !== source.mainDocumentPart ||
+    resolved.object.issues.length !== 0 ||
     resolved.object.relationshipIds.length !== 4 ||
     resolved.object.partPaths.length !== 4
   )

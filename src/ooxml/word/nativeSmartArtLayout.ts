@@ -271,3 +271,59 @@ export function layoutNativeSmartArt(
   }
   return scene;
 }
+
+/** Hit exactly the filled polygon that the shared Canvas/PDF scene paints.
+ * Reverse paint order resolves overlapping nodes; connectors and the empty
+ * corners of trapezoids do not select a node. */
+export function hitTestSmartArtNode(
+  scene: SmartArtScene,
+  point: SmartArtPoint,
+): SmartArtSceneNode | undefined {
+  if (
+    !Number.isFinite(point.x) ||
+    !Number.isFinite(point.y) ||
+    point.x < 0 ||
+    point.y < 0 ||
+    point.x > scene.width ||
+    point.y > scene.height
+  )
+    return undefined;
+  const contains = (polygon: SmartArtPoint[]): boolean => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const a = polygon[j]!,
+        b = polygon[i]!;
+      const dx = b.x - a.x,
+        dy = b.y - a.y;
+      const cross = (point.x - a.x) * dy - (point.y - a.y) * dx;
+      const dot = (point.x - a.x) * dx + (point.y - a.y) * dy;
+      const lengthSquared = dx * dx + dy * dy;
+      if (
+        lengthSquared > 0 &&
+        Math.abs(cross) <= 1e-7 * Math.max(1, Math.sqrt(lengthSquared)) &&
+        dot >= 0 &&
+        dot <= lengthSquared
+      )
+        return true;
+      if (
+        a.y > point.y !== b.y > point.y &&
+        point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+      )
+        inside = !inside;
+    }
+    return inside;
+  };
+  for (let index = scene.nodes.length - 1; index >= 0; index--) {
+    const node = scene.nodes[index]!;
+    const b = node.box;
+    if (
+      point.x >= b.x &&
+      point.x <= b.x + b.width &&
+      point.y >= b.y &&
+      point.y <= b.y + b.height &&
+      contains(node.polygon)
+    )
+      return node;
+  }
+  return undefined;
+}

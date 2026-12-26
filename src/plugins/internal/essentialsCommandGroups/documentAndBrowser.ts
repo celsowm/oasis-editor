@@ -519,6 +519,17 @@ export function buildDocumentAndBrowserCommands({
         isEnabled: document.getSelectedNativeSmartArtModel() !== null,
       }),
     ),
+    selectSmartArtNode: actionCommand(
+      "selectSmartArtNode",
+      (p): void => {
+        if (p === undefined || typeof p === "string")
+          document.selectSmartArtNode(p);
+      },
+      (): { isEnabled: boolean; value: string | undefined } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+        value: document.getSelectedSmartArtNodeId(),
+      }),
+    ),
     setSmartArtNodeText: actionCommand(
       "setSmartArtNodeText",
       (p): void => {

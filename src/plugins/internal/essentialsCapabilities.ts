@@ -294,6 +294,8 @@ export interface EssentialsDocumentCapability {
   resizeNativeSmartArt: (size: { width: number; height: number }) => void;
   /** Returns the selected authored SmartArt's model, or null when none is selected. */
   getSelectedNativeSmartArtModel: () => SmartArtModel | null;
+  getSelectedSmartArtNodeId: () => string | undefined;
+  selectSmartArtNode: (id?: string) => void;
   /** Add a new SmartArt shape (node) to the selected diagram. */
   addNativeSmartArtShape: (options: AddSmartArtShapeOptions) => void;
   /** Set the text of a SmartArt node. */

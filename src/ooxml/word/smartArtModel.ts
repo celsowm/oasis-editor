@@ -185,6 +185,13 @@ function parseDiagramPoints(
           ? layoutId.slice(OASIS_LAYOUT_PREFIX.length)
           : layoutId,
       );
+      // Word's standard default layout is identified by a generic URI;
+      // its explicit category (e.g. list) supplies the family.
+      if (
+        layout === "unknown" &&
+        layoutId === "urn:microsoft.com/office/officeart/2005/8/layout/default"
+      )
+        layout = resolveLayout(attr(properties, "loCatId"));
       continue;
     }
     if (kind !== "node" && kind !== "asst") continue;

@@ -95,3 +95,22 @@ regression and extended OpenXML validator corpus now cover the actual feature.
 Actual Word desktop execution and browser handle parity remain pending
 qualification; direct inner-node clicking and unsupported imported layouts
 are not yet covered.
+
+## Inner-node selection and Word-source preservation
+
+The shared scene now exposes polygon hit-testing in reverse paint order.
+Clicking or navigating to a node selects it in the ribbon without changing
+document content or undo history. Canvas outlines the selected node.
+
+The source closure now follows the implicit Microsoft `dsp:dataModelExt`
+drawing-cache relationship as well as the diagram's direct references.
+Optional missing caches are warnings; existing cache parts participate in
+exact preservation audits. Minimized diagrams with just data and layout and
+Word's generic default layout category can be previewed, not converted.
+
+As an independent smoke witness, the official Microsoft
+[Word add-in SmartArt sample](https://github.com/OfficeDev/Office-Add-in-samples/tree/main/Samples/word-add-in-load-and-write-open-xml)
+was decoded from Flat OPC to DOCX without changing its diagram XML.
+Oasis imported and previewed it, emitted all three labels in searchable PDF,
+and re-exported the two diagram parts byte-for-byte. This does not qualify
+Oasis-produced files in desktop Word or demonstrate native cache generation.

@@ -1,5 +1,13 @@
+import {
+  hitTestSmartArtNode,
+  layoutNativeSmartArt,
+} from "@/ooxml/word/nativeSmartArtLayout.js";
 import { createNativeSmartArtResizeAdapter } from "@/app/controllers/nativeSmartArtResizeAdapter.js";
-import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
+import {
+  getSelectedAuthoredSmartArt,
+  getSelectedSmartArtNodeId,
+  selectSmartArtNode,
+} from "@/core/commands/nativeSmartArtSelection.js";
 import type { EditorClipboardActions } from "./createEditorClipboardActions.js";
 import {
   getSelectedImageRun,
@@ -820,6 +828,31 @@ function createEditorInteractionRuntimeImpl(
       height,
     };
   };
+  // The resize overlay captures pointer events after object selection, so its
+  // body must hit-test the same diagram scene rather than falling through to
+  // chart handlers or interpreting unscaled CSS coordinates as local pixels.
+  const selectSmartArtNodeAtOverlay = (
+    event: PointerEvent & { currentTarget: HTMLElement },
+  ): void => {
+    const selected = getSelectedAuthoredSmartArt(state);
+    const box = selectedSmartArtBox();
+    if (selected?.run.kind !== "nativeSmartArt" || !box || deps.isReadOnly())
+      return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const local = {
+      x: ((event.clientX - rect.left) * box.width) / rect.width,
+      y: ((event.clientY - rect.top) * box.height) / rect.height,
+    };
+    const scene = layoutNativeSmartArt(
+      selected.run.nativeSmartArt.model,
+      box.width,
+      box.height,
+    );
+    const hit = hitTestSmartArtNode(scene, local);
+    applyState(selectSmartArtNode(state, hit?.id));
+    focusInput();
+  };
   // OX-021 T: transient chart element selection (never serialized). The
   // first click selects the chart object; a later click on the already
   // selected chart selects the element under the pointer; Escape walks back.
@@ -900,6 +933,51 @@ function createEditorInteractionRuntimeImpl(
     chartWasSelectedAtPress = Boolean(selectedAuthoredChartBox());
   };
   const captureEscape = (event: KeyboardEvent): void => {
+    // Node selection is view-only. Give keyboard users the same node walk
+    // without hijacking arrow keys in the toolbar's text/number inputs.
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const editingField =
+      target?.closest("input,textarea,select,[contenteditable=true]") &&
+      target?.getAttribute("data-testid") !== "editor-input";
+    if (!editingField && !deps.isReadOnly()) {
+      const selected = getSelectedAuthoredSmartArt(state);
+      const current = getSelectedSmartArtNodeId(state);
+      if (selected?.run.kind === "nativeSmartArt") {
+        if (current && event.key === "Escape") {
+          applyState(selectSmartArtNode(state, undefined));
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        const enter = !current && event.altKey && event.key === "ArrowDown";
+        const step =
+          current && !event.altKey && !event.ctrlKey && !event.metaKey
+            ? event.key === "ArrowRight" || event.key === "ArrowDown"
+              ? 1
+              : event.key === "ArrowLeft" || event.key === "ArrowUp"
+                ? -1
+                : 0
+            : 0;
+        if (enter || step) {
+          const model = selected.run.nativeSmartArt.model;
+          const ids = layoutNativeSmartArt(
+            model,
+            selected.run.nativeSmartArt.width,
+            selected.run.nativeSmartArt.height,
+          ).nodes.map((n) => n.id);
+          const index = current ? ids.indexOf(current) : -1;
+          const next =
+            ids[Math.max(0, Math.min(ids.length - 1, index + (step || 1)))];
+          if (next) {
+            applyState(selectSmartArtNode(state, next));
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+        }
+      }
+    }
+
     if (event.key === "Escape" && chartElementId()) {
       setChartElementId(null);
       event.preventDefault();
@@ -1217,6 +1295,7 @@ function createEditorInteractionRuntimeImpl(
     startChartResize,
     selectedSmartArtBox,
     startSmartArtResize,
+    selectSmartArtNodeAtOverlay,
     anchorMarkerDrag,
     anchorDragTarget,
     anchorDragActive,

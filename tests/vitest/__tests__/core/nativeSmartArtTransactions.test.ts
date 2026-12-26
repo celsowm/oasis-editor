@@ -8,9 +8,15 @@ import { connectEditorClientHost } from "@/ui/app/connectEditorClientHost.js";
 import {
   insertNativeSmartArtAtSelection,
   resizeSelectedNativeSmartArtTo,
+  removeNativeSmartArtNode,
   setNativeSmartArtNodeText,
 } from "@/core/commands/nativeSmartArt.js";
-import { getSelectedAuthoredSmartArt } from "@/core/commands/nativeSmartArtSelection.js";
+import {
+  getSelectedAuthoredSmartArt,
+  selectSmartArtNode,
+  getSelectedSmartArtNodeId,
+  normalizeSmartArtNodeSelection,
+} from "@/core/commands/nativeSmartArtSelection.js";
 import { computeLayoutInvalidationFromTransaction } from "@/ui/layoutInvalidation.js";
 import { collectInlineSmartArtPlacements } from "@/ui/canvas/canvasSmartArtPlacements.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
@@ -124,5 +130,20 @@ describe("SmartArt transaction invalidation", () => {
     });
     expect(adapter.getSelected(next)).toEqual({ width: 400, height: 220 });
     expect(adapter.getSelected(state)).toEqual({ width: 320, height: 180 });
+  });
+  it("selects a node without changing the document and clears stale selection after removal", () => {
+    const base = selectedState();
+    const node = selectSmartArtNode(base, "3");
+    expect(node.document).toBe(base.document);
+    expect(getSelectedSmartArtNodeId(node)).toBe("3");
+    expect(computeLayoutInvalidationFromTransaction(base, node)).toEqual({});
+    expect(selectSmartArtNode(node, "bogus")).toBe(node);
+    const cleared = normalizeSmartArtNodeSelection(
+      removeNativeSmartArtNode(node, "3"),
+    );
+    expect(cleared.smartArtNodeSelection).toBeUndefined();
+    expect(
+      selectSmartArtNode(node, undefined).smartArtNodeSelection,
+    ).toBeUndefined();
   });
 });
