@@ -24,10 +24,16 @@ export interface SmartArtNode {
   isPlaceholder?: boolean;
 }
 
+/** Named, solid-color palettes supported by the authored diagram engine. */
+export type SmartArtPalette =
+  "blue" | "teal" | "green" | "purple" | "rust" | "slate";
+
 /** SmartArt diagram model. */
 export interface SmartArtModel {
   /** Layout family (orgChart, process, cycle, list, hierarchy, ...). */
   layout: SmartArtLayout;
+  /** Undefined is the original blue palette. */
+  palette?: SmartArtPalette;
   /** All nodes keyed by id. */
   nodes: Map<string, SmartArtNode>;
   /** Root node ids (nodes without a parent). */

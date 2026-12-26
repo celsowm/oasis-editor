@@ -15,6 +15,7 @@ import type {
 import type {
   SmartArtModel,
   SmartArtLayout,
+  SmartArtPalette,
   SmartArtNode,
 } from "@/ooxml/word/smartArtModel.js";
 import { getParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
@@ -26,6 +27,7 @@ import {
   setSmartArtLayout,
   setSmartArtNodeText,
 } from "@/ooxml/word/smartArtModel.js";
+import { isSmartArtPalette } from "@/ooxml/word/smartArtPalette.js";
 import { getRunNativeSmartArt } from "@/core/model/runKind.js";
 import {
   replaceAuthoredSmartArtData,
@@ -67,6 +69,11 @@ export interface SetSmartArtNodeTextOptions {
   nodeId: string;
   /** New text; undefined removes the text. */
   text: string | undefined;
+}
+
+/** Options for `setNativeSmartArtPalette`. */
+export interface SetSmartArtPaletteOptions {
+  palette: SmartArtPalette;
 }
 
 /** Options for `setNativeSmartArtLayout`. */
@@ -198,6 +205,21 @@ export function setNativeSmartArtLayout(
 
   const next = setSmartArtLayout(model, options.layout);
   return replaceAuthoredSmartArtModel(state, selected, next);
+}
+
+/** Change the authored palette atomically; source diagrams retain their style. */
+export function setNativeSmartArtPalette(
+  state: EditorState,
+  options: SetSmartArtPaletteOptions,
+): EditorState {
+  const selected = getSelectedAuthoredSmartArt(state);
+  if (!selected || !isSmartArtPalette(options?.palette)) return state;
+  const data = getRunNativeSmartArt(selected.run);
+  if (!data || (data.model.palette ?? "blue") === options.palette) return state;
+  const model = { ...data.model };
+  if (options.palette === "blue") delete model.palette;
+  else model.palette = options.palette;
+  return replaceAuthoredSmartArtModel(state, selected, model);
 }
 
 /**

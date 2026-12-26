@@ -431,7 +431,7 @@ export function resolveConvertibleSmartArt(
       parts.get("dm")?.data !== dataXml ||
       parts.get("lo")?.data !== layoutDefinition(diagram.model.layout) ||
       parts.get("qs")?.data !== styleDefinition() ||
-      parts.get("cs")?.data !== colorDefinition() ||
+      parts.get("cs")?.data !== colorDefinition(diagram.model.palette) ||
       Array.from(parts.values()).some((part) => part.relationships?.length)
     )
       return undefined;

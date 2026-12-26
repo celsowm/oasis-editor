@@ -66,7 +66,7 @@ export function serializeNativeSmartArtParts(
     cache?.data ?? serializeDiagramData(model),
     layoutDefinition(model.layout),
     styleDefinition(),
-    colorDefinition(),
+    colorDefinition(model.palette),
     ...(cache ? [cache.drawing] : []),
   ];
   return descriptors.map((part, index) => ({

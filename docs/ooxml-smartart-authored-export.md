@@ -294,3 +294,26 @@ reimport, direct child selection, text editing with no resize handles and
 verification of the downloaded XML. The local executor could not download
 the Chromium bundle, so this browser workflow remains a remote CI witness
 rather than a claimed local browser result.
+
+### Authored color palettes
+
+The authored SmartArt gallery now exposes six accessible solid-color palettes
+(blue/default, teal, green, purple, rust, and slate), with Portuguese and English
+labels. A single transactional command changes the selected diagram without
+altering its geometry, text, or neighboring objects. The blue default retains
+the existing XML byte representation. Each other palette uses a stable Oasis
+color-definition ID in the data document point, the corresponding explicit
+sRGB colorsDef, and the same fill, stroke and text colors in the persisted
+drawing cache, canvas and PDF. Undo/redo, document cloning and layout invalidation
+preserve the chosen palette. Foreign source diagrams retain their original
+formatting; explicit conversion still requires exact recognized data, layout,
+style, colors and drawing cache bytes. These are Oasis palettes, not Word's
+full theme-based SmartArt style gallery.
+
+Qualification: the six palettes have text/background contrast ratios between
+4.72:1 and 7.58:1. Tests compare actual Canvas and PDF drawing calls, native
+DiagramML colors, drawing cache XML, parsed color IDs, clone/dirty/invalidation,
+and one-step undo/redo. The schema corpus adds six colored diagrams; all 70
+diagram parts and 14 extensions validate, and the 40 default-blue diagram XML
+parts are byte-identical to the pre-palette corpus. Source recognition rejects
+a color definition modified independently of its cached shapes.

@@ -89,6 +89,7 @@ export function computeLayoutInvalidationFromTransaction(
           ad.width !== bd.width ||
           ad.height !== bd.height ||
           ad.model.layout !== bd.model.layout ||
+          ad.model.palette !== bd.model.palette ||
           JSON.stringify(ad.model.roots) !== JSON.stringify(bd.model.roots) ||
           JSON.stringify(Array.from(ad.model.nodes)) !==
             JSON.stringify(Array.from(bd.model.nodes))

@@ -10,6 +10,7 @@ import {
   resizeSelectedNativeSmartArtTo,
   removeNativeSmartArtNode,
   setNativeSmartArtNodeText,
+  setNativeSmartArtPalette,
 } from "@/core/commands/nativeSmartArt.js";
 import {
   getSelectedAuthoredSmartArt,
@@ -17,6 +18,8 @@ import {
   getSelectedSmartArtNodeId,
   normalizeSmartArtNodeSelection,
 } from "@/core/commands/nativeSmartArtSelection.js";
+import { useEditorTransactions } from "@/ui/app/useEditorTransactions.js";
+import { takeEditorRedoStep, takeEditorUndoStep } from "@/ui/editorHistory.js";
 import { computeLayoutInvalidationFromTransaction } from "@/ui/layoutInvalidation.js";
 import { collectInlineSmartArtPlacements } from "@/ui/canvas/canvasSmartArtPlacements.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
@@ -42,6 +45,52 @@ function selectedState() {
 }
 
 describe("SmartArt transaction invalidation", () => {
+  it("changes only authored paint, invalidates the layout and has one undo/redo step", () => {
+    let state = selectSmartArtNode(selectedState(), "3");
+    const original = state;
+    const model = (s: typeof state) => {
+      const run = getSelectedAuthoredSmartArt(s)?.run;
+      if (run?.kind !== "nativeSmartArt") throw Error("Missing authored run");
+      return run.nativeSmartArt;
+    };
+    const tx = useEditorTransactions({
+      stateSnapshot: () => state,
+      commitState: (next) => {
+        state = next;
+      },
+      cloneState: cloneEditorState,
+      applyLayoutInvalidation: () => {},
+    });
+    tx.applyTransactionalState((s) =>
+      setNativeSmartArtPalette(s, { palette: "blue" }),
+    );
+    expect(tx.getHistoryState().undoStack).toHaveLength(0);
+    tx.applyTransactionalState((s) =>
+      setNativeSmartArtPalette(s, { palette: "teal" }),
+    );
+    expect(tx.getHistoryState().undoStack).toHaveLength(1);
+    expect(model(state)).toEqual({
+      ...model(original),
+      model: { ...model(original).model, palette: "teal" },
+    });
+    expect(getSelectedSmartArtNodeId(state)).toBe("3");
+    expect(
+      computeLayoutInvalidationFromTransaction(original, state)
+        .dirtyParagraphIds,
+    ).toContain(getParagraphs(state)[0]!.id);
+    expect(setNativeSmartArtPalette(state, { palette: "teal" })).toBe(state);
+    expect(
+      setNativeSmartArtPalette(state, { palette: "__proto__" as never }),
+    ).toBe(state);
+    expect(model(cloneEditorState(state)).model.palette).toBe("teal");
+    const undo = takeEditorUndoStep(tx.getHistoryState(), state)!;
+    expect(model(undo.nextState)).toEqual(model(original));
+    const redo = takeEditorRedoStep(undo.history, undo.nextState)!;
+    expect(model(redo.nextState).model.palette).toBe("teal");
+    const reset = setNativeSmartArtPalette(redo.nextState, { palette: "blue" });
+    expect(model(reset)).toEqual(model(original));
+  });
+
   it("invalidates the cached paragraph when editing nodes or resizing", () => {
     const prev = selectedState();
     const id = getParagraphs(prev)[0]!.id;
@@ -83,42 +132,48 @@ describe("SmartArt transaction invalidation", () => {
     });
   });
 
-  it("marks a text-only node edit dirty and restores clean on undo", () => {
-    let state = selectedState();
-    const original = state;
-    const client = createOasisEditorClient();
-    connectEditorClientHost(client, {
-      runtimeReady: () => false,
-      runtimeEditor: () => ({}) as never,
-      getStateSnapshot: () => state,
-      cloneState: cloneEditorState,
-      applyState: (next) => {
-        state = next;
-      },
-      resetEditorChromeState: vi.fn(),
-      focusInput: vi.fn(),
-      setFocused: vi.fn(),
-      clearHistory: vi.fn(),
-      getPersistence: () => ({ saveDocument: vi.fn() }),
-      docIO: {
-        handleImportFile: vi.fn(),
-        handleExportDocx: vi.fn(),
-        handleExportPdf: vi.fn(),
-        exportDocxBlob: vi.fn(),
-        exportPdfBlob: vi.fn(),
-      },
-    });
-    client.document.markClean();
-    state = setNativeSmartArtNodeText(state, {
-      nodeId: "1",
-      text: "Diretoria",
-    });
-    client.emit("change", cloneEditorState(state));
-    expect(client.document.isDirty()).toBe(true);
-    state = original;
-    client.emit("change", cloneEditorState(state));
-    expect(client.document.isDirty()).toBe(false);
-  });
+  it.each(["text", "palette"])(
+    "marks a %s edit dirty and restores clean on undo",
+    (kind) => {
+      let state = selectedState();
+      const original = state;
+      const client = createOasisEditorClient();
+      connectEditorClientHost(client, {
+        runtimeReady: () => false,
+        runtimeEditor: () => ({}) as never,
+        getStateSnapshot: () => state,
+        cloneState: cloneEditorState,
+        applyState: (next) => {
+          state = next;
+        },
+        resetEditorChromeState: vi.fn(),
+        focusInput: vi.fn(),
+        setFocused: vi.fn(),
+        clearHistory: vi.fn(),
+        getPersistence: () => ({ saveDocument: vi.fn() }),
+        docIO: {
+          handleImportFile: vi.fn(),
+          handleExportDocx: vi.fn(),
+          handleExportPdf: vi.fn(),
+          exportDocxBlob: vi.fn(),
+          exportPdfBlob: vi.fn(),
+        },
+      });
+      client.document.markClean();
+      state =
+        kind === "text"
+          ? setNativeSmartArtNodeText(state, {
+              nodeId: "1",
+              text: "Diretoria",
+            })
+          : setNativeSmartArtPalette(state, { palette: "purple" });
+      client.emit("change", cloneEditorState(state));
+      expect(client.document.isDirty()).toBe(true);
+      state = original;
+      client.emit("change", cloneEditorState(state));
+      expect(client.document.isDirty()).toBe(false);
+    },
+  );
   it("the shared gesture resize adapter commits the selected SmartArt only", () => {
     const state = selectedState();
     const adapter = createNativeSmartArtResizeAdapter(() => 600);

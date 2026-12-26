@@ -17,6 +17,7 @@ import {
 import {
   insertNativeSmartArtAtSelection,
   setNativeSmartArtNodeText,
+  setNativeSmartArtPalette,
   addNativeSmartArtShape,
   resizeSelectedNativeSmartArtTo,
 } from "@/core/commands/nativeSmartArt.js";
@@ -38,14 +39,29 @@ import { drawParagraph } from "@/ui/canvas/canvasParagraphPainter.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { extractPdfPages } from "../../../../scripts/extract-pdf-lines.mjs";
 
-async function fixture() {
+async function fixture(palette?: "teal" | "purple") {
   const state = insertNativeSmartArtAtSelection(
     createEditorStateFromDocument(
       createEditorDocument([createEditorParagraph("Neighbor")]),
     ),
     { layout: "orgChart", width: 320, height: 180 },
   );
-  const buffer = await exportEditorDocumentToDocx(state.document);
+  const p = getParagraphs(state)[0]!;
+  const offset = p.runs.findIndex((r) => r.kind === "nativeSmartArt");
+  const start = p.runs.slice(0, offset).reduce((n, r) => n + r.text.length, 0);
+  const colored = palette
+    ? setNativeSmartArtPalette(
+        {
+          ...state,
+          selection: {
+            anchor: paragraphOffsetToPosition(p, start),
+            focus: paragraphOffsetToPosition(p, start + 1),
+          },
+        },
+        { palette },
+      )
+    : state;
+  const buffer = await exportEditorDocumentToDocx(colored.document);
   const doc = await attachDocxSourcePackage(
     await importDocxToEditorDocument(buffer),
     buffer,
@@ -138,6 +154,44 @@ async function foreignCacheFixture() {
 }
 
 describe("source-backed SmartArt preview", () => {
+  it("reopens an exact authored palette, preserves it unchanged and rejects tampered definitions", async () => {
+    const { buffer, doc, source, run } = await fixture("teal");
+    expect(resolveConvertibleSmartArt(source, run)?.diagram.model.palette).toBe(
+      "teal",
+    );
+    const scene = resolveSmartArtCachedScene(source, run);
+    expect(scene?.shapes.some((shape) => shape.fill === "#087E83")).toBe(true);
+    const original = await JSZip.loadAsync(buffer);
+    const output = await JSZip.loadAsync(
+      await exportEditorDocumentToDocxPreservingSource(doc),
+    );
+    for (const name of ["data", "layout", "style", "colors", "drawing"]) {
+      const path = `word/diagrams/${name}1.xml`;
+      expect(await output.file(path)!.async("string")).toBe(
+        await original.file(path)!.async("string"),
+      );
+    }
+    const colorsPath = "word/diagrams/colors1.xml";
+    original.file(
+      colorsPath,
+      (await original.file(colorsPath)!.async("string")).replace(
+        "087E83",
+        "FF0000",
+      ),
+    );
+    const tampered = await original.generateAsync({ type: "arraybuffer" });
+    const changed = await attachDocxSourcePackage(
+      await importDocxToEditorDocument(tampered),
+      tampered,
+    );
+    const changedRun = getDocumentParagraphs(changed)
+      .flatMap((p) => p.runs)
+      .find((r) => r.kind === "opaque" && r.opaque.objectKind === "diagram");
+    if (changedRun?.kind !== "opaque") throw Error("Missing diagram");
+    expect(
+      resolveConvertibleSmartArt(changed.sourcePackage, changedRun.opaque),
+    ).toBeUndefined();
+  });
   it("projects the actual logical tree and preserves the exact source bytes", async () => {
     const { buffer, doc, source, run } = await fixture();
     const projected = resolveNativeSmartArtRun(source, run);

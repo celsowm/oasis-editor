@@ -1,10 +1,10 @@
 // Original Microsoft persisted diagram drawing using the shared Oasis scene.
 // MS-ODRAWXML 2.1.3, 5.6. This is a cached drawing, not an emulation of
 // Word's layout algorithms after a native node edit.
+import { smartArtPaint, type SmartArtPaint } from "./smartArtPalette.js";
 import type { SmartArtModel } from "./smartArtTypes.js";
 import {
   layoutSmartArtGeometry,
-  SMARTART_PAINT,
   type SmartArtBox,
   type SmartArtPoint,
   type SmartArtSceneNode,
@@ -57,12 +57,17 @@ function shape(
   ordinal: number,
   points: readonly SmartArtPoint[],
   closed: boolean,
+  paint: SmartArtPaint,
   text = "",
 ): string {
   const box = bounds(points);
-  return `<dsp:sp modelId="${id}"><dsp:nvSpPr><dsp:cNvPr id="${ordinal}" name="SmartArt ${closed ? "node" : "connector"} ${ordinal}"/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr>${transform(box)}${pathGeometry(points, box, closed)}${closed ? `<a:solidFill><a:srgbClr val="${rgb(SMARTART_PAINT.fill)}"/></a:solidFill>` : "<a:noFill/>"}<a:ln w="${emu(1.5)}"><a:solidFill><a:srgbClr val="${rgb(SMARTART_PAINT.stroke)}"/></a:solidFill></a:ln></dsp:spPr>${text}</dsp:sp>`;
+  return `<dsp:sp modelId="${id}"><dsp:nvSpPr><dsp:cNvPr id="${ordinal}" name="SmartArt ${closed ? "node" : "connector"} ${ordinal}"/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr>${transform(box)}${pathGeometry(points, box, closed)}${closed ? `<a:solidFill><a:srgbClr val="${rgb(paint.fill)}"/></a:solidFill>` : "<a:noFill/>"}<a:ln w="${emu(1.5)}"><a:solidFill><a:srgbClr val="${rgb(paint.stroke)}"/></a:solidFill></a:ln></dsp:spPr>${text}</dsp:sp>`;
 }
-function textBody(node: SmartArtSceneNode, text: string): string {
+function textBody(
+  node: SmartArtSceneNode,
+  text: string,
+  paint: SmartArtPaint,
+): string {
   const label = node.labelBox,
     box: SmartArtBox = node.box;
   // Native text wraps inside the shared label box. Keep full logical text
@@ -83,7 +88,7 @@ function textBody(node: SmartArtSceneNode, text: string): string {
     .split(/\r\n|\r|\n/)
     .map(
       (line) =>
-        `<a:p><a:pPr algn="ctr"/><a:r><a:rPr sz="${size}"><a:solidFill><a:srgbClr val="${rgb(SMARTART_PAINT.text)}"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t>${diagramTextXml(line)}</a:t></a:r></a:p>`,
+        `<a:p><a:pPr algn="ctr"/><a:r><a:rPr sz="${size}"><a:solidFill><a:srgbClr val="${rgb(paint.text)}"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t>${diagramTextXml(line)}</a:t></a:r></a:p>`,
     )
     .join("");
   return `<dsp:txBody><a:bodyPr wrap="square" anchor="ctr" lIns="${left}" rIns="${right}" tIns="${top}" bIns="${bottom}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paragraphs}</dsp:txBody>`;
@@ -106,10 +111,17 @@ export function serializeSmartArtDrawingCache(
     scene,
     relationshipId,
   );
+  const paint = smartArtPaint(model.palette);
   let ordinal = 1;
   const shapes = [
     ...scene.connectors.map((connector, i) =>
-      shape(presentation.connectorIds[i]!, ordinal++, connector.points, false),
+      shape(
+        presentation.connectorIds[i]!,
+        ordinal++,
+        connector.points,
+        false,
+        paint,
+      ),
     ),
     ...scene.nodes.map((node) =>
       shape(
@@ -117,7 +129,8 @@ export function serializeSmartArtDrawingCache(
         ordinal++,
         node.polygon,
         true,
-        textBody(node, model.nodes.get(node.id)?.text ?? ""),
+        paint,
+        textBody(node, model.nodes.get(node.id)?.text ?? "", paint),
       ),
     ),
   ];

@@ -32,6 +32,7 @@ import {
   removeNativeSmartArtNode,
   resizeSelectedNativeSmartArtTo,
   setNativeSmartArtLayout,
+  setNativeSmartArtPalette,
   setNativeSmartArtNodeText,
 } from "@/core/commands/nativeSmartArt.js";
 import {
@@ -42,6 +43,7 @@ import {
 import type {
   AddSmartArtShapeOptions,
   SetSmartArtLayoutOptions,
+  SetSmartArtPaletteOptions,
   SetSmartArtNodeTextOptions,
 } from "@/core/commands/nativeSmartArt.js";
 import { getRunNativeSmartArt } from "@/core/model/runKind.js";
@@ -254,6 +256,12 @@ export function buildEssentialsDocument(
     setNativeSmartArtLayout: (layoutOptions: SetSmartArtLayoutOptions): void =>
       options.applyTransactionalState((current): EditorState =>
         setNativeSmartArtLayout(current, layoutOptions),
+      ),
+    setNativeSmartArtPalette: (
+      paletteOptions: SetSmartArtPaletteOptions,
+    ): void =>
+      options.applyTransactionalState((current): EditorState =>
+        setNativeSmartArtPalette(current, paletteOptions),
       ),
     removeNativeSmartArtNode: (nodeId: string): void =>
       options.applyTransactionalState((current): EditorState =>

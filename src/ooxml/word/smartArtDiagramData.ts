@@ -1,6 +1,11 @@
 // ECMA-376 DiagramML data model (CT_DataModel, CT_Pt and CT_Cxn).
 // The document point is separate from the user-visible forest.
-import type { SmartArtModel, SmartArtLayout } from "./smartArtTypes.js";
+import type {
+  SmartArtModel,
+  SmartArtLayout,
+  SmartArtPalette,
+} from "./smartArtTypes.js";
+import { isSmartArtPalette } from "./smartArtPalette.js";
 import type { SmartArtScene } from "./smartArtSceneGeometry.js";
 
 export const DIAGRAM_NS =
@@ -16,6 +21,21 @@ export const DIAGRAM_DRAWING_CONTENT =
 export const OASIS_LAYOUT_PREFIX = "urn:oasis-editor:smartart:";
 export const SMARTART_STYLE_ID = "urn:oasis-editor:smartart:style";
 export const SMARTART_COLORS_ID = "urn:oasis-editor:smartart:colors";
+
+export function diagramColorId(palette?: SmartArtPalette): string {
+  if (palette === undefined || palette === "blue") return SMARTART_COLORS_ID;
+  if (!isSmartArtPalette(palette)) throw Error("Unsupported SmartArt palette");
+  return SMARTART_COLORS_ID + ":" + palette;
+}
+
+/** Only explicit Oasis IDs are recognized; foreign schemes stay source-backed. */
+export function parseDiagramPalette(
+  id: string | undefined,
+): SmartArtPalette | undefined {
+  if (!id?.startsWith(SMARTART_COLORS_ID + ":")) return undefined;
+  const palette = id.slice(SMARTART_COLORS_ID.length + 1);
+  return palette !== "blue" && isSmartArtPalette(palette) ? palette : undefined;
+}
 
 export function diagramXml(
   root: string,
@@ -118,7 +138,7 @@ function serializeData(
   const presentationConnectors: number[] = [];
   const edges: string[] = [];
   const points = [
-    `<dgm:pt modelId="0" type="doc"><dgm:prSet loTypeId="${diagramLayoutId(model.layout)}" qsTypeId="${SMARTART_STYLE_ID}" csTypeId="${SMARTART_COLORS_ID}"/></dgm:pt>`,
+    `<dgm:pt modelId="0" type="doc"><dgm:prSet loTypeId="${diagramLayoutId(model.layout)}" qsTypeId="${SMARTART_STYLE_ID}" csTypeId="${diagramColorId(model.palette)}"/></dgm:pt>`,
   ];
   function visit(id: string, parent: string | undefined, order: number): void {
     const node = model.nodes.get(id);
