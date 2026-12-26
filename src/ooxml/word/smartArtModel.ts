@@ -408,91 +408,16 @@ export function setSmartArtNodeText(
   return { ...model, nodes: nextNodes };
 }
 
-/**
- * Promote a node: move it up one level (becomes sibling of its parent).
- * Only valid for non-root nodes with a parent that has a parent.
- */
-export function promoteSmartArtNode(
-  model: SmartArtModel,
-  nodeId: string,
-): SmartArtModel {
-  const node = model.nodes.get(nodeId);
-  if (!node) throw new Error("unknown-node-id");
-  if (!node.parentId) throw new Error("cannot-promote-root");
-
-  const parent = model.nodes.get(node.parentId);
-  if (!parent || !parent.parentId) {
-    throw new Error("cannot-promote-to-root-sibling");
-  }
-
-  const grandParent = model.nodes.get(parent.parentId)!;
-  const nextNodes = new Map<string, SmartArtNode>();
-  for (const [id, n] of model.nodes) {
-    nextNodes.set(id, { ...n, children: [...n.children] });
-  }
-
-  // Remove node from parent's children
-  const parentNode = nextNodes.get(parent.id)!;
-  parentNode.children = parentNode.children.filter((id) => id !== nodeId);
-
-  // Insert node into grandparent's children, right after parent
-  const grandParentNode = nextNodes.get(grandParent.id)!;
-  const grandChildren = [...grandParentNode.children];
-  const parentIndex = grandChildren.indexOf(parent.id);
-  const insertAt = parentIndex >= 0 ? parentIndex + 1 : grandChildren.length;
-  grandChildren.splice(insertAt, 0, nodeId);
-  grandParentNode.children = grandChildren;
-
-  // Update node's parent to grandparent
-  const nextNode: SmartArtNode = { ...node, parentId: parent.parentId };
-  nextNodes.set(nodeId, nextNode);
-
-  return { ...model, nodes: nextNodes };
-}
-
-/**
- * Demote a node: move it down one level (becomes child of its previous sibling).
- * Only valid if the node has a previous sibling in the same parent.
- */
-export function demoteSmartArtNode(
-  model: SmartArtModel,
-  nodeId: string,
-): SmartArtModel {
-  const node = model.nodes.get(nodeId);
-  if (!node) throw new Error("unknown-node-id");
-  if (!node.parentId) throw new Error("cannot-demote-root");
-
-  const parent = model.nodes.get(node.parentId);
-  if (!parent) throw new Error("unknown-parent-id");
-
-  const siblingIndex = parent.children.indexOf(nodeId);
-  if (siblingIndex <= 0) {
-    throw new Error("no-previous-sibling-to-demote-under");
-  }
-
-  const previousSiblingId = parent.children[siblingIndex - 1];
-  const previousSibling = model.nodes.get(previousSiblingId);
-  if (!previousSibling) throw new Error("unknown-sibling-id");
-
-  const nextNodes = new Map<string, SmartArtNode>();
-  for (const [id, n] of model.nodes) {
-    nextNodes.set(id, { ...n, children: [...n.children] });
-  }
-
-  // Remove node from parent's children
-  const parentNode = nextNodes.get(parent.id)!;
-  parentNode.children = parentNode.children.filter((id) => id !== nodeId);
-
-  // Add node as first child of previous sibling
-  const previousSiblingNode = nextNodes.get(previousSiblingId)!;
-  previousSiblingNode.children = [...previousSiblingNode.children, nodeId];
-
-  // Update node's parent
-  const nextNode: SmartArtNode = { ...node, parentId: previousSiblingId };
-  nextNodes.set(nodeId, nextNode);
-
-  return { ...model, nodes: nextNodes };
-}
+export {
+  promoteSmartArtNode,
+  demoteSmartArtNode,
+  moveSmartArtNode,
+  canPromoteSmartArtNode,
+  canDemoteSmartArtNode,
+  canMoveSmartArtNode,
+  orderedSmartArtNodes,
+  type SmartArtMoveDirection,
+} from "./smartArtHierarchy.js";
 
 /**
  * Change the layout family of the diagram.

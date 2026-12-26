@@ -48,6 +48,8 @@ export const ptBR = {
   "toolbar.smartArt.addRoot": "Adicionar raiz",
   "toolbar.smartArt.promote": "Promover",
   "toolbar.smartArt.demote": "Rebaixar",
+  "toolbar.smartArt.moveUp": "Mover para cima",
+  "toolbar.smartArt.moveDown": "Mover para baixo",
   "toolbar.smartArt.remove": "Remover nó",
   "toolbar.smartArt.changeColors": "Alterar cores",
   "toolbar.smartArt.palette.blue": "Azul (padrão)",

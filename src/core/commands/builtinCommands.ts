@@ -388,6 +388,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "setSmartArtNodeText",
   "promoteSmartArtNode",
   "demoteSmartArtNode",
+  "moveSmartArtNode",
   "setSmartArtLayout",
   "setSmartArtPalette",
   "removeSmartArtNode",

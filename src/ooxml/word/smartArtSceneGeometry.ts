@@ -1,4 +1,5 @@
 import type { SmartArtModel, SmartArtNode } from "./smartArtTypes.js";
+import { orderedSmartArtNodes } from "./smartArtHierarchy.js";
 
 export interface SmartArtPoint {
   x: number;
@@ -63,18 +64,7 @@ export function layoutSmartArtGeometry(
     height <= 0
   )
     throw Error("Invalid SmartArt dimensions");
-  const ordered: { node: SmartArtNode; depth: number }[] = [];
-  const visited = new Set<string>();
-  const walk = (id: string, depth: number): void => {
-    if (visited.has(id)) return;
-    const node = model.nodes.get(id);
-    if (!node) return;
-    visited.add(id);
-    ordered.push({ node, depth });
-    node.children.forEach((child) => walk(child, depth + 1));
-  };
-  model.roots.forEach((id) => walk(id, 0));
-  if (visited.size !== model.nodes.size) throw Error("Invalid SmartArt tree");
+  const ordered = orderedSmartArtNodes(model);
   const scene: SmartArtScene = { width, height, nodes: [], connectors: [] };
   if (!ordered.length) return scene;
   const padding = Math.min(12, width * 0.04, height * 0.04);

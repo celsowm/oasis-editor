@@ -11,11 +11,15 @@ import {
   removeNativeSmartArtNode,
   setNativeSmartArtNodeText,
   setNativeSmartArtPalette,
+  moveNativeSmartArtNode,
+  promoteNativeSmartArtNode,
+  demoteNativeSmartArtNode,
 } from "@/core/commands/nativeSmartArt.js";
 import {
   getSelectedAuthoredSmartArt,
   selectSmartArtNode,
   getSelectedSmartArtNodeId,
+  getSelectedSmartArtNodeOrder,
   normalizeSmartArtNodeSelection,
 } from "@/core/commands/nativeSmartArtSelection.js";
 import { useEditorTransactions } from "@/ui/app/useEditorTransactions.js";
@@ -45,6 +49,74 @@ function selectedState() {
 }
 
 describe("SmartArt transaction invalidation", () => {
+  it("moves a subtree, preserves inner selection, invalidates layout, and undo/redo restores the order", () => {
+    let state = selectSmartArtNode(selectedState(), "3");
+    const initial = state;
+    const tx = useEditorTransactions({
+      stateSnapshot: () => state,
+      commitState: (next) => {
+        state = next;
+      },
+      cloneState: cloneEditorState,
+      applyLayoutInvalidation: () => {},
+    });
+    tx.applyTransactionalState((s) =>
+      moveNativeSmartArtNode(s, { nodeId: "3", direction: "up" }),
+    );
+    expect(getSelectedSmartArtNodeOrder(state)).toEqual(["1", "3", "2", "4"]);
+    expect(getSelectedSmartArtNodeId(state)).toBe("3");
+    expect(tx.getHistoryState().undoStack).toHaveLength(1);
+    expect(
+      computeLayoutInvalidationFromTransaction(initial, state)
+        .dirtyParagraphIds,
+    ).toContain(getParagraphs(state)[0]!.id);
+    tx.applyTransactionalState((s) =>
+      moveNativeSmartArtNode(s, { nodeId: "3", direction: "up" }),
+    );
+    expect(tx.getHistoryState().undoStack).toHaveLength(1);
+    const undo = takeEditorUndoStep(tx.getHistoryState(), state)!;
+    expect(getSelectedSmartArtNodeOrder(undo.nextState)).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+    ]);
+    const redo = takeEditorRedoStep(undo.history, undo.nextState)!;
+    expect(getSelectedSmartArtNodeOrder(redo.nextState)).toEqual([
+      "1",
+      "3",
+      "2",
+      "4",
+    ]);
+  });
+  it("promotes and demotes across root level with no mutation on invalid directions", () => {
+    const before = selectSmartArtNode(selectedState(), "2");
+    const promoted = promoteNativeSmartArtNode(before, "2");
+    const run = getSelectedAuthoredSmartArt(promoted)?.run;
+    if (run?.kind !== "nativeSmartArt") throw Error("Missing authored run");
+    expect(run.nativeSmartArt.model.roots).toEqual(["1", "2"]);
+    expect(getSelectedSmartArtNodeId(promoted)).toBe("2");
+    const moved = moveNativeSmartArtNode(promoted, {
+      nodeId: "2",
+      direction: "up",
+    });
+    const demoted = demoteNativeSmartArtNode(moved, "1");
+    const result = getSelectedAuthoredSmartArt(demoted)?.run;
+    if (result?.kind !== "nativeSmartArt") throw Error("Missing authored run");
+    expect(result.nativeSmartArt.model.roots).toEqual(["2"]);
+    expect(result.nativeSmartArt.model.nodes.get("2")?.children).toEqual(["1"]);
+    expect(result.nativeSmartArt.model.nodes.get("1")?.children).toEqual([
+      "3",
+      "4",
+    ]);
+    expect(
+      moveNativeSmartArtNode(demoted, {
+        nodeId: "2",
+        direction: "bogus" as never,
+      }),
+    ).toBe(demoted);
+  });
+
   it("changes only authored paint, invalidates the layout and has one undo/redo step", () => {
     let state = selectSmartArtNode(selectedState(), "3");
     const original = state;

@@ -45,6 +45,12 @@ test("production SmartArt ribbon creates, edits and resizes an authored diagram"
   await text.fill("Diretoria");
   await page.getByTestId("editor-smartart-apply-text").click();
   await expect(text).toHaveValue("Diretoria");
+  await page.getByTestId("editor-smartart-move-down").click();
+  const outline = page.getByTestId("editor-smartart-node-select");
+  await expect(outline).toHaveValue("2");
+  await expect(outline.locator("option").nth(1)).toHaveAttribute("value", "3");
+  await expect(outline.locator("option").nth(2)).toHaveAttribute("value", "2");
+  await expect(text).toHaveValue("Diretoria");
   await nodesMenu.click();
   await colorsMenu.click();
   const teal = page.getByTestId("editor-smartart-palette-teal");

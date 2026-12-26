@@ -130,8 +130,21 @@ describe("SmartArt contextual ribbon wiring", () => {
     expect(h.state("convertImportedSmartArt").isEnabled).toBe(true);
     expect(h.state("setSmartArtPalette").isEnabled).toBe(false);
     expect(h.state("resizeNativeSmartArt").isEnabled).toBe(false);
+    expect(h.state("moveSmartArtNode").isEnabled).toBe(false);
     h.commands.convertImportedSmartArt!.execute();
     expect(h.controls()).toEqual(["nodes", "layout", "colors", "size"]);
     expect(h.applyTransactionalState).toHaveBeenCalledTimes(1);
+    expect(h.state("moveSmartArtNode").isEnabled).toBe(true);
+    h.commands.moveSmartArtNode!.execute({ nodeId: "3", direction: "up" });
+    const moved = getParagraphs(h.current())[0]!.runs.find(
+      (r) => r.kind === "nativeSmartArt",
+    );
+    if (moved?.kind !== "nativeSmartArt")
+      throw Error("Missing converted model");
+    expect(moved.nativeSmartArt.model.nodes.get("1")?.children).toEqual([
+      "3",
+      "2",
+      "4",
+    ]);
   });
 });

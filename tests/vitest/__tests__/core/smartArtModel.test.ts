@@ -229,14 +229,18 @@ describe("OX-022 SmartArt model", () => {
       expect(next.nodes.get("2")!.children).toEqual([]);
     });
 
-    it("throws when promoting a root or a child of the root", () => {
+    it("rejects a root but promotes a child of a root with its subtree intact", () => {
       const model = parseSmartArtData(threeLevelXml())!;
       expect(() => promoteSmartArtNode(model, "1")).toThrow(
         "cannot-promote-root",
       );
-      expect(() => promoteSmartArtNode(model, "2")).toThrow(
-        "cannot-promote-to-root-sibling",
-      );
+      const promoted = promoteSmartArtNode(model, "2");
+      expect(promoted.roots).toEqual(["1", "2"]);
+      expect(promoted.nodes.get("1")!.children).toEqual([]);
+      expect(promoted.nodes.get("2")!.parentId).toBeUndefined();
+      expect(promoted.nodes.get("2")!.children).toEqual(["3"]);
+      expect(promoted.nodes.get("3")!.parentId).toBe("2");
+      expect(model.roots).toEqual(["1"]);
     });
   });
 

@@ -332,3 +332,19 @@ general ribbon transition policy restores Home on deselection, and compact and
 embedded ribbons retain contextual access. The node editor disables impossible
 promote/demote actions. This is not a claim of full Word text-pane or gallery
 parity; those remaining limits are reflected in the Ribbon crosswalk.
+
+### Authored hierarchy and sibling order
+
+Promote moves a node and its descendants to immediately after its parent in
+the grandparent's children or root list. Demote appends the subtree under its
+previous sibling, including a previous root. Move up/down swaps the selected
+subtree with its adjacent sibling without changing text or parent. The outline
+selector reflects the semantic root/child order and indentation rather than
+the original Map order. Impossible operations are disabled and rejected as
+no-ops; foreign diagrams do not acquire structural commands. A pure hierarchy
+module validates the DFS forest and drives editor outline, shared Canvas/PDF
+geometry and canonical cached DiagramML identifiers, so reorder persists through
+native DOCX reimport. Tests include one-step undo/redo and selection preservation,
+200 deterministic mixed operations, exact source preservation following reimport,
+and the reordered native package's XSD parts. Word desktop regeneration remains
+unqualified.

@@ -6,6 +6,10 @@ import {
 } from "@/ui/components/Toolbar/SmartArtGallery.js";
 import { I18nProvider } from "@/i18n/I18nContext.js";
 import { createTranslator } from "@/i18n/index.js";
+import {
+  moveSmartArtNode,
+  promoteSmartArtNode,
+} from "@/ooxml/word/smartArtHierarchy.js";
 import { createDefaultSmartArtModel } from "@/core/commands/nativeSmartArt.js";
 import type { ToolbarActionApi } from "@/ui/components/Toolbar/schema/items.js";
 import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
@@ -135,13 +139,46 @@ describe("SmartArt toolbar", () => {
       child.host.querySelector<HTMLButtonElement>(
         '[data-testid="editor-smartart-promote"]',
       )?.disabled,
-    ).toBe(true);
+    ).toBe(false);
     expect(
       child.host.querySelector<HTMLButtonElement>(
         '[data-testid="editor-smartart-demote"]',
       )?.disabled,
     ).toBe(false);
     child.dispose();
+  });
+  it("lists nodes in hierarchy order, and enables valid root and sibling moves", () => {
+    const model = moveSmartArtNode(
+      promoteSmartArtNode(createDefaultSmartArtModel("orgChart"), "2"),
+      "2",
+      "up",
+    );
+    const { host, execute, dispose } = mount(model, false, "2", [], "nodes");
+    const select = host.querySelector<HTMLSelectElement>(
+      '[data-testid="editor-smartart-node-select"]',
+    )!;
+    expect(Array.from(select.options).map((o) => o.value)).toEqual([
+      "2",
+      "1",
+      "3",
+      "4",
+    ]);
+    expect(select.options[2]!.text).toContain("↳");
+    expect(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-move-up"]',
+      )?.disabled,
+    ).toBe(true);
+    const down = host.querySelector<HTMLButtonElement>(
+      '[data-testid="editor-smartart-move-down"]',
+    )!;
+    expect(down.disabled).toBe(false);
+    down.click();
+    expect(execute).toHaveBeenCalledWith("moveSmartArtNode", {
+      nodeId: "2",
+      direction: "down",
+    });
+    dispose();
   });
   it("does not offer insertion or foreign styling in a contextual section", () => {
     const { host, dispose } = mount(

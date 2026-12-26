@@ -48,6 +48,8 @@ export const en = {
   "toolbar.smartArt.addRoot": "Add root",
   "toolbar.smartArt.promote": "Promote",
   "toolbar.smartArt.demote": "Demote",
+  "toolbar.smartArt.moveUp": "Move up",
+  "toolbar.smartArt.moveDown": "Move down",
   "toolbar.smartArt.remove": "Remove node",
   "toolbar.smartArt.changeColors": "Change colors",
   "toolbar.smartArt.palette.blue": "Blue (default)",

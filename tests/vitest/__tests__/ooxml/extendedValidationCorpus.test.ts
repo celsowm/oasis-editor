@@ -35,6 +35,10 @@ import {
   createDefaultSmartArtData,
   insertNativeSmartArtAtSelection,
 } from "@/core/commands/nativeSmartArt.js";
+import {
+  moveSmartArtNode,
+  promoteSmartArtNode,
+} from "@/ooxml/word/smartArtHierarchy.js";
 import { SMARTART_PALETTES } from "@/ooxml/word/smartArtPalette.js";
 import type { SmartArtPalette } from "@/ooxml/word/smartArtTypes.js";
 import { insertNativeChartAtSelection } from "@/core/commands/nativeChart.js";
@@ -467,6 +471,28 @@ describe.skipIf(!out)("OOXML extended characterization corpus", () => {
       colored,
       "word/diagrams/colors2.xml",
       "Oasis teal",
+    );
+
+    const hierarchy = createDefaultSmartArtData();
+    await save(
+      "smartart-reordered.docx",
+      createEditorDocument([
+        createEditorParagraphFromRuns([
+          {
+            text: "\uFFFC",
+            nativeSmartArt: {
+              ...hierarchy,
+              model: moveSmartArtNode(
+                promoteSmartArtNode(hierarchy.model, "2"),
+                "2",
+                "up",
+              ),
+            },
+          },
+        ]),
+      ]),
+      "word/diagrams/data1.xml",
+      "First",
     );
 
     // OX-021 Slice J: source-backed chart DOCX round trip should pass validation.

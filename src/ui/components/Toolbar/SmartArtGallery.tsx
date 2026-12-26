@@ -11,6 +11,12 @@ import type {
   SmartArtModel,
   SmartArtNode,
 } from "@/ooxml/word/smartArtModel.js";
+import {
+  canPromoteSmartArtNode,
+  canDemoteSmartArtNode,
+  canMoveSmartArtNode,
+  orderedSmartArtNodes,
+} from "@/ooxml/word/smartArtHierarchy.js";
 import { SMARTART_PALETTES } from "@/ooxml/word/smartArtPalette.js";
 import type { ToolbarActionApi } from "./schema/items.js";
 import { SurfaceButton } from "@/ui/public/SurfaceButton.js";
@@ -147,9 +153,21 @@ export function SmartArtGallery(props: {
     return m?.nodes.has(selected()) ? selected() : (m?.roots[0] ?? "");
   };
   const node = (): SmartArtNode | undefined => model()?.nodes.get(nodeId());
-  const parent = (): SmartArtNode | undefined => {
-    const id = node()?.parentId;
-    return id === undefined ? undefined : model()?.nodes.get(id);
+  const ordered = (): ReturnType<typeof orderedSmartArtNodes> => {
+    const m = model();
+    try {
+      return m ? orderedSmartArtNodes(m) : [];
+    } catch {
+      return [];
+    }
+  };
+  const canPromote = (): boolean => {
+    const m = model();
+    return !!m && canPromoteSmartArtNode(m, nodeId());
+  };
+  const canDemote = (): boolean => {
+    const m = model();
+    return !!m && canDemoteSmartArtNode(m, nodeId());
   };
   createEffect((): void => {
     nodeId();
@@ -351,9 +369,12 @@ export function SmartArtGallery(props: {
             data-testid="editor-smartart-node-select"
             label={t("toolbar.smartArt.node")}
             value={nodeId()}
-            options={Array.from(model()?.nodes.values() ?? []).map((entry) => ({
+            options={ordered().map(({ node: entry, depth }) => ({
               value: entry.id,
-              label: entry.text || entry.id,
+              label:
+                (depth
+                  ? "\u00a0\u00a0".repeat(Math.min(depth, 8)) + "↳ "
+                  : "") + (entry.text || entry.id),
             }))}
             onChange={(id) => {
               setSelected(id);
@@ -388,7 +409,7 @@ export function SmartArtGallery(props: {
             <SurfaceButton
               data-testid="editor-smartart-promote"
               disabled={
-                !parent()?.parentId ||
+                !canPromote() ||
                 !props.api.commands.canExecute("promoteSmartArtNode", nodeId())
               }
               onClick={() => doAction("promoteSmartArtNode", nodeId())}
@@ -398,13 +419,40 @@ export function SmartArtGallery(props: {
             <SurfaceButton
               data-testid="editor-smartart-demote"
               disabled={
-                (parent()?.children.indexOf(nodeId()) ?? -1) <= 0 ||
+                !canDemote() ||
                 !props.api.commands.canExecute("demoteSmartArtNode", nodeId())
               }
               onClick={() => doAction("demoteSmartArtNode", nodeId())}
             >
               {t("toolbar.smartArt.demote")}
             </SurfaceButton>
+            <For each={["up", "down"] as const}>
+              {(direction) => (
+                <SurfaceButton
+                  data-testid={`editor-smartart-move-${direction}`}
+                  disabled={
+                    !model() ||
+                    !canMoveSmartArtNode(model()!, nodeId(), direction) ||
+                    !props.api.commands.canExecute("moveSmartArtNode", {
+                      nodeId: nodeId(),
+                      direction,
+                    })
+                  }
+                  onClick={() =>
+                    doAction("moveSmartArtNode", {
+                      nodeId: nodeId(),
+                      direction,
+                    })
+                  }
+                >
+                  {t(
+                    direction === "up"
+                      ? "toolbar.smartArt.moveUp"
+                      : "toolbar.smartArt.moveDown",
+                  )}
+                </SurfaceButton>
+              )}
+            </For>
             <SurfaceButton
               onClick={() => {
                 doAction("removeSmartArtNode", nodeId());

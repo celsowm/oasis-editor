@@ -568,6 +568,18 @@ export function buildDocumentAndBrowserCommands({
         isEnabled: document.getSelectedNativeSmartArtModel() !== null,
       }),
     ),
+    moveSmartArtNode: actionCommand(
+      "moveSmartArtNode",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.moveNativeSmartArtNode(
+          p as import("@/core/commands/nativeSmartArt.js").MoveSmartArtNodeOptions,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
+    ),
     setSmartArtLayout: actionCommand(
       "setSmartArtLayout",
       (p): void => {
