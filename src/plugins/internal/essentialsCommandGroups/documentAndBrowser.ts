@@ -658,6 +658,20 @@ export function buildDocumentAndBrowserCommands({
         value: null,
       }),
     ),
+    smartArtContext: actionCommand(
+      "smartArtContext",
+      (): void => {},
+      () => {
+        const active =
+          (gate.isCommandEnabled("setSmartArtLayout") &&
+            document.getSelectedNativeSmartArtModel() !== null) ||
+          (gate.isCommandEnabled("setSmartArtNodeText") &&
+            document.getSelectedImportedSmartArtTextNodes().length > 0) ||
+          (gate.isCommandEnabled("convertImportedSmartArt") &&
+            document.canConvertImportedSmartArt());
+        return { isEnabled: active, isActive: active, value: null };
+      },
+    ),
     imageWidthCm: actionCommand(
       "imageWidthCm",
       (p): void => image.setWidthCm(Number(p)),

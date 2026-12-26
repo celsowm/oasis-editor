@@ -317,3 +317,18 @@ and one-step undo/redo. The schema corpus adds six colored diagrams; all 70
 diagram parts and 14 extensions validate, and the 40 default-blue diagram XML
 parts are byte-identical to the pre-palette corpus. Source recognition rejects
 a color definition modified independently of its cached shapes.
+
+### Contextual SmartArt Design ribbon
+
+Selecting one editable authored SmartArt automatically activates the localized
+SmartArt Design tab. It exposes separate contextual menus for node editing and
+hierarchy, layout, color palette, and sizing; these reuse the same command bus
+and controls as the Insert gallery. Selecting a qualified source-backed diagram
+exposes only its text editor and, if exact conversion is eligible, the existing
+explicit conversion action. Source structure, palette and size remain disabled
+until successful conversion. Unselected, protected and read-only diagrams do
+not expose editing tools. The contextual state command is non-mutating, the
+general ribbon transition policy restores Home on deselection, and compact and
+embedded ribbons retain contextual access. The node editor disables impossible
+promote/demote actions. This is not a claim of full Word text-pane or gallery
+parity; those remaining limits are reflected in the Ribbon crosswalk.

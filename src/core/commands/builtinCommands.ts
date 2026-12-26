@@ -143,6 +143,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "insertImageCaption",
   "imageContext",
   "chartContext",
+  "smartArtContext",
   "imageWidthCm",
   "imageHeightCm",
   "imageCrop",

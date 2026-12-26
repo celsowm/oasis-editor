@@ -116,8 +116,15 @@ function ImportedSmartArtTextPanel(props: {
   );
 }
 
-export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
+export type SmartArtGallerySection = "nodes" | "layout" | "colors" | "size";
+
+export function SmartArtGallery(props: {
+  api: ToolbarActionApi;
+  section?: SmartArtGallerySection;
+}): JSX.Element {
   const t = useI18n();
+  const show = (section: SmartArtGallerySection): boolean =>
+    props.section === undefined || props.section === section;
   const model = (): SmartArtModel | null =>
     props.api.commands.state("setSmartArtLayout").value as SmartArtModel | null;
   const sourceNodes = (): SmartArtSourceTextNode[] => {
@@ -140,6 +147,10 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
     return m?.nodes.has(selected()) ? selected() : (m?.roots[0] ?? "");
   };
   const node = (): SmartArtNode | undefined => model()?.nodes.get(nodeId());
+  const parent = (): SmartArtNode | undefined => {
+    const id = node()?.parentId;
+    return id === undefined ? undefined : model()?.nodes.get(id);
+  };
   createEffect((): void => {
     nodeId();
     setDraft(undefined);
@@ -166,48 +177,57 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
       when={model()}
       fallback={
         <Show
-          when={sourceNodes().length > 0}
+          when={show("nodes") && sourceNodes().length > 0}
           fallback={
-            <div class="oasis-editor-chart-gallery">
-              <Show
-                when={
-                  props.api.commands.state("convertImportedSmartArt").isEnabled
-                }
-              >
-                <SurfaceButton
-                  class="oasis-editor-chart-gallery-tile oasis-editor-toolbar-list-options"
-                  data-testid="editor-smartart-convert"
-                  onClick={() =>
-                    props.api.commands.execute("convertImportedSmartArt")
+            <Show when={show("nodes")}>
+              <div class="oasis-editor-chart-gallery">
+                <Show
+                  when={
+                    props.api.commands.state("convertImportedSmartArt")
+                      .isEnabled
                   }
                 >
-                  <Text size="sm">{t("toolbar.smartArt.convert")}</Text>
-                </SurfaceButton>
-              </Show>
-              <For each={layouts}>
-                {(layout) => (
                   <SurfaceButton
-                    class="oasis-editor-chart-gallery-tile"
-                    icon="shapes"
-                    label={label(layout)}
-                    data-testid={`editor-toolbar-smartart-${layout}`}
-                    disabled={
-                      !props.api.commands.canExecute("insertNativeSmartArt")
+                    class="oasis-editor-chart-gallery-tile oasis-editor-toolbar-list-options"
+                    data-testid="editor-smartart-convert"
+                    onClick={() =>
+                      props.api.commands.execute("convertImportedSmartArt")
                     }
-                    onClick={() => {
-                      if (props.api.commands.canExecute("insertNativeSmartArt"))
-                        props.api.commands.execute(
-                          "insertNativeSmartArt",
-                          layout,
-                        );
-                      props.api.focusEditor();
-                    }}
                   >
-                    <Text size="sm">{label(layout)}</Text>
+                    <Text size="sm">{t("toolbar.smartArt.convert")}</Text>
                   </SurfaceButton>
-                )}
-              </For>
-            </div>
+                </Show>
+                <Show when={props.section === undefined}>
+                  <For each={layouts}>
+                    {(layout) => (
+                      <SurfaceButton
+                        class="oasis-editor-chart-gallery-tile"
+                        icon="shapes"
+                        label={label(layout)}
+                        data-testid={`editor-toolbar-smartart-${layout}`}
+                        disabled={
+                          !props.api.commands.canExecute("insertNativeSmartArt")
+                        }
+                        onClick={() => {
+                          if (
+                            props.api.commands.canExecute(
+                              "insertNativeSmartArt",
+                            )
+                          )
+                            props.api.commands.execute(
+                              "insertNativeSmartArt",
+                              layout,
+                            );
+                          props.api.focusEditor();
+                        }}
+                      >
+                        <Text size="sm">{label(layout)}</Text>
+                      </SurfaceButton>
+                    )}
+                  </For>
+                </Show>
+              </div>
+            </Show>
           }
         >
           <ImportedSmartArtTextPanel api={props.api} nodes={sourceNodes()} />
@@ -224,67 +244,75 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
         }}
         data-testid="editor-smartart-node-editor"
       >
-        <Text>{t("toolbar.smartArt.edit")}</Text>
-        <SelectField
-          label={t("toolbar.smartArt.layout")}
-          value={model()?.layout}
-          options={layouts.map((layout) => ({
-            value: layout,
-            label: label(layout),
-          }))}
-          onChange={(layout) => doAction("setSmartArtLayout", { layout })}
-        />
-        <Text>{t("toolbar.smartArt.changeColors")}</Text>
-        <div
-          role="group"
-          aria-label={t("toolbar.smartArt.changeColors")}
-          style={{
-            display: "grid",
-            "grid-template-columns": "repeat(3, 1fr)",
-            gap: "4px",
-          }}
-        >
-          <For each={Object.keys(SMARTART_PALETTES) as SmartArtPalette[]}>
-            {(palette) => (
-              <SurfaceButton
-                data-testid={`editor-smartart-palette-${palette}`}
-                title={t(
-                  `toolbar.smartArt.palette.${palette}` as TranslationKey,
-                )}
-                aria-label={t(
-                  `toolbar.smartArt.palette.${palette}` as TranslationKey,
-                )}
-                active={(model()?.palette ?? "blue") === palette}
-                aria-pressed={(model()?.palette ?? "blue") === palette}
-                disabled={
-                  !props.api.commands.canExecute("setSmartArtPalette", {
-                    palette,
-                  })
-                }
-                onClick={() => doAction("setSmartArtPalette", { palette })}
-              >
-                <Text
-                  aria-hidden="true"
-                  style={{
-                    display: "inline-block",
-                    width: "30px",
-                    height: "18px",
-                    "border-radius": "3px",
-                    background: SMARTART_PALETTES[palette].fill,
-                    border: `2px solid ${SMARTART_PALETTES[palette].stroke}`,
-                    color: SMARTART_PALETTES[palette].text,
-                    "font-size": "12px",
-                    "line-height": "14px",
-                    "text-align": "center",
-                  }}
+        <Show when={props.section === undefined || props.section === "nodes"}>
+          <Text>{t("toolbar.smartArt.edit")}</Text>
+        </Show>
+        <Show when={show("layout")}>
+          <SelectField
+            data-testid="editor-smartart-layout"
+            label={t("toolbar.smartArt.layout")}
+            disabled={!props.api.commands.state("setSmartArtLayout").isEnabled}
+            value={model()?.layout}
+            options={layouts.map((layout) => ({
+              value: layout,
+              label: label(layout),
+            }))}
+            onChange={(layout) => doAction("setSmartArtLayout", { layout })}
+          />
+        </Show>
+        <Show when={show("colors")}>
+          <Text>{t("toolbar.smartArt.changeColors")}</Text>
+          <div
+            role="group"
+            aria-label={t("toolbar.smartArt.changeColors")}
+            style={{
+              display: "grid",
+              "grid-template-columns": "repeat(3, 1fr)",
+              gap: "4px",
+            }}
+          >
+            <For each={Object.keys(SMARTART_PALETTES) as SmartArtPalette[]}>
+              {(palette) => (
+                <SurfaceButton
+                  data-testid={`editor-smartart-palette-${palette}`}
+                  title={t(
+                    `toolbar.smartArt.palette.${palette}` as TranslationKey,
+                  )}
+                  aria-label={t(
+                    `toolbar.smartArt.palette.${palette}` as TranslationKey,
+                  )}
+                  active={(model()?.palette ?? "blue") === palette}
+                  aria-pressed={(model()?.palette ?? "blue") === palette}
+                  disabled={
+                    !props.api.commands.canExecute("setSmartArtPalette", {
+                      palette,
+                    })
+                  }
+                  onClick={() => doAction("setSmartArtPalette", { palette })}
                 >
-                  Aa
-                </Text>
-              </SurfaceButton>
-            )}
-          </For>
-        </div>
-        <Show when={size()}>
+                  <Text
+                    aria-hidden="true"
+                    style={{
+                      display: "inline-block",
+                      width: "30px",
+                      height: "18px",
+                      "border-radius": "3px",
+                      background: SMARTART_PALETTES[palette].fill,
+                      border: `2px solid ${SMARTART_PALETTES[palette].stroke}`,
+                      color: SMARTART_PALETTES[palette].text,
+                      "font-size": "12px",
+                      "line-height": "14px",
+                      "text-align": "center",
+                    }}
+                  >
+                    Aa
+                  </Text>
+                </SurfaceButton>
+              )}
+            </For>
+          </div>
+        </Show>
+        <Show when={show("size") && size()}>
           <NumberField
             data-testid="editor-smartart-width"
             label={t("toolbar.smartArt.width")}
@@ -318,66 +346,79 @@ export function SmartArtGallery(props: { api: ToolbarActionApi }): JSX.Element {
             {t("toolbar.smartArt.resize")}
           </SurfaceButton>
         </Show>
-        <SelectField
-          label={t("toolbar.smartArt.node")}
-          value={nodeId()}
-          options={Array.from(model()?.nodes.values() ?? []).map((entry) => ({
-            value: entry.id,
-            label: entry.text || entry.id,
-          }))}
-          onChange={(id) => {
-            setSelected(id);
-            doAction("selectSmartArtNode", id);
-            setDraft(undefined);
-          }}
-        />
-        <Show when={node()}>
-          <TextField
-            label={t("toolbar.smartArt.text")}
-            data-testid="editor-smartart-node-text"
-            value={draft() ?? node()?.text ?? ""}
-            maxLength={4096}
-            onChange={setDraft}
+        <Show when={show("nodes")}>
+          <SelectField
+            data-testid="editor-smartart-node-select"
+            label={t("toolbar.smartArt.node")}
+            value={nodeId()}
+            options={Array.from(model()?.nodes.values() ?? []).map((entry) => ({
+              value: entry.id,
+              label: entry.text || entry.id,
+            }))}
+            onChange={(id) => {
+              setSelected(id);
+              doAction("selectSmartArtNode", id);
+              setDraft(undefined);
+            }}
           />
-          <SurfaceButton
-            disabled={draft() === undefined}
-            data-testid="editor-smartart-apply-text"
-            onClick={() => {
-              doAction("setSmartArtNodeText", {
-                nodeId: nodeId(),
-                text: draft(),
-              });
-              setDraft(undefined);
-            }}
-          >
-            {t("generic.save")}
-          </SurfaceButton>
-          <SurfaceButton onClick={() => add(nodeId())}>
-            {t("toolbar.smartArt.add")}
-          </SurfaceButton>
-          <SurfaceButton
-            onClick={() => doAction("promoteSmartArtNode", nodeId())}
-          >
-            {t("toolbar.smartArt.promote")}
-          </SurfaceButton>
-          <SurfaceButton
-            onClick={() => doAction("demoteSmartArtNode", nodeId())}
-          >
-            {t("toolbar.smartArt.demote")}
-          </SurfaceButton>
-          <SurfaceButton
-            onClick={() => {
-              doAction("removeSmartArtNode", nodeId());
-              setSelected("");
-              setDraft(undefined);
-            }}
-          >
-            {t("toolbar.smartArt.remove")}
+          <Show when={node()}>
+            <TextField
+              label={t("toolbar.smartArt.text")}
+              data-testid="editor-smartart-node-text"
+              value={draft() ?? node()?.text ?? ""}
+              maxLength={4096}
+              onChange={setDraft}
+            />
+            <SurfaceButton
+              disabled={draft() === undefined}
+              data-testid="editor-smartart-apply-text"
+              onClick={() => {
+                doAction("setSmartArtNodeText", {
+                  nodeId: nodeId(),
+                  text: draft(),
+                });
+                setDraft(undefined);
+              }}
+            >
+              {t("generic.save")}
+            </SurfaceButton>
+            <SurfaceButton onClick={() => add(nodeId())}>
+              {t("toolbar.smartArt.add")}
+            </SurfaceButton>
+            <SurfaceButton
+              data-testid="editor-smartart-promote"
+              disabled={
+                !parent()?.parentId ||
+                !props.api.commands.canExecute("promoteSmartArtNode", nodeId())
+              }
+              onClick={() => doAction("promoteSmartArtNode", nodeId())}
+            >
+              {t("toolbar.smartArt.promote")}
+            </SurfaceButton>
+            <SurfaceButton
+              data-testid="editor-smartart-demote"
+              disabled={
+                (parent()?.children.indexOf(nodeId()) ?? -1) <= 0 ||
+                !props.api.commands.canExecute("demoteSmartArtNode", nodeId())
+              }
+              onClick={() => doAction("demoteSmartArtNode", nodeId())}
+            >
+              {t("toolbar.smartArt.demote")}
+            </SurfaceButton>
+            <SurfaceButton
+              onClick={() => {
+                doAction("removeSmartArtNode", nodeId());
+                setSelected("");
+                setDraft(undefined);
+              }}
+            >
+              {t("toolbar.smartArt.remove")}
+            </SurfaceButton>
+          </Show>
+          <SurfaceButton onClick={() => add()}>
+            {t("toolbar.smartArt.addRoot")}
           </SurfaceButton>
         </Show>
-        <SurfaceButton onClick={() => add()}>
-          {t("toolbar.smartArt.addRoot")}
-        </SurfaceButton>
       </div>
     </Show>
   );

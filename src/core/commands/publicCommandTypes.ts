@@ -238,6 +238,7 @@ export interface OasisCommandPayloads {
   editImageAlt: undefined;
   insertImageCaption: undefined;
   imageContext: undefined;
+  smartArtContext: undefined;
   imageWidthCm: number | string | null;
   imageHeightCm: number | string | null;
   imageCrop: undefined;

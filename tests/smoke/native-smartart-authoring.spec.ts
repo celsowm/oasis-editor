@@ -28,7 +28,15 @@ test("production SmartArt ribbon creates, edits and resizes an authored diagram"
     selectedBounds.x + selectedBounds.width * 0.1833,
     selectedBounds.y + selectedBounds.height * 0.729,
   );
-  await menu.click();
+  const designTab = page.getByTestId("editor-ribbon-tab-smartArtDesign");
+  await expect(designTab).toHaveAttribute("aria-selected", "true");
+  const nodesMenu = page.getByTestId("editor-toolbar-smartart-design-nodes");
+  const colorsMenu = page.getByTestId("editor-toolbar-smartart-design-colors");
+  const sizeMenu = page.getByTestId("editor-toolbar-smartart-design-size");
+  await expect(
+    page.getByTestId("editor-toolbar-smartart-design-layout"),
+  ).toBeVisible();
+  await nodesMenu.click();
   await expect(page.getByTestId("editor-smartart-node-editor")).toBeVisible();
   await expect(page.getByTestId("editor-smartart-node-text")).toHaveValue(
     "First",
@@ -37,17 +45,21 @@ test("production SmartArt ribbon creates, edits and resizes an authored diagram"
   await text.fill("Diretoria");
   await page.getByTestId("editor-smartart-apply-text").click();
   await expect(text).toHaveValue("Diretoria");
+  await nodesMenu.click();
+  await colorsMenu.click();
   const teal = page.getByTestId("editor-smartart-palette-teal");
   await teal.click();
   await expect(teal).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByTestId("editor-smartart-palette-blue"),
   ).toHaveAttribute("aria-pressed", "false");
+  await colorsMenu.click();
+  await sizeMenu.click();
   const width = page.getByTestId("editor-smartart-width");
   await width.fill("360");
   await page.getByTestId("editor-smartart-resize").click();
   await expect(width).toHaveValue("360");
-  await menu.click();
+  await sizeMenu.click();
   const handle = page.locator(
     '.oasis-editor-smartart-selection-overlay .oasis-editor-resize-handle[data-direction="se"]',
   );
@@ -65,7 +77,7 @@ test("production SmartArt ribbon creates, edits and resizes an authored diagram"
     { steps: 4 },
   );
   await page.mouse.up();
-  await menu.click();
+  await sizeMenu.click();
   await expect(page.getByTestId("editor-smartart-width")).not.toHaveValue(
     "360",
   );
@@ -137,7 +149,14 @@ test("production exported SmartArt reimports for direct source-node selection an
       { timeout: 30_000 },
     )
     .toBe(true);
-  await menu.click();
+  await expect(
+    page.getByTestId("editor-ribbon-tab-smartArtDesign"),
+  ).toHaveAttribute("aria-selected", "true");
+  for (const section of ["layout", "colors", "size"])
+    await expect(
+      page.getByTestId(`editor-toolbar-smartart-design-${section}`),
+    ).toHaveCount(0);
+  await page.getByTestId("editor-toolbar-smartart-design-nodes").click();
   await expect(
     page.getByTestId("editor-smartart-source-node-editor"),
   ).toBeVisible();

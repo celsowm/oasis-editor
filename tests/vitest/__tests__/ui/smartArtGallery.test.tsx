@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "solid-js/web";
-import { SmartArtGallery } from "@/ui/components/Toolbar/SmartArtGallery.js";
+import {
+  SmartArtGallery,
+  type SmartArtGallerySection,
+} from "@/ui/components/Toolbar/SmartArtGallery.js";
 import { I18nProvider } from "@/i18n/I18nContext.js";
 import { createTranslator } from "@/i18n/index.js";
 import { createDefaultSmartArtModel } from "@/core/commands/nativeSmartArt.js";
@@ -12,6 +15,7 @@ function mount(
   convertible = false,
   selectedNodeId?: string,
   sourceNodes: { id: string; text: string }[] = [],
+  section?: SmartArtGallerySection,
 ) {
   const execute = vi.fn();
   const focusEditor = vi.fn();
@@ -42,7 +46,7 @@ function mount(
   const dispose = render(
     () => (
       <I18nProvider translator={createTranslator(() => "pt-BR")}>
-        <SmartArtGallery api={api} />
+        <SmartArtGallery api={api} section={section} />
       </I18nProvider>
     ),
     host,
@@ -55,6 +59,110 @@ afterEach(() => {
 });
 
 describe("SmartArt toolbar", () => {
+  it.each([
+    ["nodes", "editor-smartart-node-text"],
+    ["layout", "editor-smartart-layout"],
+    ["colors", "editor-smartart-palette-teal"],
+    ["size", "editor-smartart-width"],
+  ] as const)(
+    "renders only its contextual %s controls",
+    (section, expected) => {
+      const { host, dispose } = mount(
+        createDefaultSmartArtModel("orgChart"),
+        false,
+        "1",
+        [],
+        section,
+      );
+      for (const id of [
+        "editor-smartart-node-text",
+        "editor-smartart-layout",
+        "editor-smartart-palette-teal",
+        "editor-smartart-width",
+      ])
+        expect(!!host.querySelector(`[data-testid="${id}"]`)).toBe(
+          id === expected,
+        );
+      dispose();
+    },
+  );
+  it("changes a layout through its contextual selector", () => {
+    const { host, execute, dispose } = mount(
+      createDefaultSmartArtModel("orgChart"),
+      false,
+      "1",
+      [],
+      "layout",
+    );
+    const select = host.querySelector<HTMLSelectElement>(
+      '[data-testid="editor-smartart-layout"]',
+    )!;
+    expect(select.value).toBe("orgChart");
+    select.value = "cycle";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(execute).toHaveBeenCalledWith("setSmartArtLayout", {
+      layout: "cycle",
+    });
+    dispose();
+  });
+  it("disables impossible hierarchy operations", () => {
+    const { host, dispose } = mount(
+      createDefaultSmartArtModel("orgChart"),
+      false,
+      "1",
+      [],
+      "nodes",
+    );
+    expect(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-promote"]',
+      )?.disabled,
+    ).toBe(true);
+    expect(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-demote"]',
+      )?.disabled,
+    ).toBe(true);
+    dispose();
+    const child = mount(
+      createDefaultSmartArtModel("orgChart"),
+      false,
+      "3",
+      [],
+      "nodes",
+    );
+    expect(
+      child.host.querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-promote"]',
+      )?.disabled,
+    ).toBe(true);
+    expect(
+      child.host.querySelector<HTMLButtonElement>(
+        '[data-testid="editor-smartart-demote"]',
+      )?.disabled,
+    ).toBe(false);
+    child.dispose();
+  });
+  it("does not offer insertion or foreign styling in a contextual section", () => {
+    const { host, dispose } = mount(
+      null,
+      false,
+      undefined,
+      [{ id: "1", text: "Source" }],
+      "colors",
+    );
+    expect(
+      host.querySelector('[data-testid^="editor-toolbar-smartart-"]'),
+    ).toBeNull();
+    expect(
+      host.querySelector('[data-testid^="editor-smartart-palette-"]'),
+    ).toBeNull();
+    expect(
+      host.querySelector('[data-testid="editor-smartart-source-node-editor"]'),
+    ).toBeNull();
+    dispose();
+  });
+
   it("offers all eight localized layout families and dispatches insertion", () => {
     const { host, execute, focusEditor, dispose } = mount();
     expect(
