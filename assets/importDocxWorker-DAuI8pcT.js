@@ -16644,6 +16644,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 			case "funnelChart": throw new Error("funnel-chart-is-not-authorable");
 			case "histogramChart": throw new Error("histogram-chart-is-not-authorable");
 			case "paretoChart": throw new Error("pareto-chart-is-not-authorable");
+			case "boxWhiskerChart": throw new Error("box-whisker-chart-is-not-authorable");
 			case "radarChart": return `<c:radarChart>${r}<c:radarStyle val="${"filled" === e.radarStyle || "marker" === e.radarStyle ? e.radarStyle : "standard"}"/>${o}${n}${i}<c:axId val="${t[0]}"/><c:axId val="${t[1]}"/></c:radarChart>`;
 			case "scatterChart": return `<c:scatterChart>${r}<c:scatterStyle val="${fu(e)}"/>${o}${n}${i}<c:axId val="${t[0]}"/><c:axId val="${t[1]}"/></c:scatterChart>`;
 			case "pieChart": return `<c:pieChart>${r}${o}${n}${i}<c:firstSliceAng val="${Math.max(0, Math.min(360, Math.round(e.firstSliceAngle ?? 0)))}"/></c:pieChart>`;
