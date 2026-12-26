@@ -25,6 +25,38 @@ export interface ResolvedTableCellFormatting {
   conditionalKeys: string[];
 }
 
+// A layout pass visits every cell, often more than once. Reuse the inherited
+// cascade while the immutable style catalog and table properties are shared.
+type TableCascade = ReturnType<typeof resolveNamedTableStyle>;
+const tableCascades = new WeakMap<
+  Record<string, EditorNamedStyle>,
+  WeakMap<EditorTableStyle, TableCascade>
+>();
+const defaultTableStyle: EditorTableStyle = {};
+
+function resolveTableCascade(
+  table: EditorTableNode,
+  styles?: Record<string, EditorNamedStyle>,
+): TableCascade {
+  const local = table.style ?? defaultTableStyle;
+  let cache = styles && tableCascades.get(styles);
+  const cached = cache?.get(local);
+  if (cached) return cached;
+  const named = resolveNamedTableStyle(local.styleId, styles);
+  const cascade = {
+    ...named,
+    tableStyle: mergeTableStyles(named.tableStyle, local),
+  };
+  if (styles) {
+    if (!cache) {
+      cache = new WeakMap();
+      tableCascades.set(styles, cache);
+    }
+    cache.set(local, cascade);
+  }
+  return cascade;
+}
+
 export function resolveEffectiveTableStyle(
   table: EditorTableNode,
   styles?: Record<string, EditorNamedStyle>,
@@ -220,16 +252,13 @@ export function resolveEffectiveTableCellFormatting(options: {
 }): ResolvedTableCellFormatting {
   const { table, rowIndex, cellIndex, visualColumnIndex, columnCount, styles } =
     options;
-  const named = resolveNamedTableStyle(table.style?.styleId, styles);
+  const named = resolveTableCascade(table, styles);
   const row = table.rows[rowIndex];
   // `w:tblPrEx` row exceptions override the table's own properties for this
   // row's cells (borders, margins, cell spacing, indent, width, layout, jc).
   const baseTableStyle = row?.propertyExceptions
-    ? mergeTableStyles(
-        mergeTableStyles(named.tableStyle, table.style),
-        row.propertyExceptions,
-      )
-    : mergeTableStyles(named.tableStyle, table.style);
+    ? mergeTableStyles(named.tableStyle, row.propertyExceptions)
+    : named.tableStyle;
   const cell = row?.cells[cellIndex];
   const keys = conditionalKeys({
     rowIndex,

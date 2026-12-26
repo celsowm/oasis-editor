@@ -114,14 +114,14 @@ export function normalizeSelection(
   providedParagraphs?: EditorParagraphNode[],
 ): NormalizedEditorSelection {
   const paragraphs = providedParagraphs ?? getParagraphs(state);
-  const indexById = new Map(
-    paragraphs.map(
-      (paragraph, index): readonly [string, number] =>
-        [paragraph.id, index] as const,
-    ),
+  const rawAnchorIndex = findParagraphIndex(
+    paragraphs,
+    state.selection.anchor.paragraphId,
   );
-  const rawAnchorIndex = indexById.get(state.selection.anchor.paragraphId) ?? 0;
-  const rawFocusIndex = indexById.get(state.selection.focus.paragraphId) ?? 0;
+  const rawFocusIndex =
+    state.selection.focus.paragraphId === state.selection.anchor.paragraphId
+      ? rawAnchorIndex
+      : findParagraphIndex(paragraphs, state.selection.focus.paragraphId);
   const anchorParagraph = paragraphs[rawAnchorIndex] ?? paragraphs[0];
   const focusParagraph = paragraphs[rawFocusIndex] ?? paragraphs[0];
   const anchor = clampPositionInParagraph(
@@ -129,8 +129,8 @@ export function normalizeSelection(
     anchorParagraph,
   );
   const focus = clampPositionInParagraph(state.selection.focus, focusParagraph);
-  const anchorIndex = indexById.get(anchor.paragraphId) ?? rawAnchorIndex;
-  const focusIndex = indexById.get(focus.paragraphId) ?? rawFocusIndex;
+  const anchorIndex = rawAnchorIndex;
+  const focusIndex = rawFocusIndex;
   const comparison =
     anchorIndex !== focusIndex
       ? anchorIndex - focusIndex

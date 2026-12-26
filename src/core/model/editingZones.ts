@@ -104,15 +104,23 @@ export function getActiveSectionBlocks(state: EditorState): EditorBlockNode[] {
   return getEditableBlocksForZone(state, "main");
 }
 
+// Immutable block streams survive selection changes and repeated commands.
+// Keep the cached array private because editing commands can splice their copy.
+const zoneParagraphs = new WeakMap<EditorBlockNode[], EditorParagraphNode[]>();
+
 /**
  * Convenience: paragraphs (in document order) for the active editing zone.
  * Combines `getEditableBlocksForZone` with the block→paragraph flatten so
  * callers don't need to know about both helpers.
  */
 export function getParagraphs(state: EditorState): EditorParagraphNode[] {
-  return getEditableBlocksForZone(state, getActiveZone(state)).flatMap(
-    getBlockParagraphs,
-  );
+  const blocks = getEditableBlocksForZone(state, getActiveZone(state));
+  let paragraphs = zoneParagraphs.get(blocks);
+  if (!paragraphs) {
+    paragraphs = blocks.flatMap(getBlockParagraphs);
+    zoneParagraphs.set(blocks, paragraphs);
+  }
+  return paragraphs.slice();
 }
 
 /**

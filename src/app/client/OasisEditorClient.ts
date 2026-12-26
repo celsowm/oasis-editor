@@ -10,6 +10,7 @@ import type {
   EditorState,
 } from "@/core/model.js";
 import type { Editor } from "@/core/Editor.js";
+import { getDocumentParagraphs } from "@/core/model.js";
 import type { ToolbarCommandState } from "@/ui/components/Toolbar/schema/items.js";
 import type { CaretMotionPreferences } from "@/ui/caret/caretOptions.js";
 import type {
@@ -36,20 +37,45 @@ import {
 } from "@/export/html/exportEditorDocumentToHtml.js";
 
 /**
- * Structural fingerprint used to keep the dirty flag honest across undo/redo.
- * Documents are plain immutable data, so the saved document and a history
- * snapshot that restores it serialize identically even when they are different
- * object identities (the change broadcast clones every state it emits).
+ * Compare the editable body first. A text edit can then skip serializing the
+ * original DOCX package and embedded media. Undo can restore a different
+ * object with the same contents, so compare values rather than identities.
  */
-function documentFingerprint(document: EditorDocument): string | undefined {
-  try {
-    // Native SmartArt nodes are ordered Maps; default JSON would erase them
-    // and incorrectly mark a node-text edit as clean.
-    return JSON.stringify(document, (_key, value) =>
-      value instanceof Map ? Array.from(value.entries()) : value,
+function documentFingerprint(
+  document: EditorDocument,
+): (next: EditorDocument) => boolean {
+  const serialize = (value: unknown): string | undefined =>
+    JSON.stringify(value, (_key, item) =>
+      item instanceof Map ? Array.from(item.entries()) : item,
     );
+  try {
+    const { sections, ...rest } = document;
+    const savedText = getDocumentParagraphs(document).map((paragraph) =>
+      paragraph.runs.map((run) => run.text),
+    );
+    const savedSections = serialize(sections);
+    const savedRest = serialize(rest);
+    return (next): boolean => {
+      try {
+        const paragraphs = getDocumentParagraphs(next);
+        if (paragraphs.length !== savedText.length) return false;
+        for (let i = 0; i < paragraphs.length; i++) {
+          const runs = paragraphs[i]!.runs;
+          const text = savedText[i]!;
+          if (runs.length !== text.length) return false;
+          for (let j = 0; j < runs.length; j++) {
+            if (runs[j]!.text !== text[j]) return false;
+          }
+        }
+        if (serialize(next.sections) !== savedSections) return false;
+        const { sections: _, ...other } = next;
+        return serialize(other) === savedRest;
+      } catch {
+        return false;
+      }
+    };
   } catch {
-    return undefined;
+    return () => false;
   }
 }
 
@@ -454,7 +480,8 @@ export function createOasisEditorClient(): OasisEditorClientController {
   let disposeHost: (() => void | Promise<void>) | undefined;
   let dirty = false;
   /** Fingerprint of the document at the last load/save/mark-clean point. */
-  let savedDocumentFingerprint: string | undefined;
+  let savedDocumentFingerprint:
+    ReturnType<typeof documentFingerprint> | undefined;
   let version = 0;
   const idempotent = new Map<string, OasisResult<ApplyEditValue>>();
   let pendingUiPatch: OasisEditorUiState = {};
@@ -502,11 +529,7 @@ export function createOasisEditorClient(): OasisEditorClientController {
     if (event === "change") {
       const nextDocument = (payload as OasisEditorClientEvents["change"])
         .document;
-      const fingerprint = documentFingerprint(nextDocument);
-      dirty =
-        savedDocumentFingerprint === undefined || fingerprint === undefined
-          ? true
-          : fingerprint !== savedDocumentFingerprint;
+      dirty = !savedDocumentFingerprint?.(nextDocument);
     }
     const handlers = listeners.get(event);
     if (!handlers) return;

@@ -10,17 +10,25 @@ import { assertNever } from "../assertNever.js";
 export function getBlockParagraphs(
   block: EditorBlockNode,
 ): EditorParagraphNode[] {
-  switch (block.type) {
-    case "paragraph":
-      return [block];
-    case "table":
-      return block.rows.flatMap((row): EditorParagraphNode[] =>
-        row.cells.flatMap((cell): EditorParagraphNode[] =>
-          cell.blocks.flatMap(getBlockParagraphs),
-        ),
-      );
-    default:
-      return assertNever(block, "block");
+  if (block.type === "paragraph") return [block];
+  const paragraphs: EditorParagraphNode[] = [];
+  appendTableParagraphs(block, paragraphs);
+  return paragraphs;
+}
+
+function appendTableParagraphs(
+  table: Extract<EditorBlockNode, { type: "table" }>,
+  paragraphs: EditorParagraphNode[],
+): void {
+  for (const row of table.rows) {
+    for (const cell of row.cells) {
+      for (const block of cell.blocks) {
+        if (block.type === "paragraph") paragraphs.push(block);
+        else if (block.type === "table")
+          appendTableParagraphs(block, paragraphs);
+        else assertNever(block, "block");
+      }
+    }
   }
 }
 
