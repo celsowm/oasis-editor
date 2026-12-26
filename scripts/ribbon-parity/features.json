@@ -3762,7 +3762,7 @@
       "exposure": "partial",
       "semantics": "partial",
       "persistence": "unverified",
-      "notes": "Authored SmartArt insertion and node editing, shared Canvas/PDF preview and schema-based native DiagramML export. Imported diagrams are preserved but not editable; Word interoperability and full visual/interaction parity remain unverified."
+      "notes": "Authored SmartArt insertion and node editing, shared Canvas/PDF preview and native DiagramML export with persisted drawing cache. Qualified imported cached diagrams support source-preserving text edits; other source features are preserved. Word desktop interoperability and full parity remain unverified."
     },
     {
       "id": "insert.chart",
@@ -5275,56 +5275,110 @@
     {
       "id": "smartArt.addShape",
       "wordcraftCommand": "smartArt.addShape",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Add Shape: No SmartArt graphic model or shape-in-graphic editing workflow is exposed."
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Author child or root nodes via the contextual node editor; foreign structural changes are excluded.",
+      "oasisCommand": "addSmartArtShape",
+      "ribbonId": null,
+      "tab": "smartArtDesign",
+      "group": "smartArtGraphic",
+      "uiPath": "SmartArt Design > Edit diagram",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
+        "token": "addSmartArtShape"
+      }
     },
     {
       "id": "smartArt.promote",
       "wordcraftCommand": "smartArt.promote",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Promote: No SmartArt hierarchy or promote/demote commands are exposed."
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Promote a selected authored node; full Word structural semantics and recalculation not qualified.",
+      "oasisCommand": "promoteSmartArtNode",
+      "ribbonId": null,
+      "tab": "smartArtDesign",
+      "group": "smartArtGraphic",
+      "uiPath": "SmartArt Design > Edit diagram",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
+        "token": "promoteSmartArtNode"
+      }
     },
     {
       "id": "smartArt.demote",
       "wordcraftCommand": "smartArt.demote",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Demote: No SmartArt hierarchy or promote/demote commands are exposed."
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Demote a selected authored node; full Word structural semantics and recalculation not qualified.",
+      "oasisCommand": "demoteSmartArtNode",
+      "ribbonId": null,
+      "tab": "smartArtDesign",
+      "group": "smartArtGraphic",
+      "uiPath": "SmartArt Design > Edit diagram",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
+        "token": "demoteSmartArtNode"
+      }
     },
     {
       "id": "smartArt.textPane",
       "wordcraftCommand": "smartArt.textPane",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Text Pane: No SmartArt graphic or associated text pane is exposed."
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Node text editor with direct node selection, not a persistent outline pane. Qualified source-backed labels are editable without layout conversion.",
+      "oasisCommand": "setSmartArtNodeText",
+      "ribbonId": null,
+      "tab": "smartArtDesign",
+      "group": "smartArtGraphic",
+      "uiPath": "SmartArt Design > Edit diagram",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
+        "token": "editor-smartart-node-text"
+      }
     },
     {
       "id": "smartArt.layouts",
       "wordcraftCommand": "smartArt.layout",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Layouts: No SmartArt layout gallery is exposed."
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Eight editable authored layout families; gallery equivalence and desktop Word recalculation not qualified.",
+      "oasisCommand": "setSmartArtLayout",
+      "ribbonId": null,
+      "tab": "smartArtDesign",
+      "group": "smartArtLayouts",
+      "uiPath": "SmartArt Design > Layout",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
+        "token": "setSmartArtLayout"
+      }
     },
     {
       "id": "smartArt.styles",
       "wordcraftCommand": "smartArt.colors",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Change Colors: No SmartArt graphic style/color system is exposed."
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "notes": "Six named accessible palettes across Canvas, PDF and native DOCX; not the complete Word theme/quick-style gallery.",
+      "oasisCommand": "setSmartArtPalette",
+      "ribbonId": null,
+      "tab": "smartArtDesign",
+      "group": "smartArtStyles",
+      "uiPath": "SmartArt Design > Change colors",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/SmartArtGallery.tsx",
+        "token": "setSmartArtPalette"
+      }
     },
     {
       "id": "smartArt.reset",
@@ -5333,7 +5387,7 @@
       "exposure": "missing",
       "semantics": "missing",
       "persistence": "unverified",
-      "notes": "Reset Graphic: No SmartArt graphic model or reset workflow is exposed."
+      "notes": "Full graphic reset (layout/style/node formatting) is not implemented. Authored palette can separately return to default blue."
     },
     {
       "id": "chart.changeType",

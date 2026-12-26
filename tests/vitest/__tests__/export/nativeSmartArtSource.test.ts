@@ -7,6 +7,7 @@ import JSZip from "jszip";
 import {
   createEditorDocument,
   createEditorParagraph,
+  createEditorParagraphFromRuns,
   createEditorStateFromDocument,
 } from "@/core/editorState.js";
 import {
@@ -20,6 +21,8 @@ import {
   setNativeSmartArtPalette,
   addNativeSmartArtShape,
   resizeSelectedNativeSmartArtTo,
+  createDefaultSmartArtData,
+  moveNativeSmartArtNode,
 } from "@/core/commands/nativeSmartArt.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
@@ -34,6 +37,17 @@ import {
   resolveSmartArtCachedScene,
   resolveConvertibleSmartArt,
 } from "@/ooxml/word/nativeSmartArtSource.js";
+import {
+  addSmartArtNode,
+  type SmartArtModel,
+} from "@/ooxml/word/smartArtModel.js";
+import {
+  orderedSmartArtNodes,
+  promoteSmartArtNode,
+  demoteSmartArtNode,
+  moveSmartArtNode,
+} from "@/ooxml/word/smartArtHierarchy.js";
+import { layoutSmartArtGeometry } from "@/ooxml/word/smartArtSceneGeometry.js";
 import { paintCachedSmartArt } from "@/ui/canvas/canvasNativeSmartArtPainter.js";
 import { drawParagraph } from "@/ui/canvas/canvasParagraphPainter.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
@@ -154,6 +168,90 @@ async function foreignCacheFixture() {
 }
 
 describe("source-backed SmartArt preview", () => {
+  it("reopens root and subtree moves in canonical DFS order and retains exact source bytes", async () => {
+    const data = createDefaultSmartArtData({ width: 380, height: 220 });
+    let model: SmartArtModel = { ...data.model, palette: "teal" };
+    model = addSmartArtNode(model, {
+      id: "nested",
+      parentId: "2",
+      text: "Nested",
+    });
+    model = promoteSmartArtNode(model, "2");
+    model = moveSmartArtNode(model, "2", "up");
+    model = demoteSmartArtNode(model, "1");
+    model = moveSmartArtNode(model, "4", "up");
+    const expected = [
+      ["First", 0],
+      ["Nested", 1],
+      ["Headings", 1],
+      ["Third", 2],
+      ["Second", 2],
+    ];
+    const outline = orderedSmartArtNodes(model);
+    expect(outline.map(({ node, depth }) => [node.text, depth])).toEqual(
+      expected,
+    );
+    expect(
+      layoutSmartArtGeometry(model, data.width, data.height).nodes.map(
+        (n) => model.nodes.get(n.id)?.text,
+      ),
+    ).toEqual(expected.map((v) => v[0]));
+    const paragraph = createEditorParagraphFromRuns([
+      { text: "\uFFFC", nativeSmartArt: { ...data, model } },
+    ]);
+    const buffer = await exportEditorDocumentToDocx(
+      createEditorDocument([paragraph]),
+    );
+    const doc = await attachDocxSourcePackage(
+      await importDocxToEditorDocument(buffer),
+      buffer,
+    );
+    const run = getDocumentParagraphs(doc)
+      .flatMap((p) => p.runs)
+      .find((r) => r.kind === "opaque" && r.opaque.objectKind === "diagram");
+    if (run?.kind !== "opaque") throw Error("No imported diagram");
+    const recovered = resolveConvertibleSmartArt(doc.sourcePackage, run.opaque);
+    if (!recovered) throw Error("Reordered diagram failed strict recognition");
+    expect(
+      orderedSmartArtNodes(recovered.diagram.model).map(({ node, depth }) => [
+        node.text,
+        depth,
+      ]),
+    ).toEqual(expected);
+    expect(recovered.diagram.model.palette).toBe("teal");
+    const cached = resolveSmartArtCachedScene(doc.sourcePackage, run.opaque);
+    expect(
+      cached?.shapes
+        .filter((shape) => shape.text)
+        .map(
+          (shape) => recovered.diagram.model.nodes.get(shape.logicalId)?.text,
+        ),
+    ).toEqual(expected.map((v) => v[0]));
+    const original = await JSZip.loadAsync(buffer);
+    const preserved = await JSZip.loadAsync(
+      await exportEditorDocumentToDocxPreservingSource(doc),
+    );
+    for (const part of ["data", "layout", "style", "colors", "drawing"]) {
+      const path = `word/diagrams/${part}1.xml`;
+      expect(await preserved.file(path)!.async("string")).toBe(
+        await original.file(path)!.async("string"),
+      );
+    }
+    const base = createEditorStateFromDocument(doc);
+    const ip = getParagraphs(base)[0]!;
+    const selection = {
+      ...base,
+      selection: {
+        anchor: paragraphOffsetToPosition(ip, 0),
+        focus: paragraphOffsetToPosition(ip, 1),
+      },
+    };
+    expect(canConvertSelectedImportedSmartArt(selection)).toBe(true);
+    expect(
+      moveNativeSmartArtNode(selection, { nodeId: "2", direction: "up" }),
+    ).toBe(selection);
+  });
+
   it("reopens an exact authored palette, preserves it unchanged and rejects tampered definitions", async () => {
     const { buffer, doc, source, run } = await fixture("teal");
     expect(resolveConvertibleSmartArt(source, run)?.diagram.model.palette).toBe(

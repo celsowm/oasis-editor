@@ -238,6 +238,7 @@ export interface OasisCommandPayloads {
   editImageAlt: undefined;
   insertImageCaption: undefined;
   imageContext: undefined;
+  smartArtContext: undefined;
   imageWidthCm: number | string | null;
   imageHeightCm: number | string | null;
   imageCrop: undefined;
@@ -530,6 +531,7 @@ export interface OasisCommandPayloads {
   setSmartArtNodeText: { nodeId: string; text: string | undefined };
   promoteSmartArtNode: string;
   demoteSmartArtNode: string;
+  moveSmartArtNode: import("@/core/commands/nativeSmartArt.js").MoveSmartArtNodeOptions;
   setSmartArtLayout: { layout: string };
   setSmartArtPalette: import("@/core/commands/nativeSmartArt.js").SetSmartArtPaletteOptions;
   removeSmartArtNode: string;

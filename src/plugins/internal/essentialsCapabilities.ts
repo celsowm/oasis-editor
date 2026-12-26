@@ -33,6 +33,7 @@ import type { ToolbarStyleState } from "@/ui/toolbarStyleState.js";
 import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import type {
   AddSmartArtShapeOptions,
+  MoveSmartArtNodeOptions,
   SetSmartArtLayoutOptions,
   SetSmartArtPaletteOptions,
   SetSmartArtNodeTextOptions,
@@ -307,6 +308,7 @@ export interface EssentialsDocumentCapability {
   promoteNativeSmartArtNode: (nodeId: string) => void;
   /** Demote a SmartArt node (move down one level, under previous sibling). */
   demoteNativeSmartArtNode: (nodeId: string) => void;
+  moveNativeSmartArtNode: (options: MoveSmartArtNodeOptions) => void;
   /** Change the SmartArt layout family. */
   setNativeSmartArtLayout: (options: SetSmartArtLayoutOptions) => void;
   setNativeSmartArtPalette: (options: SetSmartArtPaletteOptions) => void;

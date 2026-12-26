@@ -22,6 +22,7 @@ export const RIBBON_TABS = [
   "tableLayout",
   "imageFormat",
   "chartDesign",
+  "smartArtDesign",
   "plugins",
   "ai",
 ] as const;
@@ -35,6 +36,8 @@ export type RibbonTabId = (typeof RIBBON_TABS)[number];
  * UI-agnostic: the value is the command id whose `isActive` state gates the tab.
  */
 export const CONTEXTUAL_TABS: Partial<Record<RibbonTabId, string>> = {
+  // A directly selected SmartArt inside a table takes precedence over table tools.
+  smartArtDesign: "smartArtContext",
   tableDesign: "tableContext",
   tableLayout: "tableContext",
   imageFormat: "imageContext",

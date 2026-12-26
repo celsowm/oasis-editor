@@ -27,6 +27,7 @@ import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import {
   addNativeSmartArtShape,
   demoteNativeSmartArtNode,
+  moveNativeSmartArtNode,
   insertNativeSmartArtAtSelection,
   promoteNativeSmartArtNode,
   removeNativeSmartArtNode,
@@ -42,6 +43,7 @@ import {
 } from "@/core/commands/nativeSmartArtSelection.js";
 import type {
   AddSmartArtShapeOptions,
+  MoveSmartArtNodeOptions,
   SetSmartArtLayoutOptions,
   SetSmartArtPaletteOptions,
   SetSmartArtNodeTextOptions,
@@ -252,6 +254,10 @@ export function buildEssentialsDocument(
     demoteNativeSmartArtNode: (nodeId: string): void =>
       options.applyTransactionalState((current): EditorState =>
         demoteNativeSmartArtNode(current, nodeId),
+      ),
+    moveNativeSmartArtNode: (move: MoveSmartArtNodeOptions): void =>
+      options.applyTransactionalState((current): EditorState =>
+        moveNativeSmartArtNode(current, move),
       ),
     setNativeSmartArtLayout: (layoutOptions: SetSmartArtLayoutOptions): void =>
       options.applyTransactionalState((current): EditorState =>

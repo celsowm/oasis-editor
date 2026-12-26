@@ -568,6 +568,18 @@ export function buildDocumentAndBrowserCommands({
         isEnabled: document.getSelectedNativeSmartArtModel() !== null,
       }),
     ),
+    moveSmartArtNode: actionCommand(
+      "moveSmartArtNode",
+      (p): void => {
+        if (!p || typeof p !== "object") return;
+        document.moveNativeSmartArtNode(
+          p as import("@/core/commands/nativeSmartArt.js").MoveSmartArtNodeOptions,
+        );
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getSelectedNativeSmartArtModel() !== null,
+      }),
+    ),
     setSmartArtLayout: actionCommand(
       "setSmartArtLayout",
       (p): void => {
@@ -657,6 +669,20 @@ export function buildDocumentAndBrowserCommands({
         isActive: document.canEditNativeChartData(),
         value: null,
       }),
+    ),
+    smartArtContext: actionCommand(
+      "smartArtContext",
+      (): void => {},
+      () => {
+        const active =
+          (gate.isCommandEnabled("setSmartArtLayout") &&
+            document.getSelectedNativeSmartArtModel() !== null) ||
+          (gate.isCommandEnabled("setSmartArtNodeText") &&
+            document.getSelectedImportedSmartArtTextNodes().length > 0) ||
+          (gate.isCommandEnabled("convertImportedSmartArt") &&
+            document.canConvertImportedSmartArt());
+        return { isEnabled: active, isActive: active, value: null };
+      },
     ),
     imageWidthCm: actionCommand(
       "imageWidthCm",

@@ -5,6 +5,7 @@ import type {
   SmartArtLayout,
   SmartArtPalette,
 } from "./smartArtTypes.js";
+import { orderedSmartArtNodes } from "./smartArtHierarchy.js";
 import { isSmartArtPalette } from "./smartArtPalette.js";
 import type { SmartArtScene } from "./smartArtSceneGeometry.js";
 
@@ -122,15 +123,8 @@ function serializeData(
   if (cache) {
     // Canonical DFS: rebuilding from parsed data must not depend on Map
     // insertion order, especially after promotion/reparenting.
-    const assign = (id: string): void => {
-      if (ids.has(id) || !model.nodes.has(id))
-        throw Error("Invalid SmartArt tree");
-      ids.set(id, next++);
-      model.nodes.get(id)!.children.forEach(assign);
-    };
-    model.roots.forEach(assign);
-    if (ids.size !== model.nodes.size)
-      throw Error("Disconnected SmartArt tree");
+    for (const { node } of orderedSmartArtNodes(model))
+      ids.set(node.id, next++);
   } else for (const id of model.nodes.keys()) ids.set(id, next++);
   const visited = new Set<string>();
   const transitions = new Map<string, { parTrans: number; sibTrans: number }>();

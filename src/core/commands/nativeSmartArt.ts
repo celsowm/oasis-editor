@@ -17,11 +17,13 @@ import type {
   SmartArtLayout,
   SmartArtPalette,
   SmartArtNode,
+  SmartArtMoveDirection,
 } from "@/ooxml/word/smartArtModel.js";
 import { getParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
 import {
   addSmartArtNode,
   demoteSmartArtNode,
+  moveSmartArtNode,
   promoteSmartArtNode,
   removeSmartArtNode,
   setSmartArtLayout,
@@ -69,6 +71,12 @@ export interface SetSmartArtNodeTextOptions {
   nodeId: string;
   /** New text; undefined removes the text. */
   text: string | undefined;
+}
+
+/** Options for `moveNativeSmartArtNode`. */
+export interface MoveSmartArtNodeOptions {
+  nodeId: string;
+  direction: SmartArtMoveDirection;
 }
 
 /** Options for `setNativeSmartArtPalette`. */
@@ -186,6 +194,27 @@ export function demoteNativeSmartArtNode(
   }
 
   return replaceAuthoredSmartArtModel(state, selected, next);
+}
+
+/** Move the selected authored node within its sibling group in one transaction. */
+export function moveNativeSmartArtNode(
+  state: EditorState,
+  options: MoveSmartArtNodeOptions,
+): EditorState {
+  const selected = getSelectedAuthoredSmartArt(state);
+  if (!selected) return state;
+  const data = getRunNativeSmartArt(selected.run);
+  if (!data) return state;
+  try {
+    const next = moveSmartArtNode(
+      data.model,
+      options?.nodeId,
+      options?.direction,
+    );
+    return replaceAuthoredSmartArtModel(state, selected, next);
+  } catch {
+    return state;
+  }
 }
 
 /**

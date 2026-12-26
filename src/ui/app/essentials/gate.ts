@@ -42,6 +42,7 @@ const READ_ONLY_SAFE_COMMANDS: ReadonlySet<OasisBuiltinCommand> = new Set([
   "imageContext",
   "tableContext",
   "chartContext",
+  "smartArtContext",
   // Table gridlines are a view option (not a document change).
   "toggleTableGridlines",
   // Data carrier for the styles gallery; executing it is a no-op.

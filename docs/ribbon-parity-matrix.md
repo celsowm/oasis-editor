@@ -458,12 +458,12 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `developer.repeatingSectionControl` | `developer.repeatingSection` | — | — | missing | missing | missing | unverified |
 | `developer.propertiesPane` | `developer.properties` | — | — | missing | missing | missing | unverified |
 | `developer.designMode` | `developer.designMode` | — | — | missing | missing | missing | unverified |
-| `smartArt.addShape` | `smartArt.addShape` | — | — | missing | missing | missing | unverified |
-| `smartArt.promote` | `smartArt.promote` | — | — | missing | missing | missing | unverified |
-| `smartArt.demote` | `smartArt.demote` | — | — | missing | missing | missing | unverified |
-| `smartArt.textPane` | `smartArt.textPane` | — | — | missing | missing | missing | unverified |
-| `smartArt.layouts` | `smartArt.layout` | — | — | missing | missing | missing | unverified |
-| `smartArt.styles` | `smartArt.colors` | — | — | missing | missing | missing | unverified |
+| `smartArt.addShape` | `smartArt.addShape` | `addSmartArtShape` | SmartArt Design > Edit diagram | menu-only | menu-only | partial | partial |
+| `smartArt.promote` | `smartArt.promote` | `promoteSmartArtNode` | SmartArt Design > Edit diagram | menu-only | menu-only | partial | partial |
+| `smartArt.demote` | `smartArt.demote` | `demoteSmartArtNode` | SmartArt Design > Edit diagram | menu-only | menu-only | partial | partial |
+| `smartArt.textPane` | `smartArt.textPane` | `setSmartArtNodeText` | SmartArt Design > Edit diagram | menu-only | menu-only | partial | partial |
+| `smartArt.layouts` | `smartArt.layout` | `setSmartArtLayout` | SmartArt Design > Layout | menu-only | menu-only | partial | partial |
+| `smartArt.styles` | `smartArt.colors` | `setSmartArtPalette` | SmartArt Design > Change colors | menu-only | menu-only | partial | partial |
 | `smartArt.reset` | `smartArt.reset` | — | — | missing | missing | missing | unverified |
 | `chart.changeType` | `chart.type` | — | — | missing | missing | missing | unverified |
 | `chart.editData` | `chart.editData` | — | — | missing | missing | missing | unverified |
@@ -863,7 +863,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 296. **insert.quickTables:** The insertQuickTable command inserts WordCraft's calendar (month of today, Monday first), list and matrix tables through the Insert Table path (undo, track changes, caret). An Insert-tab Quick Tables menu offers the calendar, list and matrix templates (a gallery of thumbnail cards, covered by tests/e2e/table-quick-tables.spec.ts); DOCX round-trip and style rendering need workflow verification. Persistence: DOCX export/re-import verified in docxTableParityRoundTrip.test.ts. Semantics partial: behavior is covered by unit tests (and WordCraft-derived fixtures where noted) but has not been compared against Word's own output, so it is not claimed as fully verified.
 297. **insert.onlinePictures:** Online Pictures: Oasis can insert a local image, but no online image search/source picker is exposed in the default app.
 298. **insert.models3d:** 3D Models: No 3D model importer, viewer or insertion workflow is exposed.
-299. **insert.smartArt:** Authored SmartArt insertion and node editing, shared Canvas/PDF preview and schema-based native DiagramML export. Imported diagrams are preserved but not editable; Word interoperability and full visual/interaction parity remain unverified.
+299. **insert.smartArt:** Authored SmartArt insertion and node editing, shared Canvas/PDF preview and native DiagramML export with persisted drawing cache. Qualified imported cached diagrams support source-preserving text edits; other source features are preserved. Word desktop interoperability and full parity remain unverified.
 300. **insert.chart:** Inserts an authored inline ChartML chart from a literal-cache model (column, line, area, pie, doughnut, scatter) through the shared insertNativeChart command. The gallery is wired and exported as a new chart part with literal caches; embedded workbook synchronization, chart-type/style editing and Word visual parity remain open (OX-021 F).
 301. **insert.screenshot:** Screenshot: No screen-capture insertion workflow is exposed. Browser screenshot testing utilities are not a user-facing document action.
 302. **insert.drawingCanvas:** Drawing Canvas: The editor uses a canvas renderer, but it does not expose an insertable Drawing Canvas object or drawing-area workflow.
@@ -1012,13 +1012,13 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 445. **developer.repeatingSectionControl:** Repeating Section Content Control: No Developer tab or repeating-section content-control model and workflow are exposed.
 446. **developer.propertiesPane:** Properties: No content-control properties dialog or Developer properties workflow is exposed.
 447. **developer.designMode:** Design Mode: No content-control design mode or Developer editing state is exposed.
-448. **smartArt.addShape:** Add Shape: No SmartArt graphic model or shape-in-graphic editing workflow is exposed.
-449. **smartArt.promote:** Promote: No SmartArt hierarchy or promote/demote commands are exposed.
-450. **smartArt.demote:** Demote: No SmartArt hierarchy or promote/demote commands are exposed.
-451. **smartArt.textPane:** Text Pane: No SmartArt graphic or associated text pane is exposed.
-452. **smartArt.layouts:** Layouts: No SmartArt layout gallery is exposed.
-453. **smartArt.styles:** Change Colors: No SmartArt graphic style/color system is exposed.
-454. **smartArt.reset:** Reset Graphic: No SmartArt graphic model or reset workflow is exposed.
+448. **smartArt.addShape:** Author child or root nodes via the contextual node editor; foreign structural changes are excluded.
+449. **smartArt.promote:** Promote a selected authored node; full Word structural semantics and recalculation not qualified.
+450. **smartArt.demote:** Demote a selected authored node; full Word structural semantics and recalculation not qualified.
+451. **smartArt.textPane:** Node text editor with direct node selection, not a persistent outline pane. Qualified source-backed labels are editable without layout conversion.
+452. **smartArt.layouts:** Eight editable authored layout families; gallery equivalence and desktop Word recalculation not qualified.
+453. **smartArt.styles:** Six named accessible palettes across Canvas, PDF and native DOCX; not the complete Word theme/quick-style gallery.
+454. **smartArt.reset:** Full graphic reset (layout/style/node formatting) is not implemented. Authored palette can separately return to default blue.
 455. **chart.changeType:** Change Chart Type: No chart data model or chart-type conversion workflow is exposed.
 456. **chart.editData:** Edit Data: No embedded chart data source or editing workflow is exposed.
 457. **chart.title:** Chart Title: No chart object/title element or chart formatting workflow is exposed.
