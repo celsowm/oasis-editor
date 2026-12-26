@@ -13,7 +13,8 @@ import {
 import type { ChartPrimitive } from "@/ooxml/word/nativeChartLayout.js";
 import { resolveNativeChartPreviewModel } from "@/core/commands/nativeChartData.js";
 import {
-  chartPreviewColor,
+  chartPreviewLegendKeyPaint,
+  chartPreviewPrimitivePaint,
   measureChartPreviewText,
   resolveChartStyle,
 } from "@/ooxml/word/nativeChartPreviewStyle.js";
@@ -34,24 +35,38 @@ function paintPrimitive(
   primitive: ChartPrimitive,
   style: ResolvedChartStyle | undefined,
 ): void {
-  const color = chartPreviewColor(
-    primitive.series,
-    primitive.kind === "sector" ? primitive.point : undefined,
-    style,
-  );
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
+  const paint = chartPreviewPrimitivePaint(primitive, style);
+  const explicitStroke =
+    primitive.strokeColor !== undefined ||
+    primitive.strokeShade !== undefined ||
+    primitive.strokeWidth !== undefined;
+  const applyStroke = (): boolean => {
+    if (!paint.stroke) return false;
+    ctx.strokeStyle = paint.stroke;
+    ctx.lineWidth = paint.strokeWidth;
+    return true;
+  };
+  const applyFill = (): boolean => {
+    if (!paint.fill) return false;
+    ctx.fillStyle = paint.fill;
+    return true;
+  };
   switch (primitive.kind) {
     case "rect": {
       const b = primitive.box;
-      ctx.fillRect(b.x, b.y, b.width, b.height);
+      if (applyFill()) ctx.fillRect(b.x, b.y, b.width, b.height);
+      if (explicitStroke && applyStroke()) {
+        ctx.beginPath();
+        ctx.rect(b.x, b.y, b.width, b.height);
+        ctx.stroke();
+      }
       break;
     }
     case "line":
+      if (!applyStroke()) break;
       ctx.beginPath();
       ctx.moveTo(primitive.from.x, primitive.from.y);
       ctx.lineTo(primitive.to.x, primitive.to.y);
-      ctx.lineWidth = 2;
       ctx.stroke();
       break;
     case "polygon": {
@@ -62,20 +77,39 @@ function paintPrimitive(
         ctx.lineTo(point.x, point.y);
       }
       ctx.closePath();
-      ctx.fill();
+      if (applyFill()) ctx.fill();
+      if (explicitStroke && applyStroke()) ctx.stroke();
       break;
     }
-    case "marker":
+    case "marker": {
+      const shape = primitive.shape ?? "circle";
       ctx.beginPath();
-      ctx.arc(
-        primitive.center.x,
-        primitive.center.y,
-        primitive.radius,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
+      if (shape === "diamond") {
+        const { center, radius } = primitive;
+        ctx.moveTo(center.x, center.y - radius);
+        ctx.lineTo(center.x + radius, center.y);
+        ctx.lineTo(center.x, center.y + radius);
+        ctx.lineTo(center.x - radius, center.y);
+        ctx.closePath();
+      } else if (shape === "x") {
+        const { center, radius } = primitive;
+        ctx.moveTo(center.x - radius, center.y - radius);
+        ctx.lineTo(center.x + radius, center.y + radius);
+        ctx.moveTo(center.x + radius, center.y - radius);
+        ctx.lineTo(center.x - radius, center.y + radius);
+      } else {
+        ctx.arc(
+          primitive.center.x,
+          primitive.center.y,
+          primitive.radius,
+          0,
+          Math.PI * 2,
+        );
+      }
+      if (shape !== "x" && applyFill()) ctx.fill();
+      if (explicitStroke && applyStroke()) ctx.stroke();
       break;
+    }
     case "sector": {
       const { center, radius, innerRadius, startAngle, endAngle } = primitive;
       ctx.beginPath();
@@ -86,7 +120,8 @@ function paintPrimitive(
         ctx.lineTo(center.x, center.y);
       }
       ctx.closePath();
-      ctx.fill();
+      if (applyFill()) ctx.fill();
+      if (explicitStroke && applyStroke()) ctx.stroke();
       break;
     }
   }
@@ -140,8 +175,18 @@ export function paintNativeChartScene(
       ctx.stroke();
     }
     for (const key of scene.legendKeys) {
-      ctx.fillStyle = chartPreviewColor(key.series, key.point, style);
-      ctx.fillRect(key.box.x, key.box.y, key.box.width, key.box.height);
+      const paint = chartPreviewLegendKeyPaint(key, style);
+      if (paint.fill) {
+        ctx.fillStyle = paint.fill;
+        ctx.fillRect(key.box.x, key.box.y, key.box.width, key.box.height);
+      }
+      if (paint.stroke) {
+        ctx.strokeStyle = paint.stroke;
+        ctx.lineWidth = paint.strokeWidth;
+        ctx.beginPath();
+        ctx.rect(key.box.x, key.box.y, key.box.width, key.box.height);
+        ctx.stroke();
+      }
     }
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";

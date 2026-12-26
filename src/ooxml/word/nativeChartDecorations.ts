@@ -1,5 +1,6 @@
 import type { NativeChartModel } from "@/ooxml/word/nativeChartModel.js";
 import {
+  boxWhiskerSeriesStyle,
   layoutNativeChart,
   type ChartBox,
   type ChartScene,
@@ -38,6 +39,10 @@ export interface ChartLegendKey {
   box: ChartBox;
   series: number;
   point?: number;
+  fillColor?: string | null;
+  strokeColor?: string | null;
+  strokeShade?: number;
+  strokeWidth?: number;
 }
 
 /** Resolved chart style: colours and fonts for one render pass. */
@@ -196,9 +201,15 @@ function appendDataLabels(
   options: ChartDecorationOptions,
   code: string | undefined,
 ): void {
-  if (!model.dataLabels?.showValue) return;
-  const labelCode = model.dataLabels.formatCode ?? code;
+  const modelEnabled = Boolean(model.dataLabels?.showValue);
+  const hasIndependent = scene.dataLabels.some((label) => label.independent);
+  if (!modelEnabled && !hasIndependent) return;
+  const modelCode = model.dataLabels?.formatCode ?? code;
   for (const label of scene.dataLabels) {
+    if (!label.independent && !modelEnabled) continue;
+    const labelCode = label.independent
+      ? (label.formatCode ?? modelCode)
+      : modelCode;
     const text = formatChartNumber(label.value, labelCode);
     if (!text) continue;
     let m: ChartTextMetrics;
@@ -208,7 +219,7 @@ function appendDataLabels(
       return;
     }
     const height = m.ascent + m.descent;
-    const gap = 2;
+    const gap = label.gap ?? 2;
     let x: number;
     let y: number;
     switch (label.position) {
@@ -232,6 +243,9 @@ function appendDataLabels(
         x = label.x - m.width / 2;
         y = label.y - height / 2;
         break;
+    }
+    if (label.maxBottom !== undefined) {
+      y = Math.min(y, label.maxBottom - height);
     }
     if (
       x < 0 ||
@@ -422,10 +436,27 @@ export function layoutDecoratedChart(
           "left",
         );
         if (!text) return unsupported("legend-label-does-not-fit");
+        const seriesEntry =
+          model.kind === "boxWhiskerChart" && entry.point === undefined
+            ? model.series.find((item) => item.index === entry.series)
+            : undefined;
+        const keyStyle = seriesEntry ? boxWhiskerSeriesStyle(seriesEntry) : {};
         scene.legendKeys.push({
           box: { x, y: y + (lh - KEY) / 2, width: KEY, height: KEY },
           series: entry.series,
           ...(entry.point === undefined ? {} : { point: entry.point }),
+          ...(keyStyle.fillColor !== undefined
+            ? { fillColor: keyStyle.fillColor }
+            : {}),
+          ...(keyStyle.strokeColor !== undefined
+            ? { strokeColor: keyStyle.strokeColor }
+            : {}),
+          ...(keyStyle.strokeShade !== undefined
+            ? { strokeShade: keyStyle.strokeShade }
+            : {}),
+          ...(keyStyle.strokeWidth !== undefined
+            ? { strokeWidth: keyStyle.strokeWidth }
+            : {}),
         });
         scene.textRuns.push({
           ...text,
@@ -610,6 +641,7 @@ export function layoutDecoratedChart(
     } else {
       const slot = (horizontal ? p.height : p.width) / scene.categories.length;
       for (const category of scene.categories) {
+        if (!category.text) continue;
         if (horizontal && slot < ch) continue;
         append(
           scene,

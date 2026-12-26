@@ -30,6 +30,7 @@ export type ChartKind =
   | "funnelChart"
   | "histogramChart"
   | "paretoChart"
+  | "boxWhiskerChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -44,6 +45,19 @@ export interface ChartCache<T> {
   /** `c:formatCode` of a numeric cache (e.g. a date code for date axes). */
   formatCode?: string;
   points: ChartPoint<T>[];
+}
+
+export interface BoxWhiskerSeriesSettings {
+  /** Quartile interpolation method (`cx:statistics@quartileMethod`). */
+  quartileMethod: "exclusive" | "inclusive";
+  /** Show a line joining the series means across categories. */
+  meanLine: boolean;
+  /** Show an x mark at each box mean. */
+  meanMarker: boolean;
+  /** Show inner points strictly between the whisker ends. */
+  nonoutliers: boolean;
+  /** Show points beyond the whisker fences. */
+  outliers: boolean;
 }
 
 export interface ChartSeriesModel {
@@ -63,6 +77,20 @@ export interface ChartSeriesModel {
   formatCode?: string;
   /** Per-series colour override (#RRGGBB), from `c:spPr/c:solidFill/c:srgbClr`. */
   seriesColor?: string;
+  /** Explicit `a:noFill` suppresses the series fill (chartEx). */
+  seriesFillNone?: boolean;
+  /** Series outline colour override (#RRGGBB), from `cx:spPr/a:ln/a:solidFill`. */
+  seriesLineColor?: string;
+  /** Explicit `a:ln/a:noFill` suppresses the series outline and whiskers. */
+  seriesLineNone?: boolean;
+  /** Series outline width in points (`a:ln@w` EMUs converted to points). */
+  seriesLineWidthPt?: number;
+  /** Colour slot (`cx:series@formatIdx`), defaulting to series position. */
+  formatIndex?: number;
+  /** Per-series data labels (chartEx box and whisker). */
+  dataLabels?: ChartDataLabelModel;
+  /** Box-and-whisker statistics/visibility (`cx:layoutPr`, import-only). */
+  boxWhisker?: BoxWhiskerSeriesSettings;
   /** Linear trendline (`c:trendline`), drawn by the shared layout. */
   trendline?: { kind: "linear" };
   /** Symmetric fixed-value Y error bars (`c:errBars`, `errValType=fixedVal`). */
@@ -187,6 +215,11 @@ export interface NativeChartModel {
     /** Category-axis gap width as a fraction of a column's width. */
     gapWidth?: number;
   };
+  /** Box-and-whisker shared layout properties (chartEx, import-only). */
+  boxWhisker?: {
+    /** Category-axis gap width as a fraction of a box group's width. */
+    gapWidth?: number;
+  };
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
@@ -215,6 +248,7 @@ const IMPORT_ONLY_KINDS = new Set<string>([
   "funnelChart",
   "histogramChart",
   "paretoChart",
+  "boxWhiskerChart",
 ]);
 
 /** 3D and surface families are explicitly kept opaque, not mis-projected. */

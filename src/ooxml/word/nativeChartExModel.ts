@@ -1,7 +1,9 @@
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import {
   NATIVE_CHART_MAX_POINTS,
+  NATIVE_CHART_MAX_SERIES,
   isValidValueAxisScale,
+  type BoxWhiskerSeriesSettings,
   type ChartCache,
   type ChartDataLabelModel,
   type ChartLabelPosition,
@@ -221,30 +223,175 @@ function colorOverride(spPr: XmlElement | undefined): string | undefined {
   return `#${val.toUpperCase()}`;
 }
 
-/** Read a solid line colour (`a:ln/a:solidFill/a:srgbClr`) from `cx:spPr`. */
-function lineColorOverride(spPr: XmlElement | undefined): string | undefined {
-  if (!spPr) return undefined;
-  const line = Array.from(spPr.childNodes).find(
-    (n): n is XmlElement =>
-      n.nodeType === 1 &&
-      (n as XmlElement).namespaceURI === A &&
-      (n as XmlElement).localName === "ln",
-  );
-  if (!line) return colorOverride(spPr);
-  const solidFill = Array.from(line.childNodes).find(
-    (n): n is XmlElement =>
-      n.nodeType === 1 &&
-      (n as XmlElement).namespaceURI === A &&
-      (n as XmlElement).localName === "solidFill",
-  );
-  if (!solidFill) return undefined;
-  const srgb = Array.from(solidFill.childNodes).find(
+/** Direct DrawingML (`a:`) children of an element, optionally by local name. */
+function drawingChildren(parent: XmlElement, name?: string): XmlElement[] {
+  const result: XmlElement[] = [];
+  for (let i = 0; i < parent.childNodes.length; i += 1) {
+    const node = parent.childNodes[i];
+    if (node && node.nodeType === 1) {
+      const element = node as XmlElement;
+      if (element.namespaceURI === A && (!name || element.localName === name)) {
+        result.push(element);
+      }
+    }
+  }
+  return result;
+}
+
+function drawingChild(
+  parent: XmlElement | undefined,
+  name: string,
+): XmlElement | undefined {
+  return parent ? drawingChildren(parent, name)[0] : undefined;
+}
+
+function solidFillColor(element: XmlElement | undefined): string | undefined {
+  if (!element) return undefined;
+  const srgb = Array.from(element.childNodes).find(
     (n): n is XmlElement =>
       n.nodeType === 1 && (n as XmlElement).localName === "srgbClr",
   );
   const val = srgb?.getAttribute("val");
   if (!val || !/^[0-9A-Fa-f]{6}$/.test(val)) return undefined;
   return `#${val.toUpperCase()}`;
+}
+
+/** Read a solid line colour (`a:ln/a:solidFill/a:srgbClr`) from `cx:spPr`. */
+function lineColorOverride(spPr: XmlElement | undefined): string | undefined {
+  if (!spPr) return undefined;
+  const line = drawingChild(spPr, "ln");
+  if (!line) return colorOverride(spPr);
+  return solidFillColor(drawingChild(line, "solidFill"));
+}
+
+interface ParsedSeriesShape {
+  fillColor?: string;
+  fillNone?: boolean;
+  lineColor?: string;
+  lineNone?: boolean;
+  lineWidthPt?: number;
+}
+
+/** Read box-and-whisker series fill/outline overrides from `cx:spPr`. */
+function parseSeriesShape(spPr: XmlElement | undefined): ParsedSeriesShape {
+  if (!spPr) return {};
+  const parsed: ParsedSeriesShape = {};
+  const solidFill = drawingChild(spPr, "solidFill");
+  const fillColor = solidFillColor(solidFill);
+  if (fillColor) parsed.fillColor = fillColor;
+  else if (drawingChild(spPr, "noFill")) parsed.fillNone = true;
+  const line = drawingChild(spPr, "ln");
+  if (line) {
+    const lineNoFill = drawingChild(line, "noFill");
+    const lineSolidFill = drawingChild(line, "solidFill");
+    if (lineNoFill && lineSolidFill) {
+      throw new Error("invalid-chartex-series-style");
+    }
+    if (lineNoFill) parsed.lineNone = true;
+    else {
+      const lineColor = solidFillColor(lineSolidFill);
+      if (lineColor) parsed.lineColor = lineColor;
+    }
+    if (line.hasAttribute("w")) {
+      const raw = line.getAttribute("w")?.trim() ?? "";
+      if (!NUMERIC_VALUE.test(raw)) {
+        throw new Error("invalid-chartex-series-style");
+      }
+      const emu = Number(raw);
+      if (!Number.isFinite(emu) || emu < 0) {
+        throw new Error("invalid-chartex-series-style");
+      }
+      parsed.lineWidthPt = emu / 12700;
+    }
+  }
+  return parsed;
+}
+
+/** Per-series box-and-whisker settings from `cx:series/cx:layoutPr`. */
+function parseBoxWhiskerLayout(
+  layoutPr: XmlElement | undefined,
+): BoxWhiskerSeriesSettings {
+  const settings: BoxWhiskerSeriesSettings = {
+    quartileMethod: "exclusive",
+    meanLine: false,
+    meanMarker: true,
+    nonoutliers: false,
+    outliers: true,
+  };
+  if (!layoutPr) return settings;
+  assertAllowedAttributes(layoutPr, new Set());
+  const elements = children(layoutPr);
+  const visibilityNodes = children(layoutPr, "visibility");
+  const statisticsNodes = children(layoutPr, "statistics");
+  if (
+    visibilityNodes.length > 1 ||
+    statisticsNodes.length > 1 ||
+    elements.some(
+      (item) =>
+        item.localName !== "visibility" && item.localName !== "statistics",
+    )
+  ) {
+    throw new Error("unsupported-chartex-layout-properties");
+  }
+  const visibility = visibilityNodes[0];
+  if (visibility) {
+    assertAllowedAttributes(
+      visibility,
+      new Set(["meanLine", "meanMarker", "nonoutliers", "outliers"]),
+    );
+    if (children(visibility).length) {
+      throw new Error("unsupported-chartex-layout-properties");
+    }
+    const meanLine = booleanAttr(visibility, "meanLine");
+    const meanMarker = booleanAttr(visibility, "meanMarker");
+    const nonoutliers = booleanAttr(visibility, "nonoutliers");
+    const outliers = booleanAttr(visibility, "outliers");
+    if (meanLine !== undefined) settings.meanLine = meanLine;
+    if (meanMarker !== undefined) settings.meanMarker = meanMarker;
+    if (nonoutliers !== undefined) settings.nonoutliers = nonoutliers;
+    if (outliers !== undefined) settings.outliers = outliers;
+  }
+  const statistics = statisticsNodes[0];
+  if (statistics) {
+    assertAllowedAttributes(statistics, new Set(["quartileMethod"]));
+    if (children(statistics).length) {
+      throw new Error("unsupported-chartex-layout-properties");
+    }
+    const method = statistics.getAttribute("quartileMethod")?.trim();
+    if (method) {
+      if (method !== "exclusive" && method !== "inclusive") {
+        throw new Error("invalid-chartex-quartile-method");
+      }
+      settings.quartileMethod = method;
+    }
+  }
+  return settings;
+}
+
+function readBoxWhiskerDimensions(dataNode: XmlElement): {
+  categories?: ChartCache<string>;
+  values: ChartCache<number>;
+} {
+  let categories: ChartCache<string> | undefined;
+  let values: ChartCache<number> | undefined;
+  for (const dimension of children(dataNode)) {
+    if (dimension.localName !== "strDim" && dimension.localName !== "numDim") {
+      continue;
+    }
+    const type = dimension.getAttribute("type");
+    if (!type) throw new Error("missing-chartex-dimension-type");
+    if (dimension.localName === "strDim") {
+      if (type !== "cat") throw new Error("unsupported-chartex-data-dimension");
+      if (categories) throw new Error("duplicate-chartex-category-dimension");
+      categories = dimensionCache(dimension, stringValue);
+    } else {
+      if (type !== "val") throw new Error("unsupported-chartex-data-dimension");
+      if (values) throw new Error("duplicate-chartex-value-dimension");
+      values = dimensionCache(dimension, numeric, { numericFormat: true });
+    }
+  }
+  if (!values) throw new Error("missing-series-values");
+  return { ...(categories ? { categories } : {}), values };
 }
 
 function dimensionCache<T>(
@@ -304,7 +451,10 @@ const LABEL_POSITIONS: Record<string, ChartLabelPosition> = {
   t: "t",
 };
 
-function dataLabelsModel(series: XmlElement): ChartDataLabelModel | undefined {
+function dataLabelsModel(
+  series: XmlElement,
+  boxWhisker = false,
+): ChartDataLabelModel | undefined {
   const labels = child(series, "dataLabels");
   if (!labels) return undefined;
   if (
@@ -320,8 +470,25 @@ function dataLabelsModel(series: XmlElement): ChartDataLabelModel | undefined {
   ) {
     throw new Error("unsupported-chartex-data-label-content");
   }
-  if (booleanAttr(visibility, "value") !== true) return undefined;
+  const showValue = booleanAttr(visibility, "value");
+  if (boxWhisker) {
+    // Without a visibility element chartEx shows the value label.
+    if (showValue === false) return undefined;
+  } else if (showValue !== true) {
+    return undefined;
+  }
   const rawPosition = labels.getAttribute("pos") ?? undefined;
+  if (boxWhisker) {
+    if (rawPosition && rawPosition !== "r") {
+      throw new Error("unsupported-chartex-data-label-position");
+    }
+    const code = formatCode(child(labels, "numFmt"));
+    return {
+      showValue: true,
+      ...(rawPosition ? { position: "r" as const } : {}),
+      ...(code ? { formatCode: code } : {}),
+    };
+  }
   if (
     rawPosition &&
     rawPosition !== "outEnd" &&
@@ -357,6 +524,249 @@ function axisStyle(axis: XmlElement | undefined): {
     ...(visible === undefined ? {} : { visible }),
     ...(title ? { title } : {}),
   };
+}
+
+interface BoxWhiskerParseInput {
+  root: XmlElement;
+  chart: XmlElement;
+  plot: XmlElement;
+  seriesNodes: XmlElement[];
+  dataById: Map<number, XmlElement>;
+  externalDataRelationshipId?: string;
+}
+
+/** Parse a box-and-whisker chartEx chart; all series share the boxWhisker layout. */
+function parseBoxWhiskerChart(
+  input: BoxWhiskerParseInput,
+): NativeChartParseResult {
+  try {
+    const {
+      root,
+      chart,
+      plot,
+      seriesNodes,
+      dataById,
+      externalDataRelationshipId,
+    } = input;
+    const axes = children(plot, "axis");
+    const axisIds: string[] = [];
+    const valueAxes: XmlElement[] = [];
+    let categoryAxis: XmlElement | undefined;
+    for (const axis of axes) {
+      const id = unsigned(axis.getAttribute("id"), 0xffffffff);
+      const idText = String(id);
+      if (axisIds.includes(idText)) {
+        return { kind: "opaque", reason: "duplicate-chartex-axis-id" };
+      }
+      axisIds.push(idText);
+      const hasCategoryScaling = Boolean(child(axis, "catScaling"));
+      const hasValueScaling = Boolean(child(axis, "valScaling"));
+      if (hasCategoryScaling === hasValueScaling) {
+        return { kind: "opaque", reason: "unsupported-chartex-axis-scaling" };
+      }
+      if (hasCategoryScaling) {
+        if (categoryAxis) {
+          return {
+            kind: "opaque",
+            reason: "ambiguous-chartex-category-axis",
+          };
+        }
+        categoryAxis = axis;
+      } else {
+        valueAxes.push(axis);
+      }
+    }
+    if (valueAxes.length > 1) {
+      return { kind: "opaque", reason: "ambiguous-chartex-value-axis" };
+    }
+    const valueAxis = valueAxes[0];
+
+    let firstSeriesAxisIds: string[] = [];
+    let firstCacheFormat: string | undefined;
+    const series: ChartSeriesModel[] = [];
+    for (const [position, node] of seriesNodes.entries()) {
+      if (node.getAttribute("layoutId") !== "boxWhisker") {
+        return {
+          kind: "opaque",
+          reason: "unsupported-chartex-multiple-series",
+        };
+      }
+      if (booleanAttr(node, "hidden") === true) {
+        return { kind: "opaque", reason: "unsupported-chartex-hidden-series" };
+      }
+      if (
+        children(node, "valueColors").length ||
+        children(node, "valueColorPositions").length ||
+        children(node, "dataPt").length
+      ) {
+        return {
+          kind: "opaque",
+          reason: "unsupported-chartex-series-styling",
+        };
+      }
+      let formatIndex = position;
+      const rawFormat = node.getAttribute("formatIdx");
+      if (rawFormat !== null) {
+        const raw = rawFormat.trim();
+        if (!/^\d+$/.test(raw)) {
+          return { kind: "opaque", reason: "invalid-chartex-format-index" };
+        }
+        const value = Number(raw);
+        if (!Number.isSafeInteger(value) || value > 999) {
+          return { kind: "opaque", reason: "invalid-chartex-format-index" };
+        }
+        formatIndex = value;
+      }
+      const axisIdsForSeries: string[] = [];
+      for (const axisIdNode of children(node, "axisId")) {
+        const text = (axisIdNode.textContent ?? "").trim();
+        const raw = text || axisIdNode.getAttribute("val") || null;
+        const id = String(unsigned(raw, 0xffffffff));
+        if (!axisIds.includes(id)) {
+          return { kind: "opaque", reason: "unknown-chartex-axis-id" };
+        }
+        axisIdsForSeries.push(id);
+      }
+      if (position === 0) firstSeriesAxisIds = axisIdsForSeries;
+
+      const dataIdNode = child(node, "dataId");
+      let dataId: number;
+      if (dataIdNode) {
+        dataId = unsigned(dataIdNode.getAttribute("val"), 0xffffffff);
+      } else if (dataById.size === 1) {
+        dataId = dataById.keys().next().value as number;
+      } else {
+        return { kind: "opaque", reason: "missing-chartex-data-id" };
+      }
+      const dataNode = dataById.get(dataId);
+      if (!dataNode) {
+        return { kind: "opaque", reason: "missing-chartex-data" };
+      }
+      const dimensions = readBoxWhiskerDimensions(dataNode);
+      const cacheFormat =
+        dimensions.values.formatCode &&
+        dimensions.values.formatCode !== "General"
+          ? dimensions.values.formatCode
+          : undefined;
+      if (!firstCacheFormat && cacheFormat) firstCacheFormat = cacheFormat;
+      const name = textOf(child(node, "tx"));
+      const shape = parseSeriesShape(child(node, "spPr"));
+      const settings = parseBoxWhiskerLayout(child(node, "layoutPr"));
+      const dataLabels = dataLabelsModel(node, true);
+      series.push({
+        index: position,
+        order: position,
+        ...(name ? { name } : {}),
+        ...(dimensions.categories ? { categories: dimensions.categories } : {}),
+        values: dimensions.values,
+        ...(shape.fillColor ? { seriesColor: shape.fillColor } : {}),
+        ...(shape.fillNone ? { seriesFillNone: true } : {}),
+        ...(shape.lineColor ? { seriesLineColor: shape.lineColor } : {}),
+        ...(shape.lineNone ? { seriesLineNone: true } : {}),
+        ...(shape.lineWidthPt !== undefined
+          ? { seriesLineWidthPt: shape.lineWidthPt }
+          : {}),
+        formatIndex,
+        boxWhisker: settings,
+        ...(dataLabels ? { dataLabels } : {}),
+      });
+    }
+
+    let categoryGapWidth: number | undefined;
+    if (categoryAxis) {
+      const raw = child(categoryAxis, "catScaling")
+        ?.getAttribute("gapWidth")
+        ?.trim();
+      if (raw && NUMERIC_VALUE.test(raw)) {
+        const value = Number(raw);
+        if (Number.isFinite(value)) categoryGapWidth = value;
+      }
+    }
+
+    let valueAxisScale: NativeChartValueAxisScale | undefined;
+    let numberFormat: string | undefined;
+    let gridlines: boolean | undefined;
+    if (valueAxis) {
+      const scaling = child(valueAxis, "valScaling")!;
+      const parsedScale: NativeChartValueAxisScale = {};
+      const scaleMin = numericAttr(scaling, "min");
+      const scaleMax = numericAttr(scaling, "max");
+      const scaleUnit = numericAttr(scaling, "majorUnit");
+      if (scaleMin !== undefined) parsedScale.min = scaleMin;
+      if (scaleMax !== undefined) parsedScale.max = scaleMax;
+      if (scaleUnit !== undefined) parsedScale.majorUnit = scaleUnit;
+      if (
+        Object.keys(parsedScale).length &&
+        isValidValueAxisScale(parsedScale)
+      ) {
+        valueAxisScale = parsedScale;
+      }
+      const axisFormat = formatCode(child(valueAxis, "numFmt"));
+      numberFormat = axisFormat ?? firstCacheFormat;
+      if (child(valueAxis, "majorGridlines")) gridlines = true;
+    }
+    if (!numberFormat) numberFormat = firstCacheFormat;
+
+    const legendNode = child(chart, "legend");
+    let legendPosition: string | undefined;
+    if (legendNode) {
+      const pos = legendNode.getAttribute("pos") || "r";
+      if (!["l", "t", "r", "b"].includes(pos)) {
+        return { kind: "opaque", reason: "unsupported-legend-position" };
+      }
+      legendPosition = pos;
+    }
+
+    const titleNode = child(chart, "title");
+    const title = titleNode ? textOf(child(titleNode, "tx")) : undefined;
+    const style: NativeChartStyleConfig = {};
+    const areaFill = colorOverride(child(root, "spPr"));
+    if (areaFill) style.areaFill = areaFill;
+    if (titleNode) {
+      style.title = {
+        visible: Boolean(title),
+        ...(title ? { text: title } : {}),
+      };
+    }
+    if (legendNode) {
+      style.legend = {
+        visible: true,
+        ...(legendPosition ? { position: legendPosition } : {}),
+      };
+    }
+    const categoryAxisStyle = axisStyle(categoryAxis);
+    const valueAxisStyle = axisStyle(valueAxis);
+    if (categoryAxis || valueAxis || gridlines !== undefined) {
+      style.axes = {
+        ...(categoryAxis ? { category: categoryAxisStyle } : {}),
+        ...(valueAxis ? { value: valueAxisStyle } : {}),
+        ...(gridlines !== undefined
+          ? { gridlines: { visible: gridlines } }
+          : {}),
+      };
+    }
+
+    const model: NativeChartModel = {
+      kind: "boxWhiskerChart",
+      ...(title ? { title } : {}),
+      ...(legendPosition ? { legendPosition } : {}),
+      ...(externalDataRelationshipId ? { externalDataRelationshipId } : {}),
+      ...(numberFormat ? { numberFormat } : {}),
+      ...(Object.keys(style).length ? { style } : {}),
+      ...(valueAxisScale ? { valueAxisScale } : {}),
+      ...(categoryGapWidth !== undefined
+        ? { boxWhisker: { gapWidth: categoryGapWidth } }
+        : {}),
+      axisIds: firstSeriesAxisIds.length ? firstSeriesAxisIds : axisIds,
+      series,
+    };
+    return { kind: "projected", chart: model };
+  } catch (error) {
+    return {
+      kind: "opaque",
+      reason: error instanceof Error ? error.message : "invalid-chartex",
+    };
+  }
 }
 
 /**
@@ -435,6 +845,28 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     const seriesNodes = children(regions[0]!, "series");
     if (seriesNodes.length === 0)
       return { kind: "opaque", reason: "missing-chartex-series" };
+    const boxWhiskerCount = seriesNodes.filter(
+      (node) => node.getAttribute("layoutId") === "boxWhisker",
+    ).length;
+    if (boxWhiskerCount > 0) {
+      if (boxWhiskerCount !== seriesNodes.length) {
+        return {
+          kind: "opaque",
+          reason: "unsupported-chartex-multiple-series",
+        };
+      }
+      if (seriesNodes.length > NATIVE_CHART_MAX_SERIES) {
+        return { kind: "opaque", reason: "invalid-series-count" };
+      }
+      return parseBoxWhiskerChart({
+        root,
+        chart,
+        plot,
+        seriesNodes,
+        dataById,
+        ...(externalDataRelationshipId ? { externalDataRelationshipId } : {}),
+      });
+    }
     const columnIndex = seriesNodes.findIndex(
       (node) => node.getAttribute("layoutId") === "clusteredColumn",
     );
@@ -464,8 +896,7 @@ export function parseNativeChartEx(xml: string): NativeChartParseResult {
     const isClusteredColumn = layoutId === "clusteredColumn";
     if (booleanAttr(seriesNode, "hidden") === true) {
       return { kind: "opaque", reason: "unsupported-chartex-hidden-series" };
-    }
-    if (
+    } else if (
       children(seriesNode, "valueColors").length ||
       children(seriesNode, "valueColorPositions").length ||
       children(seriesNode, "dataPt").length

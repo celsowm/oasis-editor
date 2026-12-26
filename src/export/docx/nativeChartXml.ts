@@ -280,6 +280,9 @@ function serializeChartGroup(
     case "paretoChart":
       // Import-only chartEx family: its source part is preserved, never rewritten.
       throw new Error("pareto-chart-is-not-authorable");
+    case "boxWhiskerChart":
+      // Import-only chartEx family: its source part is preserved, never rewritten.
+      throw new Error("box-whisker-chart-is-not-authorable");
     case "radarChart":
       return `<c:radarChart>${chartStyle}<c:radarStyle val="${model.radarStyle === "filled" || model.radarStyle === "marker" ? model.radarStyle : "standard"}"/>${vary}${series}${labels}<c:axId val="${axes[0]}"/><c:axId val="${axes[1]}"/></c:radarChart>`;
     case "scatterChart":

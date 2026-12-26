@@ -4,7 +4,17 @@ import type {
   EditorOpcPart,
 } from "@/core/model/types/docxSourcePackage.js";
 import { parseNativeChartEx } from "@/ooxml/word/nativeChartExModel.js";
-import { layoutNativeChart } from "@/ooxml/word/nativeChartLayout.js";
+import {
+  boxWhiskerGroups,
+  boxWhiskerStatistics,
+  layoutNativeChart,
+  quartileOf,
+} from "@/ooxml/word/nativeChartLayout.js";
+import {
+  chartPreviewLegendKeyPaint,
+  chartPreviewPrimitivePaint,
+  resolveChartStyle,
+} from "@/ooxml/word/nativeChartPreviewStyle.js";
 import { layoutDecoratedChart } from "@/ooxml/word/nativeChartDecorations.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
 import {
@@ -1710,6 +1720,1108 @@ describe("OX-021 W chartEx Pareto projection", () => {
       object: {
         chartPath: "word/charts/chartEx1.xml",
         chart: { kind: "paretoChart" },
+      },
+    });
+    const run = chartExRun(source);
+    expect(inspectNativeChartDataSourceSupport(source, run)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(planNativeChartDataEdit(source, run, parsed.chart)).toEqual({
+      kind: "unsupported",
+      reason: "chartex-data-edit-unsupported",
+    });
+    expect(
+      planNativeChartResize(source, run, {
+        center: { x: 250, y: 150 },
+        width: 400,
+        height: 300,
+        rotationDeg: 0,
+      }).kind,
+    ).toBe("unsupported");
+    expect(
+      planNativeChartAnchor(source, run, {
+        horizontal: "column",
+        vertical: "paragraph",
+        x: 0,
+        y: 0,
+        wrap: "front",
+        relativeHeight: 0,
+        distances: { top: 0, right: 0, bottom: 0, left: 0 },
+        locked: false,
+        allowOverlap: true,
+      }).kind,
+    ).toBe("unsupported");
+    expect(() =>
+      captureOpaqueTransferManifest(source, source.opaqueObjects![0]!),
+    ).toThrow(/Opaque transfer rejected/);
+  });
+});
+
+type BoxPair = readonly [string | null, number | null];
+
+const BOX_METHOD_DATA: readonly BoxPair[] = [
+  ["Six", 2],
+  ["Six", 4],
+  ["Six", 7],
+  ["Six", 11],
+  ["Six", 16],
+  ["Six", 22],
+  ["Eight", 1],
+  ["Eight", 3],
+  ["Eight", 6],
+  ["Eight", 10],
+  ["Eight", 15],
+  ["Eight", 21],
+  ["Eight", 28],
+  ["Eight", 36],
+  ["Seven", 5],
+  ["Seven", 6],
+  ["Seven", 9],
+  ["Seven", 13],
+  ["Seven", 18],
+  ["Seven", 24],
+  ["Seven", 31],
+];
+
+const BOX_OUTLIER_DATA: readonly BoxPair[] = [
+  ["North", -40],
+  ["North", 10],
+  ["North", 12],
+  ["North", 13],
+  ["North", 14],
+  ["North", 15],
+  ["North", 16],
+  ["North", 17],
+  ["North", 18],
+  ["North", 60],
+  ["North", 75],
+  ["West", 15],
+  ["West", 18],
+  ["West", 20],
+  ["West", 22],
+  ["West", 24],
+  ["West", 26],
+];
+
+function boxPairs(
+  groups: readonly (readonly [string, readonly number[]])[],
+): BoxPair[] {
+  return groups.flatMap(([category, values]) =>
+    values.map((value): BoxPair => [category, value]),
+  );
+}
+
+const BOX_TEAMS: readonly (readonly BoxPair[])[] = [
+  boxPairs([
+    ["Q1", [12, 15, 18, 20, 22]],
+    ["Q2", [14, 16, 19, 21, 24]],
+  ]),
+  boxPairs([
+    ["Q1", [8, 11, 13, 16, 18]],
+    ["Q2", [9, 10, 14, 15, 19]],
+  ]),
+  boxPairs([
+    ["Q1", [16, 18, 21, 23, 25]],
+    ["Q2", [2, 19, 22, 24, 27]],
+  ]),
+];
+
+function boxWhiskerXml(
+  options: {
+    series?: readonly (readonly BoxPair[])[];
+    method?: "exclusive" | "inclusive";
+    meanLine?: boolean;
+    meanMarker?: boolean;
+    inner?: boolean;
+    outliers?: boolean;
+    gap?: number | string | null;
+    legend?: boolean;
+    title?: string | null;
+    labels?: string | false;
+    seriesSpPr?: string | ((index: number) => string);
+    ptCount?: number;
+    valueFormatCode?: string;
+    valueAxisNumFmt?: string;
+    formatIdx?: readonly number[];
+    categories?: boolean;
+    categoryAxis?: boolean;
+    valueAxis?: boolean;
+    layoutPr?: string | ((index: number) => string);
+    seriesExtra?: string | ((index: number) => string);
+    extraAxes?: string;
+  } = {},
+): string {
+  const series = options.series ?? [BOX_METHOD_DATA];
+  const valueFormat = options.valueFormatCode ?? "General";
+  const points = (items: readonly (string | number | null)[]) =>
+    items
+      .map((item, index) =>
+        item === null
+          ? `<cx:pt idx="${index}"></cx:pt>`
+          : `<cx:pt idx="${index}">${item}</cx:pt>`,
+      )
+      .join("");
+  const data = series
+    .map((list, index) => {
+      const count =
+        index === 0 && options.ptCount !== undefined
+          ? options.ptCount
+          : list.length;
+      const categories =
+        options.categories === false
+          ? ""
+          : `<cx:strDim type="cat"><cx:lvl ptCount="${count}">${points(list.map(([category]) => category))}</cx:lvl></cx:strDim>`;
+      const values = `<cx:numDim type="val"><cx:lvl ptCount="${count}" formatCode="${valueFormat}">${points(list.map(([, value]) => value))}</cx:lvl></cx:numDim>`;
+      return `<cx:data id="${index}">${categories}${values}</cx:data>`;
+    })
+    .join("");
+  const flag = (value: boolean | undefined, fallback: boolean): string =>
+    (value ?? fallback) ? "1" : "0";
+  const spPr = (index: number): string => {
+    const value = options.seriesSpPr;
+    return typeof value === "function" ? value(index) : (value ?? "");
+  };
+  const layoutPr = (index: number): string => {
+    const value = options.layoutPr;
+    if (typeof value === "string") return value;
+    if (typeof value === "function") return value(index);
+    return (
+      "<cx:layoutPr>" +
+      `<cx:visibility meanLine="${flag(options.meanLine, false)}" ` +
+      `meanMarker="${flag(options.meanMarker, true)}" ` +
+      `nonoutliers="${flag(options.inner, false)}" ` +
+      `outliers="${flag(options.outliers, true)}"/>` +
+      `<cx:statistics quartileMethod="${options.method ?? "exclusive"}"/>` +
+      "</cx:layoutPr>"
+    );
+  };
+  const labels =
+    options.labels === undefined || options.labels === false
+      ? ""
+      : options.labels;
+  const seriesXml = series
+    .map((_, index) => {
+      const extra =
+        typeof options.seriesExtra === "function"
+          ? options.seriesExtra(index)
+          : (options.seriesExtra ?? "");
+      const format =
+        options.formatIdx === undefined
+          ? ""
+          : ` formatIdx="${options.formatIdx[index] ?? index}"`;
+      return (
+        `<cx:series layoutId="boxWhisker"${format}>` +
+        `<cx:tx><cx:txData><cx:v>Team ${index + 1}</cx:v></cx:txData></cx:tx>` +
+        spPr(index) +
+        labels +
+        `<cx:dataId val="${index}"/>` +
+        layoutPr(index) +
+        extra +
+        "</cx:series>"
+      );
+    })
+    .join("");
+  const gapAttr =
+    options.gap === undefined || options.gap === null
+      ? ""
+      : ` gapWidth="${options.gap}"`;
+  const categoryAxis =
+    options.categoryAxis === false
+      ? ""
+      : `<cx:axis id="0"><cx:catScaling${gapAttr}/><cx:tickLabels/></cx:axis>`;
+  const valueAxis =
+    options.valueAxis === false
+      ? ""
+      : "<cx:axis id=\"1\"><cx:valScaling/><cx:majorGridlines/><cx:tickLabels/>" +
+        (options.valueAxisNumFmt
+          ? `<cx:numFmt formatCode="${options.valueAxisNumFmt}" sourceLinked="0"/>`
+          : "") +
+        "</cx:axis>";
+  const title =
+    options.title === null
+      ? ""
+      : `<cx:title><cx:tx><cx:txData><cx:v>${options.title ?? "Box Spread"}</cx:v></cx:txData></cx:tx></cx:title>`;
+  const legend = options.legend ? '<cx:legend pos="t"/>' : "";
+  return (
+    `<?xml version="1.0"?><cx:chartSpace xmlns:cx="${CX}" xmlns:a="${A}" xmlns:r="${R}" version="1.0">` +
+    `<cx:chartData><cx:externalData r:id="rIdWorkbook"/>${data}</cx:chartData>` +
+    `<cx:chart>${title}<cx:plotArea><cx:plotAreaRegion>${seriesXml}</cx:plotAreaRegion>` +
+    `${categoryAxis}${valueAxis}${options.extraAxes ?? ""}</cx:plotArea>${legend}</cx:chart>` +
+    '<cx:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></cx:spPr>' +
+    "</cx:chartSpace>"
+  );
+}
+
+const BOX_PLOT = { x: 80, y: 20, width: 320, height: 250 };
+
+function boxScene(xml: string, plot = BOX_PLOT) {
+  const parsed = parseNativeChartEx(xml);
+  if (parsed.kind !== "projected") throw Error(parsed.reason);
+  const layout = layoutNativeChart(parsed.chart, 480, 300, plot);
+  if (layout.kind !== "scene") throw Error(layout.reason);
+  return { model: parsed.chart, scene: layout.scene };
+}
+
+describe("OX-021 W chartEx box-and-whisker projection", () => {
+  it("projects series, settings, axes and style", () => {
+    const parsed = parseNativeChartEx(
+      boxWhiskerXml({
+        legend: true,
+        gap: 0.5,
+        method: "inclusive",
+        meanLine: true,
+        meanMarker: false,
+        inner: true,
+        outliers: false,
+        valueFormatCode: "#,##0",
+        valueAxisNumFmt: "#,##0",
+      }),
+    );
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    const model = parsed.chart;
+    expect(model).toMatchObject({
+      kind: "boxWhiskerChart",
+      title: "Box Spread",
+      legendPosition: "t",
+      externalDataRelationshipId: "rIdWorkbook",
+      numberFormat: "#,##0",
+      axisIds: ["0", "1"],
+      boxWhisker: { gapWidth: 0.5 },
+      style: {
+        areaFill: "#FFFFFF",
+        title: { visible: true, text: "Box Spread" },
+        legend: { visible: true, position: "t" },
+        axes: {
+          category: { visible: true },
+          value: { visible: true },
+          gridlines: { visible: true },
+        },
+      },
+    });
+    expect(model.dataLabels).toBeUndefined();
+    expect(model.series).toHaveLength(1);
+    expect(model.series[0]).toMatchObject({
+      index: 0,
+      order: 0,
+      formatIndex: 0,
+      name: "Team 1",
+      values: { count: 21, formatCode: "#,##0" },
+      boxWhisker: {
+        quartileMethod: "inclusive",
+        meanLine: true,
+        meanMarker: false,
+        nonoutliers: true,
+        outliers: false,
+      },
+    });
+    expect(
+      model.series[0]!.categories?.points.map((point) => point.value),
+    ).toEqual(BOX_METHOD_DATA.map(([category]) => category));
+    expect(
+      model.series[0]!.values.points.map((point) => point.value),
+    ).toEqual(BOX_METHOD_DATA.map(([, value]) => value));
+  });
+
+  it("computes quartiles, whiskers, outliers, inner points and means", () => {
+    const six = [2, 4, 7, 11, 16, 22];
+    expect(quartileOf(six, 0.25, "exclusive")).toBeCloseTo(3.5, 10);
+    expect(quartileOf(six, 0.75, "exclusive")).toBeCloseTo(17.5, 10);
+    expect(quartileOf(six, 0.25, "inclusive")).toBeCloseTo(4.75, 10);
+    expect(quartileOf(six, 0.75, "inclusive")).toBeCloseTo(14.75, 10);
+    expect(quartileOf(six, 0.5, "exclusive")).toBe(9);
+    expect(quartileOf(six, 0.5, "inclusive")).toBe(9);
+    expect(quartileOf([6, 14], 0.25, "exclusive")).toBe(6);
+    expect(quartileOf([6, 14], 0.75, "exclusive")).toBe(14);
+    expect(quartileOf([6, 14], 0.25, "inclusive")).toBe(8);
+    expect(quartileOf([4, 9, 20], 0.25, "exclusive")).toBe(4);
+    expect(quartileOf([4, 9, 20], 0.75, "exclusive")).toBe(20);
+    expect(quartileOf([10], 0.25, "exclusive")).toBe(10);
+    expect(quartileOf([10], 0.75, "inclusive")).toBe(10);
+    expect(quartileOf([], 0.5, "inclusive")).toBeNaN();
+
+    const north = [-40, 10, 12, 13, 14, 15, 16, 17, 18, 60, 75];
+    const stats = boxWhiskerStatistics(north, "inclusive")!;
+    expect(stats.firstQuartile).toBe(12.5);
+    expect(stats.thirdQuartile).toBe(17.5);
+    expect(stats.whiskerLow).toBe(10);
+    expect(stats.whiskerHigh).toBe(18);
+    expect(stats.outliers).toEqual([-40, 60, 75]);
+    expect(stats.inner).toEqual([12, 13, 14, 15, 16, 17]);
+    expect(boxWhiskerStatistics(north, "exclusive")!.mean).toBeCloseTo(
+      210 / 11,
+      10,
+    );
+    expect(boxWhiskerStatistics([10], "exclusive")).toEqual({
+      count: 1,
+      firstQuartile: 10,
+      median: 10,
+      thirdQuartile: 10,
+      mean: 10,
+      whiskerLow: 10,
+      whiskerHigh: 10,
+      outliers: [],
+      inner: [],
+    });
+    expect(boxWhiskerStatistics([], "exclusive")).toBeNull();
+    expect(
+      boxWhiskerStatistics(
+        [Number.NaN, Number.POSITIVE_INFINITY],
+        "exclusive",
+      ),
+    ).toBeNull();
+    const sparse = boxWhiskerStatistics(
+      [Number.NaN, 4, 9, 20, Number.NEGATIVE_INFINITY],
+      "exclusive",
+    )!;
+    expect(sparse.count).toBe(3);
+    expect(sparse.median).toBe(9);
+    const large = Array.from(
+      { length: 4096 },
+      (_, index) => (index * 7919) % 4096,
+    );
+    const largeStats = boxWhiskerStatistics(large, "inclusive")!;
+    expect(largeStats.count).toBe(4096);
+    expect(largeStats.median).toBeCloseTo(2047.5, 10);
+    expect(largeStats.whiskerLow).toBe(0);
+    expect(largeStats.whiskerHigh).toBe(4095);
+  });
+
+  it("groups values by category text in first-seen order across series", () => {
+    const groups = boxWhiskerGroups([
+      {
+        index: 0,
+        order: 0,
+        categories: {
+          points: [
+            { index: 0, value: "b" },
+            { index: 1, value: "a" },
+            { index: 2, value: "b" },
+            { index: 3, value: null },
+          ],
+        },
+        values: {
+          points: [
+            { index: 0, value: 1 },
+            { index: 1, value: 2 },
+            { index: 2, value: 3 },
+            { index: 3, value: 4 },
+          ],
+        },
+      },
+      {
+        index: 1,
+        order: 1,
+        categories: {
+          points: [
+            { index: 0, value: "c" },
+            { index: 1, value: "a" },
+            { index: 2, value: "__proto__" },
+          ],
+        },
+        values: {
+          points: [
+            { index: 0, value: 5 },
+            { index: 1, value: null },
+            { index: 2, value: 6 },
+          ],
+        },
+      },
+    ]);
+    expect(groups.categories).toEqual(["b", "a", "", "c", "__proto__"]);
+    expect(groups.values[0]).toEqual([[1, 3], [2], [4]]);
+    expect(groups.values[1]![3]).toEqual([5]);
+    expect(groups.values[1]![4]).toEqual([6]);
+    expect(groups.values[1]![1]).toBeUndefined();
+  });
+
+  it("draws boxes from quartiles with median, whisker caps, stems and mean marks", () => {
+    const { model, scene: s } = boxScene(boxWhiskerXml());
+    const rects = s.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> => p.kind === "rect",
+    );
+    expect(rects).toHaveLength(3);
+    const y = (value: number): number =>
+      BOX_PLOT.y + (1 - value / 36) * BOX_PLOT.height;
+    const slot = BOX_PLOT.width / 3;
+    const width = slot * 0.75;
+    const left = BOX_PLOT.x + slot / 2 - width / 2;
+    expect(rects[0]!.point).toBe(0);
+    expect(rects[0]!.box.x).toBeCloseTo(left, 6);
+    expect(rects[0]!.box.width).toBeCloseTo(width, 6);
+    expect(rects[0]!.box.y).toBeCloseTo(y(17.5), 6);
+    expect(rects[0]!.box.height).toBeCloseTo(y(3.5) - y(17.5), 6);
+
+    const style = resolveChartStyle(undefined, model);
+    const paint = chartPreviewPrimitivePaint(rects[0]!, style);
+    expect(paint.fill?.toLowerCase()).toBe("#4472c4");
+    expect(paint.stroke?.toLowerCase()).toBe("#365b9d");
+    expect(paint.strokeWidth).toBeCloseTo((0.75 * 96) / 72, 10);
+
+    const median = s.primitives.find(
+      (p) => p.kind === "line" && p.role === "median" && p.point === 0,
+    );
+    expect(median?.kind).toBe("line");
+    if (median?.kind === "line") {
+      expect(median.from.x).toBeCloseTo(left, 6);
+      expect(median.to.x).toBeCloseTo(left + width, 6);
+      expect(median.from.y).toBeCloseTo(y(9), 6);
+    }
+    const caps = s.primitives.filter(
+      (p) => p.kind === "line" && p.role === "whisker-cap",
+    );
+    expect(caps).toHaveLength(6);
+    const firstCap = caps.find((p) => p.kind === "line" && p.point === 0)!;
+    if (firstCap.kind === "line") {
+      const center = left + width / 2;
+      expect(Math.abs(firstCap.to.x - firstCap.from.x)).toBeCloseTo(
+        0.3 * width,
+        6,
+      );
+      expect((firstCap.from.x + firstCap.to.x) / 2).toBeCloseTo(center, 6);
+    }
+    const stems = s.primitives.filter(
+      (p) => p.kind === "line" && p.role === "whisker-stem",
+    );
+    expect(stems).toHaveLength(6);
+    const means = s.primitives.filter(
+      (p) => p.kind === "marker" && p.role === "mean",
+    );
+    expect(means).toHaveLength(3);
+    const firstMean = means.find((p) => p.kind === "marker" && p.point === 0);
+    expect(firstMean?.kind).toBe("marker");
+    if (firstMean?.kind === "marker") {
+      expect(firstMean.shape).toBe("x");
+      expect(firstMean.radius).toBeCloseTo(4, 10);
+      expect(firstMean.center.y).toBeCloseTo(y(62 / 6), 6);
+      expect(firstMean.fillColor).toBeNull();
+    }
+  });
+
+  it("lays out gap width, series spacing and palette slots", () => {
+    const auto = boxScene(boxWhiskerXml());
+    const autoBoxes = auto.scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    );
+    const slot = autoBoxes[1]!.box.x - autoBoxes[0]!.box.x;
+    expect(autoBoxes[0]!.box.width).toBeCloseTo(slot * 0.75, 4);
+    const half = boxScene(boxWhiskerXml({ gap: 1 }));
+    const halfBoxes = half.scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    );
+    expect(halfBoxes[0]!.box.width).toBeCloseTo(slot / 2, 4);
+
+    const teams = boxScene(
+      boxWhiskerXml({ series: BOX_TEAMS, gap: 1, legend: true }),
+    );
+    expect(teams.model.series.map((series) => series.formatIndex)).toEqual([
+      0, 1, 2,
+    ]);
+    expect(teams.scene.legend.map((entry) => entry.text)).toEqual([
+      "Team 1",
+      "Team 2",
+      "Team 3",
+    ]);
+    const boxes = teams.scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    );
+    expect(boxes).toHaveLength(6);
+    const boxAt = (series: number, point: number) =>
+      boxes.find((box) => box.series === series && box.point === point)!;
+    const a = boxAt(0, 0);
+    const b = boxAt(1, 0);
+    const c = boxAt(2, 0);
+    const width = a.box.width;
+    const halfSlot = BOX_PLOT.width / 2;
+    const room = halfSlot / 2;
+    expect(width).toBeCloseTo((0.98 * room) / (3 + 0.1 * 2), 6);
+    expect(b.box.x - (a.box.x + a.box.width)).toBeCloseTo(0.1 * width, 6);
+    expect(c.box.x - (b.box.x + b.box.width)).toBeCloseTo(0.1 * width, 6);
+    expect(c.box.x + c.box.width - a.box.x).toBeCloseTo(0.98 * room, 6);
+    const style = resolveChartStyle(undefined, teams.model);
+    const fills = [a, b, c].map(
+      (box) => chartPreviewPrimitivePaint(box, style).fill?.toLowerCase(),
+    );
+    const strokes = [a, b, c].map(
+      (box) => chartPreviewPrimitivePaint(box, style).stroke?.toLowerCase(),
+    );
+    expect(fills).toEqual(["#4472c4", "#ed7d31", "#a5a5a5"]);
+    expect(strokes).toEqual(["#365b9d", "#be6427", "#848484"]);
+
+    const decorated = layoutDecoratedChart(
+      teams.model,
+      640,
+      420,
+      {
+        measure: (text) => ({
+          width: text.length * 6,
+          ascent: 9,
+          descent: 3,
+        }),
+        style,
+      },
+    );
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    expect(decorated.scene.legendKeys).toHaveLength(3);
+    decorated.scene.legendKeys.forEach((key, index) => {
+      const keyPaint = chartPreviewLegendKeyPaint(key, decorated.scene.style);
+      expect(keyPaint.fill?.toLowerCase()).toBe(
+        ["#4472c4", "#ed7d31", "#a5a5a5"][index],
+      );
+      expect(keyPaint.stroke?.toLowerCase()).toBe(
+        ["#365b9d", "#be6427", "#848484"][index],
+      );
+    });
+
+    const swapped = boxScene(
+      boxWhiskerXml({
+        series: BOX_TEAMS,
+        gap: 1,
+        formatIdx: [1, 0, 2],
+      }),
+    );
+    expect(swapped.model.series.map((series) => series.index)).toEqual([
+      0, 1, 2,
+    ]);
+    expect(swapped.model.series.map((series) => series.formatIndex)).toEqual([
+      1, 0, 2,
+    ]);
+    const swappedBoxes = swapped.scene.primitives.filter(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    );
+    const swappedStyle = resolveChartStyle(undefined, swapped.model);
+    const swappedAt = (series: number) =>
+      swappedBoxes.find((box) => box.series === series && box.point === 0)!;
+    expect(
+      chartPreviewPrimitivePaint(swappedAt(0), swappedStyle).fill?.toLowerCase(),
+    ).toBe("#ed7d31");
+    expect(
+      chartPreviewPrimitivePaint(swappedAt(0), swappedStyle).stroke?.toLowerCase(),
+    ).toBe("#be6427");
+    expect(
+      chartPreviewPrimitivePaint(swappedAt(1), swappedStyle).fill?.toLowerCase(),
+    ).toBe("#4472c4");
+  });
+
+  it("draws right-side value labels for each box mark and formats them per series", () => {
+    const labelsXml =
+      '<cx:dataLabels pos="r"><cx:numFmt formatCode="0.0" sourceLinked="0"/>' +
+      '<cx:visibility value="1" seriesName="0" categoryName="0"/></cx:dataLabels>';
+    const { model, scene: s } = boxScene(
+      boxWhiskerXml({ labels: labelsXml }),
+    );
+    expect(s.dataLabels).toHaveLength(18);
+    const first = s.dataLabels.filter((label) => label.point === 0);
+    expect(first.map((label) => label.value)).toEqual([
+      2, 22, 3.5, 9, 17.5, 62 / 6,
+    ]);
+    const box = s.primitives.find(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.point === 0 && p.role === "box",
+    )!;
+    const center = box.box.x + box.box.width / 2;
+    const cap = 0.3 * box.box.width * 0.5;
+    const width = box.box.width;
+    const expectedAnchors = [
+      center + cap,
+      center + cap,
+      box.box.x + width,
+      box.box.x + width,
+      box.box.x + width,
+      center + 4,
+    ];
+    first.forEach((label, index) => {
+      expect(label.position).toBe("r");
+      expect(label.independent).toBe(true);
+      expect(label.formatCode).toBe("0.0");
+      expect(label.x).toBeCloseTo(expectedAnchors[index]!, 6);
+      expect(label.gap).toBeCloseTo((0.08 * 96) / 72, 10);
+      expect(label.maxBottom).toBeCloseTo(
+        BOX_PLOT.y + BOX_PLOT.height + (1.1 * 96) / 72,
+        6,
+      );
+    });
+
+    const decorated = layoutDecoratedChart(
+      model,
+      800,
+      400,
+      {
+        measure: (text) => ({
+          width: text.length * 6,
+          ascent: 9,
+          descent: 3,
+        }),
+      },
+    );
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    const runs = decorated.scene.textRuns.filter(
+      (run) => run.role === "dataLabel" && run.series === 0,
+    );
+    expect(runs).toHaveLength(18);
+    const texts = runs.map((run) => run.fullText);
+    expect(texts).toContain("2.0");
+    expect(texts).toContain("22.0");
+    expect(texts).toContain("3.5");
+    expect(texts).toContain("9.0");
+    expect(texts).toContain("17.5");
+    expect(texts).toContain("10.3");
+    const low = runs.find((run) => run.fullText === "2.0")!;
+    expect(low.box.y + 12).toBeLessThanOrEqual(
+      decorated.scene.plot.y +
+        decorated.scene.plot.height +
+        (1.1 * 96) / 72 +
+        1e-6,
+    );
+    const placedBox = decorated.scene.primitives.find(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.point === 0 && p.role === "box",
+    )!;
+    const placedCenter = placedBox.box.x + placedBox.box.width / 2;
+    const placedCap = 0.3 * placedBox.box.width * 0.5;
+    expect(low.box.x).toBeCloseTo(
+      placedCenter + placedCap + (0.08 * 96) / 72,
+      6,
+    );
+
+    const bottomModel = parseNativeChartEx(
+      boxWhiskerXml({
+        series: [boxPairs([["Low", [0, 10, 20, 30]]])],
+        labels: labelsXml,
+      }),
+    );
+    if (bottomModel.kind !== "projected") throw Error(bottomModel.reason);
+    const bottomDecorated = layoutDecoratedChart(
+      bottomModel.chart,
+      620,
+      400,
+      {
+        measure: (text) => ({
+          width: text.length * 6,
+          ascent: 9,
+          descent: 3,
+        }),
+      },
+    );
+    if (bottomDecorated.kind !== "scene") throw Error(bottomDecorated.reason);
+    const zeroLabel = bottomDecorated.scene.textRuns.find(
+      (run) => run.role === "dataLabel" && run.fullText === "0.0",
+    )!;
+    expect(zeroLabel.box.y).toBeCloseTo(
+      bottomDecorated.scene.plot.y +
+        bottomDecorated.scene.plot.height +
+        (1.1 * 96) / 72 -
+        12,
+      6,
+    );
+
+    const defaultPosition = boxScene(
+      boxWhiskerXml({
+        labels: '<cx:dataLabels><cx:numFmt formatCode="0.0"/></cx:dataLabels>',
+      }),
+    );
+    expect(defaultPosition.scene.dataLabels).toHaveLength(18);
+    expect(
+      defaultPosition.scene.dataLabels.every(
+        (label) => label.position === "r" && label.independent === true,
+      ),
+    ).toBe(true);
+    const hidden = boxScene(
+      boxWhiskerXml({
+        labels:
+          '<cx:dataLabels pos="r"><cx:visibility value="0"/></cx:dataLabels>',
+      }),
+    );
+    expect(hidden.scene.dataLabels).toEqual([]);
+  });
+
+  it("draws outliers and inner points as diamonds, toggles mean marks and lines, and includes hidden points in the scale", () => {
+    const shown = boxScene(
+      boxWhiskerXml({ series: [BOX_OUTLIER_DATA] }),
+    );
+    const diamonds = (s: typeof shown.scene) =>
+      s.primitives.filter((p) => p.kind === "marker" && p.role === "point");
+    const shownPoints = diamonds(shown.scene);
+    expect(shownPoints).toHaveLength(3);
+    expect(
+      shownPoints.map((p) => (p.kind === "marker" ? p.center.y : 0)),
+    ).toHaveLength(3);
+    for (const point of shownPoints) {
+      if (point.kind !== "marker") continue;
+      expect(point.shape).toBe("diamond");
+      expect(point.radius).toBeCloseTo((3.12 * 96) / 72 / 2, 10);
+    }
+    const inner = boxScene(
+      boxWhiskerXml({ series: [BOX_OUTLIER_DATA], inner: true }),
+    );
+    expect(diamonds(inner.scene)).toHaveLength(13);
+    const hidden = boxScene(
+      boxWhiskerXml({
+        series: [BOX_OUTLIER_DATA],
+        outliers: false,
+        inner: true,
+      }),
+    );
+    expect(diamonds(hidden.scene)).toHaveLength(10);
+    const boxHeight = (s: typeof shown.scene) => {
+      const rect = s.primitives.find(
+        (p): p is Extract<typeof p, { kind: "rect" }> =>
+          p.kind === "rect" && p.point === 0 && p.role === "box",
+      )!;
+      return rect.box.height;
+    };
+    expect(boxHeight(hidden.scene) / boxHeight(shown.scene)).toBeCloseTo(
+      115 / 26,
+      6,
+    );
+
+    const method = boxScene(boxWhiskerXml());
+    const noMean = boxScene(boxWhiskerXml({ meanMarker: false }));
+    expect(method.scene.primitives.length - noMean.scene.primitives.length).toBe(
+      3,
+    );
+    const firstMark = method.scene.primitives.find(
+      (p) =>
+        p.kind === "marker" &&
+        p.role === "mean" &&
+        p.point === 0,
+    );
+    expect(firstMark?.kind).toBe("marker");
+    const lines = (s: typeof method.scene) =>
+      s.primitives.filter((p) => p.kind === "line" && p.role === "mean-line");
+    expect(lines(method.scene)).toHaveLength(0);
+    const meanLine = boxScene(boxWhiskerXml({ meanLine: true }));
+    expect(lines(meanLine.scene)).toHaveLength(2);
+    const oneCategory = boxScene(
+      boxWhiskerXml({
+        series: [
+          boxPairs([["Only", [1, 2, 3, 4]]]),
+        ],
+        meanLine: true,
+      }),
+    );
+    expect(lines(oneCategory.scene)).toHaveLength(0);
+
+    const flat = boxScene(
+      boxWhiskerXml({
+        series: [
+          boxPairs([
+            ["One", [10]],
+            ["Two", [6, 14]],
+          ]),
+        ],
+      }),
+    );
+    const flatBox = flat.scene.primitives.find(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.point === 0 && p.role === "box",
+    )!;
+    expect(flatBox.box.height).toBeCloseTo(0, 6);
+  });
+
+  it("applies series fill and outline overrides, including no fill", () => {
+    const custom = boxScene(
+      boxWhiskerXml({
+        seriesSpPr:
+          '<cx:spPr><a:solidFill><a:srgbClr val="B4C7E7"/></a:solidFill>' +
+          '<a:ln w="19050"><a:solidFill><a:srgbClr val="203864"/></a:solidFill></a:ln></cx:spPr>',
+      }),
+    );
+    const customBox = custom.scene.primitives.find(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    )!;
+    expect(customBox.fillColor).toBe("#B4C7E7");
+    expect(customBox.strokeColor).toBe("#203864");
+    expect(customBox.strokeWidth).toBeCloseTo(2, 10);
+    const customPaint = chartPreviewPrimitivePaint(
+      customBox,
+      resolveChartStyle(undefined, custom.model),
+    );
+    expect(customPaint).toMatchObject({
+      fill: "#B4C7E7",
+      stroke: "#203864",
+    });
+    expect(customPaint.strokeWidth).toBeCloseTo(2, 10);
+    expect(
+      custom.scene.primitives.some(
+        (p) =>
+          (p.kind === "line" || p.kind === "marker" || p.kind === "rect") &&
+          p.strokeColor === "#203864",
+      ),
+    ).toBe(true);
+
+    const fillOnly = boxScene(
+      boxWhiskerXml({
+        seriesSpPr:
+          '<cx:spPr><a:solidFill><a:srgbClr val="B4C7E7"/></a:solidFill></cx:spPr>',
+      }),
+    );
+    const fillOnlyBox = fillOnly.scene.primitives.find(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    )!;
+    const fillOnlyPaint = chartPreviewPrimitivePaint(
+      fillOnlyBox,
+      resolveChartStyle(undefined, fillOnly.model),
+    );
+    expect(fillOnlyPaint.fill).toBe("#B4C7E7");
+    expect(fillOnlyPaint.stroke?.toLowerCase()).toBe("#365b9d");
+
+    const noLine = boxScene(
+      boxWhiskerXml({
+        seriesSpPr: "<cx:spPr><a:ln><a:noFill/></a:ln></cx:spPr>",
+      }),
+    );
+    const noLineBox = noLine.scene.primitives.find(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    )!;
+    const noLinePaint = chartPreviewPrimitivePaint(
+      noLineBox,
+      resolveChartStyle(undefined, noLine.model),
+    );
+    expect(noLineBox.strokeColor).toBeNull();
+    expect(noLinePaint.stroke).toBeNull();
+    expect(noLinePaint.fill?.toLowerCase()).toBe("#4472c4");
+    expect(
+      noLine.scene.primitives
+        .filter((p) => p.kind === "line")
+        .every((p) => p.kind === "line" && p.strokeColor === null),
+    ).toBe(true);
+
+    const noFill = boxScene(
+      boxWhiskerXml({
+        seriesSpPr: "<cx:spPr><a:noFill/></cx:spPr>",
+      }),
+    );
+    const noFillBox = noFill.scene.primitives.find(
+      (p): p is Extract<typeof p, { kind: "rect" }> =>
+        p.kind === "rect" && p.role === "box",
+    )!;
+    const noFillPaint = chartPreviewPrimitivePaint(
+      noFillBox,
+      resolveChartStyle(undefined, noFill.model),
+    );
+    expect(noFillBox.fillColor).toBeNull();
+    expect(noFillPaint.fill).toBeNull();
+    expect(noFillPaint.stroke?.toLowerCase()).toBe("#365b9d");
+  });
+
+  it("groups missing category text as an empty category and omits its axis label", () => {
+    const { scene: s, model } = boxScene(
+      boxWhiskerXml({
+        categories: false,
+        series: [[["Anything", 2], ["Anything", 4], ["Anything", 7]]],
+      }),
+    );
+    expect(model.series[0]!.categories).toBeUndefined();
+    expect(s.categories.map((category) => category.text)).toEqual([""]);
+    expect(
+      s.primitives.filter((p) => p.kind === "rect" && p.role === "box"),
+    ).toHaveLength(1);
+    const decorated = layoutDecoratedChart(model, 480, 300, {
+      measure: (text) => ({
+        width: text.length * 6,
+        ascent: 9,
+        descent: 3,
+      }),
+    });
+    if (decorated.kind !== "scene") throw Error(decorated.reason);
+    expect(
+      decorated.scene.textRuns.filter((run) => run.role === "category"),
+    ).toEqual([]);
+  });
+
+  it("keeps malformed settings, structures and labels opaque", () => {
+    expect(
+      parseNativeChartEx(boxWhiskerXml({ ptCount: 1_000_000 })),
+    ).toMatchObject({
+      kind: "opaque",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          extraAxes: '<cx:axis id="2"><cx:valScaling/></cx:axis>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "ambiguous-chartex-value-axis",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          extraAxes: '<cx:axis id="2"><cx:catScaling/></cx:axis>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "ambiguous-chartex-category-axis",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml().replace('<cx:axis id="1">', '<cx:axis id="0">'),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "duplicate-chartex-axis-id",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml().replace(
+          "</cx:series>",
+          "<cx:axisId>9</cx:axisId></cx:series>",
+        ),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unknown-chartex-axis-id",
+    });
+    const empty = parseNativeChartEx(
+      boxWhiskerXml({ series: [[[null, null]]] }),
+    );
+    if (empty.kind !== "projected") throw Error(empty.reason);
+    expect(layoutNativeChart(empty.chart, 480, 300, BOX_PLOT)).toEqual({
+      kind: "unsupported",
+      reason: "empty-box-whisker-data",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml().replace("<cx:series ", '<cx:series hidden="1" '),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-hidden-series",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml().replace(
+          '<cx:dataId val="0"/>',
+          '<cx:valueColors><cx:minColor><a:srgbClr val="FF0000"/></cx:minColor></cx:valueColors><cx:dataId val="0"/>',
+        ),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-series-styling",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({ series: BOX_TEAMS }).replace(
+          /layoutId="boxWhisker"/,
+          'layoutId="waterfall"',
+        ),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-multiple-series",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({ formatIdx: [0] }).replace(
+          'formatIdx="0"',
+          'formatIdx="x"',
+        ),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "invalid-chartex-format-index",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          layoutPr:
+            '<cx:layoutPr><cx:statistics quartileMethod="nearest"/></cx:layoutPr>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "invalid-chartex-quartile-method",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          layoutPr: "<cx:layoutPr><cx:unknown/></cx:layoutPr>",
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-layout-properties",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          labels:
+            '<cx:dataLabels pos="ctr"><cx:visibility value="1"/></cx:dataLabels>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-data-label-position",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          labels: '<cx:dataLabels><cx:dataLabel idx="0"/></cx:dataLabels>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-data-label-overrides",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          labels:
+            '<cx:dataLabels><cx:visibility value="1" seriesName="1"/></cx:dataLabels>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "unsupported-chartex-data-label-content",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          seriesSpPr:
+            '<cx:spPr><a:ln w="bad"><a:solidFill><a:srgbClr val="203864"/></a:solidFill></a:ln></cx:spPr>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "invalid-chartex-series-style",
+    });
+    expect(
+      parseNativeChartEx(
+        boxWhiskerXml({
+          seriesSpPr:
+            '<cx:spPr><a:ln><a:noFill/><a:solidFill><a:srgbClr val="203864"/></a:solidFill></a:ln></cx:spPr>',
+        }),
+      ),
+    ).toEqual({
+      kind: "opaque",
+      reason: "invalid-chartex-series-style",
+    });
+  });
+
+  it("refuses authoring, data edits and opaque transfer for box-and-whisker charts", () => {
+    const parsed = parseNativeChartEx(boxWhiskerXml());
+    if (parsed.kind !== "projected") throw Error(parsed.reason);
+    expect(() => serializeNativeChartXml(parsed.chart)).toThrow(
+      "box-whisker-chart-is-not-authorable",
+    );
+    const source = chartExSource(boxWhiskerXml());
+    const results = resolveNativeCharts(source);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      kind: "projected",
+      object: {
+        chartPath: "word/charts/chartEx1.xml",
+        chart: { kind: "boxWhiskerChart" },
       },
     });
     const run = chartExRun(source);

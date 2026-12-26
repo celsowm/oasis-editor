@@ -1,20 +1,22 @@
 import { getFontMetricsProvider } from "@/text/fonts/FontMetricsProvider.js";
 import type {
+  ChartLegendKey,
   ChartTextMetrics,
   ChartTextRole,
   ResolvedChartStyle,
 } from "./nativeChartDecorations.js";
 import type { EditorThemeData } from "@/core/model.js";
+import type { ChartPrimitive } from "./nativeChartLayout.js";
 import type { NativeChartModel } from "./nativeChartModel.js";
 
 /** Provisional deterministic palette shared by chart preview backends. */
 const COLORS = [
   "#4472c4",
   "#ed7d31",
-  "#70ad47",
   "#a5a5a5",
   "#ffc000",
   "#5b9bd5",
+  "#70ad47",
   "#8064a2",
 ];
 
@@ -55,16 +57,20 @@ export function resolveChartStyle(
 
   const seriesColors: string[] = [];
   for (let i = 0; i < (model?.series.length ?? 0); i += 1) {
-    // Direct series formatting wins over theme accents and palettes.
-    const direct = model?.series[i]?.seriesColor;
+    const item = model?.series[i];
+    const slot = item?.formatIndex ?? i;
+    // Box-and-whisker fills carry their own override; the outline palette
+    // slot stays the data colour. Other families let direct formatting win.
+    const direct =
+      model?.kind === "boxWhiskerChart" ? undefined : item?.seriesColor;
     if (direct && /^#[0-9A-Fa-f]{6}$/.test(direct)) {
       seriesColors.push(direct);
     } else if (useThemeColors) {
-      const slot = THEME_ACCENT_SLOTS[i % THEME_ACCENT_SLOTS.length]!;
-      seriesColors.push(colors[slot] ?? COLORS[i % COLORS.length]!);
+      const accent = THEME_ACCENT_SLOTS[slot % THEME_ACCENT_SLOTS.length]!;
+      seriesColors.push(colors[accent] ?? COLORS[slot % COLORS.length]!);
     } else {
       const override = model?.style?.seriesColors?.[i];
-      seriesColors.push(override ?? COLORS[i % COLORS.length]!);
+      seriesColors.push(override ?? COLORS[slot % COLORS.length]!);
     }
   }
   // A Pareto line overlays the single column series but takes the next
@@ -119,6 +125,69 @@ export function chartPreviewColor(
     return style.seriesColors[index % style.seriesColors.length]!;
   }
   return COLORS[((index % COLORS.length) + COLORS.length) % COLORS.length]!;
+}
+
+/** Darken (or lighten) a #RRGGBB colour by a channel factor. */
+export function chartPreviewShadeColor(color: string, share: number): string {
+  const raw = color.startsWith("#") ? color.slice(1) : color;
+  if (!/^[0-9A-Fa-f]{6}$/.test(raw)) return color;
+  const upper = raw === raw.toUpperCase();
+  const channel = (offset: number): string =>
+    Math.round(Number.parseInt(raw.slice(offset, offset + 2), 16) * share)
+      .toString(16)
+      .padStart(2, "0");
+  const value = `${channel(0)}${channel(2)}${channel(4)}`;
+  return `#${upper ? value.toUpperCase() : value.toLowerCase()}`;
+}
+
+export interface ChartPaint {
+  fill: string | null;
+  stroke: string | null;
+  strokeWidth: number;
+}
+
+/** Resolve a primitive's fill/stroke, honouring chartEx style overrides. */
+export function chartPreviewPrimitivePaint(
+  primitive: ChartPrimitive,
+  style?: ResolvedChartStyle,
+): ChartPaint {
+  const base = chartPreviewColor(
+    primitive.series,
+    primitive.kind === "sector" ? primitive.point : undefined,
+    style,
+  );
+  const fill = primitive.fillColor === undefined ? base : primitive.fillColor;
+  const strokeSource =
+    primitive.strokeColor === undefined ? base : primitive.strokeColor;
+  const stroke =
+    strokeSource === null
+      ? null
+      : primitive.strokeShade !== undefined
+        ? chartPreviewShadeColor(strokeSource, primitive.strokeShade)
+        : strokeSource;
+  return { fill, stroke, strokeWidth: primitive.strokeWidth ?? 2 };
+}
+
+/** Resolve a legend key's fill and optional box-and-whisker outline. */
+export function chartPreviewLegendKeyPaint(
+  key: ChartLegendKey,
+  style?: ResolvedChartStyle,
+): ChartPaint {
+  const base = chartPreviewColor(key.series, key.point, style);
+  const fill = key.fillColor === undefined ? base : key.fillColor;
+  const hasStroke =
+    key.strokeColor !== undefined ||
+    key.strokeShade !== undefined ||
+    key.strokeWidth !== undefined;
+  if (!hasStroke) return { fill, stroke: null, strokeWidth: 1 };
+  const strokeSource = key.strokeColor === undefined ? base : key.strokeColor;
+  const stroke =
+    strokeSource === null
+      ? null
+      : key.strokeShade !== undefined
+        ? chartPreviewShadeColor(strokeSource, key.strokeShade)
+        : strokeSource;
+  return { fill, stroke, strokeWidth: key.strokeWidth ?? 1 };
 }
 
 /** Shared advances and baseline metrics, independent of a Canvas instance. */

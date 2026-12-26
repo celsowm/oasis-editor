@@ -20,8 +20,9 @@ import type {
 } from "@/ooxml/word/nativeChartLayout.js";
 import { resolveNativeChartPreviewModel } from "@/core/commands/nativeChartData.js";
 import {
-  chartPreviewColor,
   chartPreviewFontSize,
+  chartPreviewLegendKeyPaint,
+  chartPreviewPrimitivePaint,
   measureChartPreviewText,
   resolveChartStyle,
 } from "@/ooxml/word/nativeChartPreviewStyle.js";
@@ -64,6 +65,31 @@ export function chartRadialPath(
 ): OasisPdfPathSegment[] {
   const segments: OasisPdfPathSegment[] = [];
   if (primitive.kind === "marker") {
+    const shape = primitive.shape ?? "circle";
+    const { center, radius } = primitive;
+    if (shape === "diamond") {
+      segments.push(
+        { type: "move", x: center.x, y: center.y - radius },
+        { type: "line", x: center.x + radius, y: center.y },
+        { type: "line", x: center.x, y: center.y + radius },
+        { type: "line", x: center.x - radius, y: center.y },
+        { type: "close" },
+      );
+      return segments;
+    }
+    if (shape === "x") {
+      segments.push(
+        {
+          type: "move",
+          x: center.x - radius,
+          y: center.y - radius,
+        },
+        { type: "line", x: center.x + radius, y: center.y + radius },
+        { type: "move", x: center.x + radius, y: center.y - radius },
+        { type: "line", x: center.x - radius, y: center.y + radius },
+      );
+      return segments;
+    }
     appendArc(
       segments,
       primitive.center,
@@ -137,27 +163,33 @@ export function drawNativeChartSceneToPdf(
         pxToPt(plot.height),
       );
       for (const p of scene.primitives) {
-        const color = chartPreviewColor(
-          p.series,
-          p.kind === "sector" ? p.point : undefined,
-          style,
-        );
+        const paint = chartPreviewPrimitivePaint(p, style);
+        const explicitStroke =
+          p.strokeColor !== undefined ||
+          p.strokeShade !== undefined ||
+          p.strokeWidth !== undefined;
+        const stroke =
+          explicitStroke && paint.stroke
+            ? { stroke: paint.stroke, lineWidth: pxToPt(paint.strokeWidth) }
+            : {};
         if (p.kind === "rect") {
           writer.drawRect(pageIndex, {
             x: xx(p.box.x),
             y: yy(p.box.y),
             width: pxToPt(p.box.width),
             height: pxToPt(p.box.height),
-            fill: color,
+            ...(paint.fill ? { fill: paint.fill } : {}),
+            ...stroke,
           });
         } else if (p.kind === "line") {
+          if (!paint.stroke) continue;
           writer.drawLine(pageIndex, {
             x1: xx(p.from.x),
             y1: yy(p.from.y),
             x2: xx(p.to.x),
             y2: yy(p.to.y),
-            stroke: color,
-            lineWidth: pxToPt(2),
+            stroke: paint.stroke,
+            lineWidth: pxToPt(paint.strokeWidth),
           });
         } else if (p.kind === "polygon") {
           if (p.points.length < 3) continue;
@@ -169,7 +201,11 @@ export function drawNativeChartSceneToPdf(
             }),
           );
           segments.push({ type: "close" });
-          writer.drawPath(pageIndex, { segments, fill: color });
+          writer.drawPath(pageIndex, {
+            segments,
+            ...(paint.fill ? { fill: paint.fill } : {}),
+            ...stroke,
+          });
         } else {
           const segments = chartRadialPath(p).map((s): OasisPdfPathSegment => {
             if (s.type === "close") return s;
@@ -186,7 +222,11 @@ export function drawNativeChartSceneToPdf(
             }
             return { type: s.type, x: xx(s.x), y: yy(s.y) };
           });
-          writer.drawPath(pageIndex, { segments, fill: color });
+          writer.drawPath(pageIndex, {
+            segments,
+            ...(paint.fill ? { fill: paint.fill } : {}),
+            ...stroke,
+          });
         }
       }
     } finally {
@@ -194,12 +234,16 @@ export function drawNativeChartSceneToPdf(
     }
     drawRules("axis", style?.axisColor ?? "#64748b");
     for (const key of scene.legendKeys) {
+      const paint = chartPreviewLegendKeyPaint(key, style);
       writer.drawRect(pageIndex, {
         x: xx(key.box.x),
         y: yy(key.box.y),
         width: pxToPt(key.box.width),
         height: pxToPt(key.box.height),
-        fill: chartPreviewColor(key.series, key.point, style),
+        ...(paint.fill ? { fill: paint.fill } : {}),
+        ...(paint.stroke
+          ? { stroke: paint.stroke, lineWidth: pxToPt(paint.strokeWidth) }
+          : {}),
       });
     }
     for (const text of scene.textRuns) {
