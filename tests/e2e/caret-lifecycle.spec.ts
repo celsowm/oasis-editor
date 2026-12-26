@@ -41,7 +41,26 @@ test("Caret 2.0 navigates wrapped visual lines and keeps input anchored", async 
   // Visual Home/End operate on the current wrapped line, so start from the
   // document top to land on the first visual line before moving down.
   await page.keyboard.press("Control+Home");
-  await page.waitForTimeout(200);
+  // Home is a keyboard reveal, so the caret may glide once scrolling brings
+  // the destination onscreen. Wait for it to land before sampling.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const overlay = document.querySelector(
+            ".oasis-editor-caret",
+          ) as HTMLElement;
+          const input = document.querySelector(
+            "textarea.oasis-editor-input",
+          ) as HTMLTextAreaElement;
+          return Math.abs(
+            Number.parseFloat(overlay.style.top) -
+              Number.parseFloat(input.style.top),
+          );
+        }),
+      { timeout: 10_000 },
+    )
+    .toBeLessThanOrEqual(1);
 
   const firstTop = await caret(page).evaluate((element) =>
     Number.parseFloat((element as HTMLElement).style.top),
@@ -331,29 +350,54 @@ test("Caret 2.0 arrow navigation scrolls the viewport to follow the caret", asyn
   // Move to the document start; Home is a keyboard reveal, so the view
   // returns toward the top before the arrow walk.
   await page.keyboard.press("Control+Home");
-
-  await page.waitForTimeout(250);
+  await expect
+    .poll(
+      async () => {
+        const state = await read();
+        return (
+          state.caretTop >= state.viewTop - 1 &&
+          state.caretBottom <= state.viewBottom + 1
+        );
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
   const atStart = await read();
-  // Home's keyboard reveal leaves the caret inside the top margin.
-  expect(atStart.caretTop).toBeGreaterThanOrEqual(atStart.viewTop - 1);
-  expect(atStart.caretBottom).toBeLessThanOrEqual(atStart.viewBottom + 1);
 
   for (let index = 0; index < 80; index += 1) {
     await page.keyboard.press("ArrowDown");
   }
   await expect
-    .poll(async () => (await read()).scrollTop, { timeout: 10_000 })
-    .toBeGreaterThan(atStart.scrollTop + 100);
+    .poll(
+      async () => {
+        const state = await read();
+        return (
+          state.scrollTop > atStart.scrollTop + 100 &&
+          state.caretTop >= state.viewTop - 1 &&
+          state.caretBottom <= state.viewBottom + 1
+        );
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
   const afterDown = await read();
-  expect(afterDown.caretTop).toBeGreaterThanOrEqual(afterDown.viewTop - 1);
-  expect(afterDown.caretBottom).toBeLessThanOrEqual(afterDown.viewBottom + 1);
 
   for (let index = 0; index < 80; index += 1) {
     await page.keyboard.press("ArrowUp");
   }
   await expect
-    .poll(async () => (await read()).scrollTop, { timeout: 10_000 })
-    .toBeLessThan(afterDown.scrollTop - 100);
+    .poll(
+      async () => {
+        const state = await read();
+        return (
+          state.scrollTop < afterDown.scrollTop - 100 &&
+          state.caretTop >= state.viewTop - 1 &&
+          state.caretBottom <= state.viewBottom + 1
+        );
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
   const afterUp = await read();
   expect(afterUp.caretTop).toBeGreaterThanOrEqual(afterUp.viewTop - 1);
   expect(afterUp.caretBottom).toBeLessThanOrEqual(afterUp.viewBottom + 1);
