@@ -62,7 +62,10 @@ export function resolveParagraphLineMetrics(
   styles: Record<string, EditorNamedStyle> | undefined,
   fallbackFontSize: number,
   paragraphStyle: EditorParagraphStyle,
-) {
+): {
+  lineHeight: number;
+  drawingHeight: (heightPx: number) => number;
+} {
   const spacing = resolveLineSpacing(paragraphStyle);
   const multiplier = spacing.multiplier;
   const lineGridPitch = paragraphStyle.lineGridPitch;
