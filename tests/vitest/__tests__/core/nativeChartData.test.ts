@@ -299,6 +299,73 @@ describe("OX-021 G native chart data draft", () => {
     ]);
   });
 
+  it("preserves combo roles and presentation metadata across data drafts", () => {
+    const base = baseModel("barChart");
+    const model: NativeChartModel = {
+      ...base,
+      grouping: "clustered",
+      secondaryAxis: { scale: { min: 0, max: 60 }, numberFormat: "0.0" },
+      series: [
+        {
+          ...base.series[0]!,
+          seriesColor: "#FF5500",
+          trendline: { kind: "linear" },
+          errorBars: { kind: "fixedVal", value: 2.5 },
+        },
+        {
+          index: 2,
+          order: 2,
+          name: "Overlay",
+          values: {
+            count: 4,
+            points: [1, 2, 3, 4].map((value, index) => ({ index, value })),
+          },
+          categories: {
+            count: 4,
+            points: ["Q1", "Q2", "Q3", "Q4"].map((value, index) => ({
+              index,
+              value,
+            })),
+          },
+          plotAs: "line",
+          secondary: true,
+          seriesLineColor: "#00AA55",
+          seriesLineWidthPt: 1.5,
+        },
+      ],
+    };
+    const draft = createNativeChartDataDraft(model);
+    const edited = setNativeChartDataValue(draft, 1, 2, "9.5");
+    const parsed = parseOk(model, edited);
+    expect(parsed.kind).toBe("barChart");
+    expect(parsed.grouping).toBe("clustered");
+    expect(parsed.secondaryAxis).toEqual({
+      scale: { min: 0, max: 60 },
+      numberFormat: "0.0",
+    });
+    expect(parsed.series[0]).toMatchObject({
+      seriesColor: "#FF5500",
+      trendline: { kind: "linear" },
+      errorBars: { kind: "fixedVal", value: 2.5 },
+    });
+    expect(parsed.series[1]).toMatchObject({
+      index: 2,
+      order: 2,
+      plotAs: "line",
+      secondary: true,
+      seriesLineColor: "#00AA55",
+      seriesLineWidthPt: 1.5,
+      values: { count: 4 },
+    });
+    expect(
+      parsed.series[1]!.values.points.find((point) => point.index === 2)
+        ?.value,
+    ).toBe(9.5);
+    expect(parsed.series[0]!.plotAs).toBeUndefined();
+    expect(parsed.series[0]!.secondary).toBeUndefined();
+    expect(model.series[1]!.values.points[2]?.value).toBe(3);
+  });
+
   it("reports structured validation errors without partially applying", () => {
     const model = createDefaultNativeChartData({ kind: "barChart" }).model;
     const draft = createNativeChartDataDraft(model);

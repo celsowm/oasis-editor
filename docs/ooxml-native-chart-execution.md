@@ -570,7 +570,10 @@ at export time.
   atomically, rejects changed chart metadata/series identities/point counts,
   numeric category caches, unsupported formulas, shared workbooks and changed
   extra fields, then verifies the patched chart re-projects to the requested
-  data.
+  data. Supported bar/area + line combos bind each `<c:ser>` inside its own
+  chart group, preserve `plotAs`/`secondary` roles and secondary-axis
+  metadata across previews, and update both base and line caches plus their
+  referenced workbook columns while leaving group wrappers and axes intact.
 - `updateSelectedNativeChartData` accepts supported source-backed opaque charts
   in the main story of an editable, unprotected document, stages a validated
   intent with target identity and never mutates the source package. Reverting

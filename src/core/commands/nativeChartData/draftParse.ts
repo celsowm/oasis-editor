@@ -2,7 +2,10 @@ import {
   NATIVE_CHART_MAX_POINTS,
   NATIVE_CHART_MAX_SERIES,
 } from "@/ooxml/word/nativeChartModel.js";
-import type { ChartSeriesModel } from "@/ooxml/word/nativeChartModel.js";
+import type {
+  ChartDataLabelModel,
+  ChartSeriesModel,
+} from "@/ooxml/word/nativeChartModel.js";
 import {
   buildNumberCache,
   buildStringCache,
@@ -19,6 +22,53 @@ import type {
   NativeChartDataParseResult,
   NativeChartModel,
 } from "./types.js";
+
+function cloneDataLabels(labels: ChartDataLabelModel): ChartDataLabelModel {
+  return { ...labels };
+}
+
+/**
+ * Preserve non-data series presentation and combo-role metadata across an
+ * edit. Data caches, names and identities are rebuilt from the draft.
+ */
+function seriesMetadata(
+  original: ChartSeriesModel | undefined,
+): Partial<ChartSeriesModel> {
+  if (!original) return {};
+  return {
+    ...(original.plotAs !== undefined ? { plotAs: original.plotAs } : {}),
+    ...(original.secondary !== undefined
+      ? { secondary: original.secondary }
+      : {}),
+    ...(original.formatCode !== undefined
+      ? { formatCode: original.formatCode }
+      : {}),
+    ...(original.seriesColor !== undefined
+      ? { seriesColor: original.seriesColor }
+      : {}),
+    ...(original.seriesFillNone !== undefined
+      ? { seriesFillNone: original.seriesFillNone }
+      : {}),
+    ...(original.seriesLineColor !== undefined
+      ? { seriesLineColor: original.seriesLineColor }
+      : {}),
+    ...(original.seriesLineNone !== undefined
+      ? { seriesLineNone: original.seriesLineNone }
+      : {}),
+    ...(original.seriesLineWidthPt !== undefined
+      ? { seriesLineWidthPt: original.seriesLineWidthPt }
+      : {}),
+    ...(original.formatIndex !== undefined
+      ? { formatIndex: original.formatIndex }
+      : {}),
+    ...(original.dataLabels
+      ? { dataLabels: cloneDataLabels(original.dataLabels) }
+      : {}),
+    ...(original.boxWhisker ? { boxWhisker: { ...original.boxWhisker } } : {}),
+    ...(original.trendline ? { trendline: { ...original.trendline } } : {}),
+    ...(original.errorBars ? { errorBars: { ...original.errorBars } } : {}),
+  };
+}
 
 /**
  * Validate a chart-data draft against its immutable source model and rebuild a
@@ -205,7 +255,7 @@ export function parseNativeChartDataDraft(
       index: entry.index,
       order: entry.order,
       ...(name !== "" || original?.name === "" ? { name } : {}),
-      ...(original?.formatCode ? { formatCode: original.formatCode } : {}),
+      ...seriesMetadata(original),
       values: buildNumberCache(values),
       ...(emitCategories
         ? { categories: buildStringCache(categoryValues ?? []) }

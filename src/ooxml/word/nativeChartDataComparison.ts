@@ -85,6 +85,29 @@ function sameStrings(
   return true;
 }
 
+function sameSeriesMetadata(
+  left: ChartSeriesModel,
+  right: ChartSeriesModel,
+): boolean {
+  return (
+    (left.plotAs ?? undefined) === (right.plotAs ?? undefined) &&
+    (left.secondary ?? undefined) === (right.secondary ?? undefined) &&
+    (left.formatCode ?? "") === (right.formatCode ?? "") &&
+    (left.seriesColor ?? "") === (right.seriesColor ?? "") &&
+    left.seriesFillNone === right.seriesFillNone &&
+    (left.seriesLineColor ?? "") === (right.seriesLineColor ?? "") &&
+    left.seriesLineNone === right.seriesLineNone &&
+    left.seriesLineWidthPt === right.seriesLineWidthPt &&
+    left.formatIndex === right.formatIndex &&
+    sameDataLabels(left.dataLabels, right.dataLabels) &&
+    JSON.stringify(left.boxWhisker ?? null) ===
+      JSON.stringify(right.boxWhisker ?? null) &&
+    (left.trendline?.kind ?? "") === (right.trendline?.kind ?? "") &&
+    (left.errorBars?.kind ?? "") === (right.errorBars?.kind ?? "") &&
+    left.errorBars?.value === right.errorBars?.value
+  );
+}
+
 export function sameProjectedData(
   actual: NativeChartModel,
   expected: NativeChartModel,
@@ -98,7 +121,7 @@ export function sameProjectedData(
       a.index !== e.index ||
       a.order !== e.order ||
       (a.name ?? "") !== (e.name ?? "") ||
-      (a.formatCode ?? "") !== (e.formatCode ?? "") ||
+      !sameSeriesMetadata(a, e) ||
       !sameNumbers(a.values, e.values, pointCount) ||
       !sameStrings(a.categories, e.categories, pointCount) ||
       !sameNumbers(a.xValues, e.xValues, pointCount)
@@ -121,6 +144,21 @@ function sameDataLabels(
   );
 }
 
+function sameSecondaryAxis(
+  left: NativeChartModel["secondaryAxis"],
+  right: NativeChartModel["secondaryAxis"],
+): boolean {
+  if (!left || !right) return left === right;
+  return (
+    left.numberFormat === right.numberFormat &&
+    left.visible === right.visible &&
+    left.scale?.min === right.scale?.min &&
+    left.scale?.max === right.scale?.max &&
+    left.scale?.majorUnit === right.scale?.majorUnit &&
+    left.scale?.logBase === right.scale?.logBase
+  );
+}
+
 export function sameChartMetadata(
   left: NativeChartModel,
   right: NativeChartModel,
@@ -138,6 +176,7 @@ export function sameChartMetadata(
     left.varyColors === right.varyColors &&
     left.scatterStyle === right.scatterStyle &&
     sameDataLabels(left.dataLabels, right.dataLabels) &&
+    sameSecondaryAxis(left.secondaryAxis, right.secondaryAxis) &&
     left.axisIds.length === right.axisIds.length &&
     left.axisIds.every((id, index) => id === right.axisIds[index])
   );
@@ -165,7 +204,7 @@ export function compareSeries(
     if (
       source.index !== next.index ||
       source.order !== next.order ||
-      source.formatCode !== next.formatCode
+      !sameSeriesMetadata(source, next)
     ) {
       return undefined;
     }

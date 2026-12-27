@@ -539,7 +539,7 @@ function gridlinesVisible(axis: XmlElement): boolean | undefined {
  * line standard. Returns the line group, or undefined when the plot is not
  * that combination.
  */
-function comboLineGroup(
+export function comboLineGroup(
   plot: XmlElement,
   groups: XmlElement[],
 ): { line: XmlElement; secondaryValueAxis?: XmlElement } | undefined {

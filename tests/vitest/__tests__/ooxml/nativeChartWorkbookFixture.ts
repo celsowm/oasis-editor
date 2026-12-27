@@ -22,11 +22,17 @@ export const MAIN_PATH = "word/document.xml";
 export const CHART_PATH = "word/charts/chart1.xml";
 export const WORKBOOK_PATH = "word/embeddings/data.xlsx";
 
+export interface FixtureSeries {
+  name: string;
+  values: number[];
+}
+
 export interface WorkbookFixtureOptions {
   sheetName?: string;
   categories?: string[];
   values?: number[];
   seriesName?: string;
+  series?: FixtureSeries[];
   formulaCell?: string;
   extraSheetXml?: string;
   sheetPath?: string;
@@ -40,13 +46,31 @@ function xmlEscape(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function columnName(col: number): string {
+  let value = col + 1;
+  let column = "";
+  while (value > 0) {
+    const remainder = (value - 1) % 26;
+    column = String.fromCharCode(65 + remainder) + column;
+    value = Math.floor((value - 1) / 26);
+  }
+  return column;
+}
+
 export async function buildWorkbookBase64(
   options: WorkbookFixtureOptions = {},
 ): Promise<string> {
   const sheetName = options.sheetName ?? "Sheet1";
   const categories = options.categories ?? ["Q1", "Q2", "Q3", "Q4"];
-  const values = options.values ?? [10, 20, 30, 40];
-  const seriesName = options.seriesName ?? "Sales";
+  const seriesList =
+    options.series && options.series.length
+      ? options.series
+      : [
+          {
+            name: options.seriesName ?? "Sales",
+            values: options.values ?? [10, 20, 30, 40],
+          },
+        ];
   const sheetPath = options.sheetPath ?? "worksheets/sheet1.xml";
   const zip = new JSZip();
   zip.file(
@@ -65,26 +89,35 @@ export async function buildWorkbookBase64(
     "xl/_rels/workbook.xml.rels",
     `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="${sheetPath}"/></Relationships>`,
   );
-  const rows = [
-    `<row r="1"><c r="A1" t="inlineStr"><is><t>Category</t></is></c><c r="B1" t="inlineStr"><is><t>${xmlEscape(seriesName)}</t></is></c></row>`,
+  const headerCells = [
+    `<c r="A1" t="inlineStr"><is><t>Category</t></is></c>`,
+    ...seriesList.map(
+      (series, seriesIndex) =>
+        `<c r="${columnName(seriesIndex + 1)}1" t="inlineStr"><is><t>${xmlEscape(series.name)}</t></is></c>`,
+    ),
   ];
-  for (
-    let index = 0;
-    index < Math.max(categories.length, values.length);
-    index += 1
-  ) {
+  const rows = [`<row r="1">${headerCells.join("")}</row>`];
+  const maxRows = Math.max(
+    categories.length,
+    ...seriesList.map((series) => series.values.length),
+  );
+  for (let index = 0; index < maxRows; index += 1) {
     const row = index + 2;
     const category = categories[index] ?? "";
-    const value = values[index];
-    const valueCell =
-      options.formulaCell === `B${row}`
-        ? `<c r="B${row}"><f>${xmlEscape(String(value ?? 0))}+1</f><v>${value ?? 0}</v></c>`
-        : value === undefined
-          ? ""
-          : `<c r="B${row}"><v>${value}</v></c>`;
-    rows.push(
-      `<row r="${row}"><c r="A${row}" t="inlineStr"><is><t>${xmlEscape(category)}</t></is></c>${valueCell}</row>`,
-    );
+    const cells = [
+      `<c r="A${row}" t="inlineStr"><is><t>${xmlEscape(category)}</t></is></c>`,
+    ];
+    seriesList.forEach((series, seriesIndex) => {
+      const value = series.values[index];
+      if (value === undefined) return;
+      const reference = `${columnName(seriesIndex + 1)}${row}`;
+      cells.push(
+        options.formulaCell === reference
+          ? `<c r="${reference}"><f>${xmlEscape(String(value))}+1</f><v>${value}</v></c>`
+          : `<c r="${reference}"><v>${value}</v></c>`,
+      );
+    });
+    rows.push(`<row r="${row}">${cells.join("")}</row>`);
   }
   const sheetXml = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetData>${rows.join("")}</sheetData>${options.extraSheetXml ?? '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'}</worksheet>`;
   zip.file(
@@ -114,6 +147,14 @@ export interface ChartFixtureOptions {
   values?: number[];
   categories?: string[];
   seriesName?: string;
+  series?: FixtureSeries[];
+  combo?: {
+    baseKind?: "bar" | "area";
+    baseSeriesCount?: number;
+    barDir?: "col" | "bar";
+    baseGrouping?: string;
+    lineAxes?: "primary" | "secondary";
+  };
   reverseSeriesOrder?: boolean;
   secondSeries?: boolean;
   externalData?: boolean;
@@ -123,7 +164,71 @@ export interface ChartFixtureOptions {
   sheetName?: string;
 }
 
+function buildComboChartXml(options: ChartFixtureOptions): string {
+  const combo = options.combo!;
+  const sheet = options.sheetName ?? "Sheet1";
+  const categories = options.categories ?? ["Q1", "Q2", "Q3", "Q4"];
+  const seriesList = options.series ?? [
+    {
+      name: options.seriesName ?? "Sales",
+      values: options.values ?? [10, 20, 30, 40],
+    },
+    { name: "Second", values: [5, 6, 7, 8] },
+  ];
+  const baseCount =
+    combo.baseSeriesCount ?? Math.max(1, seriesList.length - 1);
+  if (baseCount < 1 || baseCount >= seriesList.length) {
+    throw new Error("combo fixture needs at least one base and one line series");
+  }
+  const literal = options.source === "literal";
+  const buildSeries = (
+    index: number,
+    series: FixtureSeries,
+  ): string => {
+    const column = columnName(index + 1);
+    const valueRange = `${sheet}!$${column}$2:$${column}$${series.values.length + 1}`;
+    const valueFormula = options.unsupportedFormula
+      ? `SUM(${valueRange})`
+      : valueRange;
+    const categoryRange = `${sheet}!$A$2:$A$${categories.length + 1}`;
+    const valuesXml = literal
+      ? `<c:numLit><c:ptCount val="${series.values.length}"/>${series.values.map((value, point) => `<c:pt idx="${point}"><c:v>${value}</c:v></c:pt>`).join("")}</c:numLit>`
+      : `<c:numRef><c:f>${valueFormula}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${series.values.length}"/>${series.values.map((value, point) => `<c:pt idx="${point}"><c:v>${value}</c:v></c:pt>`).join("")}</c:numCache></c:numRef>`;
+    const catXml = literal
+      ? `<c:cat><c:strLit><c:ptCount val="${categories.length}"/>${categories.map((value, point) => `<c:pt idx="${point}"><c:v>${xmlEscape(value)}</c:v></c:pt>`).join("")}</c:strLit></c:cat>`
+      : `<c:cat><c:strRef><c:f>${categoryRange}</c:f><c:strCache><c:ptCount val="${categories.length}"/>${categories.map((value, point) => `<c:pt idx="${point}"><c:v>${xmlEscape(value)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef></c:cat>`;
+    const txXml = literal
+      ? `<c:tx><c:v>${xmlEscape(series.name)}</c:v></c:tx>`
+      : `<c:tx><c:strRef><c:f>${sheet}!$${column}$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>${xmlEscape(series.name)}</c:v></c:pt></c:strCache></c:strRef></c:tx>`;
+    return `<c:ser><c:idx val="${index}"/><c:order val="${index}"/>${txXml}${catXml}<c:val>${valuesXml}</c:val></c:ser>`;
+  };
+  const seriesXml = seriesList.map((series, index) =>
+    buildSeries(index, series),
+  );
+  const baseSeries = seriesXml.slice(0, baseCount).join("");
+  const lineSeries = seriesXml.slice(baseCount).join("");
+  const baseKind = combo.baseKind ?? "bar";
+  const baseGroup =
+    baseKind === "bar"
+      ? `<c:barChart><c:barDir val="${combo.barDir ?? "col"}"/><c:grouping val="${combo.baseGrouping ?? "clustered"}"/>${baseSeries}<c:axId val="50000001"/><c:axId val="50000002"/></c:barChart>`
+      : `<c:areaChart><c:grouping val="${combo.baseGrouping ?? "standard"}"/>${baseSeries}<c:axId val="50000001"/><c:axId val="50000002"/></c:areaChart>`;
+  const secondary = combo.lineAxes === "secondary";
+  const lineAxes = secondary
+    ? '<c:axId val="50000003"/><c:axId val="50000004"/>'
+    : '<c:axId val="50000001"/><c:axId val="50000002"/>';
+  const lineGroup = `<c:lineChart><c:grouping val="standard"/>${lineSeries}${lineAxes}</c:lineChart>`;
+  const primaryAxes =
+    '<c:catAx><c:axId val="50000001"/></c:catAx><c:valAx><c:axId val="50000002"/></c:valAx>';
+  const secondaryAxes = secondary
+    ? '<c:catAx><c:axId val="50000003"/><c:delete val="1"/></c:catAx><c:valAx><c:axId val="50000004"/><c:scaling><c:max val="60"/><c:min val="0"/></c:scaling><c:numFmt formatCode="0.0" sourceLinked="0"/></c:valAx>'
+    : "";
+  const external =
+    options.externalData === false ? "" : '<c:externalData r:id="rId2"/>';
+  return `<c:chartSpace xmlns:c="${C}" xmlns:r="${R}"><c:chart><c:plotArea>${baseGroup}${lineGroup}${primaryAxes}${secondaryAxes}</c:plotArea></c:chart>${external}</c:chartSpace>`;
+}
+
 export function buildChartXml(options: ChartFixtureOptions = {}): string {
+  if (options.combo) return buildComboChartXml(options);
   const sheet = options.sheetName ?? "Sheet1";
   const values = options.values ?? [10, 20, 30, 40];
   const categories = options.categories ?? ["Q1", "Q2", "Q3", "Q4"];

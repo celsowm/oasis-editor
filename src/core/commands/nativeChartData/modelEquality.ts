@@ -50,6 +50,8 @@ export function nativeChartDataModelEqual(
     if (
       a.index !== b.index ||
       a.order !== b.order ||
+      a.plotAs !== b.plotAs ||
+      a.secondary !== b.secondary ||
       (a.name ?? "") !== (b.name ?? "") ||
       a.formatCode !== b.formatCode ||
       a.seriesColor !== b.seriesColor ||
@@ -80,6 +82,14 @@ export function nativeChartDataModelEqual(
     left.valueAxisScale?.max !== right.valueAxisScale?.max ||
     left.valueAxisScale?.majorUnit !== right.valueAxisScale?.majorUnit ||
     left.valueAxisScale?.logBase !== right.valueAxisScale?.logBase ||
+    left.secondaryAxis?.scale?.min !== right.secondaryAxis?.scale?.min ||
+    left.secondaryAxis?.scale?.max !== right.secondaryAxis?.scale?.max ||
+    left.secondaryAxis?.scale?.majorUnit !==
+      right.secondaryAxis?.scale?.majorUnit ||
+    left.secondaryAxis?.scale?.logBase !==
+      right.secondaryAxis?.scale?.logBase ||
+    left.secondaryAxis?.numberFormat !== right.secondaryAxis?.numberFormat ||
+    left.secondaryAxis?.visible !== right.secondaryAxis?.visible ||
     !nativeChartStyleEqual(left.style, right.style) ||
     !nativeChartDataLabelsEqual(left.dataLabels, right.dataLabels) ||
     left.axisIds.length !== right.axisIds.length ||

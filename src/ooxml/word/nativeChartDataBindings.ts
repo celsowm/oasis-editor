@@ -1,5 +1,9 @@
 import type { Element as XmlElement } from "@xmldom/xmldom";
-import type { ChartCache, NativeChartModel } from "./nativeChartModel.js";
+import {
+  comboLineGroup,
+  type ChartCache,
+  type NativeChartModel,
+} from "./nativeChartModel.js";
 import {
   parseChartFormula,
   type ParsedChartFormulaRange,
@@ -75,17 +79,15 @@ interface SeriesDom {
   element: XmlElement;
   index: number;
   order: number;
+  plotAs?: "line";
+  secondary?: true;
 }
 
-function parseSeriesDom(root: XmlElement): SeriesDom[] {
-  const chart = uniqueChartChild(root, "chart");
-  const plot = uniqueChartChild(chart, "plotArea");
-  const groups = chartChildren(plot).filter((node) =>
-    /Chart$/.test(node.localName ?? ""),
-  );
-  if (groups.length !== 1) fail("unsupported-chart-family-or-combination");
-  const group = groups[0]!;
-  const series = chartChildren(group, "ser").map((element) => {
+function parseGroupSeries(
+  group: XmlElement,
+  family: { plotAs?: "line"; secondary?: true },
+): SeriesDom[] {
+  return chartChildren(group, "ser").map((element) => {
     const idx = Number(chartChild(element, "idx")?.getAttribute("val"));
     const order = Number(chartChild(element, "order")?.getAttribute("val"));
     if (
@@ -96,8 +98,34 @@ function parseSeriesDom(root: XmlElement): SeriesDom[] {
     ) {
       fail("invalid-series-identity");
     }
-    return { element, index: idx, order };
+    return { element, index: idx, order, ...family };
   });
+}
+
+function parseSeriesDom(root: XmlElement): SeriesDom[] {
+  const chart = uniqueChartChild(root, "chart");
+  const plot = uniqueChartChild(chart, "plotArea");
+  const groups = chartChildren(plot).filter((node) =>
+    /Chart$/.test(node.localName ?? ""),
+  );
+  let series: SeriesDom[];
+  if (groups.length === 1) {
+    series = parseGroupSeries(groups[0]!, {});
+  } else if (groups.length === 2) {
+    // The same bounded bar/area + line combination accepted by the chart
+    // projection parser. Each group's series keep their own family role.
+    const combo = comboLineGroup(plot, groups);
+    if (!combo) fail("unsupported-chart-family-or-combination");
+    series = [
+      ...parseGroupSeries(groups[0]!, {}),
+      ...parseGroupSeries(combo.line, {
+        plotAs: "line",
+        ...(combo.secondaryValueAxis ? { secondary: true as const } : {}),
+      }),
+    ];
+  } else {
+    fail("unsupported-chart-family-or-combination");
+  }
   if (
     new Set(series.map((item) => item.index)).size !== series.length ||
     new Set(series.map((item) => item.order)).size !== series.length
@@ -181,6 +209,12 @@ export function bindChartSeries(
     const source = model.series[index]!;
     if (dom.index !== source.index || dom.order !== source.order)
       fail("series-identity-mismatch");
+    if (
+      (dom.plotAs ?? undefined) !== (source.plotAs ?? undefined) ||
+      (dom.secondary ?? undefined) !== (source.secondary ?? undefined)
+    ) {
+      fail("series-family-mismatch");
+    }
   }
   const scatter = model.kind === "scatterChart";
   return series.map(({ element }, index) => {
