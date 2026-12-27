@@ -114,7 +114,9 @@ export const isPlainFieldRun = (run: EditorTextRun): boolean =>
   (run.kind === "text" ||
     run.kind === "field" ||
     run.kind === "fieldChar" ||
-    run.kind === "fieldInstruction") &&
+    run.kind === "fieldInstruction" ||
+    run.kind === "footnoteReference" ||
+    run.kind === "endnoteReference") &&
   !run.revision &&
   !run.revisionRangeMarker &&
   !run.sdtWrappers?.length &&
@@ -166,7 +168,7 @@ export function refreshProjectedFields(
   }
   if (!candidates.size) return layout;
   const index = createDocumentFieldContext(document, layout);
-  const styleRefs = createStyleRefIndex(document, layout);
+  const styleRefs = createStyleRefIndex(document, layout, index);
   let changed = false;
   const pages = layout.pages.map((page) => {
     const fieldContext = index.forPage(page.index);

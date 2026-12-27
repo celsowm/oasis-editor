@@ -1,9 +1,5 @@
-import type {
-  EditorBlockNode,
-  EditorDocument,
-  EditorParagraphNode,
-} from "@/core/model.js";
-import { getDocumentSections } from "@/core/model.js";
+import type { EditorDocument, EditorParagraphNode } from "@/core/model.js";
+import { collectBodyFieldParagraphs } from "./bodyFieldParagraphs.js";
 import { parseFieldInstruction } from "@/ooxml/word/fieldInstruction.js";
 import { compileFieldInstruction, evaluateField } from "./fieldEvaluation.js";
 import {
@@ -195,20 +191,10 @@ export function resolveOrderedSequences(
 export function resolveBodySequences(
   document: EditorDocument,
 ): Map<string, number> {
-  const paragraphs: EditorParagraphNode[] = [];
-  const scopes: string[] = [];
-  const visit = (blocks: readonly EditorBlockNode[], scope: string): void => {
-    for (const block of blocks) {
-      if (block.type === "paragraph") {
-        paragraphs.push(block);
-        scopes.push(scope);
-      } else
-        for (const row of block.rows)
-          for (const cell of row.cells) visit(cell.blocks, "cell:" + cell.id);
-    }
-  };
-  getDocumentSections(document).forEach((section, i) =>
-    visit(section.blocks, "body:" + i),
+  const body = collectBodyFieldParagraphs(document);
+  return resolveOrderedSequences(
+    body.map((entry) => entry.paragraph),
+    document.styles,
+    body.map(({ sectionIndex, scope }) => `${sectionIndex}:${scope}`),
   );
-  return resolveOrderedSequences(paragraphs, document.styles, scopes);
 }

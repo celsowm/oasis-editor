@@ -6,9 +6,10 @@ import type {
 import {
   buildListLabels,
   getDocumentSections,
-  getParagraphLength,
+  getBlockParagraphs,
   resolveParagraphList,
 } from "@/core/model.js";
+import { createDocumentFieldContext } from "./fieldDocumentContext.js";
 import { semanticBuiltinStyle } from "@/core/model/builtinStyles.js";
 
 export type StyleRefOutput = "text" | "number" | "position";
@@ -94,6 +95,7 @@ const builtin = (id: string): string | undefined => {
 export function createStyleRefIndex(
   document: EditorDocument,
   layout?: EditorLayoutDocument,
+  context = createDocumentFieldContext(document, layout),
 ): StyleRefIndex {
   const styles = document.styles ?? {};
   const aliases = new Map<string, string | null>();
@@ -129,17 +131,10 @@ export function createStyleRefIndex(
     add(style.name, id);
     if (semanticBuiltinStyle(style) === "heading1") add("Heading 1", id);
   }
-  const paragraphs: EditorParagraphNode[] = [];
+  const paragraphs = getDocumentSections(document).flatMap((section) =>
+    section.blocks.flatMap(getBlockParagraphs),
+  );
   let unsupported = false;
-  for (const section of getDocumentSections(document)) {
-    for (const block of section.blocks) {
-      if (block.type !== "paragraph") {
-        unsupported = true;
-        continue;
-      }
-      paragraphs.push(block);
-    }
-  }
   const indexed = new Map<string, number>();
   paragraphs.forEach((p, i) => {
     if (indexed.has(p.id)) unsupported = true;
@@ -149,44 +144,11 @@ export function createStyleRefIndex(
   });
   const pages = layout?.pages ?? [];
   if (!layout || !pages.every((p, i) => p.index === i)) unsupported = true;
-  const located = new Map<string, number>();
-  // A same-length dynamic field can change the painted text while its
-  // source-aligned caret position remains certified. Keep these separate:
-  // only exact source text may become a STYLEREF target.
-  const positioned = new Map<string, number>();
-  for (const page of pages) {
-    for (const block of page.blocks) {
-      const paragraph = block.sourceBlock;
-      if (
-        paragraph.type !== "paragraph" ||
-        !indexed.has(paragraph.id) ||
-        !block.layout
-      )
-        continue;
-      const text = paragraph.runs.map((r) => r.text).join("");
-      const start = block.layout.startOffset ?? 0;
-      const end = block.layout.endOffset ?? start + block.layout.text.length;
-      if (
-        start !== 0 ||
-        end !== getParagraphLength(paragraph) ||
-        block.layout.text.length !== text.length
-      ) {
-        located.set(paragraph.id, -1);
-        positioned.set(paragraph.id, -1);
-        continue;
-      }
-      if (positioned.has(paragraph.id)) positioned.set(paragraph.id, -1);
-      else positioned.set(paragraph.id, page.index);
-      if (block.layout.text !== text || located.has(paragraph.id))
-        located.set(paragraph.id, -1);
-      else located.set(paragraph.id, page.index);
-    }
-  }
   const labels = buildListLabels(document);
   const entries: Entry[] = [];
   const unqualified = new Set<string>();
   for (const [ordinal, p] of paragraphs.entries()) {
-    const pageIndex = located.get(p.id);
+    const pageIndex = context.wholeParagraphPage(p.id, true);
     const sound = !unsupported && pageIndex !== undefined && pageIndex >= 0;
     const effectiveList = resolveParagraphList(p, styles);
     const number =
@@ -285,7 +247,7 @@ export function createStyleRefIndex(
     if (unsupported) return undefined;
     const requested = target(name),
       ordinal = indexed.get(paragraphId),
-      pageIndex = positioned.get(paragraphId);
+      pageIndex = context.wholeParagraphPage(paragraphId);
     if (
       !requested ||
       unqualified.has(requested) ||

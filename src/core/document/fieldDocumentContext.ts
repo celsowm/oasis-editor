@@ -3,28 +3,30 @@ import type {
   EditorDocument,
   EditorLayoutDocument,
   EditorParagraphNode,
+  EditorTableNode,
 } from "@/core/model.js";
 import {
   getDocumentSections,
   getParagraphText,
   getParagraphLength,
 } from "@/core/model.js";
+import { buildSegmentTable, buildTableCellLayout } from "@/core/tableLayout.js";
+import { collectBodyFieldParagraphs } from "./bodyFieldParagraphs.js";
 import type { FieldEvaluationContext } from "./fieldEvaluation.js";
 
 /** Typed projection returned by `createDocumentFieldContext`. */
 export interface DocumentFieldContext {
   bookmarkText: (name: string) => string | null | undefined;
   bookmarkPage: (name: string) => number | null | undefined;
+  wholeParagraphPage: (
+    paragraphId: string,
+    requireSourceText?: boolean,
+  ) => number | undefined;
   pageIndexAt: (paragraphId: string, offset: number) => number | undefined;
   forPage: (pageIndex: number) => FieldEvaluationContext;
   forPosition: (paragraphId: string, offset: number) => FieldEvaluationContext;
 }
 
-interface BodyEntry {
-  paragraph: EditorParagraphNode;
-  sectionIndex: number;
-  blockOrdinal: number;
-}
 interface PageSegment {
   pageIndex: number;
   start: number;
@@ -44,17 +46,10 @@ export function createDocumentFieldContext(
   layout?: EditorLayoutDocument,
 ): DocumentFieldContext {
   const sections = getDocumentSections(document);
-  const body: BodyEntry[] = [];
+  const body = collectBodyFieldParagraphs(document);
   const bodyIndex = new Map<string, number>();
-  let ordinal = 0;
-  for (const [sectionIndex, section] of sections.entries()) {
-    for (const block of section.blocks) {
-      if (block.type === "paragraph") {
-        bodyIndex.set(block.id, body.length);
-        body.push({ paragraph: block, sectionIndex, blockOrdinal: ordinal });
-      }
-      ordinal++;
-    }
+  for (const [index, { paragraph }] of body.entries()) {
+    bodyIndex.set(paragraph.id, bodyIndex.has(paragraph.id) ? -1 : index);
   }
   const bookmarks = new Map<string, EditorBookmark | null>();
   for (const bookmark of Object.values(document.bookmarks?.items ?? {})) {
@@ -80,7 +75,7 @@ export function createDocumentFieldContext(
       end = bookmark.end ?? start;
     const first = bodyIndex.get(start.paragraphId),
       last = bodyIndex.get(end.paragraphId);
-    if (first === undefined || last === undefined || first > last)
+    if (first === undefined || last === undefined || first < 0 || first > last)
       return undefined;
     const a = body[first]!,
       b = body[last]!;
@@ -90,9 +85,8 @@ export function createDocumentFieldContext(
       (first === last && start.offset > end.offset)
     )
       return undefined;
-    // Do not flatten an intervening table or evaluate field-dependent text
-    // recursively. Those ranges need their own story/dependency policy.
-    if (b.blockOrdinal - a.blockOrdinal !== last - first) return undefined;
+    // A bookmark may span sections but cannot cross cell or table boundaries.
+    if (a.scope !== b.scope) return undefined;
     const pieces: string[] = [];
     for (let i = first; i <= last; i++) {
       const p = body[i]!.paragraph;
@@ -143,6 +137,35 @@ export function createDocumentFieldContext(
       (p.sectionIndex ?? 0) < sections.length &&
       (i === 0 || (pages[i - 1]!.sectionIndex ?? 0) <= (p.sectionIndex ?? 0)),
   );
+  const addSegment = (id: string, segment: PageSegment): void => {
+    const group = segments.get(id) ?? [];
+    group.push(segment);
+    segments.set(id, group);
+  };
+  const addTableSegments = (
+    table: EditorTableNode,
+    pageIndex: number,
+  ): void => {
+    for (const { cell } of buildTableCellLayout(table)) {
+      for (const block of cell.blocks) {
+        if (block.type === "table") {
+          addTableSegments(block, pageIndex);
+          continue;
+        }
+        const entry = body[bodyIndex.get(block.id) ?? -1];
+        if (!entry) continue;
+        // Sliced cell paragraphs are copies without a complete source range.
+        // Repeated headers have multiple occurrences and fail coverage below.
+        const text = getParagraphText(block);
+        addSegment(block.id, {
+          pageIndex,
+          start: 0,
+          end: entry.paragraph === block ? text.length : -1,
+          text,
+        });
+      }
+    }
+  };
   for (const page of pages) {
     const sectionIndex =
       page.sectionIndex ?? (sections.length === 1 ? 0 : undefined);
@@ -153,6 +176,13 @@ export function createDocumentFieldContext(
       sectionPages.set(sectionIndex, group);
     }
     for (const block of page.blocks) {
+      if (block.sourceBlock.type === "table") {
+        const table = block.tableSegment
+          ? buildSegmentTable(block.sourceBlock, block.tableSegment)
+          : block.sourceBlock;
+        addTableSegments(table, page.index);
+        continue;
+      }
       if (
         block.blockType !== "paragraph" ||
         !block.layout ||
@@ -162,9 +192,12 @@ export function createDocumentFieldContext(
       const p = block.layout;
       const start = p.startOffset ?? 0,
         end = p.endOffset ?? start + p.text.length;
-      const group = segments.get(p.paragraphId) ?? [];
-      group.push({ pageIndex: page.index, start, end, text: p.text });
-      segments.set(p.paragraphId, group);
+      addSegment(p.paragraphId, {
+        pageIndex: page.index,
+        start,
+        end,
+        text: p.text,
+      });
     }
   }
   if (simpleSections && validPageOrder) {
@@ -191,33 +224,49 @@ export function createDocumentFieldContext(
     }
   }
 
+  function coveredSegments(
+    paragraphId: string,
+    requireSourceText: boolean,
+  ): PageSegment[] | undefined {
+    const paragraph = body[bodyIndex.get(paragraphId) ?? -1]?.paragraph;
+    const group = segments.get(paragraphId);
+    if (!paragraph || !group?.length) return undefined;
+    const source = requireSourceText ? getParagraphText(paragraph) : undefined;
+    let cursor = 0;
+    for (const segment of group) {
+      if (
+        segment.start !== cursor ||
+        segment.end < segment.start ||
+        segment.end - segment.start !== segment.text.length ||
+        (source !== undefined &&
+          segment.text !== source.slice(segment.start, segment.end))
+      )
+        return undefined;
+      cursor = segment.end;
+    }
+    return cursor === getParagraphLength(paragraph) ? group : undefined;
+  }
+
+  // The painter can substitute a same-length result. F9 needs its physical
+  // page, whereas bookmark offsets require exact source text.
+  function wholeParagraphPage(
+    paragraphId: string,
+    requireSourceText = false,
+  ): number | undefined {
+    const group = coveredSegments(paragraphId, requireSourceText);
+    if (group?.length !== 1) return undefined;
+    return group[0]!.pageIndex;
+  }
+
   function pageIndexAt(
     paragraphId: string,
     offset: number,
   ): number | undefined {
-    const bodyPos = bodyIndex.get(paragraphId);
-    if (bodyPos === undefined) return undefined;
-    const p = body[bodyPos]!.paragraph;
-    if (!validOffset(p, offset)) return undefined;
-    const group = segments.get(paragraphId);
-    if (!group?.length) return undefined;
-    const source = getParagraphText(p);
-    // On a split paragraph, offsets must refer to the source text, not a
-    // projected field result with different length. Verify complete coverage.
-    let cursor = 0;
-    for (const s of group) {
-      if (
-        s.start !== cursor ||
-        s.end < s.start ||
-        s.text !== source.slice(s.start, s.end)
-      )
-        return undefined;
-      cursor = s.end;
-    }
-    if (cursor !== source.length) return undefined;
+    const group = coveredSegments(paragraphId, true);
+    if (!group || !Number.isInteger(offset) || offset < 0) return undefined;
     const result =
       group.find((s) => s.start <= offset && offset < s.end) ??
-      (offset === source.length ? group.at(-1) : undefined);
+      (offset === group.at(-1)?.end ? group.at(-1) : undefined);
     return result?.pageIndex;
   }
   function bookmarkPage(name: string): number | null | undefined {
@@ -266,11 +315,18 @@ export function createDocumentFieldContext(
           }
         : forPage(index);
     const sectionIndex =
-      entry === undefined ? undefined : body[entry]!.sectionIndex;
+      entry === undefined ? undefined : body[entry]?.sectionIndex;
     return {
       ...context,
       sectionNumber: sectionIndex === undefined ? undefined : sectionIndex + 1,
     };
   }
-  return { bookmarkText, bookmarkPage, pageIndexAt, forPage, forPosition };
+  return {
+    bookmarkText,
+    bookmarkPage,
+    pageIndexAt,
+    wholeParagraphPage,
+    forPage,
+    forPosition,
+  };
 }

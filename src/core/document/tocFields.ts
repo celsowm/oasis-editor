@@ -4,7 +4,7 @@ import type {
   EditorLayoutDocument,
   EditorParagraphNode,
 } from "@/core/model.js";
-import { getDocumentSections } from "@/core/model.js";
+import { getBlockParagraphs, getDocumentSections } from "@/core/model.js";
 import { buildFieldStoryGraph } from "@/core/document/fieldStoryGraph.js";
 import { parseFieldInstruction } from "@/ooxml/word/fieldInstruction.js";
 import { createDocumentFieldContext } from "@/core/document/fieldDocumentContext.js";
@@ -378,9 +378,8 @@ export function createTocPageNumberResolver(
   const sections = getDocumentSections(document);
   const owners = new Map<string, number | null>();
   sections.forEach((section, s) => {
-    for (const block of section.blocks) {
-      if (block.type !== "paragraph") continue;
-      owners.set(block.id, owners.has(block.id) ? null : s);
+    for (const paragraph of section.blocks.flatMap(getBlockParagraphs)) {
+      owners.set(paragraph.id, owners.has(paragraph.id) ? null : s);
     }
   });
   return (

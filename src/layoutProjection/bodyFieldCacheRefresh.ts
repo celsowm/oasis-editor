@@ -7,9 +7,11 @@ import type {
 } from "@/core/model.js";
 import {
   getActiveZone,
+  getBlockParagraphs,
   getDocumentSections,
-  getParagraphLength,
 } from "@/core/model.js";
+import { collectBodyFieldParagraphs } from "@/core/document/bodyFieldParagraphs.js";
+import { replaceParagraphsInBlocks } from "@/core/document/blockReplacement.js";
 import { createDocumentFieldContext } from "@/core/document/fieldDocumentContext.js";
 import { createStyleRefIndex } from "@/core/document/styleReference.js";
 import {
@@ -39,7 +41,6 @@ interface RunEdit {
   text: string;
 }
 interface ParagraphEdit {
-  paragraph: EditorParagraphNode;
   edits: RunEdit[];
 }
 interface Anchor {
@@ -257,12 +258,10 @@ export function refreshBodyFieldCaches(
     updatedFields: 0,
   });
   const sections = getDocumentSections(original.document);
-  const blocks = sections.flatMap((s) => s.blocks);
+  const body = collectBodyFieldParagraphs(original.document);
   if (
     original.trackChangesEnabled ||
     getActiveZone(original) !== "main" ||
-    Object.keys(original.document.footnotes?.items ?? {}).length ||
-    Object.keys(original.document.endnotes?.items ?? {}).length ||
     sections.some(
       (s, i) =>
         i > 0 &&
@@ -271,16 +270,21 @@ export function refreshBodyFieldCaches(
           s.breakType,
         ),
     ) ||
-    blocks.some((b) => b.type !== "paragraph") ||
-    new Set(blocks.map((b) => b.id)).size !== blocks.length
+    new Set(body.map(({ paragraph }) => paragraph.id)).size !== body.length
   )
     return fallback("unsupported", 0);
   let candidates = new Map<string, FieldProjectionCandidate[]>();
-  indexFieldStory(blocks, candidates);
+  const stories = new Map<number, EditorParagraphNode[]>();
+  for (const { scope: owner, paragraph } of body) {
+    const story = stories.get(owner) ?? [];
+    story.push(paragraph);
+    stories.set(owner, story);
+  }
+  for (const story of stories.values()) indexFieldStory(story, candidates);
   if (scope === "selection")
     candidates = selectedCandidates(
       original,
-      blocks as EditorParagraphNode[],
+      body.map(({ paragraph }) => paragraph),
       candidates,
     );
   if (!candidates.size) return fallback("unchanged", 0);
@@ -291,48 +295,18 @@ export function refreshBodyFieldCaches(
   const signatures = new Set<string>();
   for (let pass = 1; pass <= MAX_PASSES; pass++) {
     const context = createDocumentFieldContext(state.document, layout);
-    const styleRefs = createStyleRefIndex(state.document, layout);
+    const styleRefs = createStyleRefIndex(state.document, layout, context);
     const currentSections = getDocumentSections(state.document);
     const anchors = collectAnchors(state);
-    const pageByParagraph = new Map<string, number | null>();
-    const coverage = new Map<string, number>();
-    for (const page of layout.pages) {
-      for (const block of page.blocks) {
-        if (block.sourceBlock.type !== "paragraph" || !block.layout) continue;
-        const id = block.sourceBlock.id;
-        const start = block.layout.startOffset ?? 0;
-        const end = block.layout.endOffset ?? start + block.layout.text.length;
-        const prior = coverage.get(id) ?? 0;
-        if (
-          start !== prior ||
-          end < start ||
-          end - start !== block.layout.text.length ||
-          end > getParagraphLength(block.sourceBlock)
-        ) {
-          pageByParagraph.set(id, null);
-          continue;
-        }
-        coverage.set(id, end);
-        if (!pageByParagraph.has(id)) pageByParagraph.set(id, page.index);
-        else if (pageByParagraph.get(id) !== page.index)
-          pageByParagraph.set(id, null);
-      }
-    }
     const edits = new Map<string, ParagraphEdit>();
     const qualified = new Set<string>();
     const signature: string[] = [];
     for (const section of currentSections) {
-      for (const p of section.blocks) {
-        if (p.type !== "paragraph" || !safeParagraph(p)) continue;
-        const group = candidates.get(p.id),
-          pageIndex = pageByParagraph.get(p.id);
-        if (
-          !group ||
-          pageIndex === null ||
-          pageIndex === undefined ||
-          coverage.get(p.id) !== getParagraphLength(p)
-        )
-          continue;
+      for (const p of section.blocks.flatMap(getBlockParagraphs)) {
+        const group = candidates.get(p.id);
+        if (!group || !safeParagraph(p)) continue;
+        const pageIndex = context.wholeParagraphPage(p.id);
+        if (pageIndex === undefined) continue;
         const fieldContext = context.forPage(pageIndex);
         const offsets: number[] = [];
         let offset = 0;
@@ -419,7 +393,7 @@ export function refreshBodyFieldCaches(
             continue;
           qualified.add(key);
           if (result.text === run.text) continue;
-          const entry = edits.get(p.id) ?? { paragraph: p, edits: [] };
+          const entry = edits.get(p.id) ?? { edits: [] };
           entry.edits.push({
             runIndex,
             runId: run.id,
@@ -447,21 +421,25 @@ export function refreshBodyFieldCaches(
     signatures.add(sig);
     for (const entry of edits.values())
       entry.edits.sort((a, b) => a.start - b.start);
+    const updateParagraph = (p: EditorParagraphNode): EditorParagraphNode => {
+      const change = edits.get(p.id);
+      if (!change) return p;
+      const byRun = new Map(change.edits.map((e) => [e.runIndex, e.text]));
+      return {
+        ...p,
+        runs: p.runs.map((run, i) =>
+          byRun.has(i) ? { ...run, text: byRun.get(i)! } : run,
+        ),
+      };
+    };
     const document: EditorDocument = {
       ...state.document,
       sections: currentSections.map((section) => ({
         ...section,
-        blocks: section.blocks.map((p) => {
-          const change = edits.get(p.id);
-          if (p.type !== "paragraph" || !change) return p;
-          const byRun = new Map(change.edits.map((e) => [e.runIndex, e.text]));
-          return {
-            ...p,
-            runs: p.runs.map((run, i) =>
-              byRun.has(i) ? { ...run, text: byRun.get(i)! } : run,
-            ),
-          };
-        }),
+        blocks: replaceParagraphsInBlocks(
+          section.blocks,
+          section.blocks.flatMap(getBlockParagraphs).map(updateParagraph),
+        ),
       })),
       bookmarks: mapRegistry(state.document.bookmarks, edits),
       comments: mapRegistry(state.document.comments, edits),

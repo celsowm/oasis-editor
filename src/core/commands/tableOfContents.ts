@@ -11,7 +11,6 @@ import {
   getActiveSectionIndex,
   getActiveZone,
   getBlockParagraphs,
-  getDocumentParagraphs,
   getDocumentSections,
   getParagraphText,
   paragraphOffsetToPosition,
@@ -63,6 +62,12 @@ export type TocPageNumberResolver = (
   tc?: TcOccurrence,
 ) => number | string | undefined;
 
+function bodyParagraphs(state: EditorState): EditorParagraphNode[] {
+  return getDocumentSections(state.document).flatMap((section) =>
+    section.blocks.flatMap(getBlockParagraphs),
+  );
+}
+
 /**
  * Collect heading paragraphs (levels 1..maxLevel) in document order. Headings
  * are detected case-insensitively via {@link getHeadingLevel}, so both the
@@ -73,7 +78,7 @@ export function collectTocHeadings(
   maxLevel = DEFAULT_TOC_MAX_LEVEL,
 ): TocHeading[] {
   const headings: TocHeading[] = [];
-  for (const paragraph of getDocumentParagraphs(state.document)) {
+  for (const paragraph of bodyParagraphs(state)) {
     const level = getHeadingLevel(paragraph.style?.styleId);
     if (level === null || level > maxLevel) continue;
     const text = getParagraphText(paragraph).trim();
@@ -205,7 +210,7 @@ export function collectQualifiedTocHeadings(
         cacheIds.add(b.id);
   }
   const headings: TocHeading[] = [];
-  for (const p of getDocumentParagraphs(state.document)) {
+  for (const p of bodyParagraphs(state)) {
     const id = p.style?.styleId;
     const custom = id === undefined ? undefined : mapped.get(id);
     // With the outline switch, the effective paragraph level (including
@@ -463,9 +468,7 @@ export function updateTableOfContents(
 
   const headings = collectQualifiedTocHeadings(state, region, maxLevel);
   if (!headings) return state;
-  const byId = new Map(
-    getDocumentParagraphs(state.document).map((p) => [p.id, p]),
-  );
+  const byId = new Map(bodyParagraphs(state).map((p) => [p.id, p]));
   if (
     headings.some((h) => {
       const p = byId.get(h.id);
