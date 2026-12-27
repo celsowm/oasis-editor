@@ -363,9 +363,10 @@ Hidden groups, inherited paint and combinations that shear a label still
 reject the complete scene. Group count, nesting depth, leaf count and
 transformed coordinates are bounded. The
 projected leaves retain presentation/logical IDs, explicit stroke/fill and
-transformed text frames. The source edit contract remains deliberately flat:
-group-containing caches are read-only, and exact authored conversion is still
-required independently. DOCX roundtrip preserves all related source bytes.
+transformed text frames. The source edit contract at this slice remained flat:
+group-containing caches were read-only until the grouped label slice below
+qualified them. Exact authored conversion is still required independently.
+DOCX roundtrip preserves all related source bytes.
 
 Reproduction of the independently constructed, schema-native nested group
 fixture (not a copied Word document):
@@ -389,3 +390,23 @@ corpus contains 80 diagram parts including 16 caches and 16 extension elements.
 The extended SDK corpus now explicitly includes the palette, reordered and
 grouped fixtures, with its strict expected-file inventory and zero-diagnostic
 requirement intact.
+
+### Grouped source label editing
+
+Validated recursive group caches now expose the same bounded plain-label edits
+as flat caches, in depth-first paint order. The source planner walks `sp` leaves
+inside nested `grpSp` containers only after `resolveSmartArtCachedScene`
+accepts the complete group tree; it still requires one matching logical point,
+presentation point and `presOf` relation per label, matching logical/cached
+text, and unambiguous owner-local five-part storage. Edits splice only the
+logical `dgm:t/a:t` and nested cached `dsp:txBody` text character data, leaving
+group wrappers, frames, transforms, geometry, relationships and the other three
+diagram parts byte-identical. Stale, hidden or otherwise unsupported group
+caches remain read-only.
+
+The grouped fixture edits labels in the double-nested group, the outer group
+and at the top level in one staged transaction. Tests verify independent
+preview scene and PDF before export, exact two-part XML replacements, immutable
+original source parts, DOCX reimport with all labels preserved, and PDF text
+after reimport. This remains an Oasis source-preserving edit contract, not a
+Word desktop recalculation or visual-parity claim.

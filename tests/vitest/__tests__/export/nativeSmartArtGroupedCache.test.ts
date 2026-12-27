@@ -9,7 +9,11 @@ import {
   getParagraphs,
   paragraphOffsetToPosition,
 } from "@/core/model.js";
-import { getSelectedImportedSmartArtTextNodes } from "@/core/commands/nativeSmartArtSourceText.js";
+import {
+  getSelectedImportedSmartArtTextNodes,
+  resolveSmartArtTextPreviewSource,
+} from "@/core/commands/nativeSmartArtSourceText.js";
+import { getSelectedSmartArtNodeOrder } from "@/core/commands/nativeSmartArtSelection.js";
 import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
 import { exportEditorDocumentToPdfBlob } from "@/export/pdf/exportEditorDocumentToPdf.js";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
@@ -19,6 +23,10 @@ import {
   resolveSmartArtCachedScene,
 } from "@/ooxml/word/nativeSmartArtSource.js";
 import { hitTestCachedSmartArtNode } from "@/ooxml/word/smartArtCachedHitTest.js";
+import {
+  listSourceSmartArtTextNodes,
+  planSourceSmartArtTextEdit,
+} from "@/ooxml/word/nativeSmartArtTextEdit.js";
 import { paintCachedSmartArt } from "@/ui/canvas/canvasNativeSmartArtPainter.js";
 import {
   buildGroupedSmartArtFixture,
@@ -108,8 +116,6 @@ describe("nested imported SmartArt drawing groups", () => {
     expect(
       hitTestCachedSmartArtNode(scene, pos, new Set([root.logicalId])),
     ).toBe(root.logicalId);
-    // No grouped source label is eligible for a mutation just because its
-    // geometry is now understood.
     const state = createEditorStateFromDocument(doc),
       p = getParagraphs(state)[0]!;
     const selected = {
@@ -120,13 +126,9 @@ describe("nested imported SmartArt drawing groups", () => {
       },
     };
     expect(resolveConvertibleSmartArt(source, run)).toBeUndefined();
-    expect(getSelectedImportedSmartArtTextNodes(selected)).toEqual([]);
     expect(
-      setNativeSmartArtNodeText(selected, {
-        nodeId: root.logicalId,
-        text: "Unsafe change",
-      }),
-    ).toBe(selected);
+      getSelectedImportedSmartArtTextNodes(selected).map((n) => n.text),
+    ).toEqual(["Headings", "First", "Second", "Third"]);
     const fillText = vi.fn(),
       moveTo = vi.fn();
     const ctx = new Proxy({} as CanvasRenderingContext2D, {
@@ -170,6 +172,191 @@ describe("nested imported SmartArt drawing groups", () => {
       );
     }
   }, 20000);
+
+  it("edits nested and top-level grouped labels and synchronizes data and drawing through DOCX roundtrip", async () => {
+    const { doc, source, run, input } = await fixture();
+    const originalZip = await JSZip.loadAsync(input);
+    const dataPath = "word/diagrams/data1.xml";
+    const originalData = await originalZip.file(dataPath)!.async("string");
+    const originalCache = await originalZip.file(CACHE)!.async("string");
+    const paragraph = getDocumentParagraphs(doc).find((p) =>
+      p.runs.some(
+        (r) => r.kind === "opaque" && r.opaque.objectKind === "diagram",
+      ),
+    )!;
+    const state = createEditorStateFromDocument(doc);
+    const selected = {
+      ...state,
+      selection: {
+        anchor: paragraphOffsetToPosition(paragraph, 0),
+        focus: paragraphOffsetToPosition(paragraph, 1),
+      },
+    };
+    const nodes = getSelectedImportedSmartArtTextNodes(selected);
+    expect(nodes.map((n) => n.text)).toEqual([
+      "Headings",
+      "First",
+      "Second",
+      "Third",
+    ]);
+    expect(getSelectedSmartArtNodeOrder(selected)).toEqual(
+      nodes.map((n) => n.id),
+    );
+    const [headings, , second, third] = nodes;
+    const before = resolveSmartArtCachedScene(source, run)!;
+    const firstEdit = setNativeSmartArtNodeText(selected, {
+      nodeId: headings!.id,
+      text: "Raiz & <A>",
+    });
+    const secondEdit = setNativeSmartArtNodeText(firstEdit, {
+      nodeId: second!.id,
+      text: "Revisão",
+    });
+    const edited = setNativeSmartArtNodeText(secondEdit, {
+      nodeId: third!.id,
+      text: "Fim",
+    });
+    expect(edited.document.sourcePackage).toBe(source);
+    expect(edited.document.nativeSmartArtTextIntent?.edits).toEqual([
+      { nodeId: headings!.id, text: "Raiz & <A>" },
+      { nodeId: second!.id, text: "Revisão" },
+      { nodeId: third!.id, text: "Fim" },
+    ]);
+    expect(
+      getSelectedImportedSmartArtTextNodes(edited).map((n) => n.text),
+    ).toEqual(["Raiz & <A>", "First", "Revisão", "Fim"]);
+
+    // Preview derives both changed parts without mutating the original source
+    // or the group geometry.
+    const preview = resolveSmartArtTextPreviewSource(
+      edited.document,
+      paragraph.id,
+      run,
+    );
+    const scene = resolveSmartArtCachedScene(preview, run)!;
+    expect(scene.shapes.map((s) => s.text?.paragraphs[0]?.text)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      "Raiz & <A>",
+      "First",
+      "Revisão",
+      "Fim",
+    ]);
+    expect(scene.shapes.map((s) => s.path)).toEqual(
+      before.shapes.map((s) => s.path),
+    );
+    expect(scene.shapes.map((s) => s.text?.box)).toEqual(
+      before.shapes.map((s) => s.text?.box),
+    );
+    const previewPdf = Buffer.from(
+      await (
+        await exportEditorDocumentToPdfBlob(edited.document)
+      ).arrayBuffer(),
+    );
+    const previewText = extractPdfPages(previewPdf)
+      .flatMap((p) => p.lines.map((l) => l.text))
+      .join(" ");
+    for (const label of ["Raiz & <A>", "Revisão", "Fim"])
+      expect(previewText).toContain(label);
+
+    const output = await exportEditorDocumentToDocxPreservingSource(
+      edited.document,
+    );
+    const zip = await JSZip.loadAsync(output);
+    let expectedData = originalData,
+      expectedCache = originalCache;
+    for (const [from, to] of [
+      [">Headings<", ">Raiz &amp; &lt;A&gt;<"],
+      [">Second<", ">Revisão<"],
+      [">Third<", ">Fim<"],
+    ] as const) {
+      expect(expectedData).toContain(from);
+      expect(expectedCache).toContain(from);
+      expectedData = expectedData.replace(from, to);
+      expectedCache = expectedCache.replace(from, to);
+    }
+    expect(await zip.file(dataPath)!.async("string")).toBe(expectedData);
+    expect(await zip.file(CACHE)!.async("string")).toBe(expectedCache);
+    for (const name of ["layout", "colors", "style"]) {
+      const path = `word/diagrams/${name}1.xml`;
+      expect(await zip.file(path)!.async("string")).toBe(
+        await originalZip.file(path)!.async("string"),
+      );
+    }
+    expect(source.parts[dataPath]!.data).toBe(originalData);
+    expect(source.parts[CACHE]!.data).toBe(originalCache);
+
+    const reimported = await imported(output);
+    const reimportedParagraph = getDocumentParagraphs(reimported.doc).find(
+      (p) =>
+        p.runs.some(
+          (r) => r.kind === "opaque" && r.opaque.objectKind === "diagram",
+        ),
+    )!;
+    const reimportedState = createEditorStateFromDocument(reimported.doc);
+    const reimportedSelected = {
+      ...reimportedState,
+      selection: {
+        anchor: paragraphOffsetToPosition(reimportedParagraph, 0),
+        focus: paragraphOffsetToPosition(reimportedParagraph, 1),
+      },
+    };
+    expect(
+      getSelectedImportedSmartArtTextNodes(reimportedSelected).map(
+        (n) => n.text,
+      ),
+    ).toEqual(["Raiz & <A>", "First", "Revisão", "Fim"]);
+    const reimportedScene = resolveSmartArtCachedScene(
+      reimported.source,
+      reimported.run,
+    )!;
+    expect(
+      reimportedScene.shapes.flatMap(
+        (s) => s.text?.paragraphs.map((p) => p.text) ?? [],
+      ),
+    ).toEqual(["Raiz & <A>", "First", "Revisão", "Fim"]);
+    const reimportedPdf = Buffer.from(
+      await (await exportEditorDocumentToPdfBlob(reimported.doc)).arrayBuffer(),
+    );
+    const reimportedText = extractPdfPages(reimportedPdf)
+      .flatMap((p) => p.lines.map((l) => l.text))
+      .join(" ");
+    for (const label of ["Raiz & <A>", "Revisão", "Fim"])
+      expect(reimportedText).toContain(label);
+  }, 30000);
+
+  it("keeps stale or unsupported grouped caches read-only", async () => {
+    const { source, run } = await fixture();
+    const first = listSourceSmartArtTextNodes(source, run).find(
+      (n) => n.text === "First",
+    )!;
+    expect(first).toBeTruthy();
+    const stale = structuredClone(source);
+    stale.parts[CACHE]!.data = stale.parts[CACHE]!.data.replace(
+      ">First<",
+      ">Changed<",
+    );
+    expect(
+      listSourceSmartArtTextNodes(stale, run).some((n) => n.id === first.id),
+    ).toBe(false);
+    expect(
+      planSourceSmartArtTextEdit(stale, run, [
+        { nodeId: first.id, text: "Changed" },
+      ]).kind,
+    ).toBe("unsupported");
+    const hidden = structuredClone(source);
+    hidden.parts[CACHE]!.data = hidden.parts[CACHE]!.data.replace(
+      '<dsp:cNvPr id="101" name="Group 101"/>',
+      '<dsp:cNvPr id="101" name="Group 101" hidden="1"/>',
+    );
+    expect(listSourceSmartArtTextNodes(hidden, run)).toEqual([]);
+    expect(
+      planSourceSmartArtTextEdit(hidden, run, [
+        { nodeId: first.id, text: "Changed" },
+      ]).kind,
+    ).toBe("unsupported");
+  });
 
   it("composes reflected and rotated group frames without mirroring glyphs", async () => {
     const { source, run, grouped, input } = await fixture();

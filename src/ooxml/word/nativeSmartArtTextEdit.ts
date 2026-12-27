@@ -269,16 +269,18 @@ function context(
     drawingRoot = parse(drawing.data);
   const points = children(required(dataRoot, DGM, "ptLst"));
   const edges = children(required(dataRoot, DGM, "cxnLst"));
-  const treeChildren = children(required(drawingRoot, DSP, "spTree"));
-  // Recursive group geometry is read-only. Keep the existing flat lexical
-  // text-edit contract; never infer a grouped label mutation from its preview.
-  if (
-    treeChildren.some((s) => s.namespaceURI === DSP && s.localName === "grpSp")
-  )
-    return fail();
-  const shapes = treeChildren.filter(
-    (s) => s.namespaceURI === DSP && s.localName === "sp",
-  );
+  // resolveSmartArtCachedScene has already qualified the complete group tree,
+  // including transforms and nesting limits. Walk the same depth-first leaf
+  // order so nested labels splice their own txBody without touching groups.
+  const shapes: XmlElement[] = [];
+  const collect = (group: XmlElement): void => {
+    for (const item of children(group)) {
+      if (item.namespaceURI !== DSP) continue;
+      if (item.localName === "sp") shapes.push(item);
+      else if (item.localName === "grpSp") collect(item);
+    }
+  };
+  collect(required(drawingRoot, DSP, "spTree"));
   const dataLines = lineOffsets(data.data),
     drawingLines = lineOffsets(drawing.data);
   const targets: Target[] = [];
