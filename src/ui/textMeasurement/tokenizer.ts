@@ -145,6 +145,7 @@ export function buildMeasuredChars(
         offset: char.paragraphOffset,
         width,
         ...(objectHeight !== undefined ? { objectHeight } : {}),
+        ...(fragment.math ? { isMath: true } : {}),
         ...(objectHeight === undefined ? { style: effectiveStyles } : {}),
       };
       if (kern && isText && previousText) {

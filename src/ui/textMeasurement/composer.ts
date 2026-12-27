@@ -28,7 +28,7 @@ import {
   resolveLineFlowBox,
   type LineFlowBox,
 } from "@/core/geometry/lineFlow.js";
-import { getParagraphLineHeight } from "./paragraphLineHeight.js";
+import { resolveParagraphLineMetrics } from "./paragraphLineHeight.js";
 import { prepareTabLayout } from "./tabStops.js";
 import type { EditorResolvedTab } from "@/core/model.js";
 import { commitLine } from "./layoutLine.js";
@@ -222,10 +222,11 @@ export function composeMeasuredParagraphLines(
     verticalMetricsCache.set(offset, metrics);
     return metrics;
   };
-  const lineHeight = getParagraphLineHeight(
+  const { lineHeight, drawingHeight } = resolveParagraphLineMetrics(
     paragraph,
     styles,
     fallbackFontSize,
+    effectiveParagraphStyle,
   );
   const width =
     contentWidth === undefined
@@ -440,7 +441,10 @@ export function composeMeasuredParagraphLines(
         if (char.char === " ") lineSpaceWidth += char.width;
       }
       if (char.objectHeight !== undefined) {
-        lineMaxObjectHeight = Math.max(lineMaxObjectHeight, char.objectHeight);
+        const height = char.isMath
+          ? char.objectHeight
+          : drawingHeight(char.objectHeight);
+        lineMaxObjectHeight = Math.max(lineMaxObjectHeight, height);
       }
       lineEndOffset = char.offset + 1;
       lineSlotLefts.push(lineStartInset + lineWidth);
@@ -599,10 +603,9 @@ export function composeMeasuredParagraphLines(
           continue;
         }
       }
+      flushLine();
+      resetLine(token.chars[0]!.offset);
     }
-
-    flushLine();
-    resetLine(token.chars[0]!.offset);
     layoutFreshWord(token.chars);
   }
 

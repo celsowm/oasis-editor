@@ -13,6 +13,8 @@ import {
   hitTestSmartArtNode,
 } from "@/ooxml/word/nativeSmartArtLayout.js";
 import { layoutSmartArtGeometry } from "@/ooxml/word/smartArtSceneGeometry.js";
+import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
+import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import { drawParagraph } from "@/ui/canvas/canvasParagraphPainter.js";
 import { exportEditorDocumentToPdfBlob } from "@/export/pdf/exportEditorDocumentToPdf.js";
@@ -95,6 +97,59 @@ describe("authored SmartArt shared scene", () => {
       }),
     ).toBeUndefined();
     expect(hitTestSmartArtNode(org, { x: -1, y: 1 })).toBeUndefined();
+  });
+
+  it("paginates consecutive inline diagrams after DOCX reimport without an empty first line", async () => {
+    let state = createEditorStateFromDocument(
+      createEditorDocument([createEditorParagraph("Body text")]),
+    );
+    for (let i = 0; i < 8; i++) {
+      state = insertNativeSmartArtAtSelection(state, {
+        layout: "orgChart",
+        width: 480,
+        height: 288,
+      });
+    }
+    const document = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(state.document),
+    );
+    const { pages } = projectDocumentLayout(document);
+    const lines = pages.map((page) =>
+      page.blocks.flatMap((block) => block.layout?.lines ?? []),
+    );
+    expect(lines.map((page) => page.length)).toEqual([2, 2, 2, 2]);
+    expect(lines.flat().map((line) => line.startOffset)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7,
+    ]);
+    expect(lines[0]![0]!.height).toBeGreaterThan(288);
+    expect(lines[3]![1]!.fragments.at(-1)?.text).toBe("Body text");
+  });
+
+  it("applies drawing height only on the occupied line and respects exact spacing", () => {
+    const paragraph = createEditorParagraph("Text");
+    const state = insertNativeSmartArtAtSelection(
+      createEditorStateFromDocument(createEditorDocument([paragraph])),
+      { layout: "process", width: 480, height: 180 },
+    );
+    const source = state.document.sections![0]!.blocks[0]!;
+    if (source.type !== "paragraph") throw Error("Expected a paragraph");
+    const heights = (lineRule: "auto" | "exact", lineHeight: number) => {
+      const document = createEditorDocument([
+        {
+          ...source,
+          style: { ...source.style, lineRule, lineHeight },
+          runs: [source.runs[0]!, { ...source.runs[1]!, text: "\nText" }],
+        },
+      ]);
+      return projectDocumentLayout(
+        document,
+      ).pages[0]!.blocks[0]!.layout!.lines.map((line) => line.height);
+    };
+    const single = heights("auto", 1);
+    expect(single[0]).toBe(180);
+    expect(single[1]).toBeLessThan(180);
+    expect(heights("auto", 1.5)[0]).toBeCloseTo(180 + single[1]! / 2);
+    expect(heights("exact", 32)).toEqual([32, 32]);
   });
 
   it("reserves inline dimensions and draws actual diagram labels through the paragraph painter and PDF export", async () => {

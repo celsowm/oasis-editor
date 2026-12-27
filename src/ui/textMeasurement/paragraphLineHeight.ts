@@ -3,11 +3,7 @@ import type {
   EditorParagraphNode,
   EditorParagraphStyle,
 } from "@/core/model.js";
-import {
-  getRunImage,
-  resolveEffectiveParagraphStyle,
-  resolveEffectiveTextStyleForParagraph,
-} from "@/core/model.js";
+import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import { PX_PER_POINT } from "./constants.js";
 import { resolveRenderedLineHeightPx } from "./fontMetrics.js";
 
@@ -61,17 +57,14 @@ export function applyLineRule(
   return naturalHeight;
 }
 
-export function getParagraphLineHeight(
+export function resolveParagraphLineMetrics(
   paragraph: EditorParagraphNode,
   styles: Record<string, EditorNamedStyle> | undefined,
   fallbackFontSize: number,
-): number {
-  const paragraphStyle = resolveEffectiveParagraphStyle(
-    paragraph.style,
-    styles,
-  );
+  paragraphStyle: EditorParagraphStyle,
+) {
   const spacing = resolveLineSpacing(paragraphStyle);
-  const lineHeight = spacing.multiplier;
+  const multiplier = spacing.multiplier;
   const lineGridPitch = paragraphStyle.lineGridPitch;
   const snapToGrid = paragraphStyle.snapToGrid !== false;
 
@@ -92,20 +85,9 @@ export function getParagraphLineHeight(
       Math.abs(runTextStyle.baselineShift ?? 0) * PX_PER_POINT;
     const runLineHeight = resolveRenderedLineHeightPx(
       { ...runTextStyle, fontSize },
-      lineHeight,
+      multiplier,
     );
-    // Floating images are painted outside the text flow, so they must not grow
-    // the line height (matches the tokenizer and min-content-width measurement).
-    const image = getRunImage(run);
-    const imageHeight = image && !image.floating ? image.height : 0;
-    const chartHeight = run.kind === "nativeChart" ? run.nativeChart.height : 0;
-    return Math.max(
-      largest,
-      runLineHeight + baselineShiftPx,
-      imageHeight,
-      chartHeight,
-      run.kind === "nativeSmartArt" ? run.nativeSmartArt.height : 0,
-    );
+    return Math.max(largest, runLineHeight + baselineShiftPx);
   }, 0);
 
   const renderedLineHeight = Math.max(
@@ -114,15 +96,28 @@ export function getParagraphLineHeight(
         ...paragraphTextStyle,
         fontSize: paragraphTextStyle.fontSize ?? fallbackFontSize,
       },
-      lineHeight,
+      multiplier,
     ),
     maxRunHeight,
   );
 
-  const ruledLineHeight = applyLineRule(renderedLineHeight, spacing);
+  const height = applyLineRule(renderedLineHeight, spacing);
+  const grid =
+    snapToGrid && lineGridPitch && lineGridPitch > 0 ? lineGridPitch : 0;
+  const snap = (value: number): number =>
+    grid ? Math.ceil(value / grid) * grid : value;
 
-  if (lineGridPitch && lineGridPitch > 0 && snapToGrid) {
-    return Math.ceil(ruledLineHeight / lineGridPitch) * lineGridPitch;
-  }
-  return ruledLineHeight;
+  // Multiple spacing adds a fraction of the font's single-line height
+  // above an inline drawing. Apply it only to the line containing the drawing.
+  const leading =
+    spacing.rule === "auto" && multiplier > 1 && !grid
+      ? renderedLineHeight * (1 - 1 / multiplier)
+      : 0;
+  return {
+    lineHeight: snap(height),
+    drawingHeight: (heightPx: number): number =>
+      spacing.rule === "exact"
+        ? snap(height)
+        : snap(Math.max(height, heightPx + leading)),
+  };
 }

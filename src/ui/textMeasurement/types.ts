@@ -19,6 +19,7 @@ export interface MeasuredChar {
    * objects (which are taken out of flow).
    */
   objectHeight?: number;
+  isMath?: boolean;
   /**
    * Effective text style of the run this char belongs to (shared reference).
    * Used by automatic hyphenation to measure the hyphen glyph and resolve the
