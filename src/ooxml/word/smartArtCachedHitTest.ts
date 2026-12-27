@@ -1,6 +1,7 @@
 // Shared cached-DSP shape hit geometry. Match the Canvas non-zero fill rule
 // and reverse paint order. Cubics are adaptively flattened in local CSS
 // pixels, not the screen-space object bounding rectangle.
+import { rotateVec, toRadians } from "@/core/geometry/objectTransform.js";
 import type { PresetPathSegment } from "@/layoutProjection/presetGeometry/types.js";
 import type {
   CachedSmartArtScene,
@@ -151,13 +152,18 @@ function insideTextFrame(
 ): boolean {
   if (!shape.text?.paragraphs.some((p) => p.text)) return false;
   const b = shape.text.box;
+  const offset = {
+    x: point.x - b.x - b.width / 2,
+    y: point.y - b.y - b.height / 2,
+  };
+  const local = shape.text.rotation
+    ? rotateVec(offset, -toRadians(shape.text.rotation))
+    : offset;
   return (
     b.width > 0 &&
     b.height > 0 &&
-    point.x >= b.x &&
-    point.y >= b.y &&
-    point.x <= b.x + b.width &&
-    point.y <= b.y + b.height
+    Math.abs(local.x) <= b.width / 2 &&
+    Math.abs(local.y) <= b.height / 2
   );
 }
 

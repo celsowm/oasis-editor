@@ -14,6 +14,12 @@ import {
   DIAGRAM_NS as DGM,
   DRAWING_NS as A,
 } from "./smartArtDiagramData.js";
+import {
+  composeGroupOrientation,
+  orientGroupPath,
+  orientGroupTextFrame,
+  type GroupOrientation,
+} from "./smartArtGroupGeometry.js";
 import type { SmartArtBox } from "./smartArtSceneGeometry.js";
 
 export interface CachedSmartArtText {
@@ -30,6 +36,7 @@ export interface CachedSmartArtText {
     after: number;
   }[];
   box: SmartArtBox;
+  rotation?: number;
   anchor: "t" | "ctr" | "b";
   wrap: boolean;
 }
@@ -191,6 +198,7 @@ function explicitPaint(
 }
 
 interface Transform {
+  orientation?: GroupOrientation;
   sx: number;
   sy: number;
   x: number;
@@ -268,15 +276,12 @@ function rootTransform(
   };
 }
 
-/** Compose a nested group with the already projected parent coordinate
- * system. Only positive uniform group scaling/translation is qualified: a
- * nonuniform local group transform can distort glyphs and stroke widths.
- * Root fitting retains the existing independent axes. */
+/** Group extents map the child frame into the parent before flipping and
+ * rotating about the group's center. Keep the source paint order intact. */
 function nestedGroupTransform(group: XmlElement, parent: Transform): Transform {
   only(group, A, ["xfrm"]);
   if (attr(group, "bwMode") && attr(group, "bwMode") !== "auto") return fail();
   const xfrm = requireChild(group, A, "xfrm");
-  noRotation(xfrm);
   only(xfrm, A, ["off", "ext", "chOff", "chExt"]);
   const off = requireChild(xfrm, A, "off"),
     ext = requireChild(xfrm, A, "ext"),
@@ -289,9 +294,6 @@ function nestedGroupTransform(group: XmlElement, parent: Transform): Transform {
   if (w <= 0 || h <= 0 || childW <= 0 || childH <= 0) return fail();
   const scaleX = w / childW,
     scaleY = h / childH;
-  // Allow negligible arithmetic roundoff only, not anisotropic local scales.
-  if (Math.abs(scaleX - scaleY) > Math.max(scaleX, scaleY) * 1e-12)
-    return fail();
   const sx = parent.sx * scaleX,
     sy = parent.sy * scaleY;
   const translatedX = (integer(off, "x") - parent.x) * parent.sx;
@@ -306,7 +308,21 @@ function nestedGroupTransform(group: XmlElement, parent: Transform): Transform {
   const x = integer(chOff, "x") - translatedX / sx,
     y = integer(chOff, "y") - translatedY / sy;
   if (![x, y].every(Number.isFinite)) return fail();
-  return { sx, sy, x, y };
+  const orientation = composeGroupOrientation(
+    parent.orientation,
+    {
+      x: translatedX,
+      y: translatedY,
+      width: w * parent.sx,
+      height: h * parent.sy,
+    },
+    parent.sx,
+    parent.sy,
+    integer(xfrm, "rot", 0) / 60_000,
+    bool(xfrm, "flipH"),
+    bool(xfrm, "flipV"),
+  );
+  return { sx, sy, x, y, orientation };
 }
 
 interface CachedShapeElement {
@@ -486,6 +502,9 @@ function textBody(
     width: Math.max(0, frame.width - left - right),
     height: Math.max(0, frame.height - top - bottom),
   };
+  const frameTransform = t.orientation
+    ? orientGroupTextFrame(textBox, t.orientation)
+    : undefined;
   const fontRef = child(child(shape, DSP, "style"), A, "fontRef");
   const fontIndex = attr(fontRef, "idx");
   const familyDefault =
@@ -537,7 +556,11 @@ function textBody(
         (attr(rPr, "strike") && attr(rPr, "strike") !== "noStrike")
       )
         return fail();
-      const size = (integer(rPr, "sz") / 75) * t.sy * 9525;
+      const size =
+        (integer(rPr, "sz") / 75) *
+        t.sy *
+        9525 *
+        (frameTransform?.fontScale ?? 1);
       if (size < 1 || size > 500) return fail();
       const family = attr(child(rPr, A, "latin"), "typeface") || familyDefault;
       const fill = child(rPr, A, "solidFill");
@@ -564,7 +587,13 @@ function textBody(
     if (style) paragraphs.push({ text, ...style });
     else if (children(p).some((x) => x.localName === "r")) fail();
   }
-  return { paragraphs, box: textBox, anchor, wrap: wrap === "square" };
+  return {
+    paragraphs,
+    box: frameTransform?.box ?? textBox,
+    ...(frameTransform?.rotation ? { rotation: frameTransform.rotation } : {}),
+    anchor,
+    wrap: wrap === "square",
+  };
 }
 
 export function projectSmartArtCachedScene(
@@ -680,7 +709,7 @@ export function projectSmartArtCachedScene(
       shapes.push({
         modelId,
         logicalId,
-        path: pathInfo.path,
+        path: orientGroupPath(pathInfo.path, t.orientation),
         fill: pathInfo.suppressFill ? undefined : fill,
         stroke: pathInfo.suppressStroke ? undefined : stroke,
         lineWidth,
