@@ -18617,11 +18617,22 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 		return JSON.stringify([e, t]);
 	}
 	function zp(e) {
-		const t = [], n = [], r = (e, o) => {
-			for (const i of e) if ("paragraph" === i.type) t.push(i), n.push(o);
-			else for (const e of i.rows) for (const t of e.cells) r(t.blocks, "cell:" + t.id);
-		};
-		return Fe(e).forEach((e, t) => r(e.blocks, "body:" + t)), function(e, t, n) {
+		const t = function(e) {
+			const t = [];
+			let n = 0;
+			const r = (e, o) => {
+				for (const i of e) if ("paragraph" !== i.type) {
+					for (const e of i.rows) for (const t of e.cells) n++, r(t.blocks, o);
+					n++;
+				} else t.push({
+					paragraph: i,
+					sectionIndex: o,
+					scope: n
+				});
+			};
+			return Fe(e).forEach((e, t) => r(e.blocks, t)), t;
+		}(e);
+		return function(e, t, n) {
 			const r = /* @__PURE__ */ new Map();
 			if (new Set(e.map((e) => e.id)).size !== e.length) return r;
 			if (e.some((e) => e.runs.some((e) => "opaque" === e.kind || "textBox" === e.kind))) return r;
@@ -18691,7 +18702,7 @@ while (r === s[++o] && r === s[++o] && r === s[++o] && r === s[++o] && r === s[+
 				}
 			}
 			return r;
-		}(t, e.styles, n);
+		}(t.map((e) => e.paragraph), e.styles, t.map(({ sectionIndex: e, scope: t }) => `${e}:${t}`));
 	}
 	function jp(e) {
 		if (!(t = e) || "caption" !== t.style?.styleId?.toLowerCase() || !t.runs.some((e) => {
