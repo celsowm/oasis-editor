@@ -10,6 +10,7 @@ import {
   getSelectedImageCrop,
   getSelectedImageRun,
   getSelectedImageSizeCm,
+  resizeSelectedImage,
   setSelectedImageCrop,
   setSelectedImageHeightCm,
   setSelectedImageWidthCm,
@@ -17,6 +18,7 @@ import {
 import { PX_PER_CM } from "@/core/units.js";
 import {
   getRunImage,
+  getParagraphs,
   paragraphOffsetToPosition,
   type EditorImageRunData,
   type EditorState,
@@ -44,6 +46,24 @@ function selectedImage(state: EditorState): EditorImageRunData {
 }
 
 describe("image size (cm) commands", () => {
+  it("only replaces the resized image and its owning paragraph", () => {
+    const original = buildImageState(baseImage);
+    const [paragraph] = getParagraphs(original);
+    const other = createEditorParagraphFromRuns([{ text: "next paragraph" }]);
+    const state = {
+      ...original,
+      document: createEditorDocument([paragraph!, other]),
+    };
+    const before = getParagraphs(state);
+    const resized = resizeSelectedImage(state, 250, 125);
+    const after = getParagraphs(resized);
+    expect(after[0]).not.toBe(before[0]);
+    expect(after[0]!.runs[1]).toBe(before[0]!.runs[1]);
+    expect(after[1]).toBe(before[1]);
+    expect(selectedImage(state).width).toBe(200);
+    expect(selectedImage(resized).width).toBe(250);
+  });
+
   it("reports the displayed size in centimetres", () => {
     const size = getSelectedImageSizeCm(buildImageState(baseImage));
     expect(size?.width).toBeCloseTo(200 / PX_PER_CM, 5);
