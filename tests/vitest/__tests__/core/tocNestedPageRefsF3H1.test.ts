@@ -48,6 +48,21 @@ describe("F3H1 nested TOC PAGEREF cache",()=>{
     const imported=await importDocxToEditorDocument(bytes);
     expect(getDocumentSections(imported)[0]!.blocks.some(b=>b.type==="paragraph"&&b.runs.some(r=>r.text==="XII"))).toBe(true);
   });
+  it("resolves a Word-style bookmark spanning two target paragraphs from its start",()=>{
+    const {state}=fixture();
+    const section=getDocumentSections(state.document)[0]!;
+    const continuation={...createEditorParagraph("continuation"),id:"target-continuation"};
+    const bm=state.document.bookmarks!.items.bm!;
+    const spanning={...state,document:{...state.document,
+      bookmarks:{order:["bm"],items:{bm:{...bm,
+        end:{paragraphId:continuation.id,offset:6}}}},
+      sections:[{...section,blocks:[section.blocks[0]!,continuation,section.blocks[1]!]}]}};
+    expect(hasNestedTocPageRefs(spanning)).toBe(true);
+    const result=refreshNestedTocPageRefs(spanning);
+    expect(result.status).toBe("updated");
+    const blocks=getDocumentSections(result.state.document)[0]!.blocks;
+    expect(blocks[2]?.type==="paragraph"&&blocks[2].runs.some(r=>r.text==="XII")).toBe(true);
+  });
   it("rolls back if bookmark is missing or candidate pagination fails",()=>{
     const {state}=fixture();
     const missing={...state,document:{...state.document,bookmarks:undefined}};
@@ -110,6 +125,18 @@ describe("F3H2 Word gallery content-control TOC",()=>{
       expect(hasNestedTocPageRefs(state)).toBe(false);
       expect(refreshNestedTocPageRefs(state)).toMatchObject({state,status:"unsupported"});
     }
+  });
+  it("accepts the retained w:rPr sibling Word stores beside docPartObj",()=>{
+    const wordGallery='<w:rPr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:rFonts w:ascii="Aptos"/><w:sz w:val="16"/></w:rPr>'+gallery;
+    const {state}=wrapped({unknownXml:wordGallery});
+    expect(hasNestedTocPageRefs(state)).toBe(true);
+    const updated=refreshNestedTocPageRefs(state);
+    expect(updated.status).toBe("updated");
+    const blocks=getDocumentSections(updated.state.document)[0]!.blocks;
+    expect(blocks[3]?.type==="paragraph"&&blocks[3].runs.some(r=>r.text==="XII")).toBe(true);
+    expect(blocks.slice(1).every(p=>p.sdtWrappers?.[0]?.sdtPr.unknownXml===wordGallery)).toBe(true);
+    const {state:bad}=wrapped({unknownXml:wordGallery+'<w:rPr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>'});
+    expect(hasNestedTocPageRefs(bad)).toBe(false);
   });
   it("rejects a field crossing two wrapper groups",()=>{
     const {state,middle,wrapper}=wrapped();

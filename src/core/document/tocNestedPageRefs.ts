@@ -19,6 +19,7 @@ import { parseFieldInstruction } from "@/ooxml/word/fieldInstruction.js";
 import { compileFieldInstruction } from "./fieldEvaluation.js";
 import { parseTocInstruction } from "./tocFields.js";
 import { createDocumentFieldContext } from "./fieldDocumentContext.js";
+import { collectBodyFieldParagraphs } from "./bodyFieldParagraphs.js";
 import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import type { TocPaginate, TocConvergenceResult } from "./tocConvergence.js";
@@ -69,13 +70,26 @@ function isTocGalleryXml(xml: string): boolean {
       return out;
     };
     const top = elements(root);
-    if (
-      top?.length !== 1 ||
-      top[0]!.namespaceURI !== WORD_NS ||
-      top[0]!.localName !== "docPartObj"
-    )
+    if (!top || top.length < 1 || top.length > 2) return false;
+    let docPartObj: XmlElement | undefined;
+    let sawRunProperties = false;
+    for (const child of top) {
+      if (child.namespaceURI !== WORD_NS) return false;
+      if (child.localName === "rPr" && !sawRunProperties) {
+        // Word retains the gallery's insertion run formatting as a sibling
+        // of docPartObj inside w:sdtPr. Keep accepting only that known shape.
+        sawRunProperties = true;
+        if (!elements(child)) return false;
+        continue;
+      }
+      if (child.localName === "docPartObj" && !docPartObj) {
+        docPartObj = child;
+        continue;
+      }
       return false;
-    const children = elements(top[0]!);
+    }
+    if (!docPartObj) return false;
+    const children = elements(docPartObj);
     if (!children || children.length < 1 || children.length > 3) return false;
     const seen = new Set<string>();
     for (const child of children) {
@@ -337,15 +351,10 @@ function labels(
   region: Region,
 ): (string | undefined)[] {
   const sections = getDocumentSections(document);
-  const body = new Map<
-    string,
-    { p: EditorParagraphNode; section: number } | null
-  >();
-  sections.forEach((s, i) =>
-    s.blocks.forEach((p) => {
-      if (p.type === "paragraph")
-        body.set(p.id, body.has(p.id) ? null : { p, section: i });
-    }),
+  const body = collectBodyFieldParagraphs(document);
+  const bodyIndex = new Map<string, number>();
+  body.forEach(({ paragraph }, index) =>
+    bodyIndex.set(paragraph.id, bodyIndex.has(paragraph.id) ? -1 : index),
   );
   const registry = document.bookmarks;
   const names = new Map<string, EditorBookmark | null>();
@@ -363,32 +372,47 @@ function labels(
       !b.start ||
       !b.end ||
       b.colFirst !== undefined ||
-      b.colLast !== undefined ||
-      b.start.paragraphId !== b.end.paragraphId ||
-      region.paragraphIds.has(b.start.paragraphId)
+      b.colLast !== undefined
     )
       return undefined;
-    const target = body.get(b.start.paragraphId);
+    const first = bodyIndex.get(b.start.paragraphId);
+    const last = bodyIndex.get(b.end.paragraphId);
     if (
-      !target ||
+      first === undefined ||
+      last === undefined ||
+      first < 0 ||
+      last < 0 ||
+      first > last ||
+      region.paragraphIds.has(b.start.paragraphId) ||
+      region.paragraphIds.has(b.end.paragraphId)
+    )
+      return undefined;
+    const target = body[first]!;
+    const end = body[last]!;
+    // A Word TOC bookmark may span several heading paragraphs or cell
+    // boundaries. The page is resolved from the bookmark start, matching
+    // PAGEREF evaluation; reject only malformed ranges.
+    if (
       !Number.isInteger(b.start.offset) ||
       !Number.isInteger(b.end.offset) ||
       b.start.offset < 0 ||
-      b.end.offset < b.start.offset ||
-      b.end.offset > getParagraphLength(target.p)
+      b.end.offset < 0 ||
+      b.start.offset > getParagraphLength(target.paragraph) ||
+      b.end.offset > getParagraphLength(end.paragraph) ||
+      (first === last && b.start.offset > b.end.offset)
     )
       return undefined;
-    const page = context.pageIndexAt(target.p.id, b.start.offset);
+    const page = context.pageIndexAt(target.paragraph.id, b.start.offset);
     if (page === undefined) return undefined;
     const facts = context.forPage(page);
     if (
-      facts.sectionNumber !== target.section + 1 ||
+      facts.sectionNumber !== target.sectionIndex + 1 ||
       facts.pageNumber === undefined
     )
       return undefined;
     const value = formatSectionPageLabel(
       facts.pageNumber,
-      sections[target.section]!.pageNumbering?.format,
+      sections[target.sectionIndex]!.pageNumbering?.format,
     );
     return value === undefined ? undefined : String(value);
   });
