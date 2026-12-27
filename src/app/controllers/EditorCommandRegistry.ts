@@ -2,17 +2,12 @@ import {
   insertPageBreakAtSelection,
   splitBlockAtSelection,
 } from "@/core/commands/block.js";
-import { setSelection } from "@/core/commands/selection.js";
+import { selectAll } from "@/core/commands/selectUnit.js";
 import {
   insertTextAtSelection,
   insertColumnBreakAtSelection,
 } from "@/core/commands/text.js";
-import {
-  getParagraphs,
-  getParagraphText,
-  paragraphOffsetToPosition,
-  EditorState,
-} from "@/core/model.js";
+import type { EditorState } from "@/core/model.js";
 import type { OasisBuiltinCommand } from "@/core/commands/builtinCommands.js";
 import type { EditorKeyboardDeps } from "./EditorKeyboardDeps.js";
 
@@ -112,20 +107,10 @@ export const defaultEditorKeyBindings: EditorKeyBinding[] = [
     ctrlOrMeta: true,
     execute: (deps): boolean => {
       const currentState = deps.state();
-      const paragraphs = getParagraphs(currentState);
-      if (paragraphs.length === 0) return false;
-      const firstParagraph = paragraphs[0]!;
-      const lastParagraph = paragraphs[paragraphs.length - 1]!;
+      const selected = selectAll(currentState);
+      if (selected === currentState) return false;
       deps.clearPreferredColumn();
-      deps.applyState(
-        setSelection(currentState, {
-          anchor: paragraphOffsetToPosition(firstParagraph, 0),
-          focus: paragraphOffsetToPosition(
-            lastParagraph,
-            getParagraphText(lastParagraph).length,
-          ),
-        }),
-      );
+      deps.applyState(selected);
       deps.focusInput();
       return true;
     },

@@ -1,13 +1,77 @@
 import { describe, expect, it, vi } from "vitest";
-import { createEditorDocument, createEditorStateFromDocument } from "@/core/editorState.js";
-import { getDocumentSections, type EditorParagraphNode, type EditorState } from "@/core/model.js";
+import {
+  createEditorDocument,
+  createEditorStateFromDocument,
+  createEditorFootnote,
+  createEditorParagraph,
+  createEditorTable,
+  createEditorTableCell,
+  createEditorTableRow,
+} from "@/core/editorState.js";
+import {
+  getDocumentSections,
+  type EditorParagraphNode,
+  type EditorState,
+} from "@/core/model.js";
+import { buildEssentialsFormatting } from "@/ui/app/essentials/formatting.js";
 import { buildEssentialsFields } from "@/ui/app/essentials/fields.js";
 import type { CreateEditorEssentialsPluginOptions } from "@/ui/app/essentials/types.js";
 import { buildFieldsCommands } from "@/plugins/internal/essentialsCommandGroups/fields.js";
 import { createActionCommandBuilder } from "@/plugins/internal/essentialsCommandBuilders.js";
-import { createEmptyEditorHistoryState, applyEditorHistoryTransaction, takeEditorUndoStep, takeEditorRedoStep } from "@/ui/editorHistory.js";
+import {
+  createEmptyEditorHistoryState,
+  applyEditorHistoryTransaction,
+  takeEditorUndoStep,
+  takeEditorRedoStep,
+} from "@/ui/editorHistory.js";
 
-describe("updateBodyFields command bridge",()=>{
+describe("updateBodyFields command bridge", () => {
+  it("selects body cells for F9 without extending the selection into footnotes", () => {
+    const field: EditorParagraphNode = {
+      type: "paragraph",
+      id: "cell",
+      runs: [{ id: "page", kind: "field", field: { type: "PAGE" }, text: "9" }],
+    };
+    const table = createEditorTable([
+      createEditorTableRow([createEditorTableCell([field])]),
+    ]);
+    const document = createEditorDocument([
+      createEditorParagraph("Body"),
+      table,
+    ]);
+    const note = createEditorFootnote([createEditorParagraph("Note")]);
+    document.footnotes = { items: { [note.id]: note } };
+    let state = createEditorStateFromDocument(document);
+    const options = {
+      formatPainter: {},
+      commentComposer: {},
+      proofingReview: {},
+      styleController: {},
+      state: () => state,
+      isReadOnly: () => false,
+      applyState: (next: EditorState) => {
+        state = next;
+      },
+      applyTransactionalState: (
+        produce: (current: EditorState) => EditorState,
+      ) => {
+        state = produce(state);
+      },
+      resetTransactionGrouping: vi.fn(),
+      clearPreferredColumn: vi.fn(),
+      focusInput: vi.fn(),
+    } as unknown as CreateEditorEssentialsPluginOptions;
+    buildEssentialsFormatting(options).selectAll();
+    expect(state.selection.focus.paragraphId).toBe(field.id);
+    buildEssentialsFields(options).updateSelectedFields?.();
+    const updated = getDocumentSections(state.document)[0]!.blocks[1]!;
+    expect(
+      updated.type === "table" && updated.rows[0]!.cells[0]!.blocks[0],
+    ).toMatchObject({
+      runs: [{ text: "1" }],
+    });
+  });
+
   it("updates caches through exactly one transaction and restores them through history",()=>{
     const p:EditorParagraphNode={id:"page",type:"paragraph",runs:[
       {id:"field",kind:"field",field:{type:"PAGE"},text:"1"},

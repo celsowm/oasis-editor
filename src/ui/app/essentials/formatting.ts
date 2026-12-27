@@ -17,13 +17,9 @@ import {
   setNoteOptions as setNoteOptionsCore,
 } from "@/core/commands/noteOptions.js";
 import { MERGE_KEYS } from "@/core/transactionMergeKeys.js";
+import type { EditorState } from "@/core/model.js";
 import {
-  getDocumentParagraphs,
-  getParagraphText,
-  paragraphOffsetToPosition,
-  type EditorState,
-} from "@/core/model.js";
-import {
+  selectAll,
   selectCollapse,
   selectParagraph,
   selectRange,
@@ -116,20 +112,10 @@ export function buildEssentialsFormatting(
     formatPainterMode: options.formatPainter.mode,
     canCaptureFormatPainter: options.formatPainter.canCapture,
     selectAll: (): boolean => {
-      const paragraphs = getDocumentParagraphs(options.state().document);
-      if (paragraphs.length === 0) return false;
-      const firstParagraph = paragraphs[0]!;
-      const lastParagraph = paragraphs[paragraphs.length - 1]!;
-      options.applyState({
-        ...options.state(),
-        selection: {
-          anchor: paragraphOffsetToPosition(firstParagraph, 0),
-          focus: paragraphOffsetToPosition(
-            lastParagraph,
-            getParagraphText(lastParagraph).length,
-          ),
-        },
-      });
+      const current = options.state();
+      const selected = selectAll(current);
+      if (selected === current) return false;
+      options.applyState(selected);
       options.focusInput();
       return true;
     },
