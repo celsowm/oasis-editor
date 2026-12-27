@@ -381,10 +381,20 @@
             "export",
             "preserve"
           ]
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/nativeChartSunburst.test.ts",
+          "case": "ChartEx sunburst imports a source chart, paints Canvas and PDF and preserves its ChartEx part on export",
+          "dimensions": [
+            "import",
+            "render",
+            "export",
+            "preserve"
+          ]
         }
       ],
       "limitations": [
-        "Evidence covers one inline treemap with cached category levels and size values. Export preserves the source XML. Layout uses proportional partitions with provisional colours and label placement. Word visual fidelity is unmeasured."
+        "Evidence covers one inline treemap and one inline sunburst with cached category levels and size values. Export preserves the source XML. Layout uses proportional partitions or concentric rings with provisional colours and label placement. Word visual fidelity is unmeasured."
       ],
       "missing": [
         "edit"

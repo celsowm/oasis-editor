@@ -512,14 +512,23 @@ export function layoutDecoratedChart(
     }
     for (const label of scene.tileLabels ?? []) {
       const text = run(options, "dataLabel", label.text, label.box, "center");
-      if (text) {
-        scene.textRuns.push({
-          ...text,
-          inside: label.inside,
-          series: model.series[0]!.index,
-          ...(label.point === undefined ? {} : { point: label.point }),
-        });
-      }
+      if (!text) continue;
+      const overlaps = scene.textRuns.some(
+        (other) =>
+          !(
+            text.box.x + text.box.width <= other.box.x ||
+            other.box.x + other.box.width <= text.box.x ||
+            text.box.y + text.box.height <= other.box.y ||
+            other.box.y + other.box.height <= text.box.y
+          ),
+      );
+      if (overlaps) continue;
+      scene.textRuns.push({
+        ...text,
+        inside: label.inside,
+        series: model.series[0]!.index,
+        ...(label.point === undefined ? {} : { point: label.point }),
+      });
     }
     if (scene.orientation === "radial") {
       appendDataLabels(scene, model, options, labelCode);

@@ -9,6 +9,7 @@ import { layoutRadar } from "./radar.js";
 import { layoutRadial } from "./radial.js";
 import { layoutScatter } from "./scatter.js";
 import { layoutStock } from "./stock.js";
+import { layoutSunburst } from "./sunburst.js";
 import { layoutTreemap } from "./treemap.js";
 import { layoutWaterfall } from "./waterfall.js";
 
@@ -77,6 +78,15 @@ const CHART_FAMILIES: readonly ChartFamilyEntry[] = [
     pointLimit: "categories",
     emptyReason: "empty-treemap-data",
     layout: layoutTreemap,
+  },
+  {
+    kinds: ["sunburstChart"],
+    orientation: "radial",
+    usesXValues: false,
+    grouping: "forbidden",
+    pointLimit: "categories",
+    emptyReason: "empty-sunburst-data",
+    layout: layoutSunburst,
   },
   {
     kinds: ["histogramChart"],

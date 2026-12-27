@@ -32,6 +32,7 @@ export type ChartKind =
   | "paretoChart"
   | "boxWhiskerChart"
   | "treemapChart"
+  | "sunburstChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -227,6 +228,11 @@ export interface NativeChartModel {
     parentLabels: "none" | "banner" | "overlapping";
     showCategory: boolean;
   };
+  /** ChartEx sunburst. Categories are leaves, followed by parents from inner to outer. */
+  sunburst?: {
+    parents: ChartCache<string>[];
+    showCategory: boolean;
+  };
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
@@ -253,6 +259,7 @@ const CHART_EX_KINDS = new Set<string>([
   "paretoChart",
   "boxWhiskerChart",
   "treemapChart",
+  "sunburstChart",
 ]);
 
 export function isChartExKind(kind: ChartKind): boolean {

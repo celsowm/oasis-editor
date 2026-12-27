@@ -73,7 +73,7 @@ export function resolveChartStyle(
       seriesColors.push(override ?? COLORS[slot % COLORS.length]!);
     }
   }
-  if (model?.kind === "treemapChart") {
+  if (model?.kind === "treemapChart" || model?.kind === "sunburstChart") {
     for (
       let i = 1;
       i < (useThemeColors ? THEME_ACCENT_SLOTS.length : COLORS.length);
