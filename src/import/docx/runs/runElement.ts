@@ -1,0 +1,141 @@
+import type JSZip from "jszip";
+import type { Element as XmlElement } from "@xmldom/xmldom";
+import type { EditorImageRunData, EditorTextBoxData } from "@/core/model.js";
+import type { AssetRegistry } from "../assetRegistry.js";
+import { WORD_NS, getAttributeValue } from "../xmlHelpers.js";
+import { parseDrawingImage } from "./drawingImage.js";
+import { parseVmlImage } from "./vmlImage.js";
+import { parseTextBox, resolveAlternateContentDrawing } from "./textBox.js";
+import { parseBookmarkMarker, parseCommentMarker } from "./markers.js";
+import { readRunText } from "./runText.js";
+import type {
+  ImportedBookmarkMarker,
+  ImportedCommentMarker,
+  ParseNestedBlocks,
+} from "./types.js";
+
+export async function parseRunElement(
+  runElement: XmlElement,
+  zip: JSZip,
+  relsMap: Map<string, string>,
+  assets: AssetRegistry,
+  parseNestedBlocks?: ParseNestedBlocks,
+  selectedChildren?: readonly XmlElement[],
+): Promise<{
+  text: string;
+  image?: EditorImageRunData;
+  textBox?: EditorTextBoxData;
+  innerBookmarks?: Array<{ offset: number; marker: ImportedBookmarkMarker }>;
+  innerComments?: Array<{ offset: number; marker: ImportedCommentMarker }>;
+  sym?: { font: string; char: string };
+}> {
+  const textParts: string[] = [];
+  let image: EditorImageRunData | undefined;
+  let textBox: EditorTextBoxData | undefined;
+  let sym: { font: string; char: string } | undefined;
+  let textLength = 0;
+  const innerBookmarks: Array<{
+    offset: number;
+    marker: ImportedBookmarkMarker;
+  }> = [];
+  const innerComments: Array<{
+    offset: number;
+    marker: ImportedCommentMarker;
+  }> = [];
+  const pushText = (value: string): void => {
+    textParts.push(value);
+    textLength += value.length;
+  };
+
+  const children = selectedChildren ?? runElement.childNodes;
+  for (let index = 0; index < children.length; index += 1) {
+    const node = children[index];
+    if (node?.nodeType !== node.ELEMENT_NODE) {
+      continue;
+    }
+
+    const element = node as XmlElement;
+    if (element.namespaceURI === WORD_NS) {
+      const value = readRunText(element);
+      if (value !== undefined) {
+        pushText(value);
+      } else if (
+        element.localName === "bookmarkStart" ||
+        element.localName === "bookmarkEnd"
+      ) {
+        const marker = parseBookmarkMarker(element);
+        if (marker) {
+          innerBookmarks.push({ offset: textLength, marker });
+        }
+        continue;
+      } else if (
+        element.localName === "commentRangeStart" ||
+        element.localName === "commentRangeEnd"
+      ) {
+        const marker = parseCommentMarker(element);
+        if (marker) {
+          innerComments.push({ offset: textLength, marker });
+        }
+        continue;
+      } else if (
+        element.localName === "proofErr" ||
+        element.localName === "commentReference" ||
+        element.localName === "permStart" ||
+        element.localName === "permEnd"
+      ) {
+        continue;
+      } else if (element.localName === "drawing") {
+        const drawingResult = await parseDrawingImage(
+          element,
+          zip,
+          relsMap,
+          assets,
+        );
+        if (drawingResult.image) {
+          pushText(drawingResult.text);
+          image = drawingResult.image;
+        } else {
+          const parsedTextBox = await parseTextBox(element, parseNestedBlocks);
+          if (parsedTextBox) {
+            pushText("\uFFFC");
+            textBox = parsedTextBox;
+          }
+        }
+      } else if (element.localName === "pict") {
+        const vmlResult = await parseVmlImage(element, zip, relsMap, assets);
+        if (vmlResult) {
+          pushText("\uFFFC");
+          image = vmlResult;
+        }
+      } else if (element.localName === "sym") {
+        const font = getAttributeValue(element, "font") ?? "";
+        const charHex = getAttributeValue(element, "char") ?? "";
+        const codePoint = parseInt(charHex, 16);
+        const ch =
+          Number.isFinite(codePoint) && codePoint > 0
+            ? String.fromCodePoint(codePoint)
+            : "?";
+        pushText(ch);
+        sym = { font, char: charHex };
+      }
+    } else if (element.localName === "AlternateContent") {
+      const drawing = resolveAlternateContentDrawing(element);
+      if (drawing) {
+        const parsedTextBox = await parseTextBox(drawing, parseNestedBlocks);
+        if (parsedTextBox) {
+          pushText("\uFFFC");
+          textBox = parsedTextBox;
+        }
+      }
+    }
+  }
+
+  return {
+    text: textParts.join(""),
+    image,
+    ...(textBox ? { textBox } : {}),
+    ...(innerBookmarks.length > 0 ? { innerBookmarks } : {}),
+    ...(innerComments.length > 0 ? { innerComments } : {}),
+    ...(sym ? { sym } : {}),
+  };
+}

@@ -1,3 +1,6 @@
+import type JSZip from "jszip";
+import type { AssetRegistry } from "../assetRegistry.js";
+import type { DocxImportTheme } from "../theme.js";
 import { type Element as XmlElement } from "@xmldom/xmldom";
 import type {
   EditorBlockNode,
@@ -83,4 +86,12 @@ export interface ImportedRun {
   comment?: ImportedCommentMarker;
   sym?: { font: string; char: string };
   math?: EditorMathExpression;
+}
+
+export interface RunImportContext {
+  zip: JSZip;
+  relsMap: Map<string, string>;
+  assets: AssetRegistry;
+  theme: DocxImportTheme;
+  parseNestedBlocks?: ParseNestedBlocks;
 }
