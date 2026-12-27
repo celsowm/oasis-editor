@@ -1093,6 +1093,9 @@ test("collapsed Table Layout group exposes the spatial cell alignment matrix", a
   await expect(reopenedMatrix).toHaveAttribute("data-vertical-state", "bottom");
   await expectDebugSelection(page);
 
+  await page.keyboard.press("Escape");
+  await expect(reopenedMatrix).toBeHidden();
+  await page.getByTestId("editor-input").focus();
   await page.keyboard.press("Control+z");
   await page.getByTestId("editor-ribbon-group-alignment").click();
   const restoredMatrix = page
@@ -2117,10 +2120,13 @@ test("Design numeric controls declare their units and ranges", async ({
   await page.getByTestId("editor-ribbon-tab-design").click();
 
   await page.getByTestId("editor-toolbar-design-watermark").click();
+  await page.getByTestId("editor-watermark-custom").click();
   await expect(page.getByLabel("Tamanho da fonte (pt)")).toBeVisible();
-  await expect(page.getByLabel("Opacidade (0–1)")).toBeVisible();
-  await expect(page.getByLabel("Rotação (°)")).toBeVisible();
-  await page.getByRole("button", { name: "Aplicar texto" }).click();
+  await expect(page.getByLabel("Transparência (%)")).toBeVisible();
+  await expect(
+    page.getByTestId("editor-watermark-rotation"),
+  ).toHaveAccessibleName("Rotação (°)");
+  await page.getByTestId("editor-watermark-apply").click();
   await expect
     .poll(async () =>
       page.evaluate(() =>
@@ -2130,8 +2136,6 @@ test("Design numeric controls declare their units and ranges", async ({
       ),
     )
     .toBe(true);
-  await page.keyboard.press("Escape");
-
   await page.getByTestId("editor-toolbar-design-page-borders").click();
   await expect(page.getByLabel("Espessura (pt)")).toBeVisible();
   await expect(page.getByLabel("Distância (pt)")).toBeVisible();
@@ -2201,7 +2205,7 @@ test("toolbar customization can remove, move and add items", async ({
 });
 
 test("ribbon toolbar is the default and switches tabs", async ({ page }) => {
-  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.setViewportSize({ width: 1920, height: 900 });
   await gotoEditor(page);
 
   await expect(page.getByTestId("editor-ribbon-tab-home")).toHaveAttribute(

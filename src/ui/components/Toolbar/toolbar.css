@@ -281,9 +281,6 @@
  * bare icons gives no hint of what each popup holds. The name may widen the
  * section past collapsedMinWidth; the measurement copy includes it, so the
  * resolver budgets the real width. The trigger stays centred above it. */
-.oasis-editor-ribbon-group-collapsed > .oasis-editor-ribbon-group-label {
-  max-width: none;
-}
 .oasis-editor-ribbon-group-collapsed
   > .oasis-editor-ribbon-group-collapsed-trigger {
   justify-self: center;
@@ -377,6 +374,13 @@
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.oasis-editor-ribbon-group:not(.oasis-editor-ribbon-group-collapsed):not(:has(> .oasis-editor-ribbon-group-launcher))
+  > .oasis-editor-ribbon-group-label {
+  justify-self: center;
+  width: 100%;
+  max-width: 144px;
 }
 
 /* Reserve a launcher slot only in groups that actually expose it. */
@@ -811,6 +815,8 @@
 }
 
 .oasis-editor-toolbar-layout-wrap {
+  /* Reserve every wrapped row above the ruler in the flex editor shell. */
+  flex-shrink: 0;
   align-items: flex-start;
 }
 
