@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "4c0fb78ad5d61d83dc5a931e5a2989fa88d313aa",
+  "sourceRef": "45b375783c00ab837ffc159b8d964abcd38dce02",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -77,10 +77,21 @@
             "preserve"
           ],
           "observed": "passed"
+        },
+        {
+          "file": "tests/vitest/__tests__/ooxml/nativeChartSunburst.test.ts",
+          "case": "ChartEx sunburst imports a source chart, paints Canvas and PDF and preserves its ChartEx part on export",
+          "dimensions": [
+            "import",
+            "render",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
         }
       ],
       "limitations": [
-        "Evidence covers one inline treemap with cached category levels and size values. Export preserves the source XML. Layout uses proportional partitions with provisional colours and label placement. Word visual fidelity is unmeasured."
+        "Evidence covers one inline treemap and one inline sunburst with cached category levels and size values. Export preserves the source XML. Layout uses proportional partitions or concentric rings with provisional colours and label placement. Word visual fidelity is unmeasured."
       ],
       "missing": [
         "edit"
