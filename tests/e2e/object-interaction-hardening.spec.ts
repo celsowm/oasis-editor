@@ -603,6 +603,15 @@ async function installFrameSampler(page: Page): Promise<void> {
   });
 }
 
+// Keep the pointer down until the sampler has observed the gesture. A busy
+// WebKit runner may paint fewer than four frames during the pointer moves.
+async function waitForGestureFrames(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const log = (window as unknown as { __frameLog?: unknown[] }).__frameLog;
+    return (log?.length ?? 0) >= 4;
+  }, undefined, { timeout: 10_000 });
+}
+
 async function stopFrameSampler(
   page: Page,
 ): Promise<{ frames: number; missing: number; medianMs: number; p95Ms: number }> {
@@ -654,6 +663,7 @@ test("frame sampler: overlay never missing during resize (perf recorded)", async
     await page.mouse.move(se.x + dx, se.y + dy, { steps: 3 });
     await page.waitForTimeout(90);
   }
+  await waitForGestureFrames(page);
   await page.mouse.up();
   await page.keyboard.up("Alt");
   const stats = await stopFrameSampler(page);
@@ -701,6 +711,7 @@ test("frame sampler: overlay never missing during rotation", async ({
     );
     await page.waitForTimeout(90);
   }
+  await waitForGestureFrames(page);
   await page.mouse.up();
   await page.keyboard.up("Alt");
   const stats = await stopFrameSampler(page);
