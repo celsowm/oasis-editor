@@ -73,6 +73,18 @@ export function resolveChartStyle(
       seriesColors.push(override ?? COLORS[slot % COLORS.length]!);
     }
   }
+  if (model?.kind === "treemapChart") {
+    for (
+      let i = 1;
+      i < (useThemeColors ? THEME_ACCENT_SLOTS.length : COLORS.length);
+      i++
+    ) {
+      const accent = THEME_ACCENT_SLOTS[i % THEME_ACCENT_SLOTS.length]!;
+      seriesColors.push(
+        (useThemeColors ? colors[accent] : undefined) ?? COLORS[i]!,
+      );
+    }
+  }
   // A Pareto line overlays the single column series but takes the next
   // palette slot (or its own stroke colour) rather than the column colour.
   if (model?.kind === "paretoChart" && seriesColors.length < 2) {
@@ -153,7 +165,8 @@ export function chartPreviewPrimitivePaint(
 ): ChartPaint {
   const base = chartPreviewColor(
     primitive.series,
-    primitive.kind === "sector" ? primitive.point : undefined,
+    primitive.paletteIndex ??
+      (primitive.kind === "sector" ? primitive.point : undefined),
     style,
   );
   const fill = primitive.fillColor === undefined ? base : primitive.fillColor;

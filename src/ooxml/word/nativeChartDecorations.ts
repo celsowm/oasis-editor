@@ -510,6 +510,17 @@ export function layoutDecoratedChart(
         );
       }
     }
+    for (const label of scene.tileLabels ?? []) {
+      const text = run(options, "dataLabel", label.text, label.box, "center");
+      if (text) {
+        scene.textRuns.push({
+          ...text,
+          inside: label.inside,
+          series: model.series[0]!.index,
+          ...(label.point === undefined ? {} : { point: label.point }),
+        });
+      }
+    }
     if (scene.orientation === "radial") {
       appendDataLabels(scene, model, options, labelCode);
       return { kind: "scene", scene };
