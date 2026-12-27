@@ -31,6 +31,7 @@ export type ChartKind =
   | "histogramChart"
   | "paretoChart"
   | "boxWhiskerChart"
+  | "treemapChart"
   | "scatterChart";
 
 export interface ChartPoint<T> {
@@ -220,6 +221,12 @@ export interface NativeChartModel {
     /** Category-axis gap width as a fraction of a box group's width. */
     gapWidth?: number;
   };
+  /** ChartEx treemap. Categories are leaves, followed by parents from inner to outer. */
+  treemap?: {
+    parents: ChartCache<string>[];
+    parentLabels: "none" | "banner" | "overlapping";
+    showCategory: boolean;
+  };
   /** Style/theme-aware configuration (slice I). */
   style?: NativeChartStyleConfig;
   /** Explicit value-axis min/max/major unit (OX-021 V). */
@@ -239,16 +246,25 @@ export type NativeChartParseResult =
   | { kind: "projected"; chart: NativeChartModel }
   | { kind: "opaque"; reason: string };
 
-/** Families projected for display only; authoring never creates them. */
-const IMPORT_ONLY_KINDS = new Set<string>([
-  "radarChart",
-  "bubbleChart",
-  "stockChart",
+const CHART_EX_KINDS = new Set<string>([
   "waterfallChart",
   "funnelChart",
   "histogramChart",
   "paretoChart",
   "boxWhiskerChart",
+  "treemapChart",
+]);
+
+export function isChartExKind(kind: ChartKind): boolean {
+  return CHART_EX_KINDS.has(kind);
+}
+
+/** Families projected for display only; authoring never creates them. */
+const IMPORT_ONLY_KINDS = new Set<string>([
+  "radarChart",
+  "bubbleChart",
+  "stockChart",
+  ...CHART_EX_KINDS,
 ]);
 
 /** 3D and surface families are explicitly kept opaque, not mis-projected. */

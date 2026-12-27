@@ -502,7 +502,7 @@ describe("OX-021 W chartEx waterfall projection", () => {
   });
 
   it("stays opaque for unsupported chartEx layouts and invalid structure", () => {
-    expect(parseNativeChartEx(chartExXml({ layoutId: "treemap" }))).toEqual({
+    expect(parseNativeChartEx(chartExXml({ layoutId: "sunburst" }))).toEqual({
       kind: "opaque",
       reason: "unsupported-chartex-layout",
     });

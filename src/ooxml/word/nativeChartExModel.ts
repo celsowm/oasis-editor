@@ -1,4 +1,5 @@
 import { parseBoxWhiskerChart } from "./nativeChartExBoxWhisker.js";
+import { parseTreemapChart } from "./nativeChartExTreemap.js";
 import { parseColumnChart } from "./nativeChartExColumn.js";
 import {
   parseFunnelChart,
@@ -161,5 +162,6 @@ const singleSeriesParsers = new Map<
 >([
   ["waterfall", parseWaterfallChart],
   ["funnel", parseFunnelChart],
+  ["treemap", parseTreemapChart],
   ["clusteredColumn", parseColumnChart],
 ]);

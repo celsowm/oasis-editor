@@ -231,7 +231,6 @@ export function parseSeriesShape(
   return parsed;
 }
 
-/** Per-series box-and-whisker settings from `cx:series/cx:layoutPr`. */
 export function dimensionCache<T>(
   dimension: XmlElement,
   convert: (text: string) => T | null,
@@ -241,7 +240,14 @@ export function dimensionCache<T>(
   if (levels.length === 0) throw new Error("missing-chartex-cache");
   if (levels.length !== 1)
     throw new Error("unsupported-chartex-multilevel-cache");
-  const level = levels[0]!;
+  return levelCache(levels[0]!, convert, options);
+}
+
+export function levelCache<T>(
+  level: XmlElement,
+  convert: (text: string) => T | null,
+  options: { numericFormat?: boolean } = {},
+): ChartCache<T> {
   const count = unsigned(
     level.getAttribute("ptCount"),
     NATIVE_CHART_MAX_POINTS,

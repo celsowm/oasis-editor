@@ -280,6 +280,8 @@ function serializeChartGroup(
     case "paretoChart":
       // Import-only chartEx family: its source part is preserved, never rewritten.
       throw new Error("pareto-chart-is-not-authorable");
+    case "treemapChart":
+      throw new Error("treemap-chart-is-not-authorable");
     case "boxWhiskerChart":
       // Import-only chartEx family: its source part is preserved, never rewritten.
       throw new Error("box-whisker-chart-is-not-authorable");

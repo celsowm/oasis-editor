@@ -22,6 +22,8 @@ export interface ChartPrimitiveStyle {
   strokeShade?: number;
   /** Stroke width in scene pixels. */
   strokeWidth?: number;
+  /** Shared palette slot for marks in the same treemap group. */
+  paletteIndex?: number;
   /** Semantic mark role (used by box-and-whisker charts). */
   role?: string;
 }
@@ -103,6 +105,13 @@ export interface ChartScene {
   legend: { series: number; point?: number; text: string }[];
   primitives: ChartPrimitive[];
   dataLabels: ChartDataLabelAnchor[];
+  /** Measured within the space left by the treemap partition. */
+  tileLabels?: {
+    box: ChartBox;
+    text: string;
+    point?: number;
+    inside: boolean;
+  }[];
 }
 
 export type ChartLayoutResult =

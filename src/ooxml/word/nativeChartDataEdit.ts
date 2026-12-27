@@ -8,7 +8,11 @@ import type {
   EditorDocxSourcePackage,
   EditorOpaqueRunData,
 } from "@/core/model.js";
-import { parseNativeChart, type NativeChartModel } from "./nativeChartModel.js";
+import {
+  isChartExKind,
+  parseNativeChart,
+  type NativeChartModel,
+} from "./nativeChartModel.js";
 import {
   resolveNativeChartRun,
   type ResolvedNativeChart,
@@ -54,14 +58,7 @@ function editableChart(
   if (object.ownerPath !== source.mainDocumentPart) {
     fail("unsupported-chart-owner");
   }
-  const sourceModel = object.chart;
-  if (
-    sourceModel.kind === "waterfallChart" ||
-    sourceModel.kind === "funnelChart" ||
-    sourceModel.kind === "histogramChart" ||
-    sourceModel.kind === "paretoChart" ||
-    sourceModel.kind === "boxWhiskerChart"
-  ) {
+  if (isChartExKind(object.chart.kind)) {
     fail("chartex-data-edit-unsupported");
   }
 

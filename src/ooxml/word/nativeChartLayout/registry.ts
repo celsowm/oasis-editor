@@ -9,6 +9,7 @@ import { layoutRadar } from "./radar.js";
 import { layoutRadial } from "./radial.js";
 import { layoutScatter } from "./scatter.js";
 import { layoutStock } from "./stock.js";
+import { layoutTreemap } from "./treemap.js";
 import { layoutWaterfall } from "./waterfall.js";
 
 const CHART_FAMILIES: readonly ChartFamilyEntry[] = [
@@ -67,6 +68,15 @@ const CHART_FAMILIES: readonly ChartFamilyEntry[] = [
     grouping: "forbidden",
     pointLimit: "categories",
     layout: layoutFunnel,
+  },
+  {
+    kinds: ["treemapChart"],
+    orientation: "radial",
+    usesXValues: false,
+    grouping: "forbidden",
+    pointLimit: "categories",
+    emptyReason: "empty-treemap-data",
+    layout: layoutTreemap,
   },
   {
     kinds: ["histogramChart"],
