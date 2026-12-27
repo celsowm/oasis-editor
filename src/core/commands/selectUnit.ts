@@ -34,21 +34,34 @@ function isSentenceTerminator(char: string): boolean {
   return char === "." || char === "!" || char === "?";
 }
 
-/**
- * Expand the selection to whole paragraphs: the anchor moves to the start of
- * the first selected paragraph and the focus to the end of the last one. A
- * collapsed caret selects its whole paragraph.
- */
-export function selectParagraph(state: EditorState): EditorState {
-  const paragraphs = getParagraphs(state);
-  const normalized = normalizeSelection(state);
-  const start = paragraphs[normalized.startIndex];
-  const end = paragraphs[normalized.endIndex];
+function selectParagraphSpan(
+  state: EditorState,
+  start: EditorParagraphNode | undefined,
+  end: EditorParagraphNode | undefined,
+): EditorState {
   if (!start || !end) return state;
   return setSelection(state, {
     anchor: paragraphOffsetToPosition(start, 0),
     focus: paragraphOffsetToPosition(end, getParagraphLength(end)),
   });
+}
+
+/** Select the active editing story, including its cells, without crossing
+ * into headers, footers or note bodies. */
+export function selectAll(state: EditorState): EditorState {
+  const paragraphs = getParagraphs(state);
+  return selectParagraphSpan(state, paragraphs[0], paragraphs.at(-1));
+}
+
+/** Expand the selection to whole paragraphs. */
+export function selectParagraph(state: EditorState): EditorState {
+  const paragraphs = getParagraphs(state);
+  const { startIndex, endIndex } = normalizeSelection(state);
+  return selectParagraphSpan(
+    state,
+    paragraphs[startIndex],
+    paragraphs[endIndex],
+  );
 }
 
 /**
