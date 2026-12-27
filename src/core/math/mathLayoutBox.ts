@@ -1,0 +1,108 @@
+import type { EditorMathNode, EditorMathStyle } from "@/core/model.js";
+import type { MathConstants } from "./mathConstants.js";
+import type { MathTable } from "./mathTable.js";
+
+export interface MathLayoutOptions {
+  fontSize: number;
+  /** Overridable deterministic advance; the default matches existing math metrics. */
+  advanceWidth?: (text: string, fontSize: number) => number;
+  /** Overrides for the deterministic MATH constants. */
+  constants?: Partial<MathConstants>;
+  /** Optional parsed OpenType MATH table from a bundled font. */
+  mathTable?: MathTable;
+  /** Maps a character to the font glyph id for variant/italic lookups. */
+  glyphIdForChar?: (char: string) => number | undefined;
+  /** Reverse cmap used to keep a paintable fallback `text` for glyph-id ops. */
+  charForGlyphId?: (glyphId: number) => string | undefined;
+}
+
+export interface MathGlyphOp {
+  kind: "glyph";
+  text: string;
+  x: number;
+  /** Positive values are below the baseline. */
+  baseline: number;
+  fontSize: number;
+  style?: EditorMathStyle;
+  /** Glyph id from the bundled font's MATH table, when one was resolved. */
+  glyphId?: number;
+}
+
+export interface MathRuleOp {
+  kind: "rule";
+  x1: number;
+  x2: number;
+  /** Vertical offset from the baseline; positive is below. */
+  y: number;
+  thickness: number;
+}
+
+export type MathLayoutOp = MathGlyphOp | MathRuleOp;
+
+export interface MathLayoutBox {
+  width: number;
+  height: number;
+  ascent: number;
+  descent: number;
+  ops: MathLayoutOp[];
+}
+
+export type LayoutChildren = (
+  nodes: readonly EditorMathNode[],
+  options: MathLayoutOptions,
+) => MathLayoutBox;
+
+export function box(
+  width: number,
+  height: number,
+  ascent: number,
+  ops: MathLayoutOp[],
+): MathLayoutBox {
+  return {
+    width,
+    height,
+    ascent,
+    descent: Math.max(0, height - ascent),
+    ops,
+  };
+}
+
+export function glyph(
+  text: string,
+  x: number,
+  baseline: number,
+  fontSize: number,
+  style?: EditorMathStyle,
+  glyphId?: number,
+): MathGlyphOp {
+  return {
+    kind: "glyph",
+    text,
+    x,
+    baseline,
+    fontSize,
+    ...(style ? { style } : {}),
+    ...(glyphId === undefined ? {} : { glyphId }),
+  };
+}
+
+export function rule(
+  x1: number,
+  x2: number,
+  y: number,
+  thickness: number,
+): MathRuleOp {
+  return { kind: "rule", x1, x2, y, thickness };
+}
+
+export function place(
+  target: MathLayoutBox,
+  dx: number,
+  dy: number,
+): MathLayoutOp[] {
+  return target.ops.map((op): MathLayoutOp =>
+    op.kind === "glyph"
+      ? { ...op, x: op.x + dx, baseline: op.baseline + dy }
+      : { ...op, x1: op.x1 + dx, x2: op.x2 + dx, y: op.y + dy },
+  );
+}
