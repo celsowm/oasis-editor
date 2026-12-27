@@ -96,6 +96,7 @@ export function useEditorProofing(props: UseEditorProofingProps) {
         ...segment,
         left: segment.left - surfaceLeft,
         top: segment.top - surfaceTop,
+        baseline: segment.baseline - surfaceTop,
       })),
     );
   };

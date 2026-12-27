@@ -56,6 +56,27 @@ test("proofing waves paint above the canvas pages", async ({ page }) => {
   expect(paintsAboveCanvas).toBe(true);
 });
 
+test("proofing waves stay attached to the text during scrolling", async ({ page }) => {
+  await openHarness(page, "document");
+  const viewport = page.getByTestId("editor-editor");
+  const offset = (): Promise<number> =>
+    page.locator(MARK).first().evaluate((mark) =>
+      mark.getBoundingClientRect().top -
+      document.querySelector("canvas")!.getBoundingClientRect().top,
+    );
+  const initialOffset = await offset();
+  const scrollTop = await viewport.evaluate(async (element) => {
+    element.scrollTop = 480;
+    // Let the scroll handler and its scheduled layout sync run.
+    for (let frame = 0; frame < 3; frame++) {
+      await new Promise(requestAnimationFrame);
+    }
+    return element.scrollTop;
+  });
+  expect(scrollTop).toBe(480);
+  expect(await offset()).toBeCloseTo(initialOffset, 1);
+});
+
 for (const shell of ["document", "inline", "balloon"] as const) {
   test(`F7 navigation is finite and story ordered: ${shell}`, async ({
     page,

@@ -188,6 +188,8 @@ describe("useEditorProofing", () => {
       expect(session.annotations()[0]).toMatchObject({
         left: -320,
         top: -125,
+        baseline: -109,
+        descent: 4,
         width: 110,
       });
       dispose();
