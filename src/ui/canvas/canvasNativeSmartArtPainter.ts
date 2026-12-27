@@ -121,6 +121,13 @@ export function paintCachedSmartArt(
         ctx.save();
         try {
           const b = shape.text.box;
+          if (shape.text.rotation) {
+            const cx = b.x + b.width / 2;
+            const cy = b.y + b.height / 2;
+            ctx.translate(cx, cy);
+            ctx.rotate((shape.text.rotation * Math.PI) / 180);
+            ctx.translate(-cx, -cy);
+          }
           ctx.beginPath();
           ctx.rect(b.x, b.y, b.width, b.height);
           ctx.clip();

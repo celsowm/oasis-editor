@@ -353,11 +353,15 @@ unqualified.
 
 The cached drawing projection now flattens supported recursive DSP group
 shapes in native paint order, composing the parent and child coordinate frames
-(including nonzero offsets and child offsets). Positive uniform local group
-scaling and translation are supported; rotated, flipped, nonuniform, hidden,
-paint-inheriting or otherwise unsupported groups still fail closed as one
-scene. The existing top-level fitting behavior is unchanged. Group count,
-nesting depth, leaf count and transformed coordinates are bounded. The
+(including nonzero offsets and child offsets). Nested groups support
+independent horizontal and vertical scaling, translation,
+rotation about the group center and horizontal or vertical reflection. The
+projection transforms path endpoints and Bézier controls. The label follows
+the transformed frame and keeps its reading direction. Canvas and PDF rotate
+the label and clip together. Hit testing reverses the label rotation.
+Hidden groups, inherited paint and combinations that shear a label still
+reject the complete scene. Group count, nesting depth, leaf count and
+transformed coordinates are bounded. The
 projected leaves retain presentation/logical IDs, explicit stroke/fill and
 transformed text frames. The source edit contract remains deliberately flat:
 group-containing caches are read-only, and exact authored conversion is still

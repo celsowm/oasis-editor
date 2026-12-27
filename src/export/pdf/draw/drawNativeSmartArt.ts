@@ -136,6 +136,14 @@ export function drawCachedSmartArtToPdf(
         const b = shape.text.box;
         writer.saveGraphicsState(pageIndex);
         try {
+          if (shape.text.rotation) {
+            writer.rotateAbout(
+              pageIndex,
+              xx(b.x + b.width / 2),
+              yy(b.y + b.height / 2),
+              shape.text.rotation,
+            );
+          }
           writer.clipRect(
             pageIndex,
             xx(b.x),

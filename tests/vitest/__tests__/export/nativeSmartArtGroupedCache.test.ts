@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 import { writeFile } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
 import { setNativeSmartArtNodeText } from "@/core/commands/nativeSmartArt.js";
 import { createEditorStateFromDocument } from "@/core/editorState.js";
 import {
@@ -170,22 +171,127 @@ describe("nested imported SmartArt drawing groups", () => {
     }
   }, 20000);
 
-  it("fails the entire preview closed on invalid, nonuniform, rotated, hidden or excessively deep groups", async () => {
+  it("composes reflected and rotated group frames without mirroring glyphs", async () => {
+    const { source, run, grouped, input } = await fixture();
+    const before = resolveSmartArtCachedScene(source, run)!;
+    const xml = grouped.replace(
+      '<dsp:grpSpPr><a:xfrm><a:off x="285750"',
+      '<dsp:grpSpPr><a:xfrm rot="5400000" flipH="1"><a:off x="285750"',
+    );
+    const zip = await JSZip.loadAsync(input);
+    zip.file(CACHE, xml);
+    const changed = await imported(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const scene = resolveSmartArtCachedScene(changed.source, changed.run)!;
+    expect(scene.shapes).toHaveLength(7);
+    // Flip around (110, 65), then rotate clockwise by a quarter turn.
+    for (let i = 0; i < 5; i++) {
+      const original = before.shapes[i]!;
+      const shape = scene.shapes[i]!;
+      for (const [j, segment] of original.path.entries()) {
+        const transformed = shape.path[j]!;
+        if (segment.type === "close" || transformed.type === "close") continue;
+        expect(transformed.x).toBeCloseTo(175 - segment.y);
+        expect(transformed.y).toBeCloseTo(175 - segment.x);
+      }
+      if (original.text) {
+        expect(shape.text?.rotation).toBe(90);
+        const a = original.text.box;
+        const b = shape.text!.box;
+        expect(b.x + b.width / 2).toBeCloseTo(175 - a.y - a.height / 2);
+        expect(b.y + b.height / 2).toBeCloseTo(175 - a.x - a.width / 2);
+      }
+    }
+    expect(scene.shapes.slice(5)).toEqual(before.shapes.slice(5));
+    const label = scene.shapes[3]!;
+    const frame = label.text!.box;
+    const point = {
+      x: frame.x + frame.width / 2,
+      y: frame.y + frame.height / 2 + frame.width * 0.4,
+    };
+    const transparent = {
+      ...scene,
+      shapes: [{ ...label, fill: undefined, stroke: undefined }],
+    };
+    expect(point.y).toBeGreaterThan(frame.y + frame.height);
+    expect(
+      hitTestCachedSmartArtNode(transparent, point, new Set([label.logicalId])),
+    ).toBe(label.logicalId);
+    const rotate = vi.fn();
+    const ctx = new Proxy({} as CanvasRenderingContext2D, {
+      get: (_t, key) => (key === "rotate" ? rotate : () => undefined),
+      set: () => true,
+    });
+    paintCachedSmartArt(ctx, scene, 0, 0);
+    expect(rotate.mock.calls).toEqual([[Math.PI / 2], [Math.PI / 2]]);
+    const pdf = await (
+      await exportEditorDocumentToPdfBlob(changed.doc)
+    ).arrayBuffer();
+    const bytes = Buffer.from(pdf);
+    const raw = bytes.toString("latin1");
+    const stream = raw.match(/\/Contents (\d+) 0 R/)![1];
+    const start = raw.indexOf("stream\n", raw.indexOf(`${stream} 0 obj\n`)) + 7;
+    const content = inflateSync(
+      bytes.subarray(start, raw.indexOf("endstream", start)),
+    ).toString();
+    expect(content.match(/0 -1 1 0 [^\n]+ cm/g)).toHaveLength(2);
+    const exported = await JSZip.loadAsync(
+      await exportEditorDocumentToDocxPreservingSource(changed.doc),
+    );
+    expect(await exported.file(CACHE)!.async("string")).toBe(xml);
+  });
+
+  it("scales each group axis independently and composes rotation through a reflected parent", async () => {
+    const { source, run, grouped } = await fixture();
+    const before = resolveSmartArtCachedScene(source, run)!;
+    const changed = structuredClone(source);
+    changed.parts[CACHE]!.data = grouped.replace(
+      'cx="1524000" cy="857250"',
+      'cx="3048000" cy="857250"',
+    );
+    const stretched = resolveSmartArtCachedScene(changed, run)!;
+    const a = before.shapes[3]!.text!.box;
+    const b = stretched.shapes[3]!.text!.box;
+    expect(b.x).toBeCloseTo(30 + (a.x - 30) * 2);
+    expect(b.width).toBeCloseTo(a.width * 2);
+    expect(b.height).toBeCloseTo(a.height);
+    changed.parts[CACHE]!.data = grouped
+      .replace(
+        '<dsp:grpSpPr><a:xfrm><a:off x="285750"',
+        '<dsp:grpSpPr><a:xfrm flipV="true"><a:off x="285750"',
+      )
+      .replace(
+        '<dsp:grpSpPr><a:xfrm><a:off x="190500"',
+        '<dsp:grpSpPr><a:xfrm rot="1800000"><a:off x="190500"',
+      );
+    const nested = resolveSmartArtCachedScene(changed, run)!;
+    expect(nested.shapes[3]!.text?.rotation).toBe(-30);
+    expect(nested.shapes[5]).toEqual(before.shapes[5]);
+  });
+
+  it("fails the entire preview closed on invalid, hidden or excessively deep groups", async () => {
     const { source, run, grouped, firstShape, outer } = await fixture();
     const invalid = [
       grouped.replace(
-        '<dsp:grpSpPr><a:xfrm><a:off x="285750"',
-        '<dsp:grpSpPr><a:xfrm rot="60000"><a:off x="285750"',
+        "<dsp:grpSpPr><a:xfrm>",
+        '<dsp:grpSpPr><a:xfrm rot="invalid">',
       ),
       grouped.replace(
-        '<dsp:grpSpPr><a:xfrm><a:off x="285750"',
-        '<dsp:grpSpPr><a:xfrm flipH="1"><a:off x="285750"',
+        "<dsp:grpSpPr><a:xfrm>",
+        '<dsp:grpSpPr><a:xfrm flipH="invalid">',
       ),
       grouped.replace(
         '<dsp:cNvPr id="101" name="Group 101"/>',
         '<dsp:cNvPr id="101" name="Group 101" hidden="1"/>',
       ),
-      grouped.replace('cx="1524000" cy="857250"', 'cx="1524001" cy="857250"'),
+      grouped.replace('cx="1524000" cy="857250"', 'cx="0" cy="857250"'),
+      grouped
+        .replace('cx="1524000" cy="857250"', 'cx="3048000" cy="857250"')
+        .replace(
+          '<dsp:grpSpPr><a:xfrm><a:off x="190500"',
+          '<dsp:grpSpPr><a:xfrm rot="1800000"><a:off x="190500"',
+        ),
       grouped.replace('<a:chOff x="95250" y="57150"/>', ""),
       grouped.replace(
         "</a:xfrm></dsp:grpSpPr><dsp:sp",
