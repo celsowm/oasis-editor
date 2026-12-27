@@ -92,50 +92,28 @@ jobs:
           set -euo pipefail
           PACKAGE_NAME="$(node -p "require('./package.json').name")"
           PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          REGISTRY_FILE="$(mktemp)"
+          REGISTRY_OK=1
 
           # Query all published versions with a fresh registry read, rather
           # than trusting a possibly stale "latest" dist-tag or npm cache.
-          if VERSIONS_JSON="$(npm view "${PACKAGE_NAME}" versions --json --prefer-online --cache-min=0 2>/dev/null)"; then
-            NEXT_VERSION="$(printf '%s' "${VERSIONS_JSON}" | PACKAGE_VERSION="${PACKAGE_VERSION}" node -e '
-              let input = "";
-              process.stdin.on("data", chunk => input += chunk);
-              process.stdin.on("end", () => {
-                const versions = JSON.parse(input);
-                const list = Array.isArray(versions) ? versions : [versions];
-                const stable = list.filter(v => /^\d+\.\d+\.\d+$/.test(v));
-                if (!stable.length) throw new Error("No stable npm versions found");
-                const compare = (a, b) => {
-                  const left = a.split(".").map(Number);
-                  const right = b.split(".").map(Number);
-                  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
-                };
-                stable.sort(compare);
-                const latest = stable[stable.length - 1];
-                const current = process.env.PACKAGE_VERSION;
-                const currentIsPublished = stable.includes(current);
-                if (!currentIsPublished && compare(current, latest) > 0) {
-                  // A prior run may have pushed the version commit before npm
-                  // finished processing its publication. Reuse that pending
-                  // version instead of attempting npm version with no change.
-                  process.stdout.write(current);
-                  return;
-                }
-                const next = latest.split(".").map(Number);
-                next[2] += 1;
-                process.stdout.write(next.join("."));
-              });
-            ' )"
+          if ! npm view "${PACKAGE_NAME}" versions --json --prefer-online --cache-min=0 >"${REGISTRY_FILE}" 2>/dev/null; then
+            printf '[]' >"${REGISTRY_FILE}"
+            REGISTRY_OK=0
+          fi
 
-            if [[ "${PACKAGE_VERSION}" != "${NEXT_VERSION}" ]]; then
-              npm version "${NEXT_VERSION}" -m "chore(release): v%s [skip ci]"
-              RELEASE_MODE="registry-bump"
-            else
-              echo "::notice::Reusing pending release version ${NEXT_VERSION}."
-              RELEASE_MODE="resume-pending"
-            fi
-            echo "publish_version=${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
-            echo "release_mode=${RELEASE_MODE}" >> "$GITHUB_OUTPUT"
-          else
+          # A release tag is pushed only after npm accepts that version. The
+          # registry read can lag behind the publish, so include remote tags
+          # when deciding whether the current package version is already out.
+          RELEASE_TAGS="$(git ls-remote --tags origin 'refs/tags/v*' | sed -n 's#.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p')"
+          DECISION="$(REGISTRY_OK="${REGISTRY_OK}" RELEASE_PACKAGE_VERSION="${PACKAGE_VERSION}" RELEASE_TAGS="${RELEASE_TAGS}" node ./scripts/npm-release-version.mjs "${REGISTRY_FILE}")"
+          NEXT_VERSION="${DECISION%% *}"
+          RELEASE_MODE="${DECISION#* }"
+
+          if [[ "${RELEASE_MODE}" == "bump" ]]; then
+            npm version "${NEXT_VERSION}" -m "chore(release): v%s [skip ci]"
+            RELEASE_MODE="registry-bump"
+          elif [[ "${RELEASE_MODE}" == "initial" ]]; then
             git add package.json package-lock.json
             if ! git diff --cached --quiet; then
               git commit -m "chore(release): v${PACKAGE_VERSION} [skip ci]"
@@ -143,9 +121,12 @@ jobs:
             if ! git rev-parse "v${PACKAGE_VERSION}" >/dev/null 2>&1; then
               git tag "v${PACKAGE_VERSION}"
             fi
-            echo "publish_version=${PACKAGE_VERSION}" >> "$GITHUB_OUTPUT"
-            echo "release_mode=initial" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Reusing pending release version ${NEXT_VERSION}."
+            RELEASE_MODE="resume-pending"
           fi
+          echo "publish_version=${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "release_mode=${RELEASE_MODE}" >> "$GITHUB_OUTPUT"
 
       - name: Build package
         if: steps.freshness.outputs.publish == 'true'
