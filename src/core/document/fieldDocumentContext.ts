@@ -39,6 +39,27 @@ interface PageFacts {
   sectionPages?: number;
 }
 
+/** A continuous section may share its opening page with the previous section.
+ * Numbering can still be derived from physical page order when every section
+ * after the first simply continues the sequence: no restart and no chapter
+ * numbering. Restarts remain conservatively unresolved. */
+export function continuousSectionsContinueNumbering(
+  sections: readonly {
+    breakType?: string;
+    pageNumbering?: { start?: number; chapterStyle?: string };
+  }[],
+): boolean {
+  const hasContinuous = sections.some(
+    (s, i) => i > 0 && s.breakType === "continuous",
+  );
+  if (!hasContinuous) return false;
+  return sections.every(
+    (s, i) =>
+      !s.pageNumbering?.chapterStyle &&
+      (i === 0 || s.pageNumbering?.start === undefined),
+  );
+}
+
 /** Index a document snapshot and its completed layout. No evaluation or cache
  * mutation occurs while building the index. Rebuild for each new snapshot. */
 export function createDocumentFieldContext(
@@ -118,8 +139,10 @@ export function createDocumentFieldContext(
   const sectionPages = new Map<number, number[]>();
   // evenPage/oddPage insert real parity filler pages and nextColumn starts a
   // new physical page (WordCraft 0.18.1 measured both), so their display
-  // numbering is derived from the same physical page order. Continuous still
-  // shares a page without a separate index, so it stays conservatively unknown.
+  // numbering is derived from the same physical page order. Continuous sections
+  // share the opening page; when no later section restarts numbering, physical
+  // page order remains authoritative. Restarts stay conservatively unknown.
+  const continuousNumbering = continuousSectionsContinueNumbering(sections);
   const simpleSections = sections.every(
     (s, i) =>
       i === 0 ||
@@ -127,7 +150,8 @@ export function createDocumentFieldContext(
       s.breakType === "nextPage" ||
       s.breakType === "evenPage" ||
       s.breakType === "oddPage" ||
-      s.breakType === "nextColumn",
+      s.breakType === "nextColumn" ||
+      (s.breakType === "continuous" && continuousNumbering),
   );
   const validPageOrder = pages.every(
     (p, i) =>
@@ -201,25 +225,47 @@ export function createDocumentFieldContext(
     }
   }
   if (simpleSections && validPageOrder) {
-    let nextNumber: number | undefined = 1;
-    for (const [i, section] of sections.entries()) {
-      const group = sectionPages.get(i) ?? [];
-      if (!group.length) {
-        nextNumber = undefined;
-        continue;
-      }
-      const start = section.pageNumbering?.start;
-      if (start !== undefined)
-        nextNumber =
-          Number.isSafeInteger(start) && start > 0 ? start : undefined;
-      const chapter = !!section.pageNumbering?.chapterStyle;
-      for (const index of group) {
-        facts.set(index, {
-          sectionIndex: i,
-          sectionPages: group.length,
-          displayNumber: chapter ? undefined : nextNumber,
+    if (continuousNumbering) {
+      const start = sections[0]?.pageNumbering?.start;
+      let nextNumber: number | undefined =
+        start === undefined
+          ? 1
+          : Number.isSafeInteger(start) && start > 0
+            ? start
+            : undefined;
+      // Continuous sections can share a page, and layout attributes that
+      // shared page to the opening section. Physical page order is the
+      // authoritative sequence when no section restarts numbering.
+      for (const page of pages) {
+        const fact = facts.get(page.index);
+        if (!fact) continue;
+        facts.set(page.index, {
+          ...fact,
+          displayNumber: nextNumber,
         });
         if (nextNumber !== undefined) nextNumber++;
+      }
+    } else {
+      let nextNumber: number | undefined = 1;
+      for (const [i, section] of sections.entries()) {
+        const group = sectionPages.get(i) ?? [];
+        if (!group.length) {
+          nextNumber = undefined;
+          continue;
+        }
+        const start = section.pageNumbering?.start;
+        if (start !== undefined)
+          nextNumber =
+            Number.isSafeInteger(start) && start > 0 ? start : undefined;
+        const chapter = !!section.pageNumbering?.chapterStyle;
+        for (const index of group) {
+          facts.set(index, {
+            sectionIndex: i,
+            sectionPages: group.length,
+            displayNumber: chapter ? undefined : nextNumber,
+          });
+          if (nextNumber !== undefined) nextNumber++;
+        }
       }
     }
   }
