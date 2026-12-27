@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceRef": "f0dcab166b27a057726dc37a58479b616bc88b15",
+  "sourceRef": "166f47018f7037c727ec300ace01da143b17216c",
   "auditRef": "ff6d7f681b275c3a1609fde8e3458f02c42f667a",
   "auditDate": "2026-11-16",
   "inventory": {
@@ -60,6 +60,39 @@
     "preserve"
   ],
   "entries": [
+    {
+      "profile": "extension",
+      "namespace": "http://schemas.microsoft.com/office/drawing/2014/chartex",
+      "element": "chart",
+      "context": "graphicData",
+      "domain": "charts",
+      "evidence": [
+        {
+          "file": "tests/vitest/__tests__/ooxml/nativeChartTreemap.test.ts",
+          "case": "ChartEx treemap imports a source chart, paints Canvas and PDF and preserves its ChartEx part on export",
+          "dimensions": [
+            "import",
+            "render",
+            "export",
+            "preserve"
+          ],
+          "observed": "passed"
+        }
+      ],
+      "limitations": [
+        "Evidence covers one inline treemap with cached category levels and size values. Export preserves the source XML. Layout uses proportional partitions with provisional colours and label placement. Word visual fidelity is unmeasured."
+      ],
+      "missing": [
+        "edit"
+      ],
+      "support": {
+        "import": "partial",
+        "render": "partial",
+        "edit": "missing",
+        "export": "partial",
+        "preserve": "partial"
+      }
+    },
     {
       "profile": "extension",
       "namespace": "http://schemas.microsoft.com/office/word/2012/wordml",
