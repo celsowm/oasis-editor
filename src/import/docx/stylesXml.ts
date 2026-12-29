@@ -141,6 +141,7 @@ export function parseImportedStyles(
       const listResult = parseParagraphList(pPr, numberingMaps, {
         trackInstance: false,
         implicitStyleNumbering: false,
+        styleId: id,
       });
       if (listResult) paragraphStyle.list = listResult.list;
     }

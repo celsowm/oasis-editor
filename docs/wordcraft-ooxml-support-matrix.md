@@ -25,7 +25,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
-| [Numbering and lists](#numbering-and-lists) | 4 | 6 | 1 | 0 | 0 | 11 |
+| [Numbering and lists](#numbering-and-lists) | 5 | 5 | 1 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 12 | 13 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 84 | 187 | 29 | 1 | 7 | **308** |
+| **Total** | 85 | 186 | 29 | 1 | 7 | **308** |
 
 ## Package, formats and relationships
 
@@ -230,7 +230,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | List definitions | `w:abstractNum`, `w:num`, `w:abstractNumId` and `w:numId` | Yes | Separates numbering definitions from instances and tracks independent counters. |
 | Numbering removal | `w:numId` with value 0 | Yes | Cancels inherited numbering and preserves the cancellation across DOCX export and reopen. |
-| Level-only numbering | `w:ilvl` without an explicit numId | Partial | Style-based lists are supported. A level-only override does not reliably inherit the list instance. |
+| Level-only numbering | `w:ilvl` without an explicit numId | Yes | A level-only `w:numPr` inherits the list instance from the paragraph style, including `w:basedOn` chains, and applies the overridden level. |
 | Multilevel labels | `w:lvl`, `w:lvlText`, `w:lvlJc` and `w:suff` | Partial | Supports composite labels and level formatting. Suffix and alignment behavior varies. |
 | Legal numbering | `w:isLgl` | Yes | Formats referenced levels using legal numbering rules. |
 | Start and restart | `w:start`, `w:lvlRestart`, `w:startOverride` and `w:lvlOverride` | Partial | Supports starts, level restarts and overrides. Unusual combinations require review. |

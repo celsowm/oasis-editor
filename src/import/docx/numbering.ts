@@ -64,6 +64,11 @@ export interface NumberingMaps {
    * receives the list Word would apply.
    */
   styleNumbering: Map<string, { numId: string; ilvl: number }>;
+  /**
+   * `w:style/w:pPr/w:numPr` references (including `w:basedOn` inheritance),
+   * used only to resolve level-only paragraph overrides.
+   */
+  styleNumPrReferences: Map<string, { numId: string; ilvl: number }>;
   /** `w:abstractNum/w:multiLevelType/@w:val` per abstract definition. */
   abstractMultiLevelType: Map<
     string,
@@ -204,6 +209,7 @@ function parseStyleNumberingReferences(
   stylesXml: string | null | undefined,
 ): Map<string, { numId: string; ilvl: number }> {
   const references = new Map<string, { numId: string; ilvl: number }>();
+  const basedOnById = new Map<string, string>();
   if (!stylesXml) return references;
   const document = new DOMParser().parseFromString(
     stylesXml,
@@ -214,6 +220,11 @@ function parseStyleNumberingReferences(
   for (const style of getChildrenByTagNameNS(root, WORD_NS, "style")) {
     const styleId = getAttributeValue(style, "styleId");
     if (!styleId) continue;
+    const basedOn = getAttributeValue(
+      getFirstChildByTagNameNS(style, WORD_NS, "basedOn"),
+      "val",
+    );
+    if (basedOn) basedOnById.set(styleId, basedOn);
     const numPr = getFirstChildByTagNameNS(
       getFirstChildByTagNameNS(style, WORD_NS, "pPr"),
       WORD_NS,
@@ -233,6 +244,22 @@ function parseStyleNumberingReferences(
       numId,
       ilvl: Number.isFinite(parsedLevel) ? Math.max(0, parsedLevel) : 0,
     });
+  }
+  // A derived paragraph style inherits its base style's list reference unless
+  // it declares its own `w:numPr` (including `w:numId="0"` cancellation).
+  for (const styleId of basedOnById.keys()) {
+    if (references.has(styleId)) continue;
+    let baseId = basedOnById.get(styleId);
+    const seen = new Set<string>([styleId]);
+    while (baseId && !seen.has(baseId)) {
+      seen.add(baseId);
+      const inherited = references.get(baseId);
+      if (inherited) {
+        references.set(styleId, { ...inherited });
+        break;
+      }
+      baseId = basedOnById.get(baseId);
+    }
   }
   return references;
 }
@@ -264,6 +291,7 @@ export function parseNumbering(
     abstractAliases: new Map(),
     restartAfterBreak: new Set(),
     styleNumbering: new Map(),
+    styleNumPrReferences: new Map(),
     abstractMultiLevelType: new Map(),
     parsedPictureBullets: new Map(),
     pictureBullets: new Map(),
@@ -358,6 +386,9 @@ export function parseNumbering(
   }
 
   const styleReferences = parseStyleNumberingReferences(stylesXml);
+  for (const [styleId, reference] of styleReferences) {
+    maps.styleNumPrReferences.set(styleId, reference);
+  }
   const numIdsByAbstract = new Map<string, string[]>();
   for (const [numId, abstractId] of maps.numToAbstractId) {
     const list = numIdsByAbstract.get(abstractId) ?? [];
@@ -471,6 +502,8 @@ interface ListResolutionOptions {
   trackInstance?: boolean;
   /** Disable `w:lvl/w:pStyle` lookup when parsing a style definition itself. */
   implicitStyleNumbering?: boolean;
+  /** Style id for `w:numPr`-less or level-only style definitions. */
+  styleId?: string;
 }
 
 function buildListForNumbering(
@@ -608,25 +641,39 @@ export function parseParagraphList(
   | undefined {
   if (!paragraphProperties) return undefined;
   const numPr = getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "numPr");
+  const styleId =
+    getAttributeValue(
+      getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "pStyle"),
+      "val",
+    ) ?? options.styleId;
   let numId: string | undefined;
   let ilvlRaw = "0";
   if (numPr) {
-    numId =
-      getAttributeValue(
-        getFirstChildByTagNameNS(numPr, WORD_NS, "numId"),
-        "val",
-      ) ?? undefined;
-    ilvlRaw =
-      getAttributeValue(
-        getFirstChildByTagNameNS(numPr, WORD_NS, "ilvl"),
-        "val",
-      ) ?? "0";
-  } else {
-    if (options.implicitStyleNumbering === false) return undefined;
-    const styleId = getAttributeValue(
-      getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "pStyle"),
+    const explicitNumId = getAttributeValue(
+      getFirstChildByTagNameNS(numPr, WORD_NS, "numId"),
       "val",
     );
+    const explicitIlvl = getAttributeValue(
+      getFirstChildByTagNameNS(numPr, WORD_NS, "ilvl"),
+      "val",
+    );
+    if (explicitNumId === "0") return undefined;
+    if (explicitNumId) {
+      numId = explicitNumId;
+      ilvlRaw = explicitIlvl ?? "0";
+    } else {
+      // A level-only `w:numPr` (`w:ilvl` without `w:numId`) overrides the
+      // level of the list instance inherited from the paragraph style.
+      const reference = styleId
+        ? (numberingMaps.styleNumbering.get(styleId) ??
+          numberingMaps.styleNumPrReferences.get(styleId))
+        : undefined;
+      if (!reference || reference.numId === "0") return undefined;
+      numId = reference.numId;
+      ilvlRaw = explicitIlvl ?? String(reference.ilvl);
+    }
+  } else {
+    if (options.implicitStyleNumbering === false) return undefined;
     const reference = styleId
       ? numberingMaps.styleNumbering.get(styleId)
       : undefined;

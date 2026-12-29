@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
-import { getDocumentParagraphs } from "@/core/model.js";
+import {
+  getDocumentParagraphs,
+  resolveParagraphList,
+} from "@/core/model.js";
 import { resolveListPrefix } from "@/ui/canvas/listNumbering.js";
 import { projectDocumentLayout } from "@/layoutProjection/index.js";
 import { createDocumentFieldContext } from "@/core/document/fieldDocumentContext.js";
@@ -118,6 +121,78 @@ describe("advanced DOCX numbering import", () => {
       expect(resolveListPrefix(second!, current)).toBe("II.");
     }
   });
+  it("inherits the list instance for level-only numPr overrides across styles", async () => {
+    const word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const zip = await JSZip.loadAsync(await buildAdvancedNumberingDocx());
+    zip.file(
+      "word/numbering.xml",
+      `<w:numbering xmlns:w="${word}">
+        <w:abstractNum w:abstractNumId="1">
+          <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/><w:lvlText w:val="%1."/></w:lvl>
+          <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1.%2."/></w:lvl>
+        </w:abstractNum>
+        <w:num w:numId="5"><w:abstractNumId w:val="1"/></w:num>
+      </w:numbering>`,
+    );
+    zip.file(
+      "word/styles.xml",
+      `<w:styles xmlns:w="${word}">
+        <w:style w:type="paragraph" w:styleId="BaseList"><w:name w:val="BaseList"/><w:pPr><w:numPr><w:numId w:val="5"/></w:numPr></w:pPr></w:style>
+        <w:style w:type="paragraph" w:styleId="DerivedList"><w:name w:val="DerivedList"/><w:basedOn w:val="BaseList"/></w:style>
+        <w:style w:type="paragraph" w:styleId="LevelOverride"><w:name w:val="LevelOverride"/><w:basedOn w:val="BaseList"/><w:pPr><w:numPr><w:ilvl w:val="1"/></w:numPr></w:pPr></w:style>
+      </w:styles>`,
+    );
+    const paragraph = (style: string, extra: string, text: string) =>
+      `<w:p><w:pPr><w:pStyle w:val="${style}"/>${extra}</w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`;
+    zip.file(
+      "word/document.xml",
+      `<w:document xmlns:w="${word}"><w:body>
+        ${paragraph("BaseList", "", "First")}
+        ${paragraph("BaseList", '<w:numPr><w:ilvl w:val="1"/></w:numPr>', "Sub")}
+        ${paragraph("DerivedList", '<w:numPr><w:ilvl w:val="1"/></w:numPr>', "Sub two")}
+        ${paragraph("LevelOverride", "", "Sub three")}
+        ${paragraph("BaseList", '<w:numPr><w:numId w:val="0"/><w:ilvl w:val="1"/></w:numPr>', "Off")}
+        ${paragraph("BaseList", "", "Second")}
+      </w:body></w:document>`,
+    );
+    const doc = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    for (const current of [
+      doc,
+      await importDocxToEditorDocument(await exportEditorDocumentToDocx(doc)),
+    ]) {
+      const [first, sub, subTwo, subThree, off, second] =
+        getDocumentParagraphs(current);
+      expect(resolveParagraphList(first!, current.styles)).toMatchObject({
+        instanceId: "5",
+        level: 0,
+      });
+      for (const overridden of [sub!, subTwo!]) {
+        expect(overridden.list).toMatchObject({
+          instanceId: "5",
+          level: 1,
+          format: "lowerLetter",
+          levelText: "%1.%2.",
+        });
+      }
+      for (const overridden of [sub!, subTwo!, subThree!]) {
+        expect(resolveParagraphList(overridden, current.styles)).toMatchObject({
+          instanceId: "5",
+          level: 1,
+          format: "lowerLetter",
+          levelText: "%1.%2.",
+        });
+      }
+      expect(off!.list).toBeUndefined();
+      expect(
+        [first!, sub!, subTwo!, subThree!, off!, second!].map((paragraph) =>
+          resolveListPrefix(paragraph, current),
+        ),
+      ).toEqual(["I.", "I.a.", "I.b.", "I.c.", "", "II."]);
+    }
+  });
+
   it("imports instances, composite patterns, alignment, legal mode and level overrides", async () => {
     const document = await importDocxToEditorDocument(
       await buildAdvancedNumberingDocx(),
