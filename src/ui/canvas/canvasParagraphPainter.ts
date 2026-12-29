@@ -34,6 +34,7 @@ import { resolveMetricCompatibleFamily } from "@/export/pdf/fonts/officeFontAsse
 import {
   getAlignedListLabelInset,
   getListLabelInset,
+  getListSuffixGapPx,
 } from "@/core/geometry/indentation.js";
 import {
   applyCanvasTextFeatureHints,
@@ -349,11 +350,16 @@ export function drawParagraph(
       const gap = ctx.measureText(`${listPrefix} `).width;
       const labelInset = getListLabelInset(paragraph, state.document.styles);
       const labelWidth = ctx.measureText(listPrefix).width;
+      const suffixGap = getListSuffixGapPx(
+        paragraph,
+        ctx.measureText(" ").width,
+      );
       const alignedLeft = getAlignedListLabelInset(
         paragraph,
         state.document.styles,
         first?.left ?? labelInset + labelWidth,
         labelWidth,
+        suffixGap,
       );
       const left =
         first !== undefined && labelInset + labelWidth > first.left

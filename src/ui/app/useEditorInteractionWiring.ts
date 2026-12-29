@@ -73,6 +73,8 @@ export interface EditorInteractionWiringContext {
   ) => void;
   /** Opens the data editor for a double-clicked editable authored chart. */
   openNativeChartData?: () => void;
+  /** Host hook for opening external drawing hyperlinks. */
+  openHyperlink?: (href: string) => void;
   /** Optional proofing session for IME composition suppression (PF-05). */
   proofing?: ReturnType<typeof useEditorProofing>;
   /** Proofing-aware touch long-press menu entry (PF-07). */
@@ -191,6 +193,7 @@ export function useEditorInteractionWiring(
     logger: ctx.logger,
     openEquationDialog: ctx.openEquationDialog,
     openNativeChartData: ctx.openNativeChartData,
+    openHyperlink: ctx.openHyperlink,
     onEditorContextMenuAtPoint: ctx.onEditorContextMenuAtPoint,
     interactionCoordinator: ctx.interactionCoordinator,
   });

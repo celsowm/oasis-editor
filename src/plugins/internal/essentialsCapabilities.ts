@@ -403,6 +403,10 @@ export interface EssentialsDocumentCapability {
   setTextBoxVerticalAlign: (anchor: "t" | "ctr" | "b") => void;
   /** Set the selected text box's accessibility alt text. */
   setTextBoxAlt: (alt: string | null) => void;
+  /** Whether the selected text box is marked decorative. */
+  getTextBoxDecorative: () => boolean | null;
+  /** Mark the selected text box decorative or informative. */
+  setTextBoxDecorative: (decorative: boolean) => void;
   /** Rotate the selected text box left or right by a fixed step. */
   rotateTextBox: (direction: "left" | "right") => void;
   /** True when a text box is selected and can be resized. */
@@ -423,6 +427,10 @@ export interface EssentialsLinkCapability {
 
 export interface EssentialsImageCapability {
   promptAlt: () => void;
+  /** Whether the selected image is marked decorative. */
+  getDecorative: () => boolean | null;
+  /** Mark the selected image decorative or informative. */
+  setDecorative: (decorative: boolean) => void;
   promptCaption: () => void;
   isSelected: () => boolean;
   /** Displayed size of the selected image in centimetres, or `null`. */

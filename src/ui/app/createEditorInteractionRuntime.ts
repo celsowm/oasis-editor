@@ -91,6 +91,8 @@ export interface EditorInteractionRuntimeDeps {
   ) => void;
   /** Opens the data editor for a double-clicked editable authored chart. */
   openNativeChartData?: () => void;
+  /** Host hook for opening external drawing hyperlinks. */
+  openHyperlink?: (href: string) => void;
   /**
    * Editor-scoped transient preview store (Engine 3.0), shared by the
    * layout sync, the object operations and the canvas painters of this
@@ -782,6 +784,7 @@ function createEditorInteractionRuntimeImpl(
     insertImageFromFile,
     openEquationDialog: deps.openEquationDialog,
     openNativeChartData: deps.openNativeChartData,
+    openHyperlink: deps.openHyperlink,
     proofing: deps.proofing,
     onEditorContextMenuAtPoint: deps.onEditorContextMenuAtPoint,
     interactionCoordinator: deps.interactionCoordinator,

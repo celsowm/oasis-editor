@@ -5,7 +5,10 @@ import {
   createEditorParagraph,
 } from "@/core/editorState.js";
 import { resolveListPrefix } from "@/ui/canvas/listNumbering.js";
-import { getAlignedListLabelInset } from "@/core/geometry/indentation.js";
+import {
+  getAlignedListLabelInset,
+  getListSuffixGapPx,
+} from "@/core/geometry/indentation.js";
 
 function orderedParagraph(text: string, level = 0) {
   const paragraph = createEditorParagraph(text);
@@ -89,5 +92,26 @@ describe("list numbering", () => {
     expect(getAlignedListLabelInset(paragraph, undefined, 40, 12)).toBe(28);
     paragraph.list.alignment = "center";
     expect(getAlignedListLabelInset(paragraph, undefined, 40, 12)).toBe(14);
+  });
+
+  it("reserves a measured space only for the space suffix", () => {
+    const paragraph = orderedParagraph("Suffix", 0);
+    paragraph.style = { indentLeft: 40, indentHanging: 40 };
+    paragraph.list = {
+      kind: "ordered",
+      level: 0,
+      instanceId: "suffix",
+      alignment: "right",
+      suffix: "space",
+    };
+    expect(getListSuffixGapPx(paragraph, 4)).toBe(4);
+    expect(getAlignedListLabelInset(paragraph, undefined, 40, 12, 4)).toBe(24);
+    paragraph.list.suffix = "nothing";
+    expect(getListSuffixGapPx(paragraph, 4)).toBe(0);
+    expect(getAlignedListLabelInset(paragraph, undefined, 40, 12, 0)).toBe(28);
+    paragraph.list.suffix = "tab";
+    expect(getListSuffixGapPx(paragraph, 4)).toBe(0);
+    paragraph.list.alignment = "center";
+    expect(getAlignedListLabelInset(paragraph, undefined, 40, 12, 4)).toBe(12);
   });
 });

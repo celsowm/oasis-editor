@@ -265,6 +265,9 @@ function CanvasPage(props: {
       onPointerDown={props.onSurfacePointerDown}
       onClick={props.onSurfaceClick}
       onPointerMove={props.onSurfacePointerMove}
+      onPointerLeave={(event): void => {
+        event.currentTarget.style.cursor = "";
+      }}
       onDblClick={props.onSurfaceDblClick}
     >
       <canvas ref={canvasRef} />

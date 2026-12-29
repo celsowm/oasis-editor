@@ -107,6 +107,8 @@ export interface OasisEditorAppRuntimeProps {
   plugins?: OasisPlugin[];
   /** Restrict comment mutation to the authenticated host identity. */
   review?: OasisReviewAccess;
+  /** Host hook for opening external drawing hyperlinks (Ctrl/Cmd-click). */
+  openHyperlink?: (href: string) => void;
   /** @internal Used by createOasisEditor()/mount() to bind the public client. */
   client?: OasisEditorClientController;
   /**

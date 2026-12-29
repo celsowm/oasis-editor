@@ -7,6 +7,8 @@ import {
 import { setSelection } from "@/core/commands/selection.js";
 import type { SurfaceHit } from "@/ui/canvas/CanvasHitTestService.js";
 import { resolveTocLinkNavigation } from "@/core/document/tocLinkNavigation.js";
+import { resolveBookmarkLinkNavigation } from "@/core/document/bookmarkNavigation.js";
+import { isAllowedHtmlHref } from "@/core/html/safeHtmlHref.js";
 import { createSurfaceGesture, isTouch, slopFor } from "./surfaceGesture.js";
 import {
   resolveSurfaceSelection,
@@ -49,6 +51,37 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     beginTouchLongPress,
   );
   const stopDragging = gesture.stop;
+  const drawingHyperlinkFromHit = (
+    hit: SurfaceHit | null,
+  ): string | undefined => {
+    const hyperlink = hit?.image?.hyperlink ?? hit?.textBox?.hyperlink;
+    return hyperlink?.trim() || undefined;
+  };
+  const openExternalHyperlink = (href: string): void => {
+    if (deps.openHyperlink) {
+      deps.openHyperlink(href);
+      return;
+    }
+    if (typeof window !== "undefined" && typeof window.open === "function") {
+      window.open(href, "_blank", "noopener,noreferrer");
+    }
+  };
+  const followDrawingHyperlink = (
+    state: EditorState,
+    href: string,
+  ): boolean => {
+    if (href.startsWith("#")) {
+      if (href.length < 2) return false;
+      const next = resolveBookmarkLinkNavigation(state, href);
+      if (!next) return false;
+      deps.applyState(next);
+      deps.scrollToLinkedParagraph?.(next.selection.focus.paragraphId);
+      return true;
+    }
+    if (!isAllowedHtmlHref(href)) return false;
+    openExternalHyperlink(href);
+    return true;
+  };
   const handleZoneTransitionDown = (
     state: EditorState,
     hit: SurfaceHit,
@@ -173,6 +206,22 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     if (!hit) {
       deps.focusInputAfterPointerSelection();
       return;
+    }
+    // Ctrl/Cmd-click on a linked drawing follows its direct hyperlink. Plain
+    // clicks keep the existing select/drag behaviour.
+    if (
+      !isTouch(event) &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
+      const drawingLink = drawingHyperlinkFromHit(hit);
+      if (drawingLink && followDrawingHyperlink(state, drawingLink)) {
+        stopDragging();
+        clickStreak = 0;
+        deps.focusInputAfterPointerSelection();
+        return;
+      }
     }
     // Modifier-click follows only a qualified internal TOC target. No
     // document mutation or history transaction, and no external URL opening.
@@ -373,6 +422,19 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
     // some environments sequence triple-click as dblclick + click.
   };
 
+  const handleSurfacePointerMove = (event: PointerEvent): void => {
+    const target = event.currentTarget as { style?: { cursor: string } } | null;
+    if (!target?.style || isTouch(event)) return;
+    if (deps.interactionCoordinator?.isActive()) {
+      target.style.cursor = "";
+      return;
+    }
+    const hit = deps.resolveSurfaceHitAtPoint(event.clientX, event.clientY, {
+      pierce: event.altKey,
+    });
+    target.style.cursor = drawingHyperlinkFromHit(hit) ? "pointer" : "";
+  };
+
   const handleSurfaceClick = (event: MouseEvent): void => {
     if (event.ctrlKey || event.metaKey || event.detail < 3) {
       return;
@@ -419,6 +481,7 @@ function createEditorSurfaceEventsImpl(deps: UseEditorSurfaceEventsProps) {
 
   return {
     handleSurfacePointerDown,
+    handleSurfacePointerMove,
     handleSurfaceClick,
     handleSurfaceDblClick,
     handleParagraphPointerDown,

@@ -228,8 +228,40 @@ export function setSelectedImageAlt(
   state: EditorState,
   alt: string | null,
 ): EditorState {
-  return patchSelectedImage(state, (image) => ({
-    ...image,
-    alt: alt ?? undefined,
-  }));
+  return patchSelectedImage(state, (image) => {
+    const trimmed = alt?.trim();
+    if (!trimmed) {
+      const { alt: _removed, ...rest } = image;
+      return rest;
+    }
+    const { decorative: _decorative, ...rest } = image;
+    return { ...rest, alt: trimmed };
+  });
+}
+
+/** Whether the selected image is marked decorative (`adec:decorative`). */
+export function getSelectedImageDecorative(state: EditorState): boolean | null {
+  const image = getSelectedImage(state);
+  if (!image) return null;
+  return Boolean(image.decorative);
+}
+
+/**
+ * Marks the selected image as decorative or restores it as informative. A
+ * decorative drawing is ignored by assistive technology, so any existing alt
+ * text is removed; clearing the flag leaves the image ready for new alt text.
+ */
+export function setSelectedImageDecorative(
+  state: EditorState,
+  decorative: boolean,
+): EditorState {
+  if (getSelectedImageRun(state) === null) return state;
+  return patchSelectedImage(state, (image) => {
+    if (!decorative) {
+      const { decorative: _removed, ...rest } = image;
+      return rest;
+    }
+    const { alt: _alt, ...rest } = image;
+    return { ...rest, decorative: true };
+  });
 }

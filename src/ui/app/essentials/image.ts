@@ -1,11 +1,14 @@
 import type { EditorImageBorder } from "@/core/model.js";
 import type { EssentialsImageCapability } from "@/plugins/internal/essentialsCapabilities.js";
+import { MERGE_KEYS } from "@/core/transactionMergeKeys.js";
 import {
   getSelectedImageCropShape,
   getSelectedImageBorder,
   getSelectedImageSizeCm,
   getSelectedImageTransparency,
   canResetSelectedImage,
+  getSelectedImageDecorative,
+  setSelectedImageDecorative,
 } from "@/core/commands/image.js";
 import type { CreateEditorEssentialsPluginOptions } from "./types.js";
 
@@ -14,6 +17,13 @@ export function buildEssentialsImage(
 ): EssentialsImageCapability {
   return {
     promptAlt: (): void => options.commandsController.promptForImageAlt(),
+    getDecorative: (): boolean | null =>
+      getSelectedImageDecorative(options.state()),
+    setDecorative: (decorative): void =>
+      options.applyTransactionalState(
+        (current) => setSelectedImageDecorative(current, decorative),
+        { mergeKey: MERGE_KEYS.imageDecorative },
+      ),
     promptCaption: (): void =>
       options.commandsController.promptForImageCaption(),
     isSelected: (): boolean => Boolean(options.selectedImageRun()),

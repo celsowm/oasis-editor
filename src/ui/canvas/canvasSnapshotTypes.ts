@@ -90,6 +90,12 @@ export interface CanvasSnapshotInlineImage {
   height: number;
   /** Shape rotation in degrees, when rotated. */
   rotation?: number;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`). */
+  hyperlink?: string;
+  /** Decorative flag (`adec:decorative`); ignored by assistive technology. */
+  decorative?: boolean;
+  /** Accessible name (alt text) when informative; undefined when decorative/hidden. */
+  accessibleName?: string;
 }
 
 export interface CanvasSnapshotFloatingTextBox {
@@ -106,6 +112,12 @@ export interface CanvasSnapshotFloatingTextBox {
   height: number;
   /** Shape rotation in degrees, when rotated. */
   rotation?: number;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`). */
+  hyperlink?: string;
+  /** Decorative flag (`adec:decorative`); ignored by assistive technology. */
+  decorative?: boolean;
+  /** Accessible name (alt text) when informative; undefined when decorative/hidden. */
+  accessibleName?: string;
   /** True when the object is painted behind the text (`behindDoc`). */
   behindDoc?: boolean;
 }
@@ -124,6 +136,12 @@ export interface CanvasSnapshotFloatingImage {
   height: number;
   /** Shape rotation in degrees, when rotated. */
   rotation?: number;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`). */
+  hyperlink?: string;
+  /** Decorative flag (`adec:decorative`); ignored by assistive technology. */
+  decorative?: boolean;
+  /** Accessible name (alt text) when informative; undefined when decorative/hidden. */
+  accessibleName?: string;
   /** True when the object is painted behind the text (`behindDoc`). */
   behindDoc?: boolean;
 }
@@ -142,6 +160,12 @@ export interface CanvasSnapshotInlineTextBox {
   height: number;
   /** Shape rotation in degrees, when rotated. */
   rotation?: number;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`). */
+  hyperlink?: string;
+  /** Decorative flag (`adec:decorative`); ignored by assistive technology. */
+  decorative?: boolean;
+  /** Accessible name (alt text) when informative; undefined when decorative/hidden. */
+  accessibleName?: string;
 }
 
 export interface CanvasSnapshotFloatingTable {

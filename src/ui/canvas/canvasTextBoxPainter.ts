@@ -15,6 +15,11 @@ import {
   type DragPreviewStore,
 } from "./dragPreview.js";
 import { DEG_TO_RAD } from "./canvasBorders.js";
+import { resolveCanvasRunPaintStyle } from "./canvasFontResolution.js";
+import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
+import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
+import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
+import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import {
   getTextBoxPadding as getPadding,
   resolveTextBoxRenderHeight,
@@ -173,6 +178,95 @@ export function renderTextBoxContent(
       cursorY += Math.max(0, block.estimatedHeight);
     }
   };
+
+  if (
+    !rotated &&
+    textBox.textWarp &&
+    blocks.every((block) => block.sourceBlock.type === "paragraph")
+  ) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(innerX, innerY, innerWidth, innerHeight);
+    ctx.clip();
+    const box = {
+      left: innerX,
+      top: innerY,
+      width: innerWidth,
+      height: innerHeight,
+    };
+    let cursorY = innerY;
+    for (const block of blocks) {
+      if (block.sourceBlock.type === "paragraph" && block.layout) {
+        const paragraph = block.sourceBlock;
+        for (const line of block.layout.lines) {
+          const slotByOffset = new Map(
+            line.slots.map((slot) => [slot.offset, slot] as const),
+          );
+          const baselineY =
+            cursorY + line.top + line.height * TEXT_BASELINE_RATIO;
+          for (const fragment of line.fragments) {
+            if (
+              fragment.image ||
+              fragment.textBox ||
+              fragment.math ||
+              fragment.opaque ||
+              fragment.nativeChart ||
+              fragment.nativeSmartArt ||
+              fragment.ruby ||
+              fragment.floatingChart
+            ) {
+              continue;
+            }
+            const styles = resolveEffectiveTextStyleForParagraph(
+              fragment.styles,
+              paragraph.style?.styleId,
+              state.document.styles,
+            );
+            if (styles.hidden) continue;
+            const fontSize = styles.fontSize ?? 16;
+            const { font, fillStyle } = resolveCanvasRunPaintStyle(styles);
+            ctx.save();
+            ctx.font = font;
+            ctx.fillStyle = fillStyle;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "alphabetic";
+            for (const char of fragment.chars) {
+              if (
+                char.char === "\n" ||
+                char.char === "\t" ||
+                char.char === " "
+              ) {
+                continue;
+              }
+              const slot = slotByOffset.get(char.paragraphOffset);
+              if (!slot) continue;
+              const advance = measureCharacterWidth(
+                char.char,
+                styles,
+                fontSize,
+              );
+              const x = innerX + slot.left + advance / 2;
+              const point = resolveTextWarpPoint(
+                textBox.textWarp,
+                box,
+                x,
+                baselineY,
+              );
+              ctx.save();
+              ctx.translate(point.x, point.y);
+              ctx.rotate(point.rotationDeg * DEG_TO_RAD);
+              ctx.fillText(char.char, 0, 0);
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+        }
+      }
+      cursorY += Math.max(0, block.estimatedHeight);
+    }
+    ctx.restore();
+    return;
+  }
 
   if (rotated) {
     withRotatedBox(

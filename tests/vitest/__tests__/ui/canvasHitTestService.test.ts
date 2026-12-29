@@ -899,3 +899,40 @@ describe("SmartArt node hit testing", () => {
     expect(blank?.smartArt?.nodeId).toBeUndefined();
   });
 });
+
+describe("canvas hit-test service drawing hyperlinks", () => {
+  it("carries direct hyperlinks through image and inline text box hits", () => {
+    const { snapshot, state } = createSnapshotWithInlineImage();
+    snapshot.inlineImages[0]!.hyperlink = "https://example.com/pic";
+    const imageHit = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      clientX: 160,
+      clientY: 240,
+    });
+    expect(imageHit?.image?.hyperlink).toBe("https://example.com/pic");
+
+    snapshot.inlineTextBoxes = [
+      {
+        paragraphId: snapshot.paragraphs[0]!.paragraphId,
+        paragraphIndex: 0,
+        zone: "main",
+        pageIndex: 0,
+        startOffset: 0,
+        endOffset: 1,
+        left: 260,
+        top: 210,
+        width: 80,
+        height: 40,
+        hyperlink: "#Target",
+      },
+    ];
+    const textBoxHit = resolveCanvasSurfaceHitAtPoint({
+      snapshot,
+      state,
+      clientX: 280,
+      clientY: 225,
+    });
+    expect(textBoxHit?.textBox?.hyperlink).toBe("#Target");
+  });
+});

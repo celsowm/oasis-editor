@@ -240,6 +240,7 @@ export interface OasisCommandPayloads {
   insertHtml: { html: string };
   insertImage: undefined;
   editImageAlt: undefined;
+  editImageDecorative: boolean;
   insertImageCaption: undefined;
   imageContext: undefined;
   smartArtContext: undefined;
@@ -506,6 +507,7 @@ export interface OasisCommandPayloads {
   setTextBoxTextDirection: "horz" | "vert" | "vert270" | "wordArtVert";
   setTextBoxVerticalAlign: "t" | "ctr" | "b";
   editTextBoxAlt: string | null;
+  editTextBoxDecorative: boolean;
   rotateTextBox: "left" | "right";
   textBoxWidthCm: number | string | null;
   textBoxHeightCm: number | string | null;

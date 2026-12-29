@@ -85,10 +85,44 @@ export function setSelectedTextBoxAlt(
   state: EditorState,
   alt: string | null,
 ): EditorState {
-  return patchSelectedTextBoxData(state, (textBox) => ({
-    ...textBox,
-    alt: alt ?? undefined,
-  }));
+  return patchSelectedTextBoxData(state, (textBox) => {
+    const trimmed = alt?.trim();
+    if (!trimmed) {
+      const { alt: _removed, ...rest } = textBox;
+      return rest;
+    }
+    const { decorative: _decorative, ...rest } = textBox;
+    return { ...rest, alt: trimmed };
+  });
+}
+
+/** Whether the selected text box is marked decorative (`adec:decorative`). */
+export function getSelectedTextBoxDecorative(
+  state: EditorState,
+): boolean | null {
+  const selected = getSelectedTextBoxRun(state);
+  const textBox = selected && getRunTextBox(selected.run);
+  if (!textBox) return null;
+  return Boolean(textBox.decorative);
+}
+
+/**
+ * Marks the selected text box as decorative or informative. Decorative shapes
+ * drop alt text so assistive technology ignores them.
+ */
+export function setSelectedTextBoxDecorative(
+  state: EditorState,
+  decorative: boolean,
+): EditorState {
+  if (getSelectedTextBoxRun(state) === null) return state;
+  return patchSelectedTextBoxData(state, (textBox) => {
+    if (!decorative) {
+      const { decorative: _removed, ...rest } = textBox;
+      return rest;
+    }
+    const { alt: _alt, ...rest } = textBox;
+    return { ...rest, decorative: true };
+  });
 }
 
 /**

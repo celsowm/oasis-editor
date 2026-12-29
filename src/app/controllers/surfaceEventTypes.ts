@@ -46,6 +46,8 @@ export interface UseEditorSurfaceEventsProps {
   onSelectionFinalized?: () => void;
   clearPreferredColumn: () => void;
   scrollToLinkedParagraph?: (paragraphId: string) => void;
+  /** Host hook for opening external drawing hyperlinks. Defaults to window.open. */
+  openHyperlink?: (href: string) => void;
   resetTransactionGrouping: () => void;
   focusInputAfterPointerSelection: () => void;
   /** Synchronous focus, required for touch to raise the on-screen keyboard. */

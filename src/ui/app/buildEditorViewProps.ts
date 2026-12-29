@@ -269,7 +269,10 @@ export function buildEditorViewProps(
     onEditorPointerDown: surface.onEditorPointerDown,
     onSurfacePointerDown: surface.surfaceEvents.handleSurfacePointerDown,
     onSurfaceClick: surface.surfaceEvents.handleSurfaceClick,
-    onSurfacePointerMove: surface.tableResize.handlePointerMove,
+    onSurfacePointerMove: (event): void => {
+      surface.tableResize.handlePointerMove(event);
+      surface.surfaceEvents.handleSurfacePointerMove(event);
+    },
     onSurfaceDblClick: surface.surfaceEvents.handleSurfaceDblClick,
     onParagraphPointerDown: surface.surfaceEvents.handleParagraphPointerDown,
     onImagePointerDown: surface.handleImagePointerDown,

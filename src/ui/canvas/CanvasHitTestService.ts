@@ -44,6 +44,12 @@ export interface SurfaceHitImage {
    * the E4c3b move gesture.
    */
   floating?: boolean;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`). */
+  hyperlink?: string;
+  /** Decorative flag (`adec:decorative`). */
+  decorative?: boolean;
+  /** Accessible name when informative. */
+  accessibleName?: string;
 }
 
 export interface SurfaceHitTextBox {
@@ -57,6 +63,12 @@ export interface SurfaceHitTextBox {
   height: number;
   /** Painted page occurrence, used to target repeated instances. */
   pageIndex: number;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`). */
+  hyperlink?: string;
+  /** Decorative flag (`adec:decorative`). */
+  decorative?: boolean;
+  /** Accessible name when informative. */
+  accessibleName?: string;
 }
 
 export interface SurfaceHit {
@@ -378,7 +390,10 @@ function resolveTextBoxAtPoint(
   clientX: number,
   clientY: number,
   pierce: boolean,
-): CanvasLayoutSnapshot["floatingTextBoxes"][number] | null {
+):
+  | CanvasLayoutSnapshot["floatingTextBoxes"][number]
+  | CanvasLayoutSnapshot["inlineTextBoxes"][number]
+  | null {
   for (let i = snapshot.floatingTextBoxes.length - 1; i >= 0; i -= 1) {
     const box = snapshot.floatingTextBoxes[i]!;
 
@@ -395,6 +410,11 @@ function resolveTextBoxAtPoint(
     if (isPointInsideRect(clientX, clientY, box)) {
       return box;
     }
+  }
+
+  for (const box of snapshot.inlineTextBoxes ?? []) {
+    if (box.pageIndex !== pageIndex || box.zone !== zone) continue;
+    if (isPointInsideRect(clientX, clientY, box)) return box;
   }
 
   return null;
@@ -661,6 +681,11 @@ export function resolveCanvasSurfaceHitAtPoint(
           width: textBoxHit.width,
           height: textBoxHit.height,
           pageIndex: page.index,
+          ...(textBoxHit.hyperlink ? { hyperlink: textBoxHit.hyperlink } : {}),
+          ...(textBoxHit.decorative ? { decorative: true } : {}),
+          ...(textBoxHit.accessibleName
+            ? { accessibleName: textBoxHit.accessibleName }
+            : {}),
         },
       };
     }
@@ -718,6 +743,11 @@ export function resolveCanvasSurfaceHitAtPoint(
           width: imageHit.width,
           height: imageHit.height,
           pageIndex: page.index,
+          ...(imageHit.hyperlink ? { hyperlink: imageHit.hyperlink } : {}),
+          ...(imageHit.decorative ? { decorative: true } : {}),
+          ...(imageHit.accessibleName
+            ? { accessibleName: imageHit.accessibleName }
+            : {}),
         },
       };
     }

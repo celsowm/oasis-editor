@@ -20,6 +20,7 @@ import type { PdfImageTable } from "./PdfImageTable.js";
 import type { PdfShadingTable } from "./PdfShadingTable.js";
 import {
   colorCommand,
+  encodePdfUtf16Hex,
   formatNumber,
   textMarkerComment,
 } from "./pdfPrimitives.js";
@@ -174,6 +175,29 @@ export class PdfContentStream {
     }
     commands.push("Q");
     page.commands.push(commands.join("\n"));
+  }
+
+  /**
+   * Begins a marked-content sequence. `Artifact` wraps decorative content that
+   * assistive technology should ignore; `Figure` with `alt` carries the
+   * drawing's accessible description. Pair with `endMarkedContent`.
+   */
+  beginMarkedContent(tag: string, options?: { alt?: string }): void {
+    if (tag === "Artifact" || !options?.alt) {
+      this.page.commands.push(`/${tag} BMC`);
+      return;
+    }
+    const alt = options.alt;
+    const value = /^[\x20-\x7e]*$/.test(alt)
+      ? `(${alt.replace(/[\\()]/g, (char): string => `\\${char}`)})`
+      : `<FEFF${encodePdfUtf16Hex(
+          Array.from(alt).map((char): number => char.codePointAt(0) ?? 0x3f),
+        )}>`;
+    this.page.commands.push(`/${tag} <</Alt ${value}>> BDC`);
+  }
+
+  endMarkedContent(): void {
+    this.page.commands.push("EMC");
   }
 
   // Saves the graphics state (`q`). Pair with restoreGraphicsState. Any draw

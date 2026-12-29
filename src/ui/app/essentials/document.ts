@@ -70,6 +70,8 @@ import {
   getSelectedTextBoxSizeCm,
   rotateSelectedTextBoxByStep,
   setSelectedTextBoxAlt,
+  getSelectedTextBoxDecorative,
+  setSelectedTextBoxDecorative,
   setSelectedTextBoxHeightCm,
   setSelectedTextBoxTextDirection,
   setSelectedTextBoxVerticalAlign,
@@ -379,6 +381,14 @@ export function buildEssentialsDocument(
       options.applyTransactionalState(
         (current): EditorState => setSelectedTextBoxAlt(current, alt),
         { mergeKey: MERGE_KEYS.textBoxAlt },
+      ),
+    getTextBoxDecorative: (): boolean | null =>
+      getSelectedTextBoxDecorative(options.state()),
+    setTextBoxDecorative: (decorative: boolean): void =>
+      options.applyTransactionalState(
+        (current): EditorState =>
+          setSelectedTextBoxDecorative(current, decorative),
+        { mergeKey: MERGE_KEYS.textBoxDecorative },
       ),
     rotateTextBox: (direction: "left" | "right"): void =>
       options.applyTransactionalState(

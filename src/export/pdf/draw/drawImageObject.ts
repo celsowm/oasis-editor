@@ -4,6 +4,7 @@ import { registerPdfImageRun } from "@/export/pdf/images.js";
 import type { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import type { OasisPdfPathSegment } from "@/export/pdf/writer/pdfTypes.js";
 import { getPresetPathSegments } from "@/layoutProjection/presetGeometry.js";
+import { addDrawingLinkAnnotation } from "./drawingLinkAnnotation.js";
 
 function transformPath(
   segments: ReturnType<typeof getPresetPathSegments>,
@@ -65,6 +66,15 @@ export async function drawImageObject(
   const resourceName = await registerPdfImageRun(writer, document, image);
   if (!resourceName) {
     return;
+  }
+  const alt = image.decorative ? undefined : image.alt?.trim();
+  const markedTag = image.decorative ? "Artifact" : alt ? "Figure" : undefined;
+  if (markedTag) {
+    writer.beginMarkedContent(
+      pageIndex,
+      markedTag,
+      markedTag === "Figure" && alt ? { alt } : undefined,
+    );
   }
   const sourceWidth = image.intrinsicWidth ?? image.width;
   const sourceHeight = image.intrinsicHeight ?? image.height;
@@ -148,34 +158,44 @@ export async function drawImageObject(
   if (rotateFitAroundFrame) writer.restoreGraphicsState(pageIndex);
   if (shapePath) writer.restoreGraphicsState(pageIndex);
 
+  if (!image.hidden) {
+    addDrawingLinkAnnotation(
+      writer,
+      pageIndex,
+      image.hyperlink,
+      { x, y, width, height },
+      image.rotation,
+    );
+  }
+
   const border = image.border;
-  if (!border) {
-    return;
+  if (border) {
+    const rotation = image.rotation;
+    if (rotation && !shapePath) {
+      writer.saveGraphicsState(pageIndex);
+      writer.rotateAbout(pageIndex, x + width / 2, y + height / 2, rotation);
+    }
+    const dashArray = lineDashPatternPt(border.dash);
+    if (shapePath) {
+      writer.drawPath(pageIndex, {
+        segments: shapePath,
+        stroke: border.color,
+        lineWidth: border.widthPt ?? 1,
+      });
+    } else {
+      writer.drawRect(pageIndex, {
+        x,
+        y,
+        width,
+        height,
+        stroke: border.color,
+        lineWidth: border.widthPt ?? 1,
+        ...(dashArray.length > 0 ? { dashArray } : {}),
+      });
+    }
+    if (rotation && !shapePath) {
+      writer.restoreGraphicsState(pageIndex);
+    }
   }
-  const rotation = image.rotation;
-  if (rotation && !shapePath) {
-    writer.saveGraphicsState(pageIndex);
-    writer.rotateAbout(pageIndex, x + width / 2, y + height / 2, rotation);
-  }
-  const dashArray = lineDashPatternPt(border.dash);
-  if (shapePath) {
-    writer.drawPath(pageIndex, {
-      segments: shapePath,
-      stroke: border.color,
-      lineWidth: border.widthPt ?? 1,
-    });
-  } else {
-    writer.drawRect(pageIndex, {
-      x,
-      y,
-      width,
-      height,
-      stroke: border.color,
-      lineWidth: border.widthPt ?? 1,
-      ...(dashArray.length > 0 ? { dashArray } : {}),
-    });
-  }
-  if (rotation && !shapePath) {
-    writer.restoreGraphicsState(pageIndex);
-  }
+  if (markedTag) writer.endMarkedContent(pageIndex);
 }

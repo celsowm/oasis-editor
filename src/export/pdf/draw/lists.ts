@@ -13,12 +13,13 @@ import { registerPdfImageRun } from "@/export/pdf/images.js";
 import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { pxToPt, textStyleToFontSizePt } from "@/export/pdf/units.js";
-import { PX_PER_POINT } from "@/core/units.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import {
   getAlignedListLabelInset,
   getListLabelInset,
+  getListSuffixGapPx,
 } from "@/core/geometry/indentation.js";
+import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 
 export function getListOrdinals(document: EditorDocument): Map<string, string> {
   return buildListLabels(document);
@@ -92,13 +93,24 @@ export async function drawListPrefix(
   // indent (advanced to the suffix tab stop), leaving the gap.
   const labelInset = getListLabelInset(paragraph, document.styles);
   const fontSizePt = textStyleToFontSizePt(styles);
-  const estimatedLabelWidthPx =
-    prefix.length * fontSizePt * 0.62 * PX_PER_POINT;
+  const measureStyles = bulletFontFamily
+    ? { ...styles, fontFamily: bulletFontFamily }
+    : styles;
+  const labelWidthPx = Array.from(prefix).reduce(
+    (total, char) =>
+      total + measureCharacterWidth(char, measureStyles, styles.fontSize ?? 16),
+    0,
+  );
+  const suffixGapPx = getListSuffixGapPx(
+    paragraph,
+    measureCharacterWidth(" ", measureStyles, styles.fontSize ?? 16),
+  );
   const alignedInset = getAlignedListLabelInset(
     paragraph,
     document.styles,
     firstSlot.left,
-    estimatedLabelWidthPx,
+    labelWidthPx,
+    suffixGapPx,
   );
   writer.drawText(pageIndex, {
     x: pxToPt(originX + Math.max(0, alignedInset || labelInset)),

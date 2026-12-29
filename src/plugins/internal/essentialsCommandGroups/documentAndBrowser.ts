@@ -201,6 +201,14 @@ export function buildDocumentAndBrowserCommands({
     editTextBoxAlt: actionCommand("editTextBoxAlt", (p): void =>
       document.setTextBoxAlt(p == null ? null : String(p)),
     ),
+    editTextBoxDecorative: actionCommand(
+      "editTextBoxDecorative",
+      (p): void => document.setTextBoxDecorative(Boolean(p)),
+      (): { isEnabled: boolean; isActive: boolean } => ({
+        isEnabled: document.getTextBoxDecorative() !== null,
+        isActive: document.getTextBoxDecorative() === true,
+      }),
+    ),
     rotateTextBox: actionCommand("rotateTextBox", (p): void =>
       document.rotateTextBox((p as "left" | "right") ?? "left"),
     ),
@@ -651,6 +659,14 @@ export function buildDocumentAndBrowserCommands({
       (): { isEnabled: boolean; isActive: boolean } => ({
         isEnabled: image.isSelected(),
         isActive: image.isSelected(),
+      }),
+    ),
+    editImageDecorative: actionCommand(
+      "editImageDecorative",
+      (p): void => image.setDecorative(Boolean(p)),
+      (): { isEnabled: boolean; isActive: boolean } => ({
+        isEnabled: image.isSelected(),
+        isActive: image.getDecorative() === true,
       }),
     ),
     insertImageCaption: actionCommand(

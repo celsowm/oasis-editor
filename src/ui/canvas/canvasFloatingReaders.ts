@@ -6,6 +6,10 @@ import type {
 } from "@/core/model.js";
 import { EMU_PER_PX } from "@/core/units.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
+import {
+  resolveImageAccessibleName,
+  resolveTextBoxAccessibleName,
+} from "@/core/accessibility/drawingAccessibility.js";
 import type {
   CanvasSnapshotFloatingImage,
   CanvasSnapshotFloatingTextBox,
@@ -87,6 +91,9 @@ export function collectFloatingImagesFromLines(options: {
         height: number;
         rotation?: number;
         hidden?: boolean;
+        hyperlink?: string;
+        decorative?: boolean;
+        alt?: string;
         relativeWidth?: EditorDrawingRelativeSize;
         relativeHeight?: EditorDrawingRelativeSize;
         floating?: FloatingPositionInfo;
@@ -165,6 +172,11 @@ export function collectFloatingImagesFromLines(options: {
         width: resolved.width,
         height: resolved.height,
         rotation: image.rotation,
+        hyperlink: image.hyperlink,
+        ...(image.decorative ? { decorative: true } : {}),
+        ...(resolveImageAccessibleName(image)
+          ? { accessibleName: resolveImageAccessibleName(image) }
+          : {}),
         behindDoc: image.floating.behindDoc,
       });
     }
@@ -186,6 +198,9 @@ export function collectFloatingTextBoxesFromLines(options: {
         height: number;
         rotation?: number;
         hidden?: boolean;
+        hyperlink?: string;
+        decorative?: boolean;
+        alt?: string;
         body?: { autoFit?: boolean };
         relativeWidth?: EditorDrawingRelativeSize;
         relativeHeight?: EditorDrawingRelativeSize;
@@ -279,6 +294,13 @@ export function collectFloatingTextBoxesFromLines(options: {
         width: resolved.width,
         height: resolved.height,
         rotation: textBox.rotation,
+        hyperlink: textBox.hyperlink,
+        ...(textBox.decorative ? { decorative: true } : {}),
+        ...(resolveTextBoxAccessibleName(textBox)
+          ? {
+              accessibleName: resolveTextBoxAccessibleName(textBox),
+            }
+          : {}),
         behindDoc: textBox.floating.behindDoc,
       });
     }

@@ -104,6 +104,18 @@ export class OasisPdfWriter {
     this.streams[pageIndex]?.drawPath(options);
   }
 
+  beginMarkedContent(
+    pageIndex: number,
+    tag: string,
+    options?: { alt?: string },
+  ): void {
+    this.streams[pageIndex]?.beginMarkedContent(tag, options);
+  }
+
+  endMarkedContent(pageIndex: number): void {
+    this.streams[pageIndex]?.endMarkedContent();
+  }
+
   saveGraphicsState(pageIndex: number): void {
     this.streams[pageIndex]?.saveGraphicsState();
   }

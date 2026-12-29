@@ -25,16 +25,16 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
-| [Numbering and lists](#numbering-and-lists) | 5 | 5 | 1 | 0 | 0 | 11 |
+| [Numbering and lists](#numbering-and-lists) | 6 | 4 | 1 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 12 | 13 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 3 | 18 | 2 | 0 | 5 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 6 | 19 | 2 | 0 | 1 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 85 | 186 | 29 | 1 | 7 | **308** |
+| **Total** | 89 | 186 | 29 | 1 | 3 | **308** |
 
 ## Package, formats and relationships
 
@@ -231,7 +231,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | List definitions | `w:abstractNum`, `w:num`, `w:abstractNumId` and `w:numId` | Yes | Separates numbering definitions from instances and tracks independent counters. |
 | Numbering removal | `w:numId` with value 0 | Yes | Cancels inherited numbering and preserves the cancellation across DOCX export and reopen. |
 | Level-only numbering | `w:ilvl` without an explicit numId | Yes | A level-only `w:numPr` inherits the list instance from the paragraph style, including `w:basedOn` chains, and applies the overridden level. |
-| Multilevel labels | `w:lvl`, `w:lvlText`, `w:lvlJc` and `w:suff` | Partial | Supports composite labels and level formatting. Suffix and alignment behavior varies. |
+| Multilevel labels | `w:lvl`, `w:lvlText`, `w:lvlJc` and `w:suff` | Yes | Supports composite labels, level formatting, suffix spacing and label alignment consistently in canvas and PDF export. |
 | Legal numbering | `w:isLgl` | Yes | Formats referenced levels using legal numbering rules. |
 | Start and restart | `w:start`, `w:lvlRestart`, `w:startOverride` and `w:lvlOverride` | Partial | Supports starts, level restarts and overrides. Unusual combinations require review. |
 | Restart after breaks | `w15:restartNumberingAfterBreak` | Yes | Restarts flagged list instances at section boundaries using the original level starts and preserves the flag in numbering.xml. |
@@ -368,15 +368,15 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Drawing visibility | Hidden drawing flags and document properties | Unverified | No equivalent visibility behavior across canvas, PDF and DOCX was established. |
 | Picture relationships | `pic:pic`, `a:blip`, `r:embed` and `r:link` | Partial | Loads embedded assets and retains selected links. External and missing-image behavior varies. |
 | Anchor coordinates | `wp:positionH`, `wp:positionV`, align and posOffset | Partial | Supports common reference origins and positions. Complex layout contexts have narrower coverage. |
-| Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Unverified | No explicit relative-size parser was found. Absolute extent support is separate. |
+| Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Yes | Imports and exports relative dimensions and resolves page, margin and mirrored margin shares in canvas layout and PDF export with bounded clamps. |
 | Text wrapping | `wp:wrapNone`, wrapSquare and wrapTopAndBottom | Partial | Supports common wrap and exclusion geometry. Multi-column and cross-story placement have limits. |
 | Polygon wrapping | `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon` | Partial | Handles selected polygon geometry. Exact contour and hole behavior remain incomplete. |
 | Anchor stacking | behindDoc, relativeHeight, allowOverlap and layoutInCell | Partial | Models selected layers and collision behavior. Full stacking parity is unverified. |
 | Picture transforms | `a:xfrm`, rotation, flipH and flipV | Yes | Imports and writes rotation and flips and supports editable transforms. |
 | Crop and fill | `a:srcRect`, `a:stretch` and `a:fillRect` | Partial | Supports common crop and stretch. Complex fills and clipping vary. |
 | Drawing descriptions | `wp:docPr` and `pic:cNvPr` title and description | Partial | Supports picture alternative text. Metadata on nested objects is less complete. |
-| Decorative drawings | `adec:decorative` | Unverified | No verified decorative flag workflow was found across import, accessibility and export. |
-| Drawing hyperlinks | `a:hlinkClick` on pictures and shapes | Unverified | Run hyperlinks are supported. Direct drawing-level link handling was not established. |
+| Decorative drawings | `adec:decorative` | Yes | Imports and exports the flag, clears alt text when marked decorative, and excludes decorative drawings from accessible names, canvas metadata and PDF marked-content tagging. |
+| Drawing hyperlinks | `a:hlinkClick` on pictures and shapes | Yes | Imports and exports direct drawing links. Ctrl/Cmd-click follows links on the canvas, and PDF export adds URI or internal GoTo annotations over drawing bounds. |
 | Shape presets | `wps:wsp`, `a:prstGeom` and adjustment values | Partial | Supports a preset subset and shape editing. Unsupported geometries can become opaque. |
 | Shape style references | `wps:style`, `a:fillRef`, `a:lnRef` and `a:fontRef` | Partial | Supports selected theme and SmartArt references. General inherited shape styles are less complete. |
 | Shape fills | Solid, gradient, picture and pattern fills | Partial | Supports selected fills. Complex gradients, patterns and inherited theme styles have limited coverage. |
@@ -385,7 +385,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Drawing effects | `a:effectLst`, outer shadow, glow and soft edges | Partial | Selected effects have model or rendering support. Complete effect stacks are unverified. |
 | Modern text effects | `w14:textFill`, textOutline, shadow, glow and reflection | Partial | Models selected WordArt effects. Color transforms and PDF appearance vary. |
 | Text-effect colors | `w14:solidFill`, `w14:gradFill`, alpha and luminance transforms | Partial | Handles selected color and gradient forms. Full transform precedence and rendering are incomplete. |
-| Warped text | `a:prstTxWarp` | Unverified | No dedicated importer for text-warp presets was found. Vertical text is a separate feature. |
+| Warped text | `a:prstTxWarp` | Partial | Imports and exports presets and renders common arch, wave, slant, cascade and inflate shapes in canvas and PDF. Fade and complex pour presets fall back to unwarped text. |
 | Text boxes | `wps:txbx`, `w:txbxContent` and nested stories | Yes | Imports and exports editable text-box content, including nested blocks. |
 | Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Partial | Supports selected text-body properties. Autofit and vertical flow have limits. |
 | Linked text boxes | `wps:linkedTxbx` | Preserve only | Source markup can survive. Chained text flow and link editing are missing. |

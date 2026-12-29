@@ -392,6 +392,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       setEquationDialog({ isOpen: true, initial, targetRunId });
     },
     openNativeChartData,
+    openHyperlink: runtimeOptions().openHyperlink,
     dragPreviewStore,
     interactionCoordinator,
   });

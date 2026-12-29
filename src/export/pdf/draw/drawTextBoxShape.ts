@@ -5,7 +5,10 @@ import type {
   EditorTextBoxData,
   EditorCaretSlot,
 } from "@/core/model.js";
-import { buildListLabels } from "@/core/model.js";
+import {
+  buildListLabels,
+  resolveEffectiveTextStyleForParagraph,
+} from "@/core/model.js";
 import { assertNever } from "@/core/assertNever.js";
 import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
@@ -13,12 +16,15 @@ import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js"
 import { getPresetPathSegments } from "@/layoutProjection/presetGeometry.js";
 import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
-import { pxToPt } from "@/export/pdf/units.js";
+import { pxToPt, textStyleToFontSizePt } from "@/export/pdf/units.js";
+import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
+import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
 import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
 import { layoutStackedGlyphs } from "@/ui/canvas/verticalText.js";
 import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 import type { BlockDrawers } from "./blockDrawers.js";
+import { addDrawingLinkAnnotation } from "./drawingLinkAnnotation.js";
 
 interface TextBoxPaintContext {
   document: EditorDocument;
@@ -216,6 +222,110 @@ async function drawTextBoxContent(
     pxToPt(innerWidth),
     pxToPt(innerHeight),
   );
+  if (
+    !rotation &&
+    textBox.textWarp &&
+    blocks.every((block) => block.sourceBlock.type === "paragraph")
+  ) {
+    const box = {
+      left: innerX,
+      top: innerY,
+      width: innerWidth,
+      height: innerHeight,
+    };
+    let cursorY = flowY;
+    for (const block of blocks) {
+      if (block.sourceBlock.type === "paragraph" && block.layout) {
+        const paragraph = block.sourceBlock;
+        for (const line of block.layout.lines) {
+          const slotByOffset = new Map(
+            line.slots.map((slot) => [slot.offset, slot] as const),
+          );
+          const baselineY =
+            cursorY + line.top + line.height * TEXT_BASELINE_RATIO;
+          for (const fragment of line.fragments) {
+            if (
+              fragment.image ||
+              fragment.textBox ||
+              fragment.math ||
+              fragment.opaque ||
+              fragment.nativeChart ||
+              fragment.nativeSmartArt ||
+              fragment.ruby ||
+              fragment.floatingChart
+            ) {
+              continue;
+            }
+            const styles = resolveEffectiveTextStyleForParagraph(
+              fragment.styles,
+              paragraph.style?.styleId,
+              ctx.document.styles,
+            );
+            if (styles.hidden) continue;
+            const face = ctx.fontRegistry.resolveFontFace({
+              fontFamily: styles.fontFamily,
+              bold: styles.bold,
+              italic: styles.italic,
+            });
+            const fontSizePt = textStyleToFontSizePt(styles);
+            const fontSizePx = styles.fontSize ?? DEFAULT_FONT_SIZE_PX;
+            for (const char of fragment.chars) {
+              if (
+                char.char === "\n" ||
+                char.char === "\t" ||
+                char.char === " "
+              ) {
+                continue;
+              }
+              const slot = slotByOffset.get(char.paragraphOffset);
+              if (!slot) continue;
+              const advance = measureCharacterWidth(
+                char.char,
+                styles,
+                fontSizePx,
+              );
+              const centerX = flowX + slot.left + advance / 2;
+              const point = resolveTextWarpPoint(
+                textBox.textWarp,
+                box,
+                centerX,
+                baselineY,
+              );
+              if (point.rotationDeg) {
+                writer.saveGraphicsState(ctx.pageIndex);
+                writer.rotateAbout(
+                  ctx.pageIndex,
+                  pxToPt(point.x),
+                  pxToPt(point.y),
+                  point.rotationDeg,
+                );
+              }
+              writer.drawText(ctx.pageIndex, {
+                x: pxToPt(point.x - advance / 2),
+                y: pxToPt(point.y),
+                text: char.char,
+                fontSize: fontSizePt,
+                fontResourceName: face.writerResourceName,
+                bold: styles.bold,
+                italic: styles.italic,
+                color: styles.color ?? "#000000",
+                eastAsianLanguage:
+                  styles.language?.eastAsia ??
+                  styles.language?.value ??
+                  undefined,
+              });
+              if (point.rotationDeg) {
+                writer.restoreGraphicsState(ctx.pageIndex);
+              }
+            }
+          }
+        }
+      }
+      cursorY += Math.max(0, block.estimatedHeight);
+    }
+    writer.restoreGraphicsState(ctx.pageIndex);
+    return;
+  }
   if (rotation)
     writer.rotateAbout(
       ctx.pageIndex,
@@ -280,6 +390,19 @@ export async function paintTextBox(
   drawers: BlockDrawers,
 ): Promise<void> {
   const rotation = textBox.rotation;
+  const alt = textBox.decorative ? undefined : textBox.alt?.trim();
+  const markedTag = textBox.decorative
+    ? "Artifact"
+    : alt
+      ? "Figure"
+      : undefined;
+  if (markedTag) {
+    writer.beginMarkedContent(
+      ctx.pageIndex,
+      markedTag,
+      markedTag === "Figure" && alt ? { alt } : undefined,
+    );
+  }
   if (rotation) {
     writer.saveGraphicsState(ctx.pageIndex);
     writer.rotateAbout(
@@ -313,6 +436,21 @@ export async function paintTextBox(
   if (rotation) {
     writer.restoreGraphicsState(ctx.pageIndex);
   }
+  if (!textBox.hidden) {
+    addDrawingLinkAnnotation(
+      writer,
+      ctx.pageIndex,
+      textBox.hyperlink,
+      {
+        x: pxToPt(xPx),
+        y: pxToPt(yPx),
+        width: pxToPt(widthPx),
+        height: pxToPt(heightPx),
+      },
+      rotation,
+    );
+  }
+  if (markedTag) writer.endMarkedContent(ctx.pageIndex);
 }
 
 /**

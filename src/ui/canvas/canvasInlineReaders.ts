@@ -1,4 +1,8 @@
 import type { EditorEditingZone, EditorTextBoxData } from "@/core/model.js";
+import {
+  resolveImageAccessibleName,
+  resolveTextBoxAccessibleName,
+} from "@/core/accessibility/drawingAccessibility.js";
 import type {
   CanvasSnapshotInlineImage,
   CanvasSnapshotInlineTextBox,
@@ -55,6 +59,9 @@ export function collectInlineImagesFromLines(options: {
         height: number;
         rotation?: number;
         hidden?: boolean;
+        hyperlink?: string;
+        decorative?: boolean;
+        alt?: string;
         floating?: unknown;
       };
     }>;
@@ -106,6 +113,13 @@ export function collectInlineImagesFromLines(options: {
         width: rect.width,
         height: rect.height,
         rotation: fragment.image.rotation,
+        hyperlink: fragment.image.hyperlink,
+        ...(fragment.image.decorative ? { decorative: true } : {}),
+        ...(resolveImageAccessibleName(fragment.image)
+          ? {
+              accessibleName: resolveImageAccessibleName(fragment.image),
+            }
+          : {}),
       });
     }
   }
@@ -125,6 +139,9 @@ export function collectInlineTextBoxesFromLines(options: {
         height: number;
         rotation?: number;
         hidden?: boolean;
+        hyperlink?: string;
+        decorative?: boolean;
+        alt?: string;
         floating?: unknown;
       };
     }>;
@@ -186,6 +203,13 @@ export function collectInlineTextBoxesFromLines(options: {
         width: rect.width,
         height: rect.height,
         rotation: fragment.textBox.rotation,
+        hyperlink: fragment.textBox.hyperlink,
+        ...(fragment.textBox.decorative ? { decorative: true } : {}),
+        ...(resolveTextBoxAccessibleName(fragment.textBox)
+          ? {
+              accessibleName: resolveTextBoxAccessibleName(fragment.textBox),
+            }
+          : {}),
       });
     }
   }

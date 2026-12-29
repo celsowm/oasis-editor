@@ -125,17 +125,35 @@ export function getAlignedListLabelInset(
   styles: Record<string, EditorNamedStyle> | undefined,
   textStart: number,
   labelWidth: number,
+  suffixGapPx = 0,
 ): number {
   const start = Math.max(0, getListLabelInset(paragraph, styles));
   const width = Math.max(0, textStart - start);
+  const gap = Math.max(0, suffixGapPx);
+  const available = Math.max(0, width - gap);
   switch (paragraph.list?.alignment) {
     case "center":
-      return start + Math.max(0, (width - labelWidth) / 2);
+      return start + Math.max(0, (available - labelWidth) / 2);
     case "right":
-      return start + Math.max(0, width - labelWidth);
+      return start + Math.max(0, available - labelWidth);
     default:
       return start;
   }
+}
+
+/**
+ * Horizontal separation reserved between a list label and the paragraph text
+ * for the `w:suff` modes that do not use a tab stop. `tab` relies on the tab
+ * stop at the text indent; `space` leaves one measured space; `nothing` is
+ * flush against the text indent.
+ */
+export function getListSuffixGapPx(
+  paragraph: EditorParagraphNode,
+  spaceWidthPx: number,
+): number {
+  return (paragraph.list?.suffix ?? "tab") === "space"
+    ? Math.max(0, spaceWidthPx)
+    : 0;
 }
 
 export function getCharacterGrid(
