@@ -293,15 +293,27 @@ export interface EditorDocument {
       sourceXml: string;
     };
     defaultTabStop?: number;
+    /** Saved editor zoom percentage (`w:zoom/@w:percent`) restored when the document opens. */
+    zoomPercent?: number;
     /** Hide proofing annotations without disabling checks or the review pane. */
     hideSpellingErrors?: boolean;
     hideGrammaticalErrors?: boolean;
     /** Word document-level tracking preferences. */
     trackRevisions?: boolean;
     doNotTrackMoves?: boolean;
+    /** `w:removePersonalInformation`: redact authors/initials and creator metadata when saving. */
+    removePersonalInformation?: boolean;
+    /** `w:removeDateAndTime`: omit annotation dates when saving comments and revisions. */
+    removeDateAndTime?: boolean;
     /** `w:allowSpaceOfSameStyleInTable`: keep spacing between same-style paragraphs in table cells. */
     allowSpaceOfSameStyleInTable?: boolean;
+    /** `w:doNotUseHTMLParagraphAutoSpacing`: add space before and after adjacent paragraphs instead of collapsing to the larger. */
+    doNotUseHTMLParagraphAutoSpacing?: boolean;
     doNotExpandShiftReturn?: boolean;
+    /** `w:decimalSymbol`: decimal separator used in formula fields and table formulas. */
+    decimalSymbol?: string;
+    /** `w:listSeparator`: argument separator used in formula fields. */
+    listSeparator?: string;
     /** Apply section line grids to eligible cell paragraphs. */
     adjustLineHeightInTable?: boolean;
     /** `w:autoHyphenation`: automatically hyphenate words at line ends. */
@@ -316,6 +328,10 @@ export interface EditorDocument {
     mirrorMargins?: boolean;
     /** Move the section's binding gutter from the inside edge to the top. */
     gutterAtTop?: boolean;
+    /** External template target referenced by `w:attachedTemplate/@r:id`. */
+    attachedTemplate?: string;
+    /** `w:linkStyles`: update styles from the attached template when the document opens. */
+    linkStyles?: boolean;
     /**
      * `w:compatSetting[@w:name="compatibilityMode"]` (Word 2013+ = 15). Layout
      * only: from 15 on, justified lines may shrink their spaces to fit more text.

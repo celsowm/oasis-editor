@@ -14,6 +14,10 @@ import {
   formatNumericPicture,
   supportsNumericPicture,
 } from "@/core/format/fieldResultFormat.js";
+import {
+  formatDecimalText,
+  type RegionalNumberSymbols,
+} from "@/core/format/regionalFormat.js";
 import { buildFieldStoryGraph } from "./fieldStoryGraph.js";
 
 export interface SetInstruction {
@@ -53,7 +57,7 @@ export type VariableInstruction =
   | CompareInstruction
   | FormulaInstruction;
 
-export interface VariableFieldContext {
+export interface VariableFieldContext extends RegionalNumberSymbols {
   /** Immutable variable snapshot threaded through document order. */
   variables?: Readonly<Record<string, string>>;
   /** Explicit user/data callback. Absent means "preserve cached result". */
@@ -258,7 +262,7 @@ export function evaluateVariableInstruction(
     const right = instruction.quoted[1]
       ? instruction.right
       : (lookup(instruction.right, context, variables) ?? instruction.right);
-    const match = compareOperands(left, right, instruction.operator);
+    const match = compareOperands(left, right, instruction.operator, context);
     return match === undefined
       ? preserved()
       : { text: match ? "1" : "0", variables, status: "resolved" };
@@ -270,12 +274,14 @@ export function evaluateVariableInstruction(
   };
   const value = evaluateFormula(instruction.expression, {
     variables: contextVariables,
+    decimalSymbol: context.decimalSymbol,
+    listSeparator: context.listSeparator,
   });
   if (value === undefined) return preserved();
   const numeric = typeof value === "boolean" ? (value ? 1 : 0) : value;
   const text = instruction.picture
-    ? formatNumericPicture(numeric, instruction.picture)
-    : String(numeric);
+    ? formatNumericPicture(numeric, instruction.picture, context.decimalSymbol)
+    : formatDecimalText(numeric, context.decimalSymbol);
   return text === undefined
     ? preserved()
     : { text, variables, status: "resolved" };
@@ -295,6 +301,13 @@ export function refreshVariableFieldCaches(
 ): VariableRefreshResult {
   if (getActiveZone(original) !== "main" || original.trackChangesEnabled)
     return { state: original, updated: 0, variables: {} };
+  const regionalContext: VariableFieldContext = {
+    ...context,
+    decimalSymbol:
+      context.decimalSymbol ?? original.document.settings?.decimalSymbol,
+    listSeparator:
+      context.listSeparator ?? original.document.settings?.listSeparator,
+  };
   let variables: Readonly<Record<string, string>> = { ...context.variables };
   let updated = 0;
   const byParagraph = new Map<string, EditorParagraphNode>();
@@ -350,7 +363,7 @@ export function refreshVariableFieldCaches(
       .join("");
     const result = evaluateVariableInstruction(
       instruction,
-      context,
+      regionalContext,
       variables,
       cached,
     );

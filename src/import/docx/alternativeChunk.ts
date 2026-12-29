@@ -23,6 +23,28 @@ import {
 // the document to the UI. The package stores the serializable baseline.
 export const importedBodyChunks = new WeakMap<EditorBlockNode, string>();
 
+function decodePlainText(buffer: ArrayBuffer, contentType: string): string {
+  const bytes = new Uint8Array(buffer);
+  let encoding: string | undefined;
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    encoding = "utf-8";
+  } else if (bytes[0] === 0xff && bytes[1] === 0xfe) {
+    encoding = "utf-16le";
+  } else if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+    encoding = "utf-16be";
+  } else {
+    encoding = contentType
+      .match(/(?:^|;)\s*charset\s*=\s*(?:"([^"]+)"|([^;\s]+))/i)
+      ?.slice(1)
+      .find(Boolean);
+  }
+  try {
+    return new TextDecoder(encoding || "utf-8").decode(bytes);
+  } catch {
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+}
+
 async function htmlBlocks(
   html: string,
   images?: Map<string, string>,
@@ -108,7 +130,7 @@ export async function readAlternativeChunk(
       return await htmlBlocks(decodeHtml(await part.async("arraybuffer")));
     }
     if (type.startsWith("text/plain") || extension === "txt") {
-      const text = await part.async("string");
+      const text = decodePlainText(await part.async("arraybuffer"), type);
       return text.split(/\r\n?|\n/).map((line) => createEditorParagraph(line));
     }
   } catch {

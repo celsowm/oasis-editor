@@ -44,6 +44,7 @@ import {
 } from "./exportEditorDocumentToDocx.js";
 import { patchRebuiltDocxPreservingSource } from "./opc/sourceBackedDocxPatcher.js";
 import { synchronizeBoundContentControls } from "./synchronizeBoundContentControls.js";
+import { applyDocxPrivacyRedaction } from "./privacyRedaction.js";
 
 function cloneSourcePackage(
   sourcePackage: EditorDocxSourcePackage,
@@ -83,6 +84,16 @@ function cloneSourcePackage(
       ? { rebuiltPartHashes: { ...sourcePackage.rebuiltPartHashes } }
       : {}),
   };
+}
+
+async function finalizePreservedOutput(
+  buffer: ArrayBuffer,
+  document: EditorDocument,
+): Promise<ArrayBuffer> {
+  return applyDocxPrivacyRedaction(
+    await applyPackageCoreTimestamps(buffer, document),
+    document,
+  );
 }
 
 export interface DocxSourcePreservationOptions {
@@ -254,11 +265,11 @@ export async function exportEditorDocumentToDocxPreservingSource(
         );
         if (finalDiagnostics.length)
           throw new OpaqueObjectPreservationError(finalDiagnostics);
-        return applyPackageCoreTimestamps(pruned, document);
+        return finalizePreservedOutput(pruned, document);
       }
     }
   }
-  return applyPackageCoreTimestamps(output, document);
+  return finalizePreservedOutput(output, document);
 }
 
 export async function exportEditorDocumentToDocxBlobPreservingSource(

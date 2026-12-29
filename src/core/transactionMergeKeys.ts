@@ -91,6 +91,7 @@ export const MERGE_KEYS = {
   textBoxRotate: "textBoxRotate",
   textBoxWidthCm: "textBoxWidthCm",
   textBoxHeightCm: "textBoxHeightCm",
+  zoom: "zoom",
 } as const;
 
 export type MergeKey = (typeof MERGE_KEYS)[keyof typeof MERGE_KEYS];

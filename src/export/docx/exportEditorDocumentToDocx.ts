@@ -41,6 +41,7 @@ import {
   buildRootRelationshipsXml,
   buildDocumentRelationshipsXml,
   buildSettingsXml,
+  buildSettingsRelationshipsXml,
   buildPartRelationshipsXml,
   buildFontTableXml,
 } from "./docxPackageXml.js";
@@ -62,6 +63,7 @@ import {
 } from "./nativeSmartArtXml.js";
 import { serializeNativeChartXml } from "./nativeChartXml.js";
 import { normalizeAuthoredChartFloating } from "@/core/nativeChartFloating.js";
+import { applyDocxPrivacyRedaction } from "./privacyRedaction.js";
 
 function buildPartContext(
   blocks: EditorBlockNode[],
@@ -348,8 +350,12 @@ function writeNotePart(
 export async function exportEditorDocumentToDocx(
   document: EditorDocument,
 ): Promise<ArrayBuffer> {
-  return applyPackageCoreTimestamps(
-    await applyCanonicalDocumentProperties(await buildDocx(document), document),
+  const withProperties = await applyCanonicalDocumentProperties(
+    await buildDocx(document),
+    document,
+  );
+  return applyDocxPrivacyRedaction(
+    await applyPackageCoreTimestamps(withProperties, document),
     document,
   );
 }
@@ -554,17 +560,25 @@ async function buildDocx(
     document.settings?.hideGrammaticalErrors !== undefined ||
     document.settings?.trackRevisions !== undefined ||
     document.settings?.doNotTrackMoves !== undefined ||
+    document.settings?.removePersonalInformation !== undefined ||
+    document.settings?.removeDateAndTime !== undefined ||
     document.settings?.defaultTabStop !== undefined ||
+    document.settings?.zoomPercent !== undefined ||
     document.settings?.adjustLineHeightInTable !== undefined ||
     document.settings?.compatibilityMode !== undefined ||
     document.settings?.doNotExpandShiftReturn !== undefined ||
+    document.settings?.decimalSymbol !== undefined ||
+    document.settings?.listSeparator !== undefined ||
     document.settings?.allowSpaceOfSameStyleInTable !== undefined ||
+    document.settings?.doNotUseHTMLParagraphAutoSpacing !== undefined ||
     document.settings?.autoHyphenation !== undefined ||
     document.settings?.consecutiveHyphenLimit !== undefined ||
     document.settings?.hyphenationZone !== undefined ||
     document.settings?.doNotHyphenateCaps !== undefined ||
     document.settings?.mirrorMargins !== undefined ||
     document.settings?.gutterAtTop !== undefined ||
+    document.settings?.attachedTemplate !== undefined ||
+    document.settings?.linkStyles !== undefined ||
     document.footnotes?.settings !== undefined ||
     document.endnotes?.settings !== undefined ||
     (document.documentVariables !== undefined &&
@@ -746,6 +760,7 @@ async function buildDocx(
         document.footnotes?.settings,
         document.endnotes?.settings,
         document.settings?.allowSpaceOfSameStyleInTable,
+        document.settings?.doNotUseHTMLParagraphAutoSpacing,
         {
           autoHyphenation: document.settings?.autoHyphenation,
           consecutiveHyphenLimit: document.settings?.consecutiveHyphenLimit,
@@ -763,8 +778,21 @@ async function buildDocx(
         document.settings?.doNotTrackMoves,
         document.settings?.hideSpellingErrors,
         document.settings?.hideGrammaticalErrors,
+        document.settings?.zoomPercent,
+        document.settings?.decimalSymbol,
+        document.settings?.listSeparator,
+        document.settings?.removePersonalInformation,
+        document.settings?.removeDateAndTime,
+        document.settings?.attachedTemplate,
+        document.settings?.linkStyles,
       ),
     );
+    if (document.settings?.attachedTemplate) {
+      zip.file(
+        "word/_rels/settings.xml.rels",
+        buildSettingsRelationshipsXml(document.settings.attachedTemplate),
+      );
+    }
   }
 
   for (const part of parts) {

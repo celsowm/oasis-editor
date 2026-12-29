@@ -1,14 +1,16 @@
 import { createMemo, createSignal, type Accessor } from "solid-js";
+import { clampZoom, ZOOM_DEFAULT, ZOOM_MIN } from "@/core/zoom.js";
 
-export const ZOOM_MIN = 50;
-export const ZOOM_MAX = 200;
-export const ZOOM_STEP = 10;
-export const ZOOM_DEFAULT = 100;
-
-export function clampZoom(value: number): number {
-  if (!Number.isFinite(value)) return ZOOM_DEFAULT;
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value)));
-}
+export {
+  ZOOM_DEFAULT,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  ZOOM_STEP,
+  clampZoom,
+  isCompatibleZoomPercent,
+  parseZoomPercent,
+  resolveDocumentZoomPercent,
+} from "@/core/zoom.js";
 
 /** Largest integral zoom that fits the page and outer gutter without horizontal overflow.
  * Returns null until both measurements are valid. The existing minimum is preserved.

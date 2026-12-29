@@ -50,6 +50,8 @@ export interface LayoutProjectionContext {
   justifySpaceShrink?: boolean;
   expandSoftBreaks?: boolean;
   allowSpaceOfSameStyleInTable?: boolean;
+  /** Sum adjacent space-after and space-before instead of collapsing to the larger. */
+  sumParagraphSpacing?: boolean;
   adjustLineHeightInTable?: boolean;
   suppressSpacingBeforeOnAutomaticBreak?: boolean;
   /** Body cache-refresh pass only; default render retains legacy projection. */
@@ -90,6 +92,8 @@ export function createDocumentProjectionContext(
     context.expandSoftBreaks = true;
   if (settings?.allowSpaceOfSameStyleInTable)
     context.allowSpaceOfSameStyleInTable = true;
+  if (settings?.doNotUseHTMLParagraphAutoSpacing)
+    context.sumParagraphSpacing = true;
   if (settings?.mirrorMargins) context.mirrorMargins = true;
   return context;
 }

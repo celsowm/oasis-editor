@@ -238,7 +238,9 @@ function measureKeepChain(
     const before = style.spacingBefore ?? 0;
     height -= shouldCollapseContextualSpacing(previous, next, styles)
       ? after + before
-      : Math.min(after, before);
+      : projectionContext?.sumParagraphSpacing
+        ? 0
+        : Math.min(after, before);
     if (!style.keepWithNext || height > limit) break;
     previous = next;
   }
@@ -387,9 +389,10 @@ export function paginateParagraphBlock(
         !track.blocks.length)
     )
       return 0;
-    return track.blocks.length
-      ? Math.max(0, spacingBefore - precedingSpacing)
-      : spacingBefore;
+    if (!track.blocks.length) return spacingBefore;
+    return params.projectionContext?.sumParagraphSpacing
+      ? spacingBefore
+      : Math.max(0, spacingBefore - precedingSpacing);
   };
 
   if (

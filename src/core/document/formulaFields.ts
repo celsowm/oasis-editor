@@ -1,8 +1,14 @@
+import {
+  normalizeRegionalSymbol,
+  resolveRegionalSymbols,
+  type RegionalNumberSymbols,
+} from "@/core/format/regionalFormat.js";
+
 /** Bounded arithmetic evaluator for `= (Formula)` fields. Hand-written
  * recursive descent: no eval, no Function, no cell references, no table
  * access, and a hard limit on tokens, nesting and numeric magnitude. */
 export type FormulaValue = number | boolean;
-export interface FormulaContext {
+export interface FormulaContext extends RegionalNumberSymbols {
   variables?: Readonly<Record<string, string>>;
   record?: Readonly<Record<string, string>>;
 }
@@ -13,7 +19,18 @@ type Token = {
 const maxTokens = 256;
 const maxDepth = 32;
 
-function tokenize(raw: string): Token[] | undefined {
+function tokenize(raw: string, context: FormulaContext): Token[] | undefined {
+  const symbols = resolveRegionalSymbols(context);
+  const decimalSymbol = symbols.decimalSymbol;
+  const listSymbol = symbols.listSeparator;
+  const configuredDecimal = normalizeRegionalSymbol(context.decimalSymbol);
+  const explicitList = normalizeRegionalSymbol(context.listSeparator);
+  const acceptsList = (ch: string): boolean =>
+    explicitList !== undefined
+      ? ch === listSymbol
+      : configuredDecimal !== undefined
+        ? ch === listSymbol
+        : ch === "," || ch === ";";
   const tokens: Token[] = [];
   let i = 0;
   while (i < raw.length) {
@@ -23,12 +40,18 @@ function tokenize(raw: string): Token[] | undefined {
       continue;
     }
     if (tokens.length >= maxTokens) return undefined;
-    if (/[0-9.]/.test(ch)) {
+    if (/[0-9]/.test(ch) || (decimalSymbol !== "." && ch === decimalSymbol)) {
       let j = i;
-      while (j < raw.length && /[0-9.]/.test(raw[j]!)) j++;
+      while (
+        j < raw.length &&
+        (/[0-9]/.test(raw[j]!) || raw[j] === decimalSymbol)
+      )
+        j++;
       const value = raw.slice(i, j);
-      if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) return undefined;
-      tokens.push({ kind: "number", value });
+      const canonical =
+        decimalSymbol === "." ? value : value.split(decimalSymbol).join(".");
+      if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(canonical)) return undefined;
+      tokens.push({ kind: "number", value: canonical });
       i = j;
       continue;
     }
@@ -44,7 +67,7 @@ function tokenize(raw: string): Token[] | undefined {
       i++;
       continue;
     }
-    if (ch === "," || ch === ";") {
+    if (acceptsList(ch)) {
       tokens.push({ kind: "comma", value: ch });
       i++;
       continue;
@@ -96,7 +119,7 @@ export function evaluateFormula(
   depth = 0,
 ): FormulaValue | undefined {
   if (depth > maxDepth || typeof raw !== "string") return undefined;
-  const tokens = tokenize(raw);
+  const tokens = tokenize(raw, context);
   if (!tokens) return undefined;
   let position = 0;
   const peek = (): Token | undefined => tokens[position];

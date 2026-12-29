@@ -1,3 +1,8 @@
+import {
+  parseDecimalText,
+  type RegionalNumberSymbols,
+} from "@/core/format/regionalFormat.js";
+
 /** Shared, bounded comparison for IF/COMPARE/NEXTIF/SKIPIF. No field
  * evaluation, external lookup or regex injection; wildcards are escaped. */
 export type ComparisonOperator = "=" | "<>" | ">" | "<" | ">=" | "<=";
@@ -24,6 +29,7 @@ export function compareOperands(
   left: string,
   right: string,
   operator: string,
+  regional?: RegionalNumberSymbols,
 ): boolean | undefined {
   if (
     !isComparisonOperator(operator) ||
@@ -32,9 +38,23 @@ export function compareOperands(
     [...(left + right)].some((ch) => ch.charCodeAt(0) < 32)
   )
     return undefined;
-  if (numberPattern.test(left) && numberPattern.test(right)) {
-    const a = Number(left),
-      b = Number(right);
+  const decimalSymbol = regional?.decimalSymbol;
+  const parseNumeric = (value: string): number | undefined =>
+    decimalSymbol === undefined
+      ? numberPattern.test(value)
+        ? Number(value)
+        : undefined
+      : parseDecimalText(value, decimalSymbol);
+  const numericLeft = parseNumeric(left);
+  const numericRight = parseNumeric(right);
+  if (
+    numericLeft !== undefined &&
+    numericRight !== undefined &&
+    Number.isFinite(numericLeft) &&
+    Number.isFinite(numericRight)
+  ) {
+    const a = numericLeft,
+      b = numericRight;
     if (!Number.isFinite(a) || !Number.isFinite(b)) return undefined;
     switch (operator) {
       case "=":

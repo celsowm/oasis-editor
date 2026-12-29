@@ -104,7 +104,11 @@ export async function importDocxToEditorDocument(
   const numberingMaps = parseNumbering(numberingXml, stylesXml);
   const settingsXml =
     (await zip.file("word/settings.xml")?.async("string")) ?? null;
-  const docSettings = parseSettings(settingsXml);
+  const settingsRelationships = await loadPartRelationships(
+    zip,
+    "word/settings.xml",
+  );
+  const docSettings = parseSettings(settingsXml, settingsRelationships);
   const documentVariables = readDocumentVariables(settingsXml);
   const fontTableXml =
     (await zip.file("word/fontTable.xml")?.async("string")) ?? null;
@@ -682,21 +686,39 @@ export async function importDocxToEditorDocument(
       settingsPatch.trackRevisions = docSettings.trackRevisions;
     if (docSettings.doNotTrackMoves !== undefined)
       settingsPatch.doNotTrackMoves = docSettings.doNotTrackMoves;
+    if (docSettings.removePersonalInformation !== undefined)
+      settingsPatch.removePersonalInformation =
+        docSettings.removePersonalInformation;
+    if (docSettings.removeDateAndTime !== undefined)
+      settingsPatch.removeDateAndTime = docSettings.removeDateAndTime;
     if (docSettings.documentProtection)
       settingsPatch.documentProtection = docSettings.documentProtection;
     if (docSettings.defaultTabStop !== undefined)
       settingsPatch.defaultTabStop = docSettings.defaultTabStop;
+    if (docSettings.zoomPercent !== undefined)
+      settingsPatch.zoomPercent = docSettings.zoomPercent;
     if (!docSettings.adjustLineHeightInTable)
       settingsPatch.adjustLineHeightInTable = false;
     if (docSettings.doNotExpandShiftReturn !== undefined)
       settingsPatch.doNotExpandShiftReturn = docSettings.doNotExpandShiftReturn;
+    if (docSettings.decimalSymbol !== undefined)
+      settingsPatch.decimalSymbol = docSettings.decimalSymbol;
+    if (docSettings.listSeparator !== undefined)
+      settingsPatch.listSeparator = docSettings.listSeparator;
     if (docSettings.allowSpaceOfSameStyleInTable)
       settingsPatch.allowSpaceOfSameStyleInTable = true;
+    if (docSettings.doNotUseHTMLParagraphAutoSpacing !== undefined)
+      settingsPatch.doNotUseHTMLParagraphAutoSpacing =
+        docSettings.doNotUseHTMLParagraphAutoSpacing;
     if (docSettings.autoHyphenation) settingsPatch.autoHyphenation = true;
     if (docSettings.doNotHyphenateCaps) settingsPatch.doNotHyphenateCaps = true;
     if (docSettings.mirrorMargins) settingsPatch.mirrorMargins = true;
     if (docSettings.gutterAtTop !== undefined)
       settingsPatch.gutterAtTop = docSettings.gutterAtTop;
+    if (docSettings.attachedTemplate !== undefined)
+      settingsPatch.attachedTemplate = docSettings.attachedTemplate;
+    if (docSettings.linkStyles !== undefined)
+      settingsPatch.linkStyles = docSettings.linkStyles;
     if (docSettings.compatibilityMode !== undefined)
       settingsPatch.compatibilityMode = docSettings.compatibilityMode;
     if (docSettings.consecutiveHyphenLimit !== undefined)

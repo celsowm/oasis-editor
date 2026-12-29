@@ -26,6 +26,7 @@ export type FormatSwitchName =
   | "roman"
   | "ROMAN";
 import { formatPageNumber } from "./pageNumberFormat.js";
+import { normalizeRegionalSymbol } from "./regionalFormat.js";
 
 const ones = [
   "zero",
@@ -318,6 +319,7 @@ export function supportsNumericPicture(picture: string): boolean {
 function formatSection(
   value: number,
   section: NumericSection,
+  decimalSymbol?: string,
 ): string | undefined {
   if (!/[0#x]/.test(section.mask)) return section.prefix + section.suffix;
   const dot = section.mask.indexOf(".");
@@ -351,6 +353,13 @@ function formatSection(
   } catch {
     return undefined;
   }
+  const symbol = normalizeRegionalSymbol(decimalSymbol);
+  if (symbol && symbol !== ".") {
+    const dot = digits.lastIndexOf(".");
+    if (dot >= 0) {
+      digits = `${digits.slice(0, dot)}${symbol}${digits.slice(dot + 1)}`;
+    }
+  }
   return section.prefix + digits + section.suffix;
 }
 
@@ -358,6 +367,7 @@ function formatSection(
 export function formatNumericPicture(
   value: number,
   picture: string,
+  decimalSymbol?: string,
 ): string | undefined {
   if (!Number.isFinite(value) || !supportsNumericPicture(picture))
     return undefined;
@@ -382,7 +392,7 @@ export function formatNumericPicture(
             ? parsed[1]!
             : parsed[0]!;
   }
-  const rendered = formatSection(value, section);
+  const rendered = formatSection(value, section, decimalSymbol);
   return rendered === undefined
     ? undefined
     : negative

@@ -6,6 +6,10 @@ import type {
 } from "@/core/model.js";
 import { getBlockParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
 import { createEditorParagraph } from "@/core/editorState.js";
+import {
+  formatDecimalText,
+  normalizeRegionalSymbol,
+} from "@/core/format/regionalFormat.js";
 import { withSelection } from "@/core/selection/rangeEditing.js";
 import {
   buildTableCellLayout,
@@ -72,10 +76,16 @@ export function evaluateActiveTableFormula(
   const table = readInnermostTableAtPath(story, target.loc.tablePath);
   if (!table) return state;
 
-  const values = collectDirectionNumbers(table, parsed.direction, target.loc);
+  const decimalSymbol = state.document.settings?.decimalSymbol;
+  const values = collectDirectionNumbers(
+    table,
+    parsed.direction,
+    target.loc,
+    decimalSymbol,
+  );
   if (values.length === 0) return state;
   const result = applyFormula(parsed.function, values);
-  const resultText = formatFormulaResult(result);
+  const resultText = formatFormulaResult(result, decimalSymbol);
 
   const rowIndex = target.loc.rowIndex;
   const cellIndex = target.loc.cellIndex;
@@ -130,12 +140,15 @@ export function applyFormula(
 }
 
 /** Renders a formula result as text, trimming trailing fractional zeros. */
-export function formatFormulaResult(result: number): string {
+export function formatFormulaResult(
+  result: number,
+  decimalSymbol?: string,
+): string {
   if (Number.isInteger(result) || !Number.isFinite(result)) {
     return String(result);
   }
   const rounded = Math.round(result * 1000000) / 1000000;
-  return String(rounded);
+  return formatDecimalText(rounded, decimalSymbol);
 }
 
 /** Flattens a cell's paragraphs into their concatenated text. */
@@ -154,6 +167,7 @@ function collectDirectionNumbers(
   table: EditorTableNode,
   direction: TableFormulaDirection,
   active: { rowIndex: number; cellIndex: number },
+  decimalSymbol?: string,
 ): number[] {
   const entries = buildTableCellLayout(table);
   const activeEntry = entries.find(
@@ -173,7 +187,7 @@ function collectDirectionNumbers(
     }
     if (!axisOverlaps(activeEntry, entry, direction)) continue;
     if (!directionMatches(activeEntry, entry, direction)) continue;
-    const value = leadingNumber(cellText(entry.cell));
+    const value = leadingNumber(cellText(entry.cell), decimalSymbol);
     if (value !== null) numbers.push(value);
   }
   return numbers;
@@ -219,10 +233,18 @@ function directionMatches(
 }
 
 /** Parses a leading decimal number from text, or null when none is present. */
-function leadingNumber(text: string): number | null {
-  const match = /\d+(?:[.,]\d+)?/.exec(text);
+function leadingNumber(text: string, decimalSymbol?: string): number | null {
+  const symbol = normalizeRegionalSymbol(decimalSymbol);
+  const decimal =
+    symbol === undefined
+      ? "[.,]"
+      : symbol.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`\\d+(?:${decimal}\\d+)?`).exec(text);
   if (!match) return null;
-  const normalized = match[0]!.replace(",", ".");
+  const normalized =
+    symbol && symbol !== "."
+      ? match[0]!.split(symbol).join(".")
+      : match[0]!.replace(",", ".");
   const value = Number(normalized);
   return Number.isFinite(value) ? value : null;
 }

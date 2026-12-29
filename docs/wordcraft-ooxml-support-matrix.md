@@ -18,8 +18,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Package, formats and relationships](#package-formats-and-relationships) | 5 | 6 | 0 | 2 | 1 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 7 | 6 | 14 | 0 | 0 | 27 |
+| [Package, formats and relationships](#package-formats-and-relationships) | 5 | 7 | 0 | 1 | 1 | 14 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 12 | 7 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 10 | 11 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 78 | 186 | 35 | 2 | 7 | **308** |
+| **Total** | 83 | 188 | 29 | 1 | 7 | **308** |
 
 ## Package, formats and relationships
 
@@ -65,12 +65,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Extended application properties | docProps/app.xml and application statistics | Preserve only | Source-backed export can retain the original part, including page counts that may be stale after edits. |
 | Custom properties | docProps/custom.xml and typed property values | Partial | Reads and writes supported property types and resolves bounded DOCPROPERTY queries. |
 | Document variables | `w:docVars` and `w:docVar` retained with settings | Yes | Imports and exports document variables and supports variable fields. |
-| Attached templates | `w:attachedTemplate` and `w:linkStyles` | Preserve only | Source settings and relationships can survive. No template synchronization workflow was found. |
-| Document view and zoom | `w:zoom` and saved view preferences | Preserve only | The settings overlay can keep the original value. Editor zoom is controlled separately. |
+| Attached templates | `w:attachedTemplate` and `w:linkStyles` | Yes | Reads and writes the attached template target through the settings external relationship and round-trips `w:linkStyles`. Source-backed export merges unrelated settings, updates or removes the template relationship with the preference, and does not resurrect disabled values. No template synchronization workflow is provided. |
+| Document view and zoom | `w:zoom` and saved view preferences | Partial | Restores compatible `w:zoom` percentages on open and writes editor zoom changes back to settings. Fit modes and out-of-range values are preserved through the settings overlay but are not applied. |
 | Proofing and revision metadata | `w:proofState`, `w:rsids`, `w:rsidRoot` and `w14:docId` | Preserve only | The settings overlay can retain these values. The editor does not recreate Word revision identifiers for every change. |
-| Regional settings | `w:decimalSymbol` and `w:listSeparator` | Preserve only | Original settings can survive. Number and field evaluation use the editor's own locale context. |
+| Regional settings | `w:decimalSymbol` and `w:listSeparator` | Yes | Reads and exports both symbols. Single-character values configure formula-field parsing, argument separators, numeric comparisons, numeric-picture decimals and table-formula input/output; other locale-specific formatting keeps the editor defaults. |
 | Character spacing control | `w:characterSpacingControl` | Preserve only | Source settings can preserve the value. No complete East Asian compression policy was found. |
-| Document privacy settings | `w:removePersonalInformation` and `w:removeDateAndTime` | Preserve only | Source settings can survive. No corresponding automatic redaction behavior was found. |
+| Document privacy settings | `w:removePersonalInformation` and `w:removeDateAndTime` | Yes | Reads and exports both settings. On save, personal-information mode redacts comment and revision authors to `Author`, comment initials to `A`, people identities and core creator metadata; date mode removes annotation dates while keeping the open model intact. Source-backed export applies redaction and preserves unrelated settings. |
 | Spelling and grammar visibility | `w:hideSpellingErrors` and `w:hideGrammaticalErrors` | Yes | Imports and exports both settings; Review controls independently toggle page annotations while retaining review results. |
 | Even and odd headers | `w:evenAndOddHeaders` | Yes | Imports and exports separate page variants and selects them by page parity. |
 | Background display flag | `w:displayBackgroundShape` | Preserve only | The settings overlay can retain the flag. Its effect on background shapes is unverified. |
@@ -79,7 +79,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Automatic hyphenation | `w:autoHyphenation`, `w:hyphenationZone`, `w:doNotHyphenateCaps` and `w:consecutiveHyphenLimit` | Partial | The settings feed layout. Dictionary coverage and language-specific line breaking vary. |
 | Table line-height adjustment | `w:adjustLineHeightInTable` | Yes | Applies the compatibility switch to line-grid snapping in table cells, including new paragraphs. Preserves the setting on export. |
 | Contextual spacing in tables | `w:allowSpaceOfSameStyleInTable` | Yes | Pagination and painting now agree on whether same-style paragraphs retain their gap. |
-| HTML paragraph spacing compatibility | `w:doNotUseHTMLParagraphAutoSpacing` | Preserve only | Source settings can survive. Automatic spacing flags are handled separately in table cells. |
+| HTML paragraph spacing compatibility | `w:doNotUseHTMLParagraphAutoSpacing` | Yes | Reads and exports the compatibility switch. When enabled, adjacent body and table-cell paragraphs add space-after and space-before instead of collapsing to the larger value; contextual spacing still collapses. |
 | Justification on soft line breaks | `w:doNotExpandShiftReturn` | Yes | Reads and exports the compatibility switch. It controls whether justified lines ending in Shift+Enter expand to the available width. |
 | Drawing grid | `w:drawingGridHorizontalSpacing` and `w:drawingGridVerticalSpacing` | Preserve only | The original settings can survive. Document-specific drawing grid behavior is unverified. |
 | Revision tracking preferences | `w:trackRevisions` and `w:doNotTrackMoves` | Partial | Tracking is initialized from the document and changes to it are saved. The move preference is preserved, but the editor does not yet create tracked move pairs. |
@@ -101,7 +101,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Nested stories | Table cells, text boxes, notes, comments, headers and footers | Partial | Uses nested block parsing in these stories. Object placement and cross-story edits have separate limits. |
 | Alternative format chunks | `w:altChunk` and local aFChunk parts with a 256-chunk limit | Partial | Resolves local parts and imports editable blocks. Source-backed export can keep an unchanged anchored chunk or write the expanded blocks. |
 | HTML and XHTML chunks | HTML, HTM and XHTML | Partial | Uses the HTML importer in browser and worker contexts. Word-specific CSS and external assets have limited coverage. |
-| Plain-text chunks | Plain text through the format reader | Partial | Creates paragraphs at line breaks. The chunk reader uses UTF-8. Other encodings can produce incorrect characters. |
+| Plain-text chunks | Plain text through the format reader | Partial | Creates paragraphs at line breaks. Recognizes UTF-8 and UTF-16 byte-order marks and supported declared charsets; otherwise defaults to UTF-8. Undeclared legacy encodings are not detected. |
 | RTF chunks | Rich text and paragraph formatting | Partial | Reads code pages, Unicode, text styles and paragraph formatting. Embedded objects and pictures are skipped. |
 | MHTML chunks | MHT and MIME multipart HTML | Partial | Decodes HTML and resolves embedded images by content ID or location. Complex MIME structures remain unverified. |
 | Nested DOCX chunks | Recursive package import with a four-level limit | Partial | Imports body blocks, styles and images with a five-level limit. Does not merge nested section settings or secondary stories into the parent. |

@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import type {
   EditorDocument,
   EditorDocxSourcePackage,
@@ -20,6 +21,9 @@ import { hashDocxPartBytes } from "./rebuiltPartHashes.js";
 
 const CONVENTIONAL_MAIN_DOCUMENT_PATH = "word/document.xml";
 const OFFICE_DOCUMENT_RELATIONSHIP_SUFFIX = "/officeDocument";
+const ATTACHED_TEMPLATE_RELATIONSHIP_SUFFIX = "/attachedTemplate";
+const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const CONVENTIONAL_SETTINGS_PATH = "word/settings.xml";
 
 const CONVENTIONAL_PART_BY_RELATIONSHIP_SUFFIX: Record<string, string> = {
   "/styles": "word/styles.xml",
@@ -413,6 +417,77 @@ function cleanRelationshipPartsForDeletedTargets(
   }
 }
 
+function getAttachedTemplateRelationshipId(
+  settingsXml: string | undefined,
+): string | undefined {
+  if (!settingsXml) return undefined;
+  const document = new DOMParser().parseFromString(
+    settingsXml,
+    "application/xml",
+  );
+  const root = document.documentElement as XmlElement | undefined;
+  if (!root || root.namespaceURI !== WORD_NS) return undefined;
+  for (let index = 0; index < root.childNodes.length; index += 1) {
+    const child = root.childNodes[index];
+    if (
+      child?.nodeType !== child.ELEMENT_NODE ||
+      (child as XmlElement).namespaceURI !== WORD_NS ||
+      (child as XmlElement).localName !== "attachedTemplate"
+    ) {
+      continue;
+    }
+    const element = child as XmlElement;
+    for (
+      let attrIndex = 0;
+      attrIndex < element.attributes.length;
+      attrIndex += 1
+    ) {
+      const attribute = element.attributes.item(attrIndex);
+      if (
+        attribute?.localName === "id" &&
+        attribute.namespaceURI?.endsWith("/relationships")
+      ) {
+        return attribute.value || undefined;
+      }
+    }
+    return undefined;
+  }
+  return undefined;
+}
+
+async function pruneUnreferencedAttachedTemplateRelationships(
+  output: JSZip,
+  aliases: ReadonlyMap<string, string>,
+): Promise<void> {
+  const settingsPath =
+    aliases.get(CONVENTIONAL_SETTINGS_PATH) ??
+    CONVENTIONAL_PART_BY_RELATIONSHIP_SUFFIX["/settings"];
+  const relsPath = relationshipPartPath(settingsPath);
+  const relsEntry = output.file(relsPath);
+  if (!relsEntry) return;
+  const relationships = parseOpcRelationships(await relsEntry.async("string"));
+  if (
+    !relationships.some((relationship): boolean =>
+      relationship.type.endsWith(ATTACHED_TEMPLATE_RELATIONSHIP_SUFFIX),
+    )
+  ) {
+    return;
+  }
+  const settingsXml = await output.file(settingsPath)?.async("string");
+  const referencedId = getAttachedTemplateRelationshipId(settingsXml);
+  const filtered = relationships.filter(
+    (relationship): boolean =>
+      !relationship.type.endsWith(ATTACHED_TEMPLATE_RELATIONSHIP_SUFFIX) ||
+      relationship.id === referencedId,
+  );
+  if (filtered.length === relationships.length) return;
+  if (filtered.length === 0) {
+    output.remove(relsPath);
+  } else {
+    output.file(relsPath, serializeOpcRelationships(filtered));
+  }
+}
+
 /**
  * Clones the imported package and overlays only changed freshly rebuilt Oasis
  * parts. Unknown source parts remain untouched. Content types and relationship
@@ -522,6 +597,8 @@ export async function patchRebuiltDocxWithSourcePackage(
       ),
     );
   }
+
+  await pruneUnreferencedAttachedTemplateRelationships(output, aliases);
 
   return output.generateAsync({ type: "arraybuffer" });
 }

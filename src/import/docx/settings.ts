@@ -4,12 +4,14 @@ import {
   type Element as XmlElement,
 } from "@xmldom/xmldom";
 import {
+  OFFICE_REL_NS,
   WORD_NS,
   getFirstChildByTagNameNS,
   getAttributeValue,
   parseOnOffProperty,
 } from "./xmlHelpers.js";
 import { twipsToPoints } from "./units.js";
+import { parseZoomPercent } from "@/core/zoom.js";
 import type {
   EditorFootnoteNumberFormat,
   EditorFootnoteRestart,
@@ -22,6 +24,8 @@ export interface DocxSettings {
   hideGrammaticalErrors?: boolean;
   trackRevisions?: boolean;
   doNotTrackMoves?: boolean;
+  removePersonalInformation?: boolean;
+  removeDateAndTime?: boolean;
   documentProtection?: {
     edit?: string;
     enforcement: boolean;
@@ -29,14 +33,20 @@ export interface DocxSettings {
   };
   adjustLineHeightInTable: boolean;
   allowSpaceOfSameStyleInTable?: boolean;
+  doNotUseHTMLParagraphAutoSpacing?: boolean;
   doNotExpandShiftReturn?: boolean;
+  decimalSymbol?: string;
+  listSeparator?: string;
   defaultTabStop?: number;
+  zoomPercent?: number;
   autoHyphenation?: boolean;
   consecutiveHyphenLimit?: number;
   hyphenationZone?: number;
   doNotHyphenateCaps?: boolean;
   mirrorMargins?: boolean;
   gutterAtTop?: boolean;
+  attachedTemplate?: string;
+  linkStyles?: boolean;
   compatibilityMode?: number;
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
@@ -92,7 +102,27 @@ function parseNoteSettings(
   return Object.keys(settings).length > 0 ? settings : undefined;
 }
 
-export function parseSettings(xml: string | null): DocxSettings {
+function getRelationshipIdAttribute(element: XmlElement): string | undefined {
+  const relationalId = element.getAttributeNS(OFFICE_REL_NS, "id");
+  if (relationalId) return relationalId;
+  for (let index = 0; index < element.attributes.length; index += 1) {
+    const attribute = element.attributes.item(index);
+    if (
+      attribute?.localName === "id" &&
+      attribute.namespaceURI &&
+      (attribute.namespaceURI === OFFICE_REL_NS ||
+        attribute.namespaceURI.endsWith("/relationships"))
+    ) {
+      return attribute.value || undefined;
+    }
+  }
+  return element.getAttribute("r:id") || undefined;
+}
+
+export function parseSettings(
+  xml: string | null,
+  relationships?: ReadonlyMap<string, string>,
+): DocxSettings {
   const settings: DocxSettings = {
     adjustLineHeightInTable: true, // Default to true for parity
   };
@@ -118,6 +148,20 @@ export function parseSettings(xml: string | null): DocxSettings {
       doc.documentElement,
       "doNotTrackMoves",
     );
+    const removePersonalInformation = parseOnOffProperty(
+      doc.documentElement,
+      "removePersonalInformation",
+    );
+    if (removePersonalInformation !== undefined) {
+      settings.removePersonalInformation = removePersonalInformation;
+    }
+    const removeDateAndTime = parseOnOffProperty(
+      doc.documentElement,
+      "removeDateAndTime",
+    );
+    if (removeDateAndTime !== undefined) {
+      settings.removeDateAndTime = removeDateAndTime;
+    }
   }
   const protection = getFirstChildByTagNameNS(
     doc.documentElement,
@@ -146,6 +190,15 @@ export function parseSettings(xml: string | null): DocxSettings {
   ) {
     settings.defaultTabStop = defaultTabStop;
   }
+  const zoomPercent = parseZoomPercent(
+    getAttributeValue(
+      getFirstChildByTagNameNS(doc.documentElement, WORD_NS, "zoom"),
+      "percent",
+    ),
+  );
+  if (zoomPercent !== undefined) {
+    settings.zoomPercent = zoomPercent;
+  }
   // Hyphenation settings are direct children of `w:settings` (not `w:compat`).
   const autoHyphenation = getFirstChildByTagNameNS(
     doc.documentElement,
@@ -169,6 +222,24 @@ export function parseSettings(xml: string | null): DocxSettings {
   if (mirrorMargins) {
     const val = getAttributeValue(mirrorMargins, "val");
     settings.mirrorMargins = val !== "0" && val !== "false";
+  }
+  const attachedTemplate = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "attachedTemplate",
+  );
+  if (attachedTemplate) {
+    const relationshipId = getRelationshipIdAttribute(attachedTemplate);
+    const target = relationshipId
+      ? relationships?.get(relationshipId)
+      : undefined;
+    if (target) settings.attachedTemplate = target;
+  }
+  const linkStyles = doc.documentElement
+    ? parseOnOffProperty(doc.documentElement, "linkStyles")
+    : undefined;
+  if (linkStyles !== undefined) {
+    settings.linkStyles = linkStyles;
   }
   const doNotHyphenateCaps = getFirstChildByTagNameNS(
     doc.documentElement,
@@ -202,6 +273,23 @@ export function parseSettings(xml: string | null): DocxSettings {
   if (hyphenationZone !== undefined) {
     settings.hyphenationZone = hyphenationZone;
   }
+  const parseRegionalSymbol = (localName: string): string | undefined => {
+    const value = getAttributeValue(
+      getFirstChildByTagNameNS(doc.documentElement, WORD_NS, localName),
+      "val",
+    );
+    return typeof value === "string" && value.length > 0 && value.length <= 64
+      ? value
+      : undefined;
+  };
+  const decimalSymbol = parseRegionalSymbol("decimalSymbol");
+  if (decimalSymbol !== undefined) {
+    settings.decimalSymbol = decimalSymbol;
+  }
+  const listSeparator = parseRegionalSymbol("listSeparator");
+  if (listSeparator !== undefined) {
+    settings.listSeparator = listSeparator;
+  }
   settings.footnoteSettings = parseNoteSettings(
     getFirstChildByTagNameNS(doc.documentElement, WORD_NS, "footnotePr"),
   );
@@ -216,6 +304,14 @@ export function parseSettings(xml: string | null): DocxSettings {
   if (compat) {
     settings.doNotExpandShiftReturn =
       parseOnOffProperty(compat, "doNotExpandShiftReturn") ?? false;
+    const doNotUseHTMLParagraphAutoSpacing = parseOnOffProperty(
+      compat,
+      "doNotUseHTMLParagraphAutoSpacing",
+    );
+    if (doNotUseHTMLParagraphAutoSpacing !== undefined) {
+      settings.doNotUseHTMLParagraphAutoSpacing =
+        doNotUseHTMLParagraphAutoSpacing;
+    }
     const adjustLineHeightInTable = getFirstChildByTagNameNS(
       compat,
       WORD_NS,

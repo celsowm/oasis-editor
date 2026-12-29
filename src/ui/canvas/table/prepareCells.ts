@@ -373,7 +373,7 @@ export function prepareCells(options: {
               contentNaturalHeightPx - removedAfter,
             );
             effectiveSpacingBefore = 0;
-          } else {
+          } else if (!projectionContext.sumParagraphSpacing) {
             const collapsed = Math.min(previous.spacingAfter, spacingBefore);
             if (collapsed > 0) {
               if (previous.spacingAfter >= spacingBefore) {

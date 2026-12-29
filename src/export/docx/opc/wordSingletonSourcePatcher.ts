@@ -141,6 +141,18 @@ const SETTINGS_MODELED_ROOT_NAMES = new Set([
   "evenAndOddHeaders",
   "mirrorMargins",
   "gutterAtTop",
+  "attachedTemplate",
+  "linkStyles",
+  "decimalSymbol",
+  "listSeparator",
+  "removePersonalInformation",
+  "removeDateAndTime",
+]);
+
+const SETTINGS_ON_OFF_ROOT_NAMES = new Set([
+  "removePersonalInformation",
+  "removeDateAndTime",
+  "linkStyles",
 ]);
 
 function mergePartialSettingsContainer(
@@ -216,6 +228,7 @@ function mergeSettingsXml(sourceXml: string, rebuiltXml: string): string {
       "compat",
       new Set([
         "allowSpaceOfSameStyleInTable",
+        "doNotUseHTMLParagraphAutoSpacing",
         "adjustLineHeightInTable",
         "doNotExpandShiftReturn",
       ]),
@@ -238,7 +251,41 @@ function mergeSettingsXml(sourceXml: string, rebuiltXml: string): string {
         : undefined;
 
     if (targetChild) {
+      // A changed zoom percentage is an explicit editor preference: keep the
+      // rebuilt percent authoritative instead of resurrecting the source's fit
+      // mode. An unchanged percent still preserves fit-mode attributes.
+      if (
+        sourceChild.namespaceURI === WORD_NS &&
+        localName === "zoom" &&
+        getAttributeByLocalName(sourceChild, "percent") !==
+          getAttributeByLocalName(targetChild, "percent")
+      ) {
+        return;
+      }
+      const modeledOnOff =
+        sourceChild.namespaceURI === WORD_NS &&
+        SETTINGS_ON_OFF_ROOT_NAMES.has(localName);
+      const rebuiltVal = modeledOnOff
+        ? getAttributeByLocalName(targetChild, "val")
+        : undefined;
       copyMissingAttributes(sourceChild, targetChild);
+      if (modeledOnOff && rebuiltVal === undefined) {
+        // A self-closing on/off element means true; do not resurrect a source
+        // `w:val="0"` attribute when the modeled value has no explicit val.
+        for (
+          let index = targetChild.attributes.length - 1;
+          index >= 0;
+          index -= 1
+        ) {
+          const attribute = targetChild.attributes.item(index);
+          if (
+            attribute?.namespaceURI === WORD_NS &&
+            (attribute.localName ?? attribute.name) === "val"
+          ) {
+            targetChild.removeAttributeNode(attribute);
+          }
+        }
+      }
       if (partialModeledChildren) {
         mergePartialSettingsContainer(
           sourceChild,

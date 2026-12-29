@@ -392,7 +392,9 @@ export function estimateTableRowHeight(
           !context?.allowSpaceOfSameStyleInTable &&
           shouldCollapseContextualSpacing(previous, block, styles)
             ? after + before
-            : Math.min(after, before);
+            : context?.sumParagraphSpacing
+              ? 0
+              : Math.min(after, before);
       }
       previous = block;
       blockHeights += estimateCellBlockHeight(

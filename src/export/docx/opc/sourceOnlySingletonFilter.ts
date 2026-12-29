@@ -57,6 +57,8 @@ const MODELED_SETTINGS_ROOT_NAMES = new Set([
   "evenAndOddHeaders",
   "mirrorMargins",
   "gutterAtTop",
+  "attachedTemplate",
+  "linkStyles",
 ]);
 
 const PARTIAL_SETTINGS_CONTAINERS = new Map<string, ReadonlySet<string>>([

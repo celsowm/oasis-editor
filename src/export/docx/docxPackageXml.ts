@@ -7,6 +7,7 @@ import {
   type CommentMetadataParts,
 } from "@/ooxml/word/commentMetadataParts.js";
 import type { EditorFontInfo, EditorFootnoteSettings } from "@/core/model.js";
+import { isCompatibleZoomPercent } from "@/core/zoom.js";
 import { imageContentTypeDefaults } from "@/utils/imageFormats.js";
 import type {
   DocContext,
@@ -289,12 +290,21 @@ export interface HyphenationSettingsXml {
   doNotHyphenateCaps?: boolean;
 }
 
+export const ATTACHED_TEMPLATE_RELATIONSHIP_ID = "rIdAttachedTemplate";
+
+export function buildSettingsRelationshipsXml(
+  attachedTemplate: string,
+): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}"><Relationship Id="${ATTACHED_TEMPLATE_RELATIONSHIP_ID}" Type="${OFFICE_REL_NS}/attachedTemplate" Target="${escapeXml(attachedTemplate)}" TargetMode="External"/></Relationships>`;
+}
+
 export function buildSettingsXml(
   hasEvenAndOddHeaders: boolean,
   defaultTabStop?: number,
   footnoteSettings?: EditorFootnoteSettings,
   endnoteSettings?: EditorFootnoteSettings,
   allowSpaceOfSameStyleInTable?: boolean,
+  doNotUseHTMLParagraphAutoSpacing?: boolean,
   hyphenation?: HyphenationSettingsXml,
   documentVariables?: Readonly<Record<string, string>>,
   documentProtectionXml?: string,
@@ -307,10 +317,34 @@ export function buildSettingsXml(
   doNotTrackMoves?: boolean,
   hideSpellingErrors?: boolean,
   hideGrammaticalErrors?: boolean,
+  zoomPercent?: number,
+  decimalSymbol?: string,
+  listSeparator?: string,
+  removePersonalInformation?: boolean,
+  removeDateAndTime?: boolean,
+  attachedTemplate?: string,
+  linkStyles?: boolean,
 ): string {
   const parts: string[] = [];
+  if (zoomPercent !== undefined && isCompatibleZoomPercent(zoomPercent)) {
+    parts.push(`<w:zoom w:percent="${zoomPercent}"/>`);
+  }
+  // CT_Settings order: privacy flags follow zoom, before other settings.
+  // Disabled flags are omitted, matching Word's own save behavior.
+  if (removePersonalInformation) {
+    parts.push("<w:removePersonalInformation/>");
+  }
+  if (removeDateAndTime) {
+    parts.push("<w:removeDateAndTime/>");
+  }
   // CT_Settings order: mirrorMargins precedes documentProtection.
   if (mirrorMargins) parts.push("<w:mirrorMargins/>");
+  if (attachedTemplate) {
+    parts.push(
+      `<w:attachedTemplate r:id="${ATTACHED_TEMPLATE_RELATIONSHIP_ID}"/>`,
+    );
+  }
+  if (linkStyles) parts.push("<w:linkStyles/>");
   if (hideSpellingErrors !== undefined)
     parts.push(`<w:hideSpellingErrors w:val="${Number(hideSpellingErrors)}"/>`);
   if (hideGrammaticalErrors !== undefined)
@@ -367,6 +401,9 @@ export function buildSettingsXml(
       ? ""
       : `<w:doNotExpandShiftReturn w:val="${Number(doNotExpandShiftReturn)}"/>`,
     allowSpaceOfSameStyleInTable ? "<w:allowSpaceOfSameStyleInTable/>" : "",
+    doNotUseHTMLParagraphAutoSpacing === undefined
+      ? ""
+      : `<w:doNotUseHTMLParagraphAutoSpacing w:val="${Number(doNotUseHTMLParagraphAutoSpacing)}"/>`,
     adjustLineHeightInTable === false
       ? '<w:adjustLineHeightInTable w:val="0"/>'
       : "",
@@ -378,7 +415,13 @@ export function buildSettingsXml(
   ].join("");
   if (compat) parts.push(`<w:compat>${compat}</w:compat>`);
   parts.push(serializeDocumentVariables(documentVariables));
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${WORD_NS}">${parts.join("")}</w:settings>`;
+  if (decimalSymbol) {
+    parts.push(`<w:decimalSymbol w:val="${escapeXml(decimalSymbol)}"/>`);
+  }
+  if (listSeparator) {
+    parts.push(`<w:listSeparator w:val="${escapeXml(listSeparator)}"/>`);
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}">${parts.join("")}</w:settings>`;
 }
 
 export function buildPartRelationshipsXml(

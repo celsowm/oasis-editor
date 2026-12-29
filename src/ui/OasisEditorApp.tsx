@@ -1,7 +1,10 @@
 import { createEditorClipboardActions } from "./app/createEditorClipboardActions.js";
 import { ClipboardFeedback } from "./components/ClipboardFeedback.js";
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { type EditorState, EditorSelection } from "@/core/model.js";
+import { setDocumentZoomPercent } from "@/core/commands/documentZoom.js";
+import { MERGE_KEYS } from "@/core/transactionMergeKeys.js";
+import { resolveDocumentZoomPercent } from "@/core/zoom.js";
 import {
   canEditSelectedNativeChartData,
   createNativeChartDataDraft,
@@ -39,7 +42,7 @@ import { getWelcomeSeen } from "@/app/services/userPreferences.js";
 import { createEditorFocusController } from "./app/useEditorFocus.js";
 import { createEditorDialogs } from "./app/useEditorDialogs.js";
 import { createEditorAppState } from "./app/useEditorAppState.js";
-import { createEditorZoom } from "./app/editorZoom.js";
+import { clampZoom, createEditorZoom } from "./app/editorZoom.js";
 import { createEditorChrome } from "./app/createEditorChrome.js";
 import { createEditorUiOptions } from "./app/useEditorUiOptions.js";
 import { computeShouldShowCaret } from "./app/shouldShowCaret.js";
@@ -163,8 +166,13 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
 
   // Single source of truth for document zoom. The factor scales the shared
   // document layer (canvas + overlays) via CSS transform and feeds the geometry
-  // controllers so hit-testing/navigation stay correct off 100%.
-  const zoom = createEditorZoom();
+  // controllers so hit-testing/navigation stay correct off 100%. The saved
+  // DOCX zoom preference seeds the initial value when it is compatible.
+  const zoom = createEditorZoom(
+    resolveDocumentZoomPercent(
+      getStateSnapshot().document.settings?.zoomPercent,
+    ),
+  );
 
   // Engine 3.0: one transient-preview store per editor instance, shared by
   // this editor's layout sync, object sessions and canvas painters so
@@ -299,6 +307,34 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     resetTransactionGrouping,
     updateHistoryState,
   } = documentRuntime;
+
+  // Restore the saved zoom preference whenever another document opens (import,
+  // load, reset or persistence restore). User-driven zoom changes write the
+  // compatible percentage back into document settings for DOCX export.
+  createEffect((): void => {
+    const next = resolveDocumentZoomPercent(
+      state.document.settings?.zoomPercent,
+    );
+    if (zoom.zoomPercent() !== next) zoom.setZoomPercent(next);
+  });
+  const setZoomPercent = (value: number): void => {
+    const next = clampZoom(value);
+    zoom.setZoomPercent(next);
+    if (getStateSnapshot().document.settings?.zoomPercent === next) return;
+    applyTransactionalState(
+      (current): EditorState => setDocumentZoomPercent(current, next),
+      { mergeKey: MERGE_KEYS.zoom },
+    );
+  };
+  const adjustZoom = (delta: number): void => {
+    setZoomPercent(zoom.zoomPercent() + delta);
+  };
+  const documentZoom = {
+    zoomPercent: zoom.zoomPercent,
+    zoomFactor: zoom.zoomFactor,
+    setZoomPercent,
+    adjustZoom,
+  };
 
   const clipboardActions = createEditorClipboardActions({
     state: (): EditorState => state,
@@ -442,7 +478,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     documentOptions,
     getUiState,
     updateUiState,
-    zoom,
+    zoom: documentZoom,
     importInputRef,
     imageInputRef,
     setLinkDialog,
@@ -549,9 +585,9 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       viewportHeight: ui().viewportHeight,
       className: ui().class,
       style: ui().style,
-      zoomPercent: zoom.zoomPercent,
-      setZoomPercent: zoom.setZoomPercent,
-      zoomFactor: zoom.zoomFactor,
+      zoomPercent: documentZoom.zoomPercent,
+      setZoomPercent: documentZoom.setZoomPercent,
+      zoomFactor: documentZoom.zoomFactor,
     },
     overlays: {
       selectionBoxes,

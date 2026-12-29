@@ -58,6 +58,56 @@ async function importChunk(
 }
 
 describe("DOCX alternative format chunks", () => {
+  it.each([
+    ["UTF-8 BOM", [0xef, 0xbb, 0xbf, 0x4f, 0x6c, 0xc3, 0xa1], "text/plain"],
+    ["UTF-16LE BOM", [0xff, 0xfe, 0x4f, 0, 0x6c, 0, 0xe1, 0], "text/plain"],
+    [
+      "UTF-16BE BOM",
+      [0xfe, 0xff, 0, 0x4f, 0, 0x6c, 0, 0xe1],
+      "text/plain; charset=windows-1252",
+    ],
+    [
+      "declared charset",
+      [0x4f, 0x6c, 0xe1],
+      "text/plain; charset=windows-1252",
+    ],
+    [
+      "quoted charset",
+      [0x4f, 0x6c, 0xe1],
+      "text/plain; charset=&quot;windows-1252&quot;",
+    ],
+    [
+      "unknown charset fallback",
+      [0x4f, 0x6c, 0xc3, 0xa1],
+      "text/plain; charset=unknown-encoding",
+    ],
+  ])("decodes plain-text chunks using %s", async (_name, bytes, type) => {
+    const doc = await importChunk(Uint8Array.from(bytes).buffer, type);
+    expect(getDocumentParagraphs(doc).map(getParagraphText)).toEqual([
+      "Olá",
+      "end",
+    ]);
+    const reopened = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(doc),
+    );
+    expect(getDocumentParagraphs(reopened).map(getParagraphText)).toEqual([
+      "Olá",
+      "end",
+    ]);
+  });
+
+  it("preserves line boundaries in decoded plain-text chunks", async () => {
+    const doc = await importChunk(
+      Uint8Array.from([0xff, 0xfe, 0x41, 0, 0x0d, 0, 0x0a, 0, 0xe1, 0]).buffer,
+      "text/plain",
+    );
+    expect(getDocumentParagraphs(doc).map(getParagraphText)).toEqual([
+      "A",
+      "á",
+      "end",
+    ]);
+  });
+
   it("decodes RTF code pages and Unicode, restoring formatting after groups", async () => {
     const doc = await importChunk(
       String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl{\f0 Arial;}}{\colortbl;\red255\green0\blue0;}{\*\generator hidden;}\qc\f0 Caf\'e9 {\b\cf1 t\u237?tulo}\par\pard\i A\tab B\line C\par}`,
