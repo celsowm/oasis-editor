@@ -17,6 +17,7 @@ import {
   withSelection,
 } from "@/core/selection/rangeEditing.js";
 import { nextGraphemeOffset } from "@/core/text/graphemeNavigation.js";
+import { rubyRangeAtOffset } from "@/core/document/rubyBoundaries.js";
 import {
   moveVertical,
   moveFocusHorizontally,
@@ -92,11 +93,9 @@ export function moveSelectionLeft(state: EditorState): EditorState {
       ),
     };
   }
-  const previousGrapheme = nextGraphemeOffset(
-    getParagraphText(paragraph),
-    offset,
-    -1,
-  );
+  const previousGrapheme =
+    rubyRangeAtOffset(paragraph, offset, "right")?.start ??
+    nextGraphemeOffset(getParagraphText(paragraph), offset, -1);
   if (previousGrapheme !== undefined && previousGrapheme >= 0) {
     return {
       ...state,
@@ -146,11 +145,9 @@ export function moveSelectionRight(state: EditorState): EditorState {
       ),
     };
   }
-  const nextGrapheme = nextGraphemeOffset(
-    getParagraphText(paragraph),
-    offset,
-    1,
-  );
+  const nextGrapheme =
+    rubyRangeAtOffset(paragraph, offset, "left")?.end ??
+    nextGraphemeOffset(getParagraphText(paragraph), offset, 1);
   if (nextGrapheme !== undefined && nextGrapheme <= paragraphLength) {
     return {
       ...state,

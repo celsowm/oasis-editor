@@ -148,10 +148,20 @@ export function buildSegmentTable(
       return row;
     });
 
-  return { ...table, rows: [...headerRows, ...bodyRows] };
+  return {
+    ...table,
+    rows: [...headerRows, ...bodyRows],
+    segmentRows: {
+      sourceTable: table,
+      sourceIndices: [
+        ...headerRows.map((_, index) => index),
+        ...bodyRows.map((_, index) => startRowIndex + index),
+      ],
+    },
+  };
 }
 
-function sliceCellBlocks(
+export function sliceCellBlocks(
   cell: EditorTableCellNode,
   startIndex: number,
   start: TableCellBlockPosition | undefined,
@@ -170,22 +180,23 @@ function sliceCellBlocks(
       blocks.push(block);
       continue;
     }
+    const length = getParagraphTextLength(block);
     const startOffset =
       start && start.blockIndex === index ? (start.offset ?? 0) : 0;
     const endOffset =
-      end && end.blockIndex === index
-        ? (end.offset ?? getParagraphTextLength(block))
-        : getParagraphTextLength(block);
-    if (startOffset <= 0 && endOffset >= getParagraphTextLength(block)) {
+      end && end.blockIndex === index ? (end.offset ?? length) : length;
+    if (startOffset <= 0 && endOffset >= length) {
       blocks.push(block);
     } else if (endOffset > startOffset) {
-      blocks.push(sliceParagraph(block, startOffset, endOffset));
+      blocks.push(
+        sliceParagraph(block, startOffset, endOffset, endOffset < length),
+      );
     }
   }
   return blocks;
 }
 
-function getParagraphTextLength(paragraph: EditorParagraphNode): number {
+export function getParagraphTextLength(paragraph: EditorParagraphNode): number {
   return paragraph.runs.reduce((sum, run): number => sum + run.text.length, 0);
 }
 
@@ -193,6 +204,7 @@ function sliceParagraph(
   paragraph: EditorParagraphNode,
   startOffset: number,
   endOffset: number,
+  continuesInNextSegment: boolean,
 ): EditorParagraphNode {
   let cursor = 0;
   const runs = paragraph.runs.flatMap((run) => {
@@ -212,6 +224,15 @@ function sliceParagraph(
   });
   return {
     ...paragraph,
+    ...(startOffset > 0 ? { continuesFromPreviousSegment: true } : {}),
+    ...(continuesInNextSegment ? { continuesInNextSegment: true } : {}),
+    style: {
+      ...paragraph.style,
+      ...(startOffset > 0
+        ? { spacingBefore: 0, indentFirstLine: 0, indentHanging: 0 }
+        : {}),
+      ...(continuesInNextSegment ? { spacingAfter: 0 } : {}),
+    },
     runs:
       runs.length > 0
         ? runs

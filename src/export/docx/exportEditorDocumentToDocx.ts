@@ -76,21 +76,58 @@ function buildPartContext(
   const chartMap = new Map<string, string>();
   const smartArts: DocContext["smartArts"] = [];
   const textBoxDocPrIds = new Map<string, number>();
+  const textBoxDrawingMetadata: NonNullable<
+    DocContext["textBoxDrawingMetadata"]
+  > = new Map();
   const hyperlinks: Array<{ rId: string; href: string }> = [];
   const hyperlinkMap = new Map<string, string>();
+  const registerHyperlink = (
+    target: string | null | undefined,
+  ): string | undefined => {
+    if (!target || target.startsWith("#")) return undefined;
+    let rId = hyperlinkMap.get(target);
+    if (!rId) {
+      rId = `rIdLink${hyperlinks.length + 1}`;
+      hyperlinkMap.set(target, rId);
+      hyperlinks.push({ rId, href: target });
+    }
+    return rId;
+  };
 
   visitBlocks(blocks, (paragraph): void => {
     for (const run of paragraph.runs) {
       const link = run.styles?.link;
-      if (link && !link.startsWith("#") && !hyperlinkMap.has(link)) {
-        const rId = `rIdLink${hyperlinks.length + 1}`;
-        hyperlinkMap.set(link, rId);
-        hyperlinks.push({ rId, href: link });
-      }
+      registerHyperlink(link);
 
       if (run.kind === "textBox" && !textBoxDocPrIds.has(run.id)) {
         textBoxDocPrIds.set(run.id, state.nextTextBoxDocPrId);
         state.nextTextBoxDocPrId += 1;
+      }
+      if (run.kind === "textBox") {
+        const textBox = run.textBox;
+        const directLink = link
+          ? undefined
+          : textBox.hyperlink?.startsWith("#")
+            ? undefined
+            : textBox.hyperlink;
+        if (directLink) registerHyperlink(directLink);
+        const effectiveLink = link
+          ? link.startsWith("#")
+            ? undefined
+            : link
+          : directLink;
+        textBoxDrawingMetadata.set(run.id, {
+          ...(textBox.hidden ? { hidden: true } : {}),
+          ...(textBox.decorative ? { decorative: true } : {}),
+          ...(effectiveLink ? { hyperlink: effectiveLink } : {}),
+          ...(textBox.relativeWidth
+            ? { relativeWidth: textBox.relativeWidth }
+            : {}),
+          ...(textBox.relativeHeight
+            ? { relativeHeight: textBox.relativeHeight }
+            : {}),
+          ...(textBox.textWarp ? { textWarp: textBox.textWarp } : {}),
+        });
       }
 
       if (run.kind === "nativeChart" && !chartMap.has(run.id)) {
@@ -115,6 +152,7 @@ function buildPartContext(
           Number.isFinite(chart.height) && chart.height > 0
             ? chart.height
             : 288;
+        const floating = normalizeAuthoredChartFloating(chart.floating);
         charts.push({
           rId,
           target: chartPath.slice("word/".length),
@@ -125,10 +163,7 @@ function buildPartContext(
           cy: Math.round(height * EMU_PER_PX),
           width,
           height,
-          ...(() => {
-            const floating = normalizeAuthoredChartFloating(chart.floating);
-            return floating ? { floating } : {};
-          })(),
+          ...(floating ? { floating } : {}),
           xml: serializeNativeChartXml(chart.model),
         });
         chartMap.set(run.id, rId);
@@ -172,12 +207,28 @@ function buildPartContext(
 
       const imageNumber = state.nextImageId;
       const rId = `rIdImg${imageNumber}`;
+      const directLink = link
+        ? undefined
+        : run.image.hyperlink?.startsWith("#")
+          ? undefined
+          : run.image.hyperlink;
+      if (directLink) registerHyperlink(directLink);
+      const effectiveLink = link
+        ? link.startsWith("#")
+          ? undefined
+          : link
+        : directLink;
       const common = {
         rId,
         runId: run.id,
         cx: Math.round(run.image.width * EMU_PER_PX),
         cy: Math.round(run.image.height * EMU_PER_PX),
         alt: run.image.alt,
+        hidden: run.image.hidden,
+        decorative: run.image.decorative,
+        hyperlink: effectiveLink,
+        relativeWidth: run.image.relativeWidth,
+        relativeHeight: run.image.relativeHeight,
         crop: run.image.crop,
         cropShape: run.image.cropShape,
         cropFit: run.image.cropFit,
@@ -238,6 +289,7 @@ function buildPartContext(
     chartMap,
     smartArts,
     textBoxDocPrIds,
+    textBoxDrawingMetadata,
     hyperlinks,
     hyperlinkMap,
   };
@@ -498,13 +550,21 @@ async function buildDocx(
   const hasDocumentSettings =
     hasEvenAndOddHeaders ||
     document.settings?.documentProtection !== undefined ||
+    document.settings?.hideSpellingErrors !== undefined ||
+    document.settings?.hideGrammaticalErrors !== undefined ||
+    document.settings?.trackRevisions !== undefined ||
+    document.settings?.doNotTrackMoves !== undefined ||
     document.settings?.defaultTabStop !== undefined ||
+    document.settings?.adjustLineHeightInTable !== undefined ||
+    document.settings?.compatibilityMode !== undefined ||
+    document.settings?.doNotExpandShiftReturn !== undefined ||
     document.settings?.allowSpaceOfSameStyleInTable !== undefined ||
     document.settings?.autoHyphenation !== undefined ||
     document.settings?.consecutiveHyphenLimit !== undefined ||
     document.settings?.hyphenationZone !== undefined ||
     document.settings?.doNotHyphenateCaps !== undefined ||
     document.settings?.mirrorMargins !== undefined ||
+    document.settings?.gutterAtTop !== undefined ||
     document.footnotes?.settings !== undefined ||
     document.endnotes?.settings !== undefined ||
     (document.documentVariables !== undefined &&
@@ -598,6 +658,7 @@ async function buildDocx(
       commentMetadataParts,
       allCharts.map((chart): string => chart.chartPath),
       allSmartArts,
+      document.fontTable?.some((font) => !!font.embedded),
     ),
   );
   zip.file("_rels/.rels", buildRootRelationshipsXml());
@@ -669,7 +730,7 @@ async function buildDocx(
   }
 
   if (hasFontTable) {
-    zip.file("word/fontTable.xml", buildFontTableXml(document.fontTable!));
+    zip.file("word/fontTable.xml", buildFontTableXml(document.fontTable!, zip));
   }
 
   if (hasTheme) {
@@ -694,6 +755,14 @@ async function buildDocx(
         document.documentVariables,
         document.settings?.documentProtection?.sourceXml,
         document.settings?.mirrorMargins,
+        document.settings?.adjustLineHeightInTable,
+        document.settings?.compatibilityMode,
+        document.settings?.doNotExpandShiftReturn,
+        document.settings?.gutterAtTop,
+        document.settings?.trackRevisions,
+        document.settings?.doNotTrackMoves,
+        document.settings?.hideSpellingErrors,
+        document.settings?.hideGrammaticalErrors,
       ),
     );
   }

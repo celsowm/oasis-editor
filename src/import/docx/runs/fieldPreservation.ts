@@ -13,6 +13,7 @@ export function canProjectFieldResult(runs: readonly ImportedRun[]): boolean {
       !r.image &&
       !r.textBox &&
       !r.math &&
+      !r.ruby &&
       !r.sym &&
       !r.footnoteReference &&
       !r.endnoteReference &&

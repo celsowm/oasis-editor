@@ -6,7 +6,8 @@ import {
 import { contentControlStoredValue } from "@/core/document/contentControlValues.js";
 import { createEditorStateFromDocument } from "@/core/editorState.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
-import JSZip from "jszip";
+import { loadDocxZip } from "@/ooxml/opc/flatOpc.js";
+import { normalizeStrictXml } from "./strictNamespaces.js";
 import type {
   EditorDocument,
   EditorDocxDiagnostic,
@@ -15,6 +16,8 @@ import type {
   EditorOpcPart,
   EditorOpcRelationship,
 } from "@/core/model.js";
+import { importedBodyChunks } from "../alternativeChunk.js";
+import { hashChunkBlocks } from "@/export/docx/opc/alternativeChunks.js";
 import { captureRebuiltDocxPartHashes } from "@/export/docx/opc/rebuiltPartHashes.js";
 import {
   getOpcRelationshipOwnerPath,
@@ -63,7 +66,7 @@ function isXmlPart(path: string, contentType: string | undefined): boolean {
 export async function captureDocxSourcePackage(
   buffer: ArrayBuffer,
 ): Promise<EditorDocxSourcePackage> {
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
   const diagnostics: EditorDocxDiagnostic[] = [];
   const contentTypesXml = await zip
     .file(OPC_CONTENT_TYPES_PATH)
@@ -88,7 +91,10 @@ export async function captureDocxSourcePackage(
     const kind = isXmlPart(path, contentType) ? "xml" : "binary";
     const data =
       kind === "xml"
-        ? await entry.async("string")
+        ? normalizeStrictXml(
+            await entry.async("string"),
+            path.endsWith(".rels"),
+          )
         : await entry.async("base64");
     parts[path] = {
       path,
@@ -224,6 +230,27 @@ export async function attachCapturedDocxSourcePackage(
   document: EditorDocument,
   sourcePackage: EditorDocxSourcePackage,
 ): Promise<EditorDocument> {
+  for (const section of document.sections ?? []) {
+    const blocks = section.blocks;
+    for (let start = 0; start < blocks.length; start++) {
+      const relationshipId = importedBodyChunks.get(blocks[start]!);
+      if (!relationshipId) continue;
+      let end = start + 1;
+      while (
+        end < blocks.length &&
+        importedBodyChunks.get(blocks[end]!) === relationshipId
+      )
+        end++;
+      const chunk = blocks.slice(start, end);
+      (sourcePackage.bodyChunks ??= []).push({
+        relationshipId,
+        blockIds: chunk.map((block) => block.id),
+        nextBlockId: blocks[end]?.id,
+        hash: hashChunkBlocks(chunk),
+      });
+      start = end - 1;
+    }
+  }
   await attachDocxRebuiltPartBaseline(document, sourcePackage);
   document.sourcePackage = sourcePackage;
   const refreshed = refreshContentControlsFromStore(

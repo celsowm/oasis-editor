@@ -110,6 +110,7 @@ export function assembleCellEntries(options: {
 
     cells.push({
       tableId: table.id,
+      clipContent: cellEntry.clipContent,
       rowIndex,
       cellIndex,
       left,

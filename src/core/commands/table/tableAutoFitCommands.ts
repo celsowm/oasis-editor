@@ -6,7 +6,7 @@ import type {
 } from "@/core/model.js";
 import { buildTableCellLayout } from "@/core/tableLayout.js";
 import {
-  distributeAutoFitWidths,
+  resolveAutoFitContentWidths,
   scaleWidthsToAvailable,
 } from "@/core/tableAutoFit.js";
 import { setTableColumnWidths } from "./tableColumnCommands.js";
@@ -82,8 +82,7 @@ export function setActiveTableAutoFit(
 }
 
 /**
- * Writes the computed grid for `contents`/`window`. Runs only when the user
- * invokes AutoFit; layout never recomputes widths on load.
+ * Writes the computed grid for `contents`/`window` when the user invokes AutoFit.
  */
 function applyMeasuredWidths(
   state: EditorState,
@@ -107,21 +106,22 @@ function applyMeasuredWidths(
   );
   let widths: number[];
   if (mode === "contents") {
-    const columns = Array.from({ length: columnCount }, () => ({
-      min: 1,
-      max: 1,
-    }));
-    for (const entry of layout) {
-      // Spanning cells do not size a single column (Word sizes them last).
-      if (entry.colSpan !== 1) continue;
-      const cell = table.rows[entry.rowIndex]?.cells[entry.cellIndex];
-      if (!cell) continue;
-      const measured = measurer.measureCell(cell);
-      const column = columns[entry.visualColumnIndex]!;
-      column.min = Math.max(column.min, measured.min);
-      column.max = Math.max(column.max, measured.max);
-    }
-    widths = distributeAutoFitWidths(columns, measurer.availableWidthPt);
+    const spacing =
+      typeof table.style?.cellSpacing === "number"
+        ? table.style.cellSpacing
+        : 0;
+    const budget = Math.max(
+      columnCount,
+      measurer.availableWidthPt - (columnCount + 1) * spacing,
+    );
+    widths = resolveAutoFitContentWidths(
+      layout,
+      columnCount,
+      budget,
+      table.gridCols,
+      spacing,
+      ({ cell }) => measurer.measureCell(cell),
+    );
   } else {
     const current = Array.from(
       { length: columnCount },

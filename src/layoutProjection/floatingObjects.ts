@@ -1,4 +1,5 @@
 import type {
+  EditorDrawingRelativeSize,
   EditorImageFloatingLayout,
   EditorImageRunData,
   EditorLayoutFragment,
@@ -13,6 +14,7 @@ import {
   isFixedPageSquareChart,
 } from "./floatingNativeCharts.js";
 import { EMU_PER_PX, PX_PER_POINT } from "@/core/units.js";
+import { resolveDrawingDimensions } from "./drawingGeometry.js";
 import {
   contourToPage,
   isValidContour,
@@ -36,6 +38,8 @@ export interface FloatingObjectGeometry {
   width: number;
   height: number;
   floating: EditorImageFloatingLayout;
+  relativeWidth?: EditorDrawingRelativeSize;
+  relativeHeight?: EditorDrawingRelativeSize;
 }
 
 function emuToPx(value: number | undefined): number {
@@ -137,6 +141,8 @@ export function getTextBoxFloatingGeometry(
     width: textBox.width,
     height: Math.max(1, heightOverride ?? textBox.height),
     floating: textBox.floating!,
+    relativeWidth: textBox.relativeWidth,
+    relativeHeight: textBox.relativeHeight,
   };
 }
 
@@ -147,6 +153,8 @@ export function getImageFloatingGeometry(
     width: image.width,
     height: image.height,
     floating: image.floating!,
+    relativeWidth: image.relativeWidth,
+    relativeHeight: image.relativeHeight,
   };
 }
 
@@ -185,6 +193,8 @@ export function resolveFloatingObjectRect(options: {
   paragraphTop: number;
   lineTop: number;
   anchorLeft: number;
+  pageIndex?: number;
+  mirrorMargins?: boolean;
 }): FloatingObjectRect {
   const {
     object,
@@ -195,10 +205,21 @@ export function resolveFloatingObjectRect(options: {
     paragraphTop,
     lineTop,
     anchorLeft,
+    pageIndex = 0,
+    mirrorMargins = false,
   } = options;
 
-  const width = Math.max(1, object.width);
-  const height = Math.max(1, object.height);
+  const resolved = resolveDrawingDimensions(
+    {
+      width: object.width,
+      height: object.height,
+      relativeWidth: object.relativeWidth,
+      relativeHeight: object.relativeHeight,
+    },
+    { pageSettings, pageIndex, mirrorMargins },
+  );
+  const width = Math.max(1, resolved.width);
+  const height = Math.max(1, resolved.height);
   const floating = object.floating;
 
   const h = floating?.positionH;
@@ -218,7 +239,12 @@ export function resolveFloatingObjectRect(options: {
     hContainerWidth = contentWidth;
   }
 
-  const alignedX = resolveAlignedOffset(h?.align, hContainerWidth, width);
+  const alignedX = resolveAlignedOffset(
+    h?.align,
+    hContainerWidth,
+    width,
+    pageIndex,
+  );
   const x = hBase + (alignedX !== null ? alignedX : emuToPx(h?.offset));
 
   const v = floating?.positionV;
@@ -241,7 +267,12 @@ export function resolveFloatingObjectRect(options: {
     vContainerHeight = Math.max(1, pageSettings.height - paragraphTop);
   }
 
-  const alignedY = resolveAlignedOffset(v?.align, vContainerHeight, height);
+  const alignedY = resolveAlignedOffset(
+    v?.align,
+    vContainerHeight,
+    height,
+    pageIndex,
+  );
   const y = vBase + (alignedY !== null ? alignedY : emuToPx(v?.offset));
 
   return {
@@ -258,6 +289,7 @@ export function collectParagraphFloatingExclusions(options: {
   pageSettings: EditorPageSettings;
   contentWidth: number;
   pageIndex?: number;
+  mirrorMargins?: boolean;
   resolveTextBoxHeight?: ResolveTextBoxHeight;
 }): FloatingExclusionRect[] {
   const {
@@ -266,6 +298,7 @@ export function collectParagraphFloatingExclusions(options: {
     pageSettings,
     contentWidth,
     pageIndex = 0,
+    mirrorMargins = false,
     resolveTextBoxHeight,
   } = options;
 
@@ -333,10 +366,34 @@ export function collectParagraphFloatingExclusions(options: {
     if (!floating || !shouldExclude(floating)) {
       continue;
     }
+    if (textBox?.hidden || image?.hidden) {
+      continue;
+    }
 
-    const geom: FloatingObjectGeometry = textBox
-      ? getTextBoxFloatingGeometry(textBox, resolveTextBoxHeight?.(textBox))
-      : getImageFloatingGeometry(image!);
+    let geom: FloatingObjectGeometry;
+    if (textBox) {
+      const relativeContext = { pageSettings, pageIndex, mirrorMargins };
+      const resolved = resolveDrawingDimensions(
+        {
+          width: textBox.width,
+          height: textBox.height,
+          relativeWidth: textBox.relativeWidth,
+          relativeHeight: textBox.relativeHeight,
+        },
+        relativeContext,
+      );
+      const fittedHeight =
+        textBox.body?.autoFit && resolveTextBoxHeight
+          ? resolveTextBoxHeight({ ...textBox, width: resolved.width })
+          : undefined;
+      geom = {
+        width: resolved.width,
+        height: fittedHeight ?? resolved.height,
+        floating: textBox.floating!,
+      };
+    } else {
+      geom = getImageFloatingGeometry(image!);
+    }
 
     const anchorSlot = slotByOffset.get(fragment.startOffset);
     const anchorLeft = anchorSlot?.left ?? 0;
@@ -351,6 +408,8 @@ export function collectParagraphFloatingExclusions(options: {
       paragraphTop: 0,
       lineTop,
       anchorLeft,
+      pageIndex,
+      mirrorMargins,
     });
 
     const wrap = floating.wrap ?? "square";

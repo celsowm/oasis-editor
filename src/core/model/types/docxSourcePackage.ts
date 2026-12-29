@@ -90,4 +90,11 @@ export interface EditorDocxSourcePackage {
    * source part bytes to remain untouched instead of being reserialized.
    */
   rebuiltPartHashes?: Record<string, string>;
+  /** Imported body chunks that can be restored verbatim while their blocks are unchanged. */
+  bodyChunks?: {
+    relationshipId: string;
+    blockIds: string[];
+    nextBlockId?: string;
+    hash: string;
+  }[];
 }

@@ -1,3 +1,4 @@
+import type { EditorTextStyle } from "@/core/model.js";
 import { escapeXml } from "@/export/docx/xmlUtils.js";
 import { COLUMN_BREAK_MARKER } from "@/core/units.js";
 
@@ -13,7 +14,10 @@ function serializeTextSegment(segment: string): string {
   return `<w:t${preserve}>${escapeXml(segment)}</w:t>`;
 }
 
-export function serializeRunText(text: string): string {
+export function serializeRunText(
+  text: string,
+  positionalTab?: EditorTextStyle["positionalTab"],
+): string {
   if (text.length === 0) {
     return "<w:t></w:t>";
   }
@@ -36,7 +40,9 @@ export function serializeRunText(text: string): string {
     if (char === "\t") {
       result += serializeTextSegment(buffer);
       buffer = "";
-      result += "<w:tab/>";
+      result += positionalTab
+        ? `<w:ptab w:relativeTo="${positionalTab.relativeTo}" w:alignment="${positionalTab.alignment}" w:leader="${positionalTab.leader ?? "none"}"/>`
+        : "<w:tab/>";
       continue;
     }
     if (char === "\u2011") {

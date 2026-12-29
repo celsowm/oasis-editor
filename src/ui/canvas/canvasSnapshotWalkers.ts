@@ -228,7 +228,8 @@ export function collectSnapshotParagraph(
     state.document.styles,
   );
   const spacingBefore =
-    block.layout.startOffset === 0 ? (paragraphStyle.spacingBefore ?? 0) : 0;
+    block.appliedSpacingBefore ??
+    (block.layout.startOffset === 0 ? (paragraphStyle.spacingBefore ?? 0) : 0);
   const lineTopOffset = cursorY + spacingBefore;
   snapshotParagraphs.push({
     paragraph: paragraphNode,
@@ -317,6 +318,8 @@ export function collectSnapshotParagraph(
       paragraphTop: lineTopOffset,
       lineTopOffset,
       lineLeftOffset: blockContentLeft,
+      pageSettings: page.pageSettings,
+      mirrorMargins: state.document.settings?.mirrorMargins,
     }),
   );
   inlineTextBoxes.push(
@@ -349,6 +352,8 @@ export function collectSnapshotParagraph(
       paragraphTop: lineTopOffset,
       lineTopOffset,
       lineLeftOffset: blockContentLeft,
+      pageSettings: page.pageSettings,
+      mirrorMargins: state.document.settings?.mirrorMargins,
       resolveHeight: (textBox): number =>
         resolveTextBoxRenderHeight(textBox, state, page.index),
     }),
@@ -571,6 +576,8 @@ export function collectSnapshotTable(
           paragraphTop: paragraphLayout.originY,
           lineTopOffset: paragraphLayout.originY,
           lineLeftOffset: paragraphLayout.originX,
+          pageSettings: page.pageSettings,
+          mirrorMargins: state.document.settings?.mirrorMargins,
         }),
       );
       inlineTextBoxes.push(
@@ -603,6 +610,8 @@ export function collectSnapshotTable(
           paragraphTop: paragraphLayout.originY,
           lineTopOffset: paragraphLayout.originY,
           lineLeftOffset: paragraphLayout.originX,
+          pageSettings: page.pageSettings,
+          mirrorMargins: state.document.settings?.mirrorMargins,
           resolveHeight: (textBox): number =>
             resolveTextBoxRenderHeight(textBox, state, page.index),
         }),

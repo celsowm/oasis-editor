@@ -1,7 +1,17 @@
+import type JSZip from "jszip";
 import { DOMParser } from "@xmldom/xmldom";
+import {
+  parseOpcRelationships,
+  resolveOpcRelationships,
+} from "@/ooxml/opc/packageXml.js";
+import {
+  embeddedFontTags,
+  readEmbeddedFont,
+} from "@/ooxml/word/embeddedFonts.js";
 import type { EditorFontInfo } from "@/core/model.js";
 import {
   WORD_NS,
+  OFFICE_REL_NS,
   getChildrenByTagNameNS,
   getFirstChildByTagNameNS,
   getAttributeValue,
@@ -10,9 +20,7 @@ import {
 /**
  * Parse `word/fontTable.xml` into the document's font declarations. Each
  * `<w:font w:name="…">` carries substitution metadata (alternative name, family,
- * pitch, charset, PANOSE, and the Unicode/codepage signature). Embedded font
- * references (`w:embedRegular`/etc., which point at obfuscated `.odttf` parts)
- * are intentionally not read.
+ * pitch, charset, PANOSE, and the Unicode/codepage signature).
  *
  * Returns `undefined` when there is no usable font table so the document field
  * stays absent (and export skips the part).
@@ -48,7 +56,6 @@ export function parseFontTable(
       "val",
     );
     if (family) info.family = family;
-
     const pitch = getAttributeValue(
       getFirstChildByTagNameNS(fontEl, WORD_NS, "pitch"),
       "val",
@@ -82,4 +89,53 @@ export function parseFontTable(
   }
 
   return fonts.length > 0 ? fonts : undefined;
+}
+
+export async function loadEmbeddedFonts(
+  zip: JSZip,
+  xml: string | null,
+  fonts: EditorFontInfo[],
+): Promise<Map<string, string>> {
+  const aliases = new Map<string, string>();
+  if (!xml || !xml.includes("embed")) return aliases;
+  const rels = resolveOpcRelationships(
+    "word/fontTable.xml",
+    parseOpcRelationships(
+      await zip.file("word/_rels/fontTable.xml.rels")?.async("string"),
+    ),
+  );
+  const targets = new Map(
+    rels
+      .filter((rel) => rel.type.endsWith("/font"))
+      .map((rel) => [rel.id, rel.resolvedTarget]),
+  );
+  const root = new DOMParser().parseFromString(xml, "application/xml");
+  const table = root.getElementsByTagNameNS(WORD_NS, "fonts")[0];
+  if (!table) return aliases;
+  let index = 0;
+  for (const element of getChildrenByTagNameNS(table, WORD_NS, "font")) {
+    const name = getAttributeValue(element, "name");
+    if (!name) continue;
+    const font = fonts[index++]!;
+    for (const [style, tag] of embeddedFontTags) {
+      const face = getFirstChildByTagNameNS(element, WORD_NS, tag);
+      if (!face) continue;
+      const path = targets.get(face.getAttributeNS(OFFICE_REL_NS, "id") ?? "");
+      const part = path && zip.file(path);
+      if (!part) continue;
+      const source = {
+        data: await part.async("base64"),
+        fontKey: getAttributeValue(face, "fontKey") ?? undefined,
+        subsetted: getAttributeValue(face, "subsetted") ?? undefined,
+      };
+      if (!readEmbeddedFont(source)) continue;
+      font.embedded ??= {
+        alias: "OasisDocx" + crypto.randomUUID().replaceAll("-", ""),
+        faces: {},
+      };
+      font.embedded.faces[style] = source;
+      aliases.set(name.toLowerCase(), font.embedded.alias);
+    }
+  }
+  return aliases;
 }

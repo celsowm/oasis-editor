@@ -23,11 +23,16 @@ import {
   projectParagraphLayoutWithExclusions,
   shouldCollapseContextualSpacing,
 } from "./paragraphPagination.js";
-import { estimateTableBlockHeight } from "./tablePagination.js";
+import {
+  estimateTableBlockHeight,
+  estimateTableRowHeight,
+  getTableRowGroups,
+} from "./tablePagination.js";
 import type { PaginationTrack, TrackLayoutParams } from "./paginationTrack.js";
 import { collectParagraphFloatingExclusions } from "./floatingObjects.js";
 import { paginateSegments } from "./paginationSegmentEngine.js";
 import { COLUMN_BREAK_MARKER } from "@/core/units.js";
+import { MAX_OWN_DRAWING_SIZE_PX } from "./drawingGeometry.js";
 
 const TEXT_BOX_AUTOFIT_SAFETY_PX = 2;
 /** Subpixel slack so floating-point rounding doesn't push a just-fitting line to the next page. */
@@ -85,6 +90,8 @@ function registerParagraphFloatingExclusions(options: {
     preliminaryLines: options.layout.lines,
     pageSettings: options.params.pageSettings,
     contentWidth: options.params.contentWidth,
+    pageIndex: options.track.pageIndex,
+    mirrorMargins: options.params.projectionContext?.mirrorMargins,
     resolveTextBoxHeight: options.resolveTextBoxHeight,
   });
   if (exclusions.some((exclusion) => exclusion.y < 0)) {
@@ -150,12 +157,92 @@ function estimateTextBoxAutoFitHeight(
     return sum;
   }, 0);
 
-  return Math.max(
-    1,
-    Math.ceil(
-      contentHeight + padding.top + padding.bottom + TEXT_BOX_AUTOFIT_SAFETY_PX,
+  return Math.min(
+    MAX_OWN_DRAWING_SIZE_PX,
+    Math.max(
+      1,
+      Math.ceil(
+        contentHeight +
+          padding.top +
+          padding.bottom +
+          TEXT_BOX_AUTOFIT_SAFETY_PX,
+      ),
     ),
   );
+}
+
+/** Measure a single chain once. An oversized chain flows normally, and a
+ * long table can start with its first row group and continue on later pages. */
+function measureKeepChain(
+  blocks: EditorBlockNode[],
+  index: number,
+  first: EditorParagraphNode,
+  height: number,
+  limit: number,
+  params: TrackLayoutParams,
+): number {
+  const {
+    styles,
+    contentWidth,
+    measurer,
+    defaultTabStop,
+    projectionContext,
+    measuredHeights,
+  } = params;
+  let previous = first;
+  for (let i = index + 1; i < blocks.length; i++) {
+    const next = blocks[i]!;
+    if (next.type === "table") {
+      if (next.style?.pageBreakBefore || next.style?.floating) break;
+      const tableHeight =
+        measuredHeights?.[next.id] ??
+        estimateTableBlockHeight(
+          next,
+          styles,
+          contentWidth,
+          measurer,
+          defaultTabStop,
+          projectionContext,
+        );
+      if (height + tableHeight <= limit) return height + tableHeight;
+      const group = getTableRowGroups(next)[0];
+      for (let row = 0; group && row < group.endRowIndexExclusive; row++) {
+        height += estimateTableRowHeight(
+          next.rows[row]!,
+          styles,
+          measurer,
+          defaultTabStop,
+          contentWidth,
+          next,
+          row,
+          projectionContext,
+        );
+      }
+      break;
+    }
+    const style = getEffectiveParagraphStyle(next, styles);
+    if (style.pageBreakBefore) break;
+    height +=
+      measuredHeights?.[next.id] ??
+      estimateParagraphBlockHeight(
+        next,
+        styles,
+        contentWidth,
+        measurer,
+        {},
+        defaultTabStop,
+        projectionContext,
+      );
+    const after =
+      getEffectiveParagraphStyle(previous, styles).spacingAfter ?? 0;
+    const before = style.spacingBefore ?? 0;
+    height -= shouldCollapseContextualSpacing(previous, next, styles)
+      ? after + before
+      : Math.min(after, before);
+    if (!style.keepWithNext || height > limit) break;
+    previous = next;
+  }
+  return height;
 }
 
 /**
@@ -167,7 +254,7 @@ export function paginateParagraphBlock(
   track: PaginationTrack,
   params: TrackLayoutParams,
   sourceBlock: EditorParagraphNode,
-  nextBlock: EditorBlockNode | undefined,
+  blocks: EditorBlockNode[],
   index: number,
 ): void {
   const {
@@ -224,48 +311,32 @@ export function paginateParagraphBlock(
           measuredParagraphLayout,
         )
       : projectedParagraphLayout;
-  let collapseWithPrevious = false;
   let contextualAdjustedPreviousBlock: EditorLayoutBlock | undefined;
   let contextualAdjustedAmount = 0;
-  let paragraphTotalHeight =
+  const paragraphTotalHeight =
     measuredHeights?.[sourceBlock.id] ??
     getProjectedParagraphBlockHeight(sourceBlock, paragraphLayout, styles);
   const paragraphStyle = getEffectiveParagraphStyle(sourceBlock, styles);
-  const nextBlockHeight =
-    nextBlock?.type === "paragraph"
-      ? (measuredHeights?.[nextBlock.id] ??
-        estimateParagraphBlockHeight(
-          nextBlock,
-          styles,
-          contentWidth,
-          measurer,
-          {
-            allowSpacingBefore: !shouldCollapseContextualSpacing(
-              sourceBlock,
-              nextBlock,
-              styles,
-            ),
-          },
-          defaultTabStop,
-        ))
-      : nextBlock
-        ? (measuredHeights?.[nextBlock.id] ??
-          estimateTableBlockHeight(
-            nextBlock,
-            styles,
-            contentWidth,
-            measurer,
-            defaultTabStop,
-          ))
-        : 0;
-  if (
-    paragraphStyle.keepWithNext &&
-    track.blocks.length > 0 &&
-    track.height + paragraphTotalHeight + nextBlockHeight >
-      track.currentMaxHeight &&
-    paragraphTotalHeight + nextBlockHeight <= track.currentMaxHeight
-  ) {
-    track.flush();
+  const preceding = blocks[index - 1];
+  const startsChain =
+    preceding?.type !== "paragraph" ||
+    !getEffectiveParagraphStyle(preceding, styles).keepWithNext ||
+    paragraphStyle.pageBreakBefore;
+  if (startsChain && paragraphStyle.keepWithNext && track.blocks.length > 0) {
+    const chainHeight = measureKeepChain(
+      blocks,
+      index,
+      sourceBlock,
+      paragraphTotalHeight,
+      track.currentMaxHeight,
+      params,
+    );
+    if (
+      chainHeight + track.height > track.currentMaxHeight &&
+      chainHeight <= track.maxHeightForPage(track.pageIndex + 1)
+    ) {
+      track.flush();
+    }
   }
 
   const previousBlock = track.blocks.at(-1);
@@ -274,7 +345,7 @@ export function paginateParagraphBlock(
     previousBlock.sourceBlock?.type === "paragraph"
       ? previousBlock.sourceBlock
       : undefined;
-  collapseWithPrevious =
+  let collapseWithPrevious =
     track.blocks.length > 0 &&
     shouldCollapseContextualSpacing(previousParagraph, sourceBlock, styles);
   if (collapseWithPrevious && previousBlock && previousParagraph) {
@@ -289,15 +360,37 @@ export function paginateParagraphBlock(
       contextualAdjustedPreviousBlock = previousBlock;
       contextualAdjustedAmount = collapsedSpacingAfter;
     }
-    paragraphTotalHeight =
-      measuredHeights?.[sourceBlock.id] ??
-      getProjectedParagraphBlockHeight(
-        sourceBlock,
-        paragraphLayout,
-        styles,
-        false,
-      );
   }
+
+  function restoreBeforeFlush(): void {
+    if (contextualAdjustedPreviousBlock && contextualAdjustedAmount > 0) {
+      contextualAdjustedPreviousBlock.estimatedHeight +=
+        contextualAdjustedAmount;
+      track.height += contextualAdjustedAmount;
+      contextualAdjustedPreviousBlock = undefined;
+      contextualAdjustedAmount = 0;
+    }
+    collapseWithPrevious = false;
+  }
+
+  const spacingBefore = paragraphStyle.spacingBefore ?? 0;
+  const precedingSpacing = previousParagraph
+    ? (getEffectiveParagraphStyle(previousParagraph, styles).spacingAfter ?? 0)
+    : 0;
+  const appliedSpacing = (): number => {
+    if (
+      collapseWithPrevious ||
+      (params.projectionContext?.suppressSpacingBeforeOnAutomaticBreak ===
+        true &&
+        index > 0 &&
+        !paragraphStyle.pageBreakBefore &&
+        !track.blocks.length)
+    )
+      return 0;
+    return track.blocks.length
+      ? Math.max(0, spacingBefore - precedingSpacing)
+      : spacingBefore;
+  };
 
   if (
     paragraphStyle.keepLinesTogether &&
@@ -305,8 +398,10 @@ export function paginateParagraphBlock(
   ) {
     if (
       track.blocks.length > 0 &&
-      track.height + paragraphTotalHeight > track.currentMaxHeight
+      track.height + paragraphTotalHeight - spacingBefore + appliedSpacing() >
+        track.currentMaxHeight
     ) {
+      restoreBeforeFlush();
       track.flush();
     }
     const segmentId = `${sourceBlock.id}:segment:0`;
@@ -317,13 +412,10 @@ export function paginateParagraphBlock(
       true,
       paragraphTotalHeight,
     );
-    const hasMeasuredHeight =
-      measuredHeights?.[segmentId] !== undefined ||
-      measuredHeights?.[sourceBlock.id] !== undefined;
-    const measuredHeight =
-      collapseWithPrevious && hasMeasuredHeight
-        ? Math.max(0, rawMeasuredHeight - (paragraphStyle.spacingBefore ?? 0))
-        : rawMeasuredHeight;
+    const measuredHeight = Math.max(
+      0,
+      rawMeasuredHeight - spacingBefore + appliedSpacing(),
+    );
     track.blocks.push({
       blockId: segmentId,
       sourceBlockId: sourceBlock.id,
@@ -331,6 +423,7 @@ export function paginateParagraphBlock(
       paragraphId: sourceBlock.id,
       globalIndex: index,
       estimatedHeight: measuredHeight,
+      appliedSpacingBefore: appliedSpacing(),
       layout: paragraphLayout,
       sourceBlock,
     });
@@ -338,8 +431,7 @@ export function paginateParagraphBlock(
     registerParagraphFloatingExclusions({
       track,
       layout: paragraphLayout,
-      blockTop:
-        track.height - measuredHeight + (paragraphStyle.spacingBefore ?? 0),
+      blockTop: track.height - measuredHeight + appliedSpacing(),
       params,
       resolveTextBoxHeight,
     });
@@ -375,13 +467,9 @@ export function paginateParagraphBlock(
       isWholeParagraphSegment,
       segmentHeight,
     );
-    const hasMeasuredHeight =
-      measuredHeights?.[segmentId] !== undefined ||
-      (isWholeParagraphSegment &&
-        measuredHeights?.[sourceBlock.id] !== undefined);
     const measuredHeight =
-      collapseWithPrevious && originalStart === 0 && hasMeasuredHeight
-        ? Math.max(0, rawMeasuredHeight - (paragraphStyle.spacingBefore ?? 0))
+      originalStart === 0
+        ? Math.max(0, rawMeasuredHeight - spacingBefore + appliedSpacing())
         : rawMeasuredHeight;
     return {
       blockId: segmentId,
@@ -390,6 +478,7 @@ export function paginateParagraphBlock(
       paragraphId: sourceBlock.id,
       globalIndex: index,
       estimatedHeight: measuredHeight,
+      appliedSpacingBefore: originalStart === 0 ? appliedSpacing() : 0,
       layout: segmentLayout,
       sourceBlock,
     };
@@ -424,7 +513,6 @@ export function paginateParagraphBlock(
           originalStart === 0,
           lineEndIndex === paragraphLayout.lines.length - 1,
           styles,
-          !collapseWithPrevious,
         );
         const candidateFitHeight = getParagraphSegmentFitHeight(
           sourceBlock,
@@ -432,16 +520,12 @@ export function paginateParagraphBlock(
           lineEndIndex === paragraphLayout.lines.length - 1,
           styles,
         );
+        const spacingReduction =
+          originalStart === 0 ? spacingBefore - appliedSpacing() : 0;
         if (
-          candidateFitHeight > remaining + PARAGRAPH_FIT_HEIGHT_TOLERANCE_PX &&
-          lineEndIndex === originalStart &&
-          track.blocks.length > 0
-        ) {
-          break;
-        }
-        if (
-          candidateFitHeight > remaining + PARAGRAPH_FIT_HEIGHT_TOLERANCE_PX &&
-          lineEndIndex > originalStart
+          candidateFitHeight - spacingReduction >
+            remaining + PARAGRAPH_FIT_HEIGHT_TOLERANCE_PX &&
+          (lineEndIndex > originalStart || track.blocks.length > 0)
         ) {
           break;
         }
@@ -458,7 +542,7 @@ export function paginateParagraphBlock(
           originalStart,
           lineEndIndex,
           styles,
-          !collapseWithPrevious,
+          true,
           true,
           track.blocks.length > 0,
         );
@@ -489,7 +573,6 @@ export function paginateParagraphBlock(
         originalStart === 0,
         lineEndIndex === paragraphLayout.lines.length,
         styles,
-        !collapseWithPrevious,
       );
       const block = buildSegmentBlock(
         originalStart,
@@ -501,16 +584,7 @@ export function paginateParagraphBlock(
       return block;
     },
 
-    onBeforeFlush(): void {
-      if (contextualAdjustedPreviousBlock && contextualAdjustedAmount > 0) {
-        contextualAdjustedPreviousBlock.estimatedHeight +=
-          contextualAdjustedAmount;
-        track.height += contextualAdjustedAmount;
-        contextualAdjustedPreviousBlock = undefined;
-        contextualAdjustedAmount = 0;
-      }
-      collapseWithPrevious = false;
-    },
+    onBeforeFlush: restoreBeforeFlush,
 
     onAfterPush(block, si): void {
       if (si === 0) {
@@ -520,7 +594,7 @@ export function paginateParagraphBlock(
           blockTop:
             track.height -
             block.estimatedHeight +
-            (paragraphStyle.spacingBefore ?? 0),
+            (block.appliedSpacingBefore ?? 0),
           params,
           resolveTextBoxHeight,
         });

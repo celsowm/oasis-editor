@@ -8,7 +8,7 @@ import {
   getRepeatableHeaderRowCount,
   getTableHeaderRowCount,
   getTableRowGroups,
-  getTableSegmentHeight,
+  estimateTableRowHeight,
 } from "./tablePagination.js";
 import {
   buildRowSliceFromPositions,
@@ -73,6 +73,7 @@ export function paginateTableBlock(
       contentWidth,
       measurer,
       defaultTabStop,
+      projectionContext,
     );
   if (sourceBlock.style?.floating) {
     track.blocks.push({
@@ -149,7 +150,10 @@ export function paginateTableBlock(
   }
   const maxHeightForCurrentPage = track.currentMaxHeight;
   const firstRow = sourceBlock.rows[0];
-  const canSplitSingleRow = canSplitTableRow(firstRow);
+  const canSplitSingleRow = canSplitTableRow(
+    firstRow,
+    tableHeight > maxHeightForCurrentPage,
+  );
 
   if (
     (!canSplitSingleRow && sourceBlock.rows.length <= 1) ||
@@ -182,6 +186,24 @@ export function paginateTableBlock(
   );
   let groupStartIndex = 0;
   let currentCellBlockPositions: TableCellBlockPosition[] | undefined;
+
+  const rowHeight = (
+    rowIndex: number,
+    row = sourceBlock.rows[rowIndex]!,
+  ): number =>
+    estimateTableRowHeight(
+      row,
+      styles,
+      measurer,
+      defaultTabStop,
+      contentWidth,
+      sourceBlock,
+      rowIndex,
+      projectionContext,
+    );
+  const headerHeight = sourceBlock.rows
+    .slice(0, headerRowCount)
+    .reduce((sum, _, index) => sum + rowHeight(index), 0);
 
   // Build a table segment layout block from the resolved group range / split info.
   const buildTableBlock = (
@@ -257,7 +279,7 @@ export function paginateTableBlock(
       const startCellPositions = currentCellBlockPositions;
 
       let groupEndIndex = groupStartIndex;
-      let segmentHeight = 0;
+      let segmentHeight = repeatedHeaderRowCount ? headerHeight : 0;
       let splitEnds: number[] | undefined;
       let splitEndPositions: TableCellBlockPosition[] | undefined;
       let isLastRowSplit = false;
@@ -265,44 +287,25 @@ export function paginateTableBlock(
       while (groupEndIndex < rowGroups.length) {
         const candidateEndRowIndex =
           rowGroups[groupEndIndex]!.endRowIndexExclusive;
-        let candidateHeight = 0;
-
-        if (groupEndIndex === groupStartIndex && currentCellBlockPositions) {
-          const firstRow = sourceBlock.rows[startRowIndex]!;
-          const starts = normalizeCellStartPositions(
-            firstRow,
-            currentCellBlockPositions,
-            undefined,
-          );
-          const ends = firstRow.cells.map((cell): { blockIndex: number } => ({
-            blockIndex: cell.blocks.length,
-          }));
-          const slicedFirstRow = buildRowSliceFromPositions(
-            firstRow,
-            starts,
-            ends,
-          );
-          candidateHeight = getTableSegmentHeight(
-            { ...sourceBlock, rows: [slicedFirstRow] },
-            0,
-            1,
-            repeatedHeaderRowCount,
-            styles,
-            contentWidth,
-            measurer,
-            defaultTabStop,
-          );
-        } else {
-          candidateHeight = getTableSegmentHeight(
-            sourceBlock,
-            startRowIndex,
-            candidateEndRowIndex,
-            repeatedHeaderRowCount,
-            styles,
-            contentWidth,
-            measurer,
-            defaultTabStop,
-          );
+        const groupStart = rowGroups[groupEndIndex]!.startRowIndex;
+        let candidateHeight = segmentHeight;
+        for (
+          let rowIndex = groupStart;
+          rowIndex < candidateEndRowIndex;
+          rowIndex++
+        ) {
+          const row = sourceBlock.rows[rowIndex]!;
+          if (rowIndex === startRowIndex && currentCellBlockPositions) {
+            const ends = row.cells.map((cell) => ({
+              blockIndex: cell.blocks.length,
+            }));
+            candidateHeight += rowHeight(
+              rowIndex,
+              buildRowSliceFromPositions(row, currentCellBlockPositions, ends),
+            );
+          } else {
+            candidateHeight += rowHeight(rowIndex);
+          }
         }
 
         if (candidateHeight <= remaining) {
@@ -316,23 +319,14 @@ export function paginateTableBlock(
         const targetRow =
           sourceBlock.rows[rowGroups[groupEndIndex]!.startRowIndex]!;
         const isSplitCandidate =
-          isSingleRowGroup && canSplitTableRow(targetRow);
+          isSingleRowGroup &&
+          canSplitTableRow(
+            targetRow,
+            groupStart === startRowIndex && !track.blocks.length,
+          );
 
         if (isSplitCandidate) {
-          const precedingHeight =
-            groupEndIndex > groupStartIndex
-              ? getTableSegmentHeight(
-                  sourceBlock,
-                  startRowIndex,
-                  rowGroups[groupEndIndex]!.startRowIndex,
-                  repeatedHeaderRowCount,
-                  styles,
-                  contentWidth,
-                  measurer,
-                  defaultTabStop,
-                )
-              : 0;
-          const availableForSplitRow = remaining - precedingHeight;
+          const availableForSplitRow = remaining - segmentHeight;
 
           if (availableForSplitRow > 0) {
             const starts = normalizeCellStartPositions(
@@ -356,34 +350,23 @@ export function paginateTableBlock(
                   sourceBlock,
                   rowGroups[groupEndIndex]!.startRowIndex,
                   projectionContext,
+                  track.blocks.length > 0 ||
+                    groupEndIndex > groupStartIndex ||
+                    starts[cellIdx]!.blockIndex > 0,
                 ),
             );
 
             if (positionsProgressed(starts, ends)) {
-              splitEnds = positionsToBlockIndexes(ends);
-              isLastRowSplit = true;
               const slicedLastRow = buildRowSliceFromPositions(
                 targetRow,
                 starts,
                 ends,
               );
-              const segmentRows = [
-                ...sourceBlock.rows.slice(
-                  startRowIndex,
-                  rowGroups[groupEndIndex]!.startRowIndex,
-                ),
-                slicedLastRow,
-              ];
-              segmentHeight = getTableSegmentHeight(
-                { ...sourceBlock, rows: segmentRows },
-                0,
-                segmentRows.length,
-                repeatedHeaderRowCount,
-                styles,
-                contentWidth,
-                measurer,
-                defaultTabStop,
-              );
+              const partialHeight = rowHeight(groupStart, slicedLastRow);
+              if (segmentHeight + partialHeight > remaining) break;
+              segmentHeight += partialHeight;
+              splitEnds = positionsToBlockIndexes(ends);
+              isLastRowSplit = true;
               splitEndPositions = ends;
               groupEndIndex += 1;
               break;
@@ -421,7 +404,7 @@ export function paginateTableBlock(
       const startCellPositions = currentCellBlockPositions;
 
       let groupEndIndex = groupStartIndex;
-      let segmentHeight = 0;
+      let segmentHeight = repeatedHeaderRowCount ? headerHeight : 0;
       let splitEnds: number[] | undefined;
       let splitEndPositions: TableCellBlockPosition[] | undefined;
       let isLastRowSplit = false;
@@ -429,7 +412,8 @@ export function paginateTableBlock(
       const targetRow = sourceBlock.rows[startRowIndex]!;
       const isSingleRowGroup =
         rowGroups[groupStartIndex]!.endRowIndexExclusive === startRowIndex + 1;
-      const isSplitCandidate = isSingleRowGroup && canSplitTableRow(targetRow);
+      const isSplitCandidate =
+        isSingleRowGroup && canSplitTableRow(targetRow, true);
 
       if (isSplitCandidate) {
         const starts = normalizeCellStartPositions(
@@ -442,7 +426,7 @@ export function paginateTableBlock(
             targetRow,
             cellIdx,
             start,
-            track.currentMaxHeight,
+            track.currentMaxHeight - segmentHeight,
             styles,
             measurer,
             defaultTabStop,
@@ -468,29 +452,17 @@ export function paginateTableBlock(
           starts,
           ends,
         );
-        segmentHeight = getTableSegmentHeight(
-          { ...sourceBlock, rows: [slicedLastRow] },
-          0,
-          1,
-          repeatedHeaderRowCount,
-          styles,
-          contentWidth,
-          measurer,
-          defaultTabStop,
-        );
+        segmentHeight += rowHeight(startRowIndex, slicedLastRow);
         groupEndIndex += 1;
       } else {
-        groupEndIndex = rowGroups[groupStartIndex]!.endRowIndexExclusive;
-        segmentHeight = getTableSegmentHeight(
-          sourceBlock,
-          startRowIndex,
-          groupEndIndex,
-          repeatedHeaderRowCount,
-          styles,
-          contentWidth,
-          measurer,
-          defaultTabStop,
-        );
+        groupEndIndex = groupStartIndex + 1;
+        for (
+          let rowIndex = startRowIndex;
+          rowIndex < rowGroups[groupStartIndex]!.endRowIndexExclusive;
+          rowIndex++
+        ) {
+          segmentHeight += rowHeight(rowIndex);
+        }
       }
 
       const block = buildTableBlock(

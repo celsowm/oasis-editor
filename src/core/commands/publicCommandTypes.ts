@@ -1,5 +1,6 @@
 import type { NativeChartPresetRef } from "@/core/nativeChartPresets.js";
 import type { CommandRef } from "./CommandRef.js";
+import type { PhoneticGuidePayload } from "./phoneticGuide.js";
 import type { EditorPageMargins, EditorPosition } from "@/core/model.js";
 import type { SectionPageNumberFormat } from "./pageNumber.js";
 import type { TextCaseMode } from "./text.js";
@@ -154,6 +155,8 @@ export interface OasisCommandPayloads {
   toggleOutlinePanel: undefined;
   toggleRevisionsPanel: undefined;
   toggleProofingPanel: undefined;
+  toggleSpellingMarks: undefined;
+  toggleGrammarMarks: undefined;
   nextProofingIssue: undefined;
   previousProofingIssue: undefined;
   checkProofingAgain: undefined;
@@ -198,6 +201,7 @@ export interface OasisCommandPayloads {
   setFontFamily: string | null;
   setProofingLanguage: string | null;
   setFontSize: SetFontSizePayload | number | string | null;
+  setPhoneticGuide: PhoneticGuidePayload;
   increaseFontSize: undefined;
   decreaseFontSize: undefined;
   growFont1: undefined;

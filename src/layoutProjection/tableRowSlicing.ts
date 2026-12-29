@@ -1,7 +1,5 @@
 import type {
-  EditorBlockNode,
   EditorNamedStyle,
-  EditorParagraphNode,
   EditorTableNode,
   EditorTableRowNode,
   TableCellBlockPosition,
@@ -9,10 +7,16 @@ import type {
 import type { ITextMeasurer } from "@/core/engine.js";
 import {
   EMPTY_PROJECTION_CONTEXT,
+  applyWidowOrphanControl,
+  getEffectiveParagraphStyle,
   projectParagraphLayout,
   type LayoutProjectionContext,
 } from "./paragraphPagination.js";
-import { estimateTableRowHeight } from "./tablePagination.js";
+import { getParagraphTextLength, sliceCellBlocks } from "@/core/tableLayout.js";
+import {
+  estimateTableRowHeight,
+  resolveCellMeasurement,
+} from "./tablePagination.js";
 
 // Table-row slicing for pagination: splitting a table row's cell content at a
 // page boundary and estimating slice heights. Extracted from blocksPagination
@@ -45,70 +49,6 @@ export function hasPartialPositions(
   );
 }
 
-function getParagraphTextLength(paragraph: EditorParagraphNode): number {
-  return paragraph.runs.reduce((sum, run): number => sum + run.text.length, 0);
-}
-
-function sliceParagraphForTableSegment(
-  paragraph: EditorParagraphNode,
-  startOffset: number,
-  endOffset: number,
-): EditorParagraphNode {
-  let cursor = 0;
-  const runs = paragraph.runs.flatMap((run) => {
-    const runStart = cursor;
-    const runEnd = runStart + run.text.length;
-    cursor = runEnd;
-    const sliceStart = Math.max(startOffset, runStart);
-    const sliceEnd = Math.min(endOffset, runEnd);
-    if (sliceEnd <= sliceStart) return [];
-    return [
-      {
-        ...run,
-        id: `${run.id}:slice:${sliceStart - runStart}:${sliceEnd - runStart}`,
-        text: run.text.slice(sliceStart - runStart, sliceEnd - runStart),
-      },
-    ];
-  });
-  return {
-    ...paragraph,
-    runs:
-      runs.length > 0
-        ? runs
-        : [{ id: `${paragraph.id}:empty`, text: "", kind: "text" as const }],
-  };
-}
-
-function sliceCellBlocksForTableSegment(
-  blocks: EditorBlockNode[],
-  start: TableCellBlockPosition,
-  end: TableCellBlockPosition,
-): EditorBlockNode[] {
-  const result: EditorBlockNode[] = [];
-  const endExclusive =
-    end.offset !== undefined ? end.blockIndex + 1 : end.blockIndex;
-  for (let index = start.blockIndex; index < endExclusive; index += 1) {
-    const block = blocks[index];
-    if (!block) continue;
-    if (block.type === "table") {
-      result.push(block);
-      continue;
-    }
-    const paragraphLength = getParagraphTextLength(block);
-    const startOffset = index === start.blockIndex ? (start.offset ?? 0) : 0;
-    const endOffset =
-      index === end.blockIndex
-        ? (end.offset ?? paragraphLength)
-        : paragraphLength;
-    if (startOffset <= 0 && endOffset >= paragraphLength) {
-      result.push(block);
-    } else if (endOffset > startOffset) {
-      result.push(sliceParagraphForTableSegment(block, startOffset, endOffset));
-    }
-  }
-  return result;
-}
-
 export function buildRowSliceFromPositions(
   row: EditorTableRowNode,
   starts: TableCellBlockPosition[],
@@ -118,10 +58,12 @@ export function buildRowSliceFromPositions(
     ...row,
     cells: row.cells.map((cell, cellIdx) => ({
       ...cell,
-      blocks: sliceCellBlocksForTableSegment(
-        cell.blocks,
-        starts[cellIdx] ?? { blockIndex: 0 },
-        ends[cellIdx] ?? { blockIndex: cell.blocks.length },
+      blocks: sliceCellBlocks(
+        cell,
+        starts[cellIdx]?.blockIndex ?? 0,
+        starts[cellIdx],
+        ends[cellIdx]?.blockIndex ?? cell.blocks.length,
+        ends[cellIdx],
       ),
     })),
   };
@@ -138,6 +80,7 @@ function estimateSingleCellRowSliceHeight(
   contentWidth: number | undefined,
   table: EditorTableNode,
   rowIndex: number,
+  context: LayoutProjectionContext,
 ): number {
   const starts = row.cells.map((_, idx): TableCellBlockPosition =>
     idx === cellIndex ? start : { blockIndex: 0 },
@@ -153,6 +96,7 @@ function estimateSingleCellRowSliceHeight(
     contentWidth,
     table,
     rowIndex,
+    context,
   );
 }
 
@@ -168,11 +112,12 @@ export function findCellSplitEndPosition(
   table: EditorTableNode,
   rowIndex: number,
   projectionContext: LayoutProjectionContext = EMPTY_PROJECTION_CONTEXT,
+  canMoveParagraph = false,
 ): TableCellBlockPosition {
   const cell = row.cells[cellIndex];
   if (!cell) return start;
   const limit = cell.blocks.length;
-  let best: TableCellBlockPosition = { blockIndex: start.blockIndex };
+  let best = start;
 
   for (
     let blockIndex = start.blockIndex + 1;
@@ -191,6 +136,7 @@ export function findCellSplitEndPosition(
       contentWidth,
       table,
       rowIndex,
+      projectionContext,
     );
     if (height <= availableHeight) {
       best = end;
@@ -199,29 +145,66 @@ export function findCellSplitEndPosition(
     }
   }
 
-  if (best.blockIndex > start.blockIndex) {
-    return best;
+  if (best.blockIndex === limit) return best;
+  // Never leave a keep-with-next chain at the bottom of a cell when
+  // it can move to the next page with its following paragraph.
+  let chainStart = best.blockIndex;
+  while (chainStart > start.blockIndex) {
+    const previous = cell.blocks[chainStart - 1]!;
+    if (
+      previous.type !== "paragraph" ||
+      !getEffectiveParagraphStyle(previous, styles).keepWithNext
+    )
+      break;
+    chainStart--;
   }
-
-  const block = cell.blocks[start.blockIndex];
-  if (!block || block.type === "table") return best;
-  const paragraphLength = getParagraphTextLength(block);
-  const startOffset = start.offset ?? 0;
+  if (
+    chainStart < best.blockIndex &&
+    (canMoveParagraph || chainStart > start.blockIndex)
+  )
+    return chainStart === start.blockIndex ? start : { blockIndex: chainStart };
+  const canDefer = canMoveParagraph || best.blockIndex > start.blockIndex;
+  const measurement = resolveCellMeasurement(
+    cell,
+    cellIndex,
+    styles,
+    contentWidth,
+    table,
+    rowIndex,
+  );
+  const paragraph = measurement.cell.blocks[best.blockIndex];
+  if (!paragraph || paragraph.type === "table") return best;
+  if (
+    canDefer &&
+    getEffectiveParagraphStyle(paragraph, styles).keepLinesTogether
+  )
+    return best;
+  const paragraphLength = getParagraphTextLength(paragraph);
+  const startOffset =
+    best.blockIndex === start.blockIndex ? (start.offset ?? 0) : 0;
   const layout = projectParagraphLayout(
-    block,
+    paragraph,
     undefined,
     undefined,
     styles,
-    contentWidth,
+    measurement.paragraphContentWidth,
     measurer,
     defaultTabStop,
     projectionContext,
   );
-  for (const line of layout.lines) {
-    if (line.endOffset <= startOffset || line.endOffset >= paragraphLength) {
+  const splitBlockIndex = best.blockIndex;
+  // A hard break belongs to the preceding line. Leaving it in the
+  // continuation would create a spurious blank line on the next page.
+  const offsets = layout.lines.map(
+    (line) => line.endOffset + (layout.text[line.endOffset] === "\n" ? 1 : 0),
+  );
+  const firstLine = offsets.findIndex((offset) => offset > startOffset);
+  let endLine = firstLine;
+  for (const offset of offsets) {
+    if (offset <= startOffset || offset >= paragraphLength) {
       continue;
     }
-    const end = { blockIndex: start.blockIndex, offset: line.endOffset };
+    const end = { blockIndex: splitBlockIndex, offset };
     const height = estimateSingleCellRowSliceHeight(
       row,
       cellIndex,
@@ -233,18 +216,39 @@ export function findCellSplitEndPosition(
       contentWidth,
       table,
       rowIndex,
+      projectionContext,
     );
-    if (height <= availableHeight) {
-      best = end;
-    } else {
-      break;
-    }
+    if (height > availableHeight) break;
+    endLine++;
   }
-  return best;
+  if (endLine <= firstLine) return best;
+  const adjusted = applyWidowOrphanControl(
+    paragraph,
+    layout.lines,
+    firstLine,
+    endLine,
+    styles,
+    true,
+    true,
+    canDefer,
+  );
+  if (adjusted.endLineIndexExclusive <= firstLine) return best;
+  return {
+    blockIndex: splitBlockIndex,
+    offset: offsets[adjusted.endLineIndexExclusive - 1],
+  };
 }
 
-export function canSplitTableRow(row: EditorTableRowNode | undefined): boolean {
-  if (!row || row.isHeader || row.style?.cantSplit === true) {
+export function canSplitTableRow(
+  row: EditorTableRowNode | undefined,
+  oversized = false,
+): boolean {
+  if (
+    !row ||
+    row.isHeader ||
+    (row.style?.cantSplit === true && !oversized) ||
+    row.style?.heightRule === "exact"
+  ) {
     return false;
   }
   return row.cells.some((cell): boolean => {

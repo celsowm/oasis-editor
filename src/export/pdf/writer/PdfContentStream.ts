@@ -20,7 +20,6 @@ import type { PdfImageTable } from "./PdfImageTable.js";
 import type { PdfShadingTable } from "./PdfShadingTable.js";
 import {
   colorCommand,
-  encodePdfHexString,
   formatNumber,
   textMarkerComment,
 } from "./pdfPrimitives.js";
@@ -269,14 +268,7 @@ export class PdfContentStream {
     }
 
     const fontResourceName = this.fonts.resolveAndMarkFontName(options);
-    const unicodeState = this.fonts.getUnicodeState(fontResourceName);
-    const showCommand = unicodeState
-      ? this.fonts.buildUnicodeShowCommand(
-          unicodeState,
-          options.text,
-          options.fontFeatures,
-        )
-      : `<${encodePdfHexString(options.text)}> Tj`;
+    const showCommand = this.fonts.buildShowCommand(fontResourceName, options);
     if (showCommand === null) {
       return;
     }

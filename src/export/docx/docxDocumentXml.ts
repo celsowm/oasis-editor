@@ -8,23 +8,9 @@ import type {
 } from "@/core/model.js";
 import { getDocumentSections } from "@/core/model.js";
 import type { DocContext, SectionReferenceDefinition } from "./docxTypes.js";
-import {
-  OFFICE_REL_NS,
-  pxToTwips,
-  WORD14_NS,
-  WORD_NS,
-  escapeXml,
-} from "./xmlUtils.js";
+import { pxToTwips, DOCUMENT_XMLNS, escapeXml } from "./xmlUtils.js";
 import { serializeBlocksXml } from "./textXml.js";
 import { serializeRevisionMetadataAttributes } from "./text/revisionXml.js";
-
-const DOCUMENT_XMLNS =
-  `xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}" ` +
-  'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
-  'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
-  'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ' +
-  'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" ' +
-  `xmlns:r="${OFFICE_REL_NS}"`;
 
 function sectionFromSnapshot(
   snapshot: EditorSectionPropertiesSnapshot,
@@ -108,7 +94,7 @@ function serializeSectionPropertiesWithReferences(
     }
   }
 
-  // w:pgNumType — page numbering format/start/chapter (round-trip preservation).
+  // w:pgNumType — page numbering format, start and chapter.
   const pgNum = section.pageNumbering;
   let pgNumTypeXml = "";
   if (pgNum) {
@@ -153,6 +139,11 @@ function serializeSectionPropertiesWithReferences(
     ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/><w:left w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/><w:bottom w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/><w:right w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/></w:pgBorders>`
     : "";
 
+  const grid = section.lineGrid;
+  const docGridXml =
+    grid && grid.pitch > 0
+      ? `<w:docGrid w:type="${escapeXml(grid.type ?? "lines")}" w:linePitch="${pxToTwips(grid.pitch, 0)}"${Number.isSafeInteger(grid.charSpace) ? ` w:charSpace="${grid.charSpace}"` : ""}/>`
+      : "";
   const propertyRevisionXml = section.propertyRevision
     ? `<w:sectPrChange ${serializeRevisionMetadataAttributes(section.propertyRevision)}>${serializeSectionPropertiesWithReferences(
         section.propertyRevision.previous.pageSettings,
@@ -161,7 +152,7 @@ function serializeSectionPropertiesWithReferences(
       )}</w:sectPrChange>`
     : "";
 
-  return `<w:sectPr>${referencesXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${bidiXml}${borderXml}${propertyRevisionXml}</w:sectPr>`;
+  return `<w:sectPr>${referencesXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${bidiXml}${borderXml}${docGridXml}${propertyRevisionXml}</w:sectPr>`;
 }
 
 export function buildDocumentXml(

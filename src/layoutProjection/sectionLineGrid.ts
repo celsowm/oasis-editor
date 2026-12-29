@@ -1,14 +1,13 @@
 import type {
   EditorBlockNode,
   EditorParagraphNode,
+  EditorParagraphStyle,
   EditorSection,
 } from "@/core/model.js";
 
-const IMPLICIT_SINGLE_LINE_HEIGHT = 1.1;
-
 const copies = new WeakMap<
   EditorParagraphNode,
-  Map<number, EditorParagraphNode>
+  Map<NonNullable<EditorSection["lineGrid"]>, EditorParagraphNode>
 >();
 
 function isGridEligible(paragraph: EditorParagraphNode): boolean {
@@ -16,54 +15,66 @@ function isGridEligible(paragraph: EditorParagraphNode): boolean {
   if (style?.lineGridPitch) return false;
   if (style?.snapToGrid === false) return false;
   if (style?.styleId && /heading/i.test(style.styleId)) return false;
-  if (style?.lineHeight === undefined) return true;
-  return (
-    style.lineHeight === IMPLICIT_SINGLE_LINE_HEIGHT &&
-    (style.lineRule ?? "auto") === "auto"
-  );
+  return (style?.lineRule ?? "auto") === "auto";
 }
 
 function withGrid(
   paragraph: EditorParagraphNode,
-  pitch: number,
-  type: string | null | undefined,
+  grid: NonNullable<EditorSection["lineGrid"]>,
 ): EditorParagraphNode {
-  let byPitch = copies.get(paragraph);
-  if (!byPitch) copies.set(paragraph, (byPitch = new Map()));
-  let copy = byPitch.get(pitch);
+  let byGrid = copies.get(paragraph);
+  if (!byGrid) copies.set(paragraph, (byGrid = new Map()));
+  let copy = byGrid.get(grid);
   if (!copy) {
     copy = {
       ...paragraph,
       style: {
         ...(paragraph.style ?? {}),
-        lineGridPitch: pitch,
-        lineGridType: type as EditorParagraphNode["style"] extends infer S
-          ? S extends { lineGridType?: infer T }
-            ? T
-            : never
-          : never,
+        lineGridPitch: grid.pitch,
+        lineGridType: grid.type as EditorParagraphStyle["lineGridType"],
+        gridCharSpace: grid.charSpace,
       },
     };
-    byPitch.set(pitch, copy);
+    byGrid.set(grid, copy);
   }
   return copy;
 }
 
 /**
  * The section's blocks with its `w:docGrid` pitch applied to eligible
- * top-level paragraphs that carry none (inserted after import). Copies are
+ * paragraphs that carry none (inserted after import). Copies are
  * cached per paragraph so layout caches keyed by identity keep working.
  */
 export function applySectionLineGrid(
   section: EditorSection,
+  adjustLineHeightInTable = true,
 ): EditorBlockNode[] {
+  if (!section.lineGrid || section.lineGrid.pitch <= 0) return section.blocks;
   const grid = section.lineGrid;
-  if (!grid || grid.pitch <= 0) return section.blocks;
-  let changed = false;
-  const blocks = section.blocks.map((block): EditorBlockNode => {
-    if (block.type !== "paragraph" || !isGridEligible(block)) return block;
-    changed = true;
-    return withGrid(block, grid.pitch, grid.type);
-  });
-  return changed ? blocks : section.blocks;
+  function apply(blocks: EditorBlockNode[]): EditorBlockNode[] {
+    const result = blocks.map((block): EditorBlockNode => {
+      if (block.type === "paragraph") {
+        return isGridEligible(block) ? withGrid(block, grid) : block;
+      }
+      if (!adjustLineHeightInTable) return block;
+      const rows = block.rows.map((row) => {
+        const cells = row.cells.map((cell) => {
+          const children = apply(cell.blocks);
+          return children === cell.blocks
+            ? cell
+            : { ...cell, blocks: children };
+        });
+        return cells.some((cell, index) => cell !== row.cells[index])
+          ? { ...row, cells }
+          : row;
+      });
+      return rows.some((row, index) => row !== block.rows[index])
+        ? { ...block, rows }
+        : block;
+    });
+    return result.some((block, index) => block !== blocks[index])
+      ? result
+      : blocks;
+  }
+  return apply(section.blocks);
 }

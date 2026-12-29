@@ -1,6 +1,7 @@
 import type { TranslateFn } from "@/i18n/index.js";
 import type { ToolbarItem } from "@/ui/components/Toolbar/schema/items.js";
 import { UnderlineControl } from "@/ui/components/Toolbar/controls/UnderlineControl.js";
+import { PhoneticGuidePanel } from "@/ui/components/Toolbar/PhoneticGuidePanel.js";
 import {
   documentStyles,
   fontFamilyOptions,
@@ -188,6 +189,14 @@ export function appendHomeItems(items: ToolbarItem[], t: TranslateFn): void {
     iconName: "a-arrow-down",
     command: "decreaseFontSize",
     tooltipKey: "toolbar.decreaseFontSize",
+  });
+  items.push({
+    type: "menu",
+    id: "editor-toolbar-phonetic-guide",
+    testId: "editor-toolbar-phonetic-guide",
+    iconName: "languages",
+    tooltipKey: "ruby.title",
+    content: { kind: "custom", render: (api) => PhoneticGuidePanel({ api }) },
   });
   items.push({
     type: "menu",

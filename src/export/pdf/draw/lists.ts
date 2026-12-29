@@ -35,7 +35,11 @@ export async function drawListPrefix(
   fontRegistry: PdfFontRegistry,
   listOrdinals: Map<string, string>,
 ): Promise<void> {
-  if (line.index !== 0) {
+  if (
+    line.index !== 0 ||
+    line.startOffset !== 0 ||
+    paragraph.continuesFromPreviousSegment
+  ) {
     return;
   }
   const prefix = resolveListLabel(paragraph, listOrdinals);

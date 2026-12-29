@@ -35,6 +35,7 @@ export const RESET_PARAGRAPH_KEYS: readonly (keyof EditorParagraphStyle)[] = [
   "indentRight",
   "indentFirstLine",
   "indentHanging",
+  "indentChars",
   "mirrorIndents",
   "contextualSpacing",
   "outlineLevel",

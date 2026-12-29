@@ -4,6 +4,7 @@ import type {
   EditorLayoutFragmentChar,
   EditorLayoutLine,
   EditorLayoutParagraph,
+  EditorDocument,
   EditorNamedStyle,
   EditorPageSettings,
   EditorParagraphNode,
@@ -16,6 +17,7 @@ import {
   getRunNativeChart,
   getRunNativeSmartArt,
   getRunOpaque,
+  getRunRuby,
   getRunTextBox,
   resolveEffectiveParagraphStyle,
   resolveEffectiveTextStyleForParagraph,
@@ -46,6 +48,10 @@ export interface LayoutProjectionContext {
   hyphenationSignature: string;
   /** Word 2013+ justified space shrinking (`compatibilityMode` >= 15). */
   justifySpaceShrink?: boolean;
+  expandSoftBreaks?: boolean;
+  allowSpaceOfSameStyleInTable?: boolean;
+  adjustLineHeightInTable?: boolean;
+  suppressSpacingBeforeOnAutomaticBreak?: boolean;
   /** Body cache-refresh pass only; default render retains legacy projection. */
   cachedPageFields?: boolean;
   /** Body-only imported chart projection, keyed by paragraph and run identity. */
@@ -53,12 +59,40 @@ export interface LayoutProjectionContext {
     string,
     ReadonlyMap<string, FloatingNativeChart>
   >;
+  /** `w:mirrorMargins`: even pages mirror the left/right margins. */
+  mirrorMargins?: boolean;
 }
 
 export const EMPTY_PROJECTION_CONTEXT: LayoutProjectionContext = {
   hyphenation: undefined,
   hyphenationSignature: "",
 };
+
+export function createDocumentProjectionContext(
+  settings: EditorDocument["settings"],
+): LayoutProjectionContext {
+  const context = createProjectionContext(
+    settings?.autoHyphenation
+      ? {
+          enabled: true,
+          zone: settings.hyphenationZone,
+          consecutiveLimit: settings.consecutiveHyphenLimit,
+          doNotHyphenateCaps: settings.doNotHyphenateCaps,
+        }
+      : undefined,
+    (settings?.compatibilityMode ?? 0) >= 15,
+  );
+  if ((settings?.compatibilityMode ?? 0) >= 15)
+    context.suppressSpacingBeforeOnAutomaticBreak = true;
+  if (settings?.adjustLineHeightInTable === false)
+    context.adjustLineHeightInTable = false;
+  if (settings?.doNotExpandShiftReturn === false)
+    context.expandSoftBreaks = true;
+  if (settings?.allowSpaceOfSameStyleInTable)
+    context.allowSpaceOfSameStyleInTable = true;
+  if (settings?.mirrorMargins) context.mirrorMargins = true;
+  return context;
+}
 
 export function createProjectionContext(
   options: HyphenationLayoutOptions | undefined,
@@ -139,6 +173,7 @@ function sliceFragmentToRange(
     image: fragment.image ? { ...fragment.image } : undefined,
     textBox: fragment.textBox ? { ...fragment.textBox } : undefined,
     math: fragment.math,
+    ruby: fragment.ruby,
     nativeChart: fragment.nativeChart,
     nativeSmartArt: fragment.nativeSmartArt,
     opaque: fragment.opaque,
@@ -273,7 +308,7 @@ export function projectParagraphLayout(
     getParagraphFieldDependence(paragraph);
   const cacheKey = `${dependsOnPageIndex ? (pageIndex ?? "") : ""}:${
     dependsOnTotalPages ? (totalPages ?? "") : ""
-  }:${contentWidth ?? ""}:${defaultTabStop ?? ""}:${context.hyphenationSignature}:${context.cachedPageFields ? "cached-fields" : ""}`;
+  }:${contentWidth ?? ""}:${defaultTabStop ?? ""}:${context.hyphenationSignature}:${context.expandSoftBreaks ? "expand" : ""}:${context.cachedPageFields ? "cached-fields" : ""}`;
   const charts = context.floatingCharts?.get(paragraph.id);
   const hasCharts = Boolean(charts?.size);
   let cacheForParagraph = hasCharts
@@ -310,6 +345,7 @@ export function projectParagraphLayout(
             ).text;
           }
 
+          let runOffset = 0;
           const chars: EditorLayoutFragmentChar[] = Array.from(
             resolvedText,
           ).map(
@@ -320,11 +356,16 @@ export function projectParagraphLayout(
               char: string;
               paragraphOffset: number;
               runOffset: number;
-            } => ({
-              char,
-              paragraphOffset: paragraphOffset + index,
-              runOffset: index,
-            }),
+            } => {
+              void index;
+              const offset = runOffset;
+              runOffset += char.length;
+              return {
+                char,
+                paragraphOffset: paragraphOffset + offset,
+                runOffset: offset,
+              };
+            },
           );
 
           const runImage = getRunImage(run);
@@ -342,6 +383,7 @@ export function projectParagraphLayout(
             nativeChart: runNativeChart ? { ...runNativeChart } : undefined,
             nativeSmartArt: getRunNativeSmartArt(run),
             math: getRunMath(run),
+            ruby: getRunRuby(run),
             opaque: getRunOpaque(run),
             floatingChart: charts?.get(run.id),
             revision: run.revision ? { ...run.revision } : undefined,
@@ -367,6 +409,7 @@ export function projectParagraphLayout(
         defaultTabStop,
         hyphenation: context.hyphenation,
         justifySpaceShrink: context.justifySpaceShrink,
+        expandSoftBreaks: context.expandSoftBreaks,
       });
       const fragmentsByLine = sliceFragmentsToRanges(fragments, composedLines);
       const lines = composedLines.map((line, index) => ({
@@ -447,6 +490,7 @@ export function projectParagraphLayoutWithExclusions(
         pageSettings,
         contentWidth,
         pageIndex,
+        mirrorMargins: context.mirrorMargins,
         resolveTextBoxHeight,
       })
     : [];
@@ -472,6 +516,9 @@ export function projectParagraphLayoutWithExclusions(
     contentWidth,
     defaultTabStop,
     exclusions,
+    expandSoftBreaks: context.expandSoftBreaks,
+    justifySpaceShrink: context.justifySpaceShrink,
+    hyphenation: context.hyphenation,
   });
   const fragmentsByLine = sliceFragmentsToRanges(
     preliminary.fragments,
@@ -918,6 +965,7 @@ export function estimateParagraphBlockHeight(
   measurer: ITextMeasurer = domTextMeasurer,
   options: EstimateParagraphBlockHeightOptions = {},
   defaultTabStop?: number,
+  context: LayoutProjectionContext = EMPTY_PROJECTION_CONTEXT,
 ): number {
   const layout = projectParagraphLayout(
     paragraph,
@@ -927,6 +975,7 @@ export function estimateParagraphBlockHeight(
     contentWidth,
     measurer,
     defaultTabStop,
+    context,
   );
   const lineHeightPx = layout.lines.reduce(
     (sum, line): number => sum + line.height,

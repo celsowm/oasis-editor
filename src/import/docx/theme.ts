@@ -10,6 +10,7 @@ import { extractThemeColors, type ThemeColorMap } from "./themeColors.js";
  */
 export interface DocxImportTheme {
   fonts: ThemeFontMap;
+  embeddedFontAliases?: ReadonlyMap<string, string>;
   colors: ThemeColorMap;
   data?: EditorThemeData;
 }

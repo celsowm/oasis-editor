@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildSegmentTable } from "@/core/tableLayout.js";
 import {
   createEditorParagraph,
   createEditorTable,
@@ -11,6 +12,43 @@ import {
 } from "@/core/model.js";
 
 describe("table style resolver", () => {
+  it("uses the source row for conditional styles on a continuation page", () => {
+    const table = createEditorTable(
+      ["first", "second", "third"].map((text) =>
+        createEditorTableRow([
+          createEditorTableCell([createEditorParagraph(text)]),
+        ]),
+      ),
+    );
+    table.style = {
+      tblLook: {
+        firstRow: true,
+        lastRow: true,
+        firstCol: false,
+        lastCol: false,
+        noHBand: true,
+        noVBand: true,
+      },
+      conditionalFormats: {
+        firstRow: { textStyle: { bold: true } },
+        lastRow: { textStyle: { italic: true } },
+      },
+    };
+    const segment = buildSegmentTable(table, {
+      startRowIndex: 1,
+      endRowIndex: 2,
+      repeatedHeaderRowCount: 0,
+    });
+    const cell = resolveEffectiveTableCellFormatting({
+      table: segment,
+      rowIndex: 0,
+      cellIndex: 0,
+      visualColumnIndex: 0,
+      columnCount: 1,
+    });
+    expect(cell.conditionalKeys).not.toContain("firstRow");
+    expect(cell.conditionalKeys).not.toContain("lastRow");
+  });
   it("resolves basedOn, conditions, and direct overrides without materializing", () => {
     const styles: Record<string, EditorNamedStyle> = {
       Base: {

@@ -29,7 +29,7 @@ describe("DOCX w:lnNumType", () => {
     });
   });
 
-  it("defaults restart to newPage and countBy to 1 per the schema", async () => {
+  it("defaults restart to newPage and treats a missing or zero countBy as off", async () => {
     const document = await importFixture("line_numbers_continuous");
     const section = getDocumentSections(document)[0]!;
     section.lineNumbering = undefined;
@@ -38,6 +38,30 @@ describe("DOCX w:lnNumType", () => {
     expect(getDocumentSections(bare)[0]!.lineNumbering?.restart).toBe(
       "newPage",
     );
+    const missingCountBy = new JSZip();
+    missingCountBy.file(
+      "word/document.xml",
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p><w:sectPr><w:lnNumType w:distance="0"/></w:sectPr></w:body></w:document>`,
+    );
+    const imported = await importDocxToEditorDocument(
+      await missingCountBy.generateAsync({ type: "arraybuffer" }),
+    );
+    expect(getDocumentSections(imported)[0]!.lineNumbering).toBeUndefined();
+    const exported = await exportEditorDocumentToDocx(imported);
+    const zip = await JSZip.loadAsync(exported);
+    const xml = (await zip.file("word/document.xml")?.async("string")) ?? "";
+    expect(xml).not.toContain("w:lnNumType");
+    const zeroCountBy = new JSZip();
+    zeroCountBy.file(
+      "word/document.xml",
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p><w:sectPr><w:lnNumType w:countBy="0"/></w:sectPr></w:body></w:document>`,
+    );
+    const importedZero = await importDocxToEditorDocument(
+      await zeroCountBy.generateAsync({ type: "arraybuffer" }),
+    );
+    expect(
+      getDocumentSections(importedZero)[0]!.lineNumbering,
+    ).toBeUndefined();
   });
 
   it("round-trips through export exactly once", async () => {

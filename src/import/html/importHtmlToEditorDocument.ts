@@ -16,6 +16,7 @@ import type {
   EditorTextRun,
   EditorTextStyle,
   EditorImageRunData,
+  EditorRubyData,
 } from "@/core/model.js";
 import { getRunImage } from "@/core/model.js";
 import {
@@ -44,10 +45,12 @@ function runsToParagraphSpecs(
       text: string;
       styles: EditorTextStyle | undefined;
       image: EditorImageRunData | undefined;
+      ruby: EditorRubyData | undefined;
     } => ({
       text: run.text,
       styles: run.styles,
       image: getRunImage(run),
+      ruby: run.kind === "ruby" ? run.ruby : undefined,
     }),
   );
 }
@@ -154,11 +157,11 @@ function buildTable(element: Element): EditorBlockNode | null {
  * Walks a list of sibling DOM nodes into editor block nodes (paragraphs and
  * tables). Used at the document root and recursively for table cell content.
  */
-function collectBlocks(container: ParentNode): EditorBlockNode[] {
+export function collectBlocks(container: ParentNode): EditorBlockNode[] {
   const blocks: EditorBlockNode[] = [];
 
   for (const node of Array.from(container.childNodes)) {
-    if (node.nodeType === Node.TEXT_NODE) {
+    if (node.nodeType === node.TEXT_NODE) {
       const text = node.textContent ?? "";
       if (text.trim().length > 0) {
         blocks.push(buildParagraphFromRuns(collectInlineRuns(node, undefined)));
@@ -166,7 +169,7 @@ function collectBlocks(container: ParentNode): EditorBlockNode[] {
       continue;
     }
 
-    if (node.nodeType !== Node.ELEMENT_NODE) {
+    if (node.nodeType !== node.ELEMENT_NODE) {
       continue;
     }
 

@@ -23,11 +23,7 @@ import {
   getAttributeValue,
   parseOnOffProperty,
 } from "./xmlHelpers.js";
-import {
-  DOCX_IMPLICIT_SINGLE_LINE_HEIGHT,
-  twipsToExactPx,
-  twipsToPx,
-} from "./units.js";
+import { twipsToExactPx, twipsToPx } from "./units.js";
 import type { DocxSettings } from "./settings.js";
 import { parseRevisionMetadata } from "./revisionMetadata.js";
 
@@ -39,17 +35,18 @@ export interface SectionProperties {
   docGridLinePitchPx?: number;
   docGridMode?: "explicit";
   docGridType?: string | null;
+  docGridCharSpace?: number;
   /**
    * `w:type` — section break type. In OOXML this sits on the sectPr that
    * *ends* a section and describes how the *following* section begins; the
    * import driver applies the off-by-one when building `EditorSection` objects.
    */
   breakType?: "nextPage" | "continuous" | "evenPage" | "oddPage" | "nextColumn";
-  /** `w:pgNumType` — page numbering format/start/chapter. Round-trip only. */
+  /** `w:pgNumType` — page numbering format, start and chapter. */
   pageNumbering?: EditorPageNumbering;
   lineNumbering?: EditorLineNumbering;
   endnotePosition?: "sectEnd";
-  /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
+  /** `w:vAlign` — vertical justification of page contents. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
   bidi?: boolean;
@@ -203,6 +200,9 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
   const footerRIds = parseSectionReferences("footerReference");
   const docGrid = getFirstChildByTagNameNS(sectPr, WORD_NS, "docGrid");
   const docGridType = getAttributeValue(docGrid, "type");
+  const charSpace = Number(
+    getAttributeValue(docGrid, "charSpace") ?? undefined,
+  );
   const docGridLinePitchPx = twipsToPx(
     getAttributeValue(docGrid, "linePitch"),
     Number.NaN,
@@ -263,33 +263,38 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
   const endnotePosition =
     endnotePos === "sectEnd" ? ("sectEnd" as const) : undefined;
 
-  // w:lnNumType — line numbering. `restart` defaults to newPage per the schema;
-  // `start` is the value before the first label (Word shows start + 1).
+  // w:lnNumType — line numbering. `countBy` is required to activate numbering:
+  // Word (and WordCraft) treat an omitted or zero countBy as line numbering
+  // off, not as the schema's numeric default of 1. `restart` defaults to
+  // newPage; `start` is the value before the first label (Word shows start + 1).
   const lnNumType = getFirstChildByTagNameNS(sectPr, WORD_NS, "lnNumType");
   let lineNumbering: EditorLineNumbering | undefined;
   if (lnNumType) {
-    const countBy = Number.parseInt(
-      getAttributeValue(lnNumType, "countBy") ?? "1",
-      10,
-    );
-    const start = Number.parseInt(
-      getAttributeValue(lnNumType, "start") ?? "0",
-      10,
-    );
-    const distance = twipsToPx(
-      getAttributeValue(lnNumType, "distance"),
-      Number.NaN,
-    );
-    const restartRaw = getAttributeValue(lnNumType, "restart");
-    lineNumbering = {
-      countBy: Number.isFinite(countBy) && countBy > 0 ? countBy : 1,
-      start: Number.isFinite(start) && start >= 0 ? start : 0,
-      ...(Number.isFinite(distance) ? { distance } : {}),
-      restart:
-        restartRaw === "continuous" || restartRaw === "newSection"
-          ? restartRaw
-          : "newPage",
-    };
+    const countByRaw = getAttributeValue(lnNumType, "countBy");
+    const countBy =
+      countByRaw === null ? Number.NaN : Number.parseInt(countByRaw, 10);
+    if (!Number.isFinite(countBy) || countBy <= 0) {
+      lineNumbering = undefined;
+    } else {
+      const start = Number.parseInt(
+        getAttributeValue(lnNumType, "start") ?? "0",
+        10,
+      );
+      const distance = twipsToPx(
+        getAttributeValue(lnNumType, "distance"),
+        Number.NaN,
+      );
+      const restartRaw = getAttributeValue(lnNumType, "restart");
+      lineNumbering = {
+        countBy,
+        start: Number.isFinite(start) && start >= 0 ? start : 0,
+        ...(Number.isFinite(distance) ? { distance } : {}),
+        restart:
+          restartRaw === "continuous" || restartRaw === "newSection"
+            ? restartRaw
+            : "newPage",
+      };
+    }
   }
 
   // w:vAlign — vertical justification of page contents (top|center|both|bottom).
@@ -339,16 +344,19 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
       Number.isFinite(docGridLinePitchPx) && docGridLinePitchPx > 0
         ? docGridLinePitchPx
         : undefined,
-    // Only a "lines"/"linesAndChars" grid snaps line height to the pitch. A
+    // Only an explicit grid snaps line height to the pitch. A
     // "default" grid (type omitted) — which Word writes into virtually every
     // document's sectPr as a leftover of the Normal template — must NOT affect
     // Latin line height; treating it as a grid floored every body line to the
     // pitch (e.g. 360 twips = 24px), inflating spacing well beyond Word.
     docGridMode:
-      docGridType === "lines" || docGridType === "linesAndChars"
+      docGridType === "lines" ||
+      docGridType === "linesAndChars" ||
+      docGridType === "snapToChars"
         ? "explicit"
         : undefined,
     docGridType,
+    docGridCharSpace: Number.isSafeInteger(charSpace) ? charSpace : undefined,
     breakType,
     pageNumbering,
     lineNumbering,
@@ -432,12 +440,12 @@ export function getParagraphMaxFontSize(
 
 export function applyDocGridLinePitch(
   blocks: EditorBlockNode[],
-  linePitchPx: number | undefined,
-  mode: SectionProperties["docGridMode"],
-  docGridType: string | null | undefined,
+  props: SectionProperties,
   settings: DocxSettings,
 ): void {
-  if (!linePitchPx || !mode) {
+  const { docGridLinePitchPx, docGridMode, docGridType, docGridCharSpace } =
+    props;
+  if (!docGridLinePitchPx || !docGridMode) {
     return;
   }
 
@@ -446,18 +454,17 @@ export function applyDocGridLinePitch(
       const isHeading =
         block.style?.styleId && /heading/i.test(block.style.styleId);
       if (
-        (block.style?.lineHeight === undefined ||
-          // The implicit single-spacing multiplier the importer stamps on
-          // paragraphs with no w:line is not an explicit line height.
-          (block.style.lineHeight === DOCX_IMPLICIT_SINGLE_LINE_HEIGHT &&
-            (block.style.lineRule ?? "auto") === "auto")) &&
+        (block.style?.lineRule ?? "auto") === "auto" &&
         block.style?.snapToGrid !== false &&
         !isHeading
       ) {
         block.style = {
           ...(block.style ?? {}),
-          lineGridPitch: linePitchPx,
+          lineGridPitch: docGridLinePitchPx,
           lineGridType: docGridType as EditorParagraphStyle["lineGridType"],
+          ...(docGridCharSpace !== undefined
+            ? { gridCharSpace: docGridCharSpace }
+            : {}),
         };
       }
       continue;
@@ -466,13 +473,7 @@ export function applyDocGridLinePitch(
     if (settings.adjustLineHeightInTable) {
       for (const row of block.rows) {
         for (const cell of row.cells) {
-          applyDocGridLinePitch(
-            cell.blocks,
-            linePitchPx,
-            mode,
-            docGridType,
-            settings,
-          );
+          applyDocGridLinePitch(cell.blocks, props, settings);
         }
       }
     }

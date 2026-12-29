@@ -227,7 +227,9 @@ export function tracksClearChartExclusions(
         styles,
       );
       const textTop =
-        top + (style.spacingBefore ?? 0) + getParagraphBorderInsets(style).top;
+        top +
+        (block.appliedSpacingBefore ?? style.spacingBefore ?? 0) +
+        getParagraphBorderInsets(style).top;
       for (const line of block.layout.lines) {
         const left = Math.min(...line.slots.map((slot) => slot.left));
         const right = Math.max(...line.slots.map((slot) => slot.left));

@@ -5,6 +5,7 @@
  * without risk of circular imports.
  */
 import type { NumberFormatToken } from "@/ooxml/word/numberFormat.js";
+import type { EditorTextStyle } from "./styles.js";
 
 export type EditorUnderlineStyle =
   | "single"
@@ -30,6 +31,36 @@ export type EditorLigatures =
 
 export type EditorNumberSpacing = "default" | "proportional" | "tabular";
 export type EditorNumberForm = "default" | "lining" | "oldStyle";
+
+/** Ruby (phonetic guide) annotation over base text, from `w:ruby`. */
+export type EditorRubyAlign =
+  | "center"
+  | "distributeLetter"
+  | "distributeSpace"
+  | "left"
+  | "right"
+  | "rightVertical";
+
+export interface EditorRubyData {
+  /** Annotation text (`w:rt`). */
+  ruby: string;
+  align: EditorRubyAlign;
+  /** Ruby text size in points (`w:hps`). */
+  size: number;
+  /** Base baseline to ruby baseline, in points (`w:hpsRaise`). */
+  raise: number;
+  /** Base text size the ruby was set for, in points (`w:hpsBaseText`). */
+  baseSize: number;
+  /** `w:lid` language tag, e.g. `ja-JP`. */
+  lang?: string;
+  /** Formatting of the ruby text over the base run's formatting. */
+  styles?: EditorTextStyle;
+  /** Independently formatted text runs in either row of an imported guide. */
+  baseRuns?: Array<{ text: string; styles?: EditorTextStyle }>;
+  readingRuns?: Array<{ text: string; styles?: EditorTextStyle }>;
+  /** Imported markup cannot be represented by the editable model. */
+  restricted?: boolean;
+}
 
 export interface EditorTextLanguage {
   value?: string | null;
@@ -235,6 +266,27 @@ export interface EditorWrapPolygonPoint {
   y: number;
 }
 
+/** `wp14:sizeRelH` / `wp14:sizeRelV` relative dimension. `pct` is in
+ * thousandths of a percent (100000 = 100%), matching MS-ODRAWXML. */
+export interface EditorDrawingRelativeSize {
+  from:
+    | "page"
+    | "margin"
+    | "leftMargin"
+    | "rightMargin"
+    | "topMargin"
+    | "bottomMargin"
+    | "insideMargin"
+    | "outsideMargin";
+  pct: number;
+}
+
+/** `a:prstTxWarp`: DrawingML WordArt text warp on a shape. */
+export interface EditorTextWarp {
+  preset: string;
+  adjustments?: Record<string, number>;
+}
+
 export interface EditorImageRunData {
   src: string;
   width: number;
@@ -259,6 +311,16 @@ export interface EditorImageRunData {
   /** Tight/through wrap outline (fractional 0..1). Auto-traced from the image
    * alpha or round-tripped from OOXML <wp:wrapPolygon>. Absent ⇒ rectangular. */
   wrapPolygon?: EditorWrapPolygonPoint[];
+  /** `wp:docPr/@hidden`: kept in the file but not laid out, drawn or hit-tested. */
+  hidden?: boolean;
+  /** `<adec:decorative val="1"/>` inside `wp:docPr`. */
+  decorative?: boolean;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`), resolved target. */
+  hyperlink?: string;
+  /** Relative width (`wp14:sizeRelH`) overriding the absolute extent in layout. */
+  relativeWidth?: EditorDrawingRelativeSize;
+  /** Relative height (`wp14:sizeRelV`) overriding the absolute extent in layout. */
+  relativeHeight?: EditorDrawingRelativeSize;
 }
 
 /** `\*` number-format switch for PAGE/NUMPAGES fields (WordCraft NUMBER_FORMATS). */

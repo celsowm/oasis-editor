@@ -16,7 +16,10 @@ export function resolveRowHeights(options: {
   const explicitRowHeights = table.rows.map((row, rowIndex): number | null => {
     const effective = effectiveRowStyles[rowIndex];
     if (effective?.hidden || effective?.revision?.type === "delete") return 0;
-    const explicit = parseDimensionToPx(effective?.height);
+    const explicit =
+      effective?.heightRule === "auto"
+        ? null
+        : parseDimensionToPx(effective?.height);
     return explicit !== null && explicit > 0 ? explicit : null;
   });
 
@@ -46,9 +49,16 @@ export function resolveRowHeights(options: {
       if (distributed > measured) measured = distributed;
     }
     const explicit = explicitRowHeights[rowIndex];
-    const baseFloor =
-      explicit !== null ? explicit : Math.max(1, fallbackPerRow * 0.25);
-    rowHeights[rowIndex] = Math.max(baseFloor, measured, 1);
+    if (
+      effectiveRowStyles[rowIndex]?.heightRule === "exact" &&
+      explicit != null
+    ) {
+      rowHeights[rowIndex] = explicit;
+      continue;
+    }
+    // A measured short row must not inherit height from a taller neighbor.
+    const fallback = measured > 0 ? 0 : fallbackPerRow * 0.25;
+    rowHeights[rowIndex] = Math.max(explicit ?? fallback, measured, 1);
   }
 
   return rowHeights;

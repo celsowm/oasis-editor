@@ -11,8 +11,10 @@ import {
   buildCanvasTableLayout,
   resolveCanvasTableWidth,
 } from "@/ui/canvas/CanvasTableLayout.js";
+import { projectDocumentLayout } from "@/layoutProjection/index.js";
 import { resolveBorder } from "@/ui/canvas/table/tableCellGeometry.js";
 import { NO_TABLE_BORDER } from "@/core/commands/table.js";
+import { resolveCellMeasurement } from "@/layoutProjection/tablePagination.js";
 
 function lineWidth(line: { slots: Array<{ left: number }> }): number {
   const first = line.slots[0]?.left ?? 0;
@@ -21,6 +23,45 @@ function lineWidth(line: { slots: Array<{ left: number }> }): number {
 }
 
 describe("buildCanvasTableLayout", () => {
+  it("shares intrinsic AutoFit widths between layout and painting, including no-wrap cells", () => {
+    const short = createEditorTableCell([createEditorParagraph("A")]);
+    const long = createEditorTableCell([
+      createEditorParagraph("A longer label with spaces"),
+    ]);
+    long.style = { noWrap: true };
+    const table = createEditorTable(
+      [createEditorTableRow([short, long])],
+      [100, 100],
+    );
+    table.style = { layout: "autofit", width: "auto", cellSpacing: 3 };
+    const state = createEditorStateFromDocument(createEditorDocument([table]));
+    const layout = buildCanvasTableLayout({
+      table,
+      state,
+      pageIndex: 0,
+      originX: 0,
+      originY: 0,
+      contentWidth: 600,
+      estimatedHeight: 50,
+    });
+    expect(layout.width).toBeLessThan(600);
+    expect(layout.cells[1]!.width).toBeGreaterThan(layout.cells[0]!.width);
+    for (const [i, cell] of [short, long].entries()) {
+      const measure = resolveCellMeasurement(
+        cell,
+        i,
+        state.document.styles,
+        600,
+        table,
+        0,
+      );
+      expect(measure.cellContentWidth).toBeCloseTo(
+        layout.cells[i]!.contentWidth,
+        5,
+      );
+    }
+    expect(layout.cells[1]!.paragraphs[0]!.lines).toHaveLength(1);
+  });
   it("distinguishes an absent default border from an explicit no-border value", () => {
     expect(resolveBorder(undefined).width).toBeGreaterThan(0);
     expect(resolveBorder(NO_TABLE_BORDER)).toEqual({
@@ -396,6 +437,44 @@ describe("buildCanvasTableLayout", () => {
       firstLinesBottom + 16 + secondLinesBottom,
       6,
     );
+  });
+
+  it("uses the same contextual spacing for table pagination and painting", () => {
+    const first = createEditorParagraph("First");
+    const second = createEditorParagraph("Second");
+    first.style = {
+      contextualSpacing: true,
+      spacingAfter: 12,
+      spacingBefore: 0,
+    };
+    second.style = {
+      contextualSpacing: true,
+      spacingBefore: 0,
+      spacingAfter: 0,
+    };
+    const table = createEditorTable([
+      createEditorTableRow([createEditorTableCell([first, second])]),
+    ]);
+    const measure = (allowSpaceOfSameStyleInTable: boolean) => {
+      const document = createEditorDocument([table]);
+      document.settings = { allowSpaceOfSameStyleInTable };
+      const estimatedHeight =
+        projectDocumentLayout(document).pages[0]!.blocks[0]!.estimatedHeight;
+      const layout = buildCanvasTableLayout({
+        table,
+        state: createEditorStateFromDocument(document),
+        pageIndex: 0,
+        originX: 0,
+        originY: 0,
+        contentWidth: 624,
+        estimatedHeight,
+      });
+      return { estimatedHeight, height: layout.height };
+    };
+    const collapsed = measure(false);
+    const spaced = measure(true);
+    expect(spaced.height - collapsed.height).toBeCloseTo(12);
+    expect(spaced.estimatedHeight - collapsed.estimatedHeight).toBeCloseTo(12);
   });
 
   it("carries diagonal borders and resolves logical edges for RTL tables", () => {

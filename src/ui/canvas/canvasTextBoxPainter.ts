@@ -7,10 +7,8 @@ import type {
 } from "@/core/model.js";
 import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
 import { PX_PER_POINT } from "@/core/units.js";
-import {
-  getTextBoxFloatingGeometry,
-  resolveFloatingObjectRect,
-} from "@/layoutProjection/floatingObjects.js";
+import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
+import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import { buildPresetPath } from "./presetGeometry.js";
 import {
   defaultDragPreviewStore,
@@ -281,7 +279,7 @@ export function drawFloatingTextBoxesForParagraph(options: {
     for (const fragment of line.fragments) {
       const textBox = fragment.textBox;
 
-      if (!textBox?.floating) {
+      if (!textBox?.floating || textBox.hidden) {
         continue;
       }
 
@@ -294,14 +292,26 @@ export function drawFloatingTextBoxesForParagraph(options: {
       const anchorLeft = contentLeft + (slot?.left ?? 0);
       const lineTop = paragraphTop + line.top;
 
-      const effectiveHeight = resolveTextBoxRenderHeight(
-        textBox,
-        state,
-        pageIndex,
+      const mirrorMargins = state.document.settings?.mirrorMargins;
+      const resolved = resolveDrawingDimensions(
+        {
+          width: textBox.width,
+          height: textBox.height,
+          relativeWidth: textBox.relativeWidth,
+          relativeHeight: textBox.relativeHeight,
+        },
+        { pageSettings, pageIndex, mirrorMargins },
       );
+      const effectiveHeight = textBox.body?.autoFit
+        ? resolveTextBoxRenderHeight(textBox, state, pageIndex, resolved.width)
+        : resolved.height;
 
       const rect = resolveFloatingObjectRect({
-        object: getTextBoxFloatingGeometry(textBox, effectiveHeight),
+        object: {
+          width: resolved.width,
+          height: effectiveHeight,
+          floating: textBox.floating,
+        },
         pageSettings,
         contentLeft,
         contentTop,
@@ -309,6 +319,8 @@ export function drawFloatingTextBoxesForParagraph(options: {
         paragraphTop,
         lineTop,
         anchorLeft,
+        pageIndex,
+        mirrorMargins,
       });
 
       const preview = (

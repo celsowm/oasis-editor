@@ -165,6 +165,16 @@ export async function drawTableBlock(
 
   // 3. Cell content.
   for (const cell of tableLayout.cells) {
+    if (cell.clipContent) {
+      writer.saveGraphicsState(pageIndex);
+      writer.clipRect(
+        pageIndex,
+        pxToPt(originX + cell.left),
+        pxToPt(originY + cell.top),
+        pxToPt(cell.width),
+        pxToPt(cell.height),
+      );
+    }
     for (const paragraphLayout of cell.paragraphs) {
       await drawParagraph(
         writer,
@@ -179,5 +189,6 @@ export async function drawTableBlock(
         drawers,
       );
     }
+    if (cell.clipContent) writer.restoreGraphicsState(pageIndex);
   }
 }

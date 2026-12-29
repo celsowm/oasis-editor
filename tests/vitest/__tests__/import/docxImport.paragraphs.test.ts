@@ -22,6 +22,7 @@ import {
 import { createEditorStateFromDocument } from "@/core/editorState.js";
 import {
   getLineStartInset,
+  getAvailableWidth,
   getListLabelInset,
 } from "@/core/geometry/indentation.js";
 import {
@@ -234,6 +235,84 @@ describe("DOCX paragraph import", () => {
     expect(firstBlock.estimatedHeight).toBeCloseTo(lineHeights + 32, 4);
   }, 20_000);
 
+  it("imports positional tabs, alternative HTML chunks and vertical section alignment", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "word/document.xml",
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <w:body>
+        <w:p><w:r><w:t>LEFT</w:t><w:ptab w:alignment="right" w:relativeTo="margin" w:leader="dot"/><w:t>RIGHT</w:t></w:r></w:p>
+        <w:altChunk r:id="rId1"/>
+        <w:p><w:r><w:t>END</w:t></w:r></w:p>
+        <w:sectPr><w:vAlign w:val="center"/></w:sectPr>
+      </w:body>
+    </w:document>`,
+    );
+    zip.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/aFChunk" Target="fragment.html"/>
+    </Relationships>`,
+    );
+    zip.file("word/fragment.html", "<p>HTML <b>fragment</b></p>");
+    const doc = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const paragraphs = getDocumentParagraphs(doc);
+    expect(paragraphs.map(getParagraphText)).toEqual([
+      "LEFT\tRIGHT",
+      "HTML fragment",
+      "END",
+    ]);
+    expect(paragraphs[1]!.runs.at(-1)?.styles?.bold).toBe(true);
+    const page = projectDocumentLayout(doc).pages[0]!;
+    const line = page.blocks[0]!.layout!.lines[0]!;
+    expect(line.resolvedTabs?.[4]).toMatchObject({
+      type: "right",
+      leader: "dot",
+    });
+    expect(line.slots.at(-1)?.left).toBeCloseTo(
+      getPageContentWidth(page.pageSettings),
+    );
+    expect(page.bodyTop).toBeGreaterThan(page.pageSettings.height / 3);
+    const reopened = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(doc),
+    );
+    expect(
+      getDocumentParagraphs(reopened)[0]!.runs[1]?.styles?.positionalTab,
+    ).toMatchObject({
+      alignment: "right",
+      relativeTo: "margin",
+      leader: "dot",
+    });
+  });
+
+  it("preserves direct spacing equal to editor defaults and inherits omitted line spacing", async () => {
+    const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+        <w:pPr><w:spacing w:before="240" w:after="0" w:line="360"/></w:pPr>
+      </w:style>
+      <w:style w:type="paragraph" w:styleId="Body"><w:basedOn w:val="Normal"/></w:style>
+    </w:styles>`;
+    const spacing = async (direct: string) => {
+      const document = await importDocxToEditorDocument(
+        await buildDocxWithContextualSpacing(
+          `<w:pStyle w:val="Body"/>${direct}`,
+          styles,
+        ),
+      );
+      return resolveEffectiveParagraphStyle(
+        getDocumentParagraphs(document)[0]!.style,
+        document.styles,
+      );
+    };
+    expect(await spacing("")).toMatchObject({ lineHeight: 1.5 });
+    expect(
+      await spacing('<w:spacing w:before="0" w:after="120" w:line="276"/>'),
+    ).toMatchObject({ spacingBefore: 0, spacingAfter: 8, lineHeight: 1.15 });
+  });
+
   it("imports direct DOCX contextual paragraph spacing", async () => {
     const document = await importDocxToEditorDocument(
       await buildDocxWithContextualSpacing("<w:contextualSpacing/>"),
@@ -321,6 +400,12 @@ describe("DOCX paragraph import", () => {
     // inherited style that turns contextual spacing on.
     expect(paragraph.style?.contextualSpacing).toBe(false);
     expect(effectiveStyle.contextualSpacing).toBe(false);
+    const reopened = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(document),
+    );
+    expect(getDocumentParagraphs(reopened)[0]!.style?.contextualSpacing).toBe(
+      false,
+    );
   });
 
   it("imports DOCX paragraph tab stops", async () => {
@@ -804,6 +889,37 @@ describe("DOCX paragraph import", () => {
     ).toBe(false);
   });
 
+  it.each([
+    ["firstLineChars", 50, 50],
+    ["hangingChars", 50, 30],
+  ] as const)(
+    "applies %s and character indents using the paragraph font after export",
+    async (key, amount, expected) => {
+      const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="30"/></w:rPr></w:style></w:styles>`;
+      const doc = await importDocxToEditorDocument(
+        await buildDocxWithContextualSpacing(
+          `<w:jc w:val="left"/><w:ind w:left="800" w:leftChars="200" w:rightChars="100" w:${key}="${amount}"/>`,
+          styles,
+        ),
+      );
+      for (const current of [
+        doc,
+        await importDocxToEditorDocument(await exportEditorDocumentToDocx(doc)),
+      ]) {
+        const paragraph = current.sections![0]!.blocks[0]!;
+        if (paragraph.type !== "paragraph")
+          throw new Error("Expected paragraph");
+        expect(paragraph.style?.align).toBe("left");
+        expect(getLineStartInset(paragraph, current.styles, true)).toBe(
+          expected,
+        );
+        expect(getLineStartInset(paragraph, current.styles, false)).toBe(40);
+        expect(getAvailableWidth(paragraph, current.styles, 300, false)).toBe(
+          240,
+        );
+      }
+    },
+  );
   it("maps OOXML start/end indents and applies hanging precedence over firstLine", async () => {
     const buffer = await buildDocxWithSingleParagraph(
       'w:start="720" w:end="360" w:firstLine="300" w:hanging="180"',

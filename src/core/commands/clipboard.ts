@@ -14,6 +14,7 @@ import type {
   EditorState,
   EditorTextStyle,
   EditorImageRunData,
+  EditorRubyData,
 } from "@/core/model.js";
 import {
   getParagraphLength,
@@ -25,6 +26,8 @@ import { isSelectionCollapsed, normalizeSelection } from "@/core/selection.js";
 import { paragraphHtmlAttributes } from "@/core/html/htmlTabStops.js";
 import { serializeParagraphRunsToHtml } from "@/core/html/htmlTextSerializer.js";
 import { cloneStyle } from "@/core/textStyle/textStyleMutations.js";
+import { cloneRubyData } from "@/core/document/cloneRuby.js";
+import { encodeRubyClipboardSpans } from "@/core/html/rubyClipboard.js";
 import {
   sliceRuns,
   buildParagraphFromRuns,
@@ -47,6 +50,7 @@ export interface EditorClipboardParagraphSpec {
     text: string;
     styles?: EditorTextStyle;
     image?: EditorImageRunData;
+    ruby?: EditorRubyData;
   }>;
   style?: EditorParagraphStyle;
   list?: EditorParagraphListStyle;
@@ -72,7 +76,12 @@ export function selectionContainsOpaqueObject(state: EditorState): boolean {
     for (const run of p.runs) {
       const next = offset + run.text.length;
       if (
-        (run.kind === "opaque" || run.kind === "nativeChart") &&
+        (run.kind === "opaque" ||
+          run.kind === "nativeChart" ||
+          (run.kind === "ruby" &&
+            (run.ruby.restricted ||
+              encodeRubyClipboardSpans(run.ruby, run.text, run.styles) ===
+                undefined))) &&
         offset < end &&
         next > start
       )
@@ -192,6 +201,7 @@ function insertClipboardParagraphsAtSelectionImpl(
         text: run.text,
         styles: cloneStyle(run.styles),
         image: run.image ? { ...run.image } : undefined,
+        ruby: run.ruby ? cloneRubyData(run.ruby) : undefined,
       })),
     );
     nextParagraph.style = spec.style ? { ...spec.style } : undefined;

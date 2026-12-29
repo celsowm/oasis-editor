@@ -7,10 +7,15 @@ import type {
 } from "@/core/model.js";
 import {
   getDocumentSections,
+  buildListLabels,
+  resolveParagraphList,
   getParagraphText,
   getParagraphLength,
 } from "@/core/model.js";
 import { buildSegmentTable, buildTableCellLayout } from "@/core/tableLayout.js";
+import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
+import { getHeadingLevel } from "@/core/headings.js";
+import { createTocOutlineResolver } from "./tocOutline.js";
 import { collectBodyFieldParagraphs } from "./bodyFieldParagraphs.js";
 import type { FieldEvaluationContext } from "./fieldEvaluation.js";
 
@@ -18,6 +23,7 @@ import type { FieldEvaluationContext } from "./fieldEvaluation.js";
 export interface DocumentFieldContext {
   bookmarkText: (name: string) => string | null | undefined;
   bookmarkPage: (name: string) => number | null | undefined;
+  pageLabel: (pageIndex: number) => number | string | undefined;
   wholeParagraphPage: (
     paragraphId: string,
     requireSourceText?: boolean,
@@ -36,6 +42,7 @@ interface PageSegment {
 interface PageFacts {
   sectionIndex?: number;
   displayNumber?: number;
+  label?: string | number;
   sectionPages?: number;
 }
 
@@ -257,16 +264,67 @@ export function createDocumentFieldContext(
         if (start !== undefined)
           nextNumber =
             Number.isSafeInteger(start) && start > 0 ? start : undefined;
-        const chapter = !!section.pageNumbering?.chapterStyle;
         for (const index of group) {
           facts.set(index, {
             sectionIndex: i,
             sectionPages: group.length,
-            displayNumber: chapter ? undefined : nextNumber,
+            displayNumber: nextNumber,
           });
           if (nextNumber !== undefined) nextNumber++;
         }
       }
+    }
+  }
+
+  // Chapter numbers come from the last numbered heading of the requested
+  // level on or before the physical page, including headings in earlier sections.
+  const chapterLevels = sections.map(({ pageNumbering }) => {
+    const style = pageNumbering?.chapterStyle;
+    if (!style) return undefined;
+    return (
+      getHeadingLevel(style) ?? (/^[1-9]$/.test(style) ? Number(style) : null)
+    );
+  });
+  const chapters = new Map<number, Map<number, string>>();
+  if (chapterLevels.some(Boolean)) {
+    const outline = createTocOutlineResolver(document);
+    const labels = buildListLabels(document);
+    for (const { paragraph } of body) {
+      const level = outline(paragraph);
+      if (!level || !chapterLevels.includes(level)) continue;
+      const page = segments.get(paragraph.id)?.[0]?.pageIndex;
+      if (page === undefined) continue;
+      const headings = chapters.get(page) ?? new Map<number, string>();
+      const number =
+        resolveParagraphList(paragraph, document.styles)?.kind === "ordered"
+          ? labels.get(paragraph.id)?.replace(/[.)\s]+$/, "")
+          : undefined;
+      headings.set(level, number ?? "");
+      chapters.set(page, headings);
+    }
+  }
+  const currentChapter = new Map<number, string>();
+  const separators = new Map([
+    ["hyphen", "-"],
+    ["period", "."],
+    ["colon", ":"],
+    ["emDash", "—"],
+    ["enDash", "–"],
+  ]);
+  for (const [page, fact] of facts) {
+    for (const [level, number] of chapters.get(page) ?? [])
+      currentChapter.set(level, number);
+    if (fact.displayNumber === undefined || fact.sectionIndex === undefined)
+      continue;
+    const numbering = sections[fact.sectionIndex]?.pageNumbering;
+    const label = formatSectionPageLabel(fact.displayNumber, numbering?.format);
+    const level = chapterLevels[fact.sectionIndex];
+    if (level === undefined) {
+      fact.label = label;
+    } else if (level && label !== undefined) {
+      const chapter = currentChapter.get(level);
+      const separator = separators.get(numbering?.chapterSeparator ?? "hyphen");
+      if (chapter && separator) fact.label = chapter + separator + label;
     }
   }
 
@@ -315,7 +373,7 @@ export function createDocumentFieldContext(
       (offset === group.at(-1)?.end ? group.at(-1) : undefined);
     return result?.pageIndex;
   }
-  function bookmarkPage(name: string): number | null | undefined {
+  function bookmarkPageIndex(name: string): number | null | undefined {
     if (!bookmarks.has(name)) return null;
     const bookmark = bookmarks.get(name);
     if (
@@ -324,16 +382,22 @@ export function createDocumentFieldContext(
       bookmark.colLast !== undefined
     )
       return undefined;
-    const index = pageIndexAt(
-      bookmark.start.paragraphId,
-      bookmark.start.offset,
-    );
-    return index === undefined ? undefined : facts.get(index)?.displayNumber;
+    return pageIndexAt(bookmark.start.paragraphId, bookmark.start.offset);
+  }
+  function bookmarkPage(name: string): number | null | undefined {
+    const index = bookmarkPageIndex(name);
+    return index == null ? index : facts.get(index)?.displayNumber;
+  }
+  function bookmarkPageLabel(name: string): number | string | null | undefined {
+    const index = bookmarkPageIndex(name);
+    return index == null ? index : facts.get(index)?.label;
   }
   function forPage(pageIndex: number): FieldEvaluationContext {
     const fact = facts.get(pageIndex);
     return {
       pageNumber: fact?.displayNumber,
+      pageLabel: fact?.label,
+      bookmarkPageLabel,
       totalPages:
         layout && simpleSections && validPageOrder ? pages.length : undefined,
       sectionNumber:
@@ -371,6 +435,7 @@ export function createDocumentFieldContext(
     bookmarkText,
     bookmarkPage,
     pageIndexAt,
+    pageLabel: (pageIndex) => facts.get(pageIndex)?.label,
     wholeParagraphPage,
     forPage,
     forPosition,

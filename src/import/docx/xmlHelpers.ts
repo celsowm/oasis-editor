@@ -26,6 +26,31 @@ const WORD15_MARKUP_COMPATIBILITY_CAPABILITIES =
     WORD15_NS,
   );
 
+/** Smart tags annotate story content without creating a new field or block scope. */
+export function* storyChildren(container: XmlElement): Generator<XmlElement> {
+  const parents: XmlElement[] = [];
+  let node = container.firstChild;
+  while (node || parents.length) {
+    if (!node) {
+      node = parents.pop()!.nextSibling;
+      continue;
+    }
+    if (node.nodeType === 1) {
+      const element = node as XmlElement;
+      if (
+        element.namespaceURI === WORD_NS &&
+        element.localName === "smartTag"
+      ) {
+        parents.push(element);
+        node = element.firstChild;
+        continue;
+      }
+      yield element;
+    }
+    node = node.nextSibling;
+  }
+}
+
 export function getChildrenByTagNameNS(
   element: XmlElement | null | undefined,
   namespace: string,

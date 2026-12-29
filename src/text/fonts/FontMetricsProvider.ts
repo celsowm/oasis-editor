@@ -1,5 +1,11 @@
+import type { EditorFontInfo } from "@/core/model.js";
+import {
+  readEmbeddedFont,
+  embeddedFontTags,
+} from "@/ooxml/word/embeddedFonts.js";
 import {
   faceStyleKey,
+  isCourierFamily,
   loadFontAsset,
   OFFICE_COMPAT_FONT_FAMILIES,
   readOriginalFontAsset,
@@ -25,6 +31,12 @@ import { roundTo } from "@/utils/round.js";
  * text layout deterministic across environments.
  */
 export interface FontMetricsProvider {
+  /** OS/2 xAvgCharWidth as a fraction of the em. */
+  getAverageWidthRatio?(
+    family: string | null | undefined,
+    bold: boolean,
+    italic: boolean,
+  ): number | undefined;
   /**
    * Advance width in CSS pixels for a code point in the resolved face, or
    * `null` when no metric face can supply it (font bytes not yet available, or
@@ -145,6 +157,14 @@ function resolveFaceFiles(family: string | null | undefined): FontFaceFiles {
   if (cached) {
     return cached;
   }
+  if (normalized.startsWith("oasisdocx")) {
+    return {
+      regular: normalized + ":regular",
+      bold: normalized + ":bold",
+      italic: normalized + ":italic",
+      bolditalic: normalized + ":bolditalic",
+    };
+  }
   let files = ROBOTO_FONT_FILES;
   for (const definition of OFFICE_COMPAT_FONT_FAMILIES) {
     const names = [definition.family, ...definition.aliases].map(
@@ -217,9 +237,31 @@ function registerBrowserFontFace(
   return load;
 }
 
+// Courier New uses a 2048-unit em, fixed advances and a 1705/615
+// ascent/descent pair. Its typographic ascender is 1255 units.
+const courierMetrics = {
+  em: 2048,
+  ascent: 1705,
+  descent: 615,
+  typoAscender: 1255,
+};
+
 class BundledFontMetricsProvider implements FontMetricsProvider {
   // null = load attempted and failed/unavailable (don't retry every call).
   private readonly parsedFonts = new Map<string, SfntFontProgram | null>();
+
+  getAverageWidthRatio(
+    family: string | null | undefined,
+    bold: boolean,
+    italic: boolean,
+  ): number | undefined {
+    if (isCourierFamily(family)) return 0.6;
+    const font =
+      getPreciseFontProgram(family, bold, italic) ??
+      this.getFont(resolveFaceFiles(family)[faceStyleKey(bold, italic)]);
+    if (!font?.averageCharWidth || font.averageCharWidth < 0) return undefined;
+    return Math.min(1, font.averageCharWidth / font.unitsPerEm);
+  }
 
   getAdvanceWidthPx(
     family: string | undefined,
@@ -235,6 +277,7 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
         fontSizePx
       );
     }
+    if (isCourierFamily(family)) return fontSizePx * 0.6;
     const fileName = resolveFaceFiles(family)[faceStyleKey(bold, italic)];
     const font = this.getFont(fileName);
     if (!font || !font.hasGlyphForCodePoint(codePoint)) {
@@ -255,6 +298,11 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
     if (precise) {
       return precise.naturalLineHeightPx(fontSizePx);
     }
+    if (isCourierFamily(family))
+      return (
+        (fontSizePx * (courierMetrics.ascent + courierMetrics.descent)) /
+        courierMetrics.em
+      );
     const fileName = resolveFaceFiles(family)[faceStyleKey(bold, italic)];
     const font = this.getFont(fileName);
     return font ? font.naturalLineHeightPx(fontSizePx) : null;
@@ -270,6 +318,11 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
     if (precise) {
       return precise.wordTextTopOffsetPx(fontSizePx);
     }
+    if (isCourierFamily(family))
+      return (
+        (fontSizePx * (courierMetrics.ascent - courierMetrics.typoAscender)) /
+        courierMetrics.em
+      );
     const fileName = resolveFaceFiles(family)[faceStyleKey(bold, italic)];
     const font = this.getFont(fileName);
     return font ? font.wordTextTopOffsetPx(fontSizePx) : null;
@@ -285,6 +338,11 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
     if (precise) {
       return precise.verticalMetricsPx(fontSizePx);
     }
+    if (isCourierFamily(family))
+      return {
+        ascent: (fontSizePx * courierMetrics.ascent) / courierMetrics.em,
+        descent: (fontSizePx * courierMetrics.descent) / courierMetrics.em,
+      };
     const fileName = resolveFaceFiles(family)[faceStyleKey(bold, italic)];
     const font = this.getFont(fileName);
     return font ? font.verticalMetricsPx(fontSizePx) : null;
@@ -299,6 +357,7 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
     fontSizePx: number,
   ): number {
     const precise = getPreciseFontProgram(family, bold, italic);
+    if (isCourierFamily(family)) return 0;
     const font =
       precise &&
       precise.hasGlyphForCodePoint(leftCodePoint) &&
@@ -333,6 +392,15 @@ class BundledFontMetricsProvider implements FontMetricsProvider {
     }
     // Node: load synchronously on first use. Browser: returns null until the
     // preloader has called ingest() for this file.
+    if (fileName.startsWith("oasisdocx")) {
+      const [alias, style] = fileName.split(":");
+      return (
+        (style !== "regular"
+          ? this.parsedFonts.get(alias + ":regular")
+          : undefined) ??
+        this.getFont(ROBOTO_FONT_FILES[style as keyof FontFaceFiles])
+      );
+    }
     const bytes = readFontAssetSync(fileName);
     const parsed = bytes ? tryParse(bytes) : null;
     this.parsedFonts.set(fileName, parsed);
@@ -349,6 +417,36 @@ function tryParse(bytes: Uint8Array): SfntFontProgram | null {
 }
 
 const sharedProvider = new BundledFontMetricsProvider();
+
+/** Register document-local faces synchronously for layout, including headless exports.
+ * Browser registration is awaited by document font preparation. */
+export function registerEmbeddedFonts(
+  fonts?: EditorFontInfo[],
+): Promise<boolean> {
+  const pending: Promise<unknown>[] = [];
+  let changed = false;
+  for (const { embedded } of fonts ?? []) {
+    if (!embedded) continue;
+    for (const [style] of embeddedFontTags) {
+      const face = embedded.faces[style];
+      if (!face) continue;
+      const fileName = embedded.alias.toLowerCase() + ":" + style;
+      if (embeddedFiles.has(fileName)) {
+        const active = browserFaceLoads.get(fileName);
+        if (active) pending.push(active);
+        continue;
+      }
+      const bytes = readEmbeddedFont(face);
+      if (!bytes || !sharedProvider.ingest(fileName, bytes)) continue;
+      embeddedFiles.add(fileName);
+      changed = true;
+      pending.push(registerBrowserFontFace(embedded.alias, style, bytes));
+    }
+  }
+  return Promise.all(pending).then(() => changed);
+}
+
+const embeddedFiles = new Set<string>();
 
 export function getFontMetricsProvider(): FontMetricsProvider {
   return sharedProvider;
@@ -389,7 +487,8 @@ export async function preloadLayoutFonts(
   if (requestedFamilies) {
     for (const family of requestedFamilies) {
       const resolved = resolveMetricCompatibleFamily(family ?? undefined);
-      collect([resolved], resolveFaceFiles(resolved));
+      if (!resolved.startsWith("OasisDocx") && !isCourierFamily(resolved))
+        collect([resolved], resolveFaceFiles(resolved));
     }
   } else {
     for (const definition of OFFICE_COMPAT_FONT_FAMILIES) {

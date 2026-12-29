@@ -119,6 +119,6 @@ export function isValidTocPageLabel(value: number | string): boolean {
     ? Number.isSafeInteger(value) && value >= 1 && value <= 1_000_000
     : typeof value === "string" &&
         value.length <= 128 &&
-        /^(?:[A-Z]+|[a-z]+|[0-9]+)$/.test(value) &&
+        /^(?:[A-Za-z0-9]+(?:[.:-–—][A-Za-z0-9]+)*)$/.test(value) &&
         !/[\r\n]/.test(value);
 }

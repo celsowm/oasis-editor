@@ -8,6 +8,20 @@ export const PACKAGE_REL_NS =
 export const OFFICE_REL_NS =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 export const WORD14_NS = "http://schemas.microsoft.com/office/word/2010/wordml";
+export const WP14_DRAWING_NS =
+  "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing";
+export const DECORATIVE_EXT_URI = "{C183D7F6-B498-43B3-948B-1728B52AA6E4}";
+export const DECORATIVE_NS =
+  "http://schemas.microsoft.com/office/drawing/2017/decorative";
+
+export const DOCUMENT_XMLNS =
+  `xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}" ` +
+  'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
+  'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+  'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ' +
+  'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" ' +
+  `xmlns:r="${OFFICE_REL_NS}" ` +
+  `xmlns:wp14="${WP14_DRAWING_NS}"`;
 
 export function escapeXml(text: string): string {
   return text

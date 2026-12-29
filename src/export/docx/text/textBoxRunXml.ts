@@ -8,6 +8,7 @@ import type { DocContext } from "@/export/docx/docxTypes.js";
 import { escapeXml } from "@/export/docx/xmlUtils.js";
 import { EMU_PER_PX, EMU_PER_PT, OOXML_ROTATION_UNITS } from "./constants.js";
 import { buildDrawingContainerXml } from "./drawingContainerXml.js";
+import { sanitizeTextWarp } from "@/ooxml/word/textWarp.js";
 
 /**
  * Serializes a list of blocks (paragraphs/tables) to `w:p`/`w:tbl` XML. A text
@@ -72,6 +73,19 @@ function buildTextBoxGraphicXml(
   bodyAttrs.push(`anchor="${escapeXml(body?.anchor ?? "t")}"`);
   bodyAttrs.push('anchorCtr="0"');
   const autoFitXml = body?.autoFit ? "<a:spAutoFit/>" : "";
+  const warp = sanitizeTextWarp(textBox.textWarp);
+  const warpXml = warp
+    ? `<a:prstTxWarp prst="${escapeXml(warp.preset)}">${
+        warp.adjustments
+          ? `<a:avLst>${Object.entries(warp.adjustments)
+              .map(
+                ([name, value]) =>
+                  `<a:gd name="${escapeXml(name)}" fmla="val ${Math.trunc(value)}"/>`,
+              )
+              .join("")}</a:avLst>`
+          : "<a:avLst/>"
+      }</a:prstTxWarp>`
+    : "";
 
   const hasTextBoxContent = textBox.blocks.length > 0;
   const innerXml = hasTextBoxContent
@@ -96,7 +110,7 @@ function buildTextBoxGraphicXml(
     lnXml +
     "</wps:spPr>" +
     txbxXml +
-    `<wps:bodyPr ${bodyAttrs.join(" ")}>${autoFitXml}</wps:bodyPr>` +
+    `<wps:bodyPr ${bodyAttrs.join(" ")}>${warpXml}${autoFitXml}</wps:bodyPr>` +
     "</wps:wsp>" +
     "</a:graphicData>" +
     "</a:graphic>"
@@ -114,6 +128,7 @@ export function serializeTextBoxRun(
   const cx = Math.round(textBox.width * EMU_PER_PX);
   const cy = Math.round(textBox.height * EMU_PER_PX);
   const docPrId = context.textBoxDocPrIds.get(run.id) ?? 1;
+  const metadata = context.textBoxDrawingMetadata?.get(run.id);
   const docPrName = textBox.name ?? "Text Box";
   const altAttr =
     textBox.alt !== undefined
@@ -135,6 +150,13 @@ export function serializeTextBoxRun(
     docPrName,
     altAttr,
     graphicXml,
+    hidden: metadata?.hidden ?? textBox.hidden,
+    decorative: metadata?.decorative ?? textBox.decorative,
+    linkRId: metadata?.hyperlink
+      ? context.hyperlinkMap.get(metadata.hyperlink)
+      : undefined,
+    relativeWidth: metadata?.relativeWidth ?? textBox.relativeWidth,
+    relativeHeight: metadata?.relativeHeight ?? textBox.relativeHeight,
   });
   return `<w:r>${rPrXml}${drawing}</w:r>`;
 }

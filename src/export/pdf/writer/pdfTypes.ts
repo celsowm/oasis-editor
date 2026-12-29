@@ -142,6 +142,8 @@ export interface OasisPdfTextOptions {
   bold?: boolean;
   italic?: boolean;
   fontResourceName?: string;
+  /** Language hint for selecting a predefined East Asian PDF character map. */
+  eastAsianLanguage?: string;
   characterSpacing?: number;
   horizontalScale?: number;
   /** PDF text render mode (`Tr`): 0 fill (default), 1 stroke, 2 fill+stroke. */

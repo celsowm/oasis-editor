@@ -50,6 +50,7 @@ export interface TextMeasureOptions {
    * by up to 20% to fit more text (never on lines with tabs).
    */
   justifySpaceShrink?: boolean;
+  expandSoftBreaks?: boolean;
 }
 
 export interface ITextMeasurer {

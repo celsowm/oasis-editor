@@ -64,13 +64,16 @@ function serializeConditionalStyle(
 
 /**
  * Serializes the paragraph decoration elements (CJK typography, RTL, legacy and
- * positional flags, plus non-drop-cap `w:framePr`). These are round-trip-only
- * properties. Default-on flags emit only an explicit `w:val="0"` (off); the
+ * positional flags, plus non-drop-cap `w:framePr`). Explicit overrides can
+ * re-enable a property disabled by the paragraph style. The
  * `w:pBdr` `between`/`bar` edges are emitted by `serializeParagraphBorders`.
  *
  * Generated property fragments are ordered by the WML schema before emission.
  */
-function serializeParagraphDecorations(style: EditorParagraphStyle): string[] {
+function serializeParagraphDecorations(
+  style: EditorParagraphStyle,
+  direct: EditorParagraphStyle = style,
+): string[] {
   const parts: string[] = [];
   if (style.framePrXml) {
     parts.push(style.framePrXml);
@@ -83,28 +86,24 @@ function serializeParagraphDecorations(style: EditorParagraphStyle): string[] {
   }
   if (style.bidi) {
     parts.push("<w:bidi/>");
+  } else if (direct.bidi === false) {
+    parts.push('<w:bidi w:val="0"/>');
   }
-  // Default-on flags: emit only when explicitly turned off.
-  if (style.kinsoku === false) {
-    parts.push('<w:kinsoku w:val="0"/>');
-  }
-  if (style.wordWrap === false) {
-    parts.push('<w:wordWrap w:val="0"/>');
-  }
-  if (style.overflowPunct === false) {
-    parts.push('<w:overflowPunct w:val="0"/>');
-  }
+  // Emit the default value when it overrides an inherited setting.
   if (style.topLinePunct) {
     parts.push("<w:topLinePunct/>");
   }
-  if (style.autoSpaceDE === false) {
-    parts.push('<w:autoSpaceDE w:val="0"/>');
-  }
-  if (style.autoSpaceDN === false) {
-    parts.push('<w:autoSpaceDN w:val="0"/>');
-  }
-  if (style.adjustRightInd === false) {
-    parts.push('<w:adjustRightInd w:val="0"/>');
+  for (const key of [
+    "kinsoku",
+    "wordWrap",
+    "overflowPunct",
+    "autoSpaceDE",
+    "autoSpaceDN",
+    "adjustRightInd",
+    "snapToGrid",
+  ] as const) {
+    if (style[key] === false) parts.push(`<w:${key} w:val="0"/>`);
+    else if (direct[key] === true) parts.push(`<w:${key}/>`);
   }
   if (style.textAlignment) {
     parts.push(`<w:textAlignment w:val="${style.textAlignment}"/>`);
@@ -149,19 +148,37 @@ function toDocxJustification(align: EditorParagraphStyle["align"]): string {
   return align === "justify" ? "both" : String(align);
 }
 
-/**
- * Serializes a raw `EditorParagraphStyle` into the contents of a `w:pPr`
- * element (without the wrapping tag). Used for style definitions in styles.xml
- * and as the inner implementation for `serializeParagraphProperties`.
- *
- * Returns the full `<w:pPr>...</w:pPr>` string, or `""` when no properties.
- */
+function serializeIndent(style: EditorParagraphStyle): string {
+  const attrs: string[] = [];
+  for (const key of ["left", "right", "firstLine", "hanging"] as const) {
+    const chars = style.indentChars?.[key];
+    if (chars !== undefined) {
+      attrs.push(`w:${key}Chars="${chars}"`);
+      continue;
+    }
+    const value =
+      key === "left"
+        ? style.indentLeft
+        : key === "right"
+          ? style.indentRight
+          : key === "firstLine"
+            ? style.indentFirstLine
+            : style.indentHanging;
+    const twips = toTwips(value);
+    if (twips !== null) attrs.push(`w:${key}="${twips}"`);
+  }
+  return attrs.length ? `<w:ind ${attrs.join(" ")}/>` : "";
+}
+
+/** Serializes paragraph properties for a style definition or a revision. */
 export function serializeParagraphStyleXml(
   style: EditorParagraphStyle,
   numPrXml?: string,
 ): string {
   const parts: string[] = [];
   if (numPrXml) parts.push(numPrXml);
+  else if (style.suppressNumbering)
+    parts.push('<w:numPr><w:numId w:val="0"/></w:numPr>');
 
   if (style.align) {
     parts.push(`<w:jc w:val="${toDocxJustification(style.align)}"/>`);
@@ -195,23 +212,8 @@ export function serializeParagraphStyleXml(
     if (attrs.length > 0) parts.push(`<w:spacing ${attrs.join(" ")}/>`);
   }
 
-  if (
-    style.indentLeft !== undefined ||
-    style.indentRight !== undefined ||
-    style.indentFirstLine !== undefined ||
-    style.indentHanging !== undefined
-  ) {
-    const attrs: string[] = [];
-    const left = toTwips(style.indentLeft);
-    const right = toTwips(style.indentRight);
-    const firstLine = toTwips(style.indentFirstLine);
-    const hanging = toTwips(style.indentHanging);
-    if (left !== null) attrs.push(`w:left="${left}"`);
-    if (right !== null) attrs.push(`w:right="${right}"`);
-    if (firstLine !== null) attrs.push(`w:firstLine="${firstLine}"`);
-    if (hanging !== null) attrs.push(`w:hanging="${hanging}"`);
-    if (attrs.length > 0) parts.push(`<w:ind ${attrs.join(" ")}/>`);
-  }
+  const indent = serializeIndent(style);
+  if (indent) parts.push(indent);
 
   const tabs = serializeParagraphTabs(style.tabs);
   if (tabs) {
@@ -223,6 +225,8 @@ export function serializeParagraphStyleXml(
   if (style.keepLinesTogether) parts.push("<w:keepLines/>");
   if (style.widowControl === false) parts.push('<w:widowControl w:val="0"/>');
   if (style.contextualSpacing) parts.push("<w:contextualSpacing/>");
+  else if (style.contextualSpacing === false)
+    parts.push('<w:contextualSpacing w:val="0"/>');
   if (style.mirrorIndents) parts.push("<w:mirrorIndents/>");
 
   const paragraphBorders = serializeParagraphBorders(style);
@@ -255,9 +259,18 @@ export function serializeParagraphProperties(
   numberingInfo: Map<string, { numId: number; level: number }>,
   styles?: Record<string, EditorNamedStyle>,
   overrides?: { align?: EditorParagraphStyle["align"] },
+  inTable = false,
 ): string {
   const parts: string[] = [];
   const style = materializeParagraphStyle(paragraph, styles);
+  // A cell's table style may override document defaults. Emitting those
+  // defaults as direct formatting would change the cascade on the next import.
+  if (inTable) {
+    style.lineHeight = paragraph.style?.lineHeight;
+    style.lineRule = paragraph.style?.lineRule;
+    style.spacingBefore = paragraph.style?.spacingBefore;
+    style.spacingAfter = paragraph.style?.spacingAfter;
+  }
   const align = paragraph.style?.align ?? overrides?.align ?? style.align;
 
   if (paragraph.style?.styleId) {
@@ -298,23 +311,8 @@ export function serializeParagraphProperties(
     if (attrs.length > 0) parts.push(`<w:spacing ${attrs.join(" ")}/>`);
   }
 
-  if (
-    style.indentLeft !== undefined ||
-    style.indentRight !== undefined ||
-    style.indentFirstLine !== undefined ||
-    style.indentHanging !== undefined
-  ) {
-    const attrs: string[] = [];
-    const left = toTwips(style.indentLeft);
-    const right = toTwips(style.indentRight);
-    const firstLine = toTwips(style.indentFirstLine);
-    const hanging = toTwips(style.indentHanging);
-    if (left !== null) attrs.push(`w:left="${left}"`);
-    if (right !== null) attrs.push(`w:right="${right}"`);
-    if (firstLine !== null) attrs.push(`w:firstLine="${firstLine}"`);
-    if (hanging !== null) attrs.push(`w:hanging="${hanging}"`);
-    if (attrs.length > 0) parts.push(`<w:ind ${attrs.join(" ")}/>`);
-  }
+  const indent = serializeIndent(style);
+  if (indent) parts.push(indent);
 
   const tabs = serializeParagraphTabs(style.tabs);
   if (tabs) {
@@ -326,6 +324,8 @@ export function serializeParagraphProperties(
   if (style.keepLinesTogether) parts.push("<w:keepLines/>");
   if (style.widowControl === false) parts.push('<w:widowControl w:val="0"/>');
   if (style.contextualSpacing) parts.push("<w:contextualSpacing/>");
+  else if (paragraph.style?.contextualSpacing === false)
+    parts.push('<w:contextualSpacing w:val="0"/>');
   if (style.mirrorIndents) parts.push("<w:mirrorIndents/>");
 
   const paragraphBorders = serializeParagraphBorders(style);
@@ -342,7 +342,7 @@ export function serializeParagraphProperties(
     parts.push(`<w:outlineLvl w:val="${style.outlineLevel}"/>`);
   }
 
-  parts.push(...serializeParagraphDecorations(style));
+  parts.push(...serializeParagraphDecorations(style, paragraph.style ?? {}));
 
   const numbering = numberingInfo.get(paragraph.id);
   const numberingChange = paragraph.numberingRevision
@@ -354,10 +354,12 @@ export function serializeParagraphProperties(
           : ""
       }/>`
     : "";
-  if (numbering || numberingChange) {
+  if (numbering || numberingChange || style.suppressNumbering) {
     const currentNumbering = numbering
       ? `<w:ilvl w:val="${numbering.level}"/><w:numId w:val="${numbering.numId}"/>`
-      : "";
+      : style.suppressNumbering
+        ? '<w:numId w:val="0"/>'
+        : "";
     parts.push(`<w:numPr>${currentNumbering}${numberingChange}</w:numPr>`);
   }
 

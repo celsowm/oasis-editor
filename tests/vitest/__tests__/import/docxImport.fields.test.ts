@@ -98,6 +98,21 @@ describe("DOCX import: exact field instruction heads",()=>{
 });
 
 describe("DOCX import: complex fields (REF / PAGEREF / TOC)", () => {
+  it("unwraps nested smart tags and keeps a legacy page number between adjacent text nodes", async () => {
+    const input = await buildDocx(
+      '<w:smartTag w:element="outer"><w:p><w:r><w:t>A</w:t></w:r>' +
+      '<w:smartTag w:element="inner"><w:r><w:rPr><w:b/></w:rPr><w:t>B</w:t><w:pgNum/><w:t>C</w:t></w:r></w:smartTag>' +
+      '</w:p></w:smartTag>',
+    );
+    const original = await importDocxToEditorDocument(input);
+    const reopened = await importDocxToEditorDocument(await exportEditorDocumentToDocx(original));
+    for (const doc of [original, reopened]) {
+      const runs = allRuns(doc);
+      expect(runs.map((run) => run.text).join("")).toBe("AB1C");
+      expect(runs.find((run) => getRunField(run)?.type === "PAGE")?.styles?.bold).toBe(true);
+    }
+  });
+
   it("preserves a SEQ Figure caption field", async () => {
     const { imported, xml } = await roundTrip(
       `<w:p>

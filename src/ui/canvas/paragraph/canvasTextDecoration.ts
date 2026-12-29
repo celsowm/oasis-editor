@@ -30,6 +30,19 @@ export function drawTextDecoration(
   const y = originY + resolveDecorationLineY(kind, line.top, line.height);
   const x1 = originX + bounds.left;
   const x2 = originX + bounds.right;
+  drawDecorationLine(ctx, x1, x2, y, kind, underlineStyle, underlineColor);
+}
+
+/** Paint a decoration with explicit text bounds, including ruby readings. */
+export function drawDecorationLine(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  x2: number,
+  y: number,
+  kind: "underline" | "strike" | "doubleStrike",
+  underlineStyle?: UnderlineStyle,
+  underlineColor?: string,
+): void {
   ctx.save();
   ctx.strokeStyle = underlineColor || (ctx.fillStyle as string);
 

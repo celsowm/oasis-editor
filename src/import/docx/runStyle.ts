@@ -286,6 +286,7 @@ export function normalizeImportedRunStyle(
       effective.contextualAlternates,
       defaultEffective.contextualAlternates,
     ),
+    positionalTab: style.positionalTab,
     fontFamily: hd(
       style.fontFamily,
       effective.fontFamily,
@@ -582,7 +583,10 @@ export function parseRunStyle(
     getAttributeValue(fonts, "eastAsia") ??
     resolveThemeFont(fonts, theme.fonts);
   if (fontFamily) {
-    styles.fontFamily = normalizeImportedFontFamily(fontFamily);
+    styles.fontFamily = normalizeImportedFontFamily(
+      fontFamily,
+      theme.embeddedFontAliases,
+    );
   }
 
   const size =

@@ -1,0 +1,465 @@
+# WordCraft and Oasis Editor OOXML support matrix
+
+This comparison covers 308 WordCraft features across 16 areas of Word document handling. It includes DOCX package formats, WordprocessingML, DrawingML, Office Math and related Office extensions. Each row describes a feature or a group of related properties. Standalone spreadsheet, presentation and legacy binary formats are outside the scope.
+
+**Source snapshot** — December 27, 2026. WordCraft [`5fc9abb1f`](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/docs/file-format-parity.md#docx-in-depth) delegates DOCX handling to [`craft-docx` at `c09cc99`](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/lib.rs). Oasis Editor was reviewed at `1e987b1a` with the local working changes, including alternative chunks, embedded fonts, positional tabs, section alignment, Strict namespace mapping, section numbering and pagination fixes.
+
+## Reading the matrix
+
+- **Yes** means the principal behavior described in the row has a functional implementation in Oasis.
+- **Partial** means a subset works. The status column identifies the boundary.
+- **Preserve only** means that source-backed export can retain the original markup or package part. This depends on the source and the edit.
+- **No** means the reviewed Oasis paths lack the feature.
+- **Unverified** means the available code and tests were insufficient to determine support.
+
+The WordCraft column includes features it reads, writes, preserves or recognizes as placeholders. A positive Oasis entry describes the listed behavior only. It does not establish identical rendering, complete round-trip fidelity or coverage of every ECMA-376 element. Counts are feature groups, not a compatibility score.
+
+## Coverage by area
+
+| Area | Yes | Partial | Preserve only | No | Unverified | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Package, formats and relationships](#package-formats-and-relationships) | 5 | 6 | 0 | 2 | 1 | 14 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 7 | 6 | 14 | 0 | 0 | 27 |
+| [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 10 | 11 | 2 | 0 | 0 | 23 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
+| [Numbering and lists](#numbering-and-lists) | 4 | 6 | 1 | 0 | 0 | 11 |
+| [Tables and cell layout](#tables-and-cell-layout) | 11 | 14 | 0 | 0 | 0 | 25 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
+| [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
+| [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 3 | 18 | 2 | 0 | 5 | 28 |
+| [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
+| [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
+| [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
+| **Total** | 78 | 186 | 35 | 2 | 7 | **308** |
+
+## Package, formats and relationships
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Transitional DOCX | Main story, related parts and ZIP package | Yes | Reads and writes editable documents through the DOCX importer and exporter. |
+| Strict OOXML | Strict namespace mapping on read | Yes | Maps common Strict namespaces, graphic data URIs and relationship types during import. Export uses Transitional namespaces. |
+| Macro-enabled documents and templates | DOCM, DOTM and DOTX package flavors | Partial | The package overlay can retain source parts. The editor exposes DOCX rather than a macro-enabled or template-specific save workflow. |
+| VBA projects and macro signatures | Retains existing macro payloads without running them | Unverified | No dedicated VBA or signature integrity check was found. Retaining the bytes alone cannot establish signature validity. |
+| Flat OPC | Single XML package with embedded parts | Partial | Import and export support XML packages and binary parts; automated round-trip tests cover source preservation. Broader interoperability remains unverified. |
+| Password-to-open documents | Encrypted package detection, password input and encrypted output | No | No encrypted DOCX import or export path was found. Editing restrictions have a separate model. |
+| Content types | [Content_Types].xml, `ct:Default` and `ct:Override` | Yes | Reads extension defaults and part overrides and assembles content types on export. |
+| Main part discovery | Root officeDocument relationship | Yes | The source-backed importer resolves the actual main part and prepares conventional paths for the parser. |
+| Part relationships | .rels, `r:id`, relative and absolute package targets | Yes | Resolves internal relationships and maintains the package graph during source-backed export. |
+| External relationships | External link and image targets | Partial | Hyperlinks are modeled. External media and other dependencies have narrower handling than embedded media. |
+| Unknown parts and relationships | Keeps unmodeled package parts across saves | Partial | Source-backed export reuses parts and merges relationships. Fresh exports rebuild modeled content. |
+| Markup compatibility | `mc:AlternateContent`, `mc:Choice` and `mc:Fallback` | Partial | Handles selected drawing branches and preserves source markup in supported containers. General branch selection remains limited. |
+| Compatibility directives | `mc:Ignorable` and `mc:ProcessContent` | Partial | Namespace and preservation helpers cover selected cases. Arbitrary extension processing is unverified. |
+| Malformed packages | Bounded input, missing parts and malformed XML | Partial | The importer rejects missing main XML and handles selected malformed parts. Equivalent package-wide resource limits are unverified. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read.rs) · [strictNamespaces.ts](../src/import/docx/opc/strictNamespaces.ts) · [sourcePackage.ts](../src/import/docx/opc/sourcePackage.ts) · [sourcePackagePatcher.ts](../src/export/docx/opc/sourcePackagePatcher.ts)
+
+## Document metadata, settings and protection
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Core properties | docProps/core.xml, authorship, title and timestamps | Yes | Reads and writes core properties and timestamps. Field evaluation can use imported snapshots. |
+| Extended application properties | docProps/app.xml and application statistics | Preserve only | Source-backed export can retain the original part, including page counts that may be stale after edits. |
+| Custom properties | docProps/custom.xml and typed property values | Partial | Reads and writes supported property types and resolves bounded DOCPROPERTY queries. |
+| Document variables | `w:docVars` and `w:docVar` retained with settings | Yes | Imports and exports document variables and supports variable fields. |
+| Attached templates | `w:attachedTemplate` and `w:linkStyles` | Preserve only | Source settings and relationships can survive. No template synchronization workflow was found. |
+| Document view and zoom | `w:zoom` and saved view preferences | Preserve only | The settings overlay can keep the original value. Editor zoom is controlled separately. |
+| Proofing and revision metadata | `w:proofState`, `w:rsids`, `w:rsidRoot` and `w14:docId` | Preserve only | The settings overlay can retain these values. The editor does not recreate Word revision identifiers for every change. |
+| Regional settings | `w:decimalSymbol` and `w:listSeparator` | Preserve only | Original settings can survive. Number and field evaluation use the editor's own locale context. |
+| Character spacing control | `w:characterSpacingControl` | Preserve only | Source settings can preserve the value. No complete East Asian compression policy was found. |
+| Document privacy settings | `w:removePersonalInformation` and `w:removeDateAndTime` | Preserve only | Source settings can survive. No corresponding automatic redaction behavior was found. |
+| Spelling and grammar visibility | `w:hideSpellingErrors` and `w:hideGrammaticalErrors` | Yes | Imports and exports both settings; Review controls independently toggle page annotations while retaining review results. |
+| Even and odd headers | `w:evenAndOddHeaders` | Yes | Imports and exports separate page variants and selects them by page parity. |
+| Background display flag | `w:displayBackgroundShape` | Preserve only | The settings overlay can retain the flag. Its effect on background shapes is unverified. |
+| Compatibility mode | `w:compat` and `w:compatSetting` | Partial | Reads and exports the mode. Mode 15 affects justified space shrinking and paragraph spacing at automatic page breaks. |
+| Default tab interval | `w:defaultTabStop` | Yes | Uses the stored interval for text composition and re-emits it on save. |
+| Automatic hyphenation | `w:autoHyphenation`, `w:hyphenationZone`, `w:doNotHyphenateCaps` and `w:consecutiveHyphenLimit` | Partial | The settings feed layout. Dictionary coverage and language-specific line breaking vary. |
+| Table line-height adjustment | `w:adjustLineHeightInTable` | Yes | Applies the compatibility switch to line-grid snapping in table cells, including new paragraphs. Preserves the setting on export. |
+| Contextual spacing in tables | `w:allowSpaceOfSameStyleInTable` | Yes | Pagination and painting now agree on whether same-style paragraphs retain their gap. |
+| HTML paragraph spacing compatibility | `w:doNotUseHTMLParagraphAutoSpacing` | Preserve only | Source settings can survive. Automatic spacing flags are handled separately in table cells. |
+| Justification on soft line breaks | `w:doNotExpandShiftReturn` | Yes | Reads and exports the compatibility switch. It controls whether justified lines ending in Shift+Enter expand to the available width. |
+| Drawing grid | `w:drawingGridHorizontalSpacing` and `w:drawingGridVerticalSpacing` | Preserve only | The original settings can survive. Document-specific drawing grid behavior is unverified. |
+| Revision tracking preferences | `w:trackRevisions` and `w:doNotTrackMoves` | Partial | Tracking is initialized from the document and changes to it are saved. The move preference is preserved, but the editor does not yet create tracked move pairs. |
+| Editing restrictions | `w:documentProtection` with read-only and comments modes | Partial | The transaction layer enforces supported restrictions. Other modes have narrower coverage. |
+| Formatting restrictions | `w:locked`, formatting enforcement and permitted styles | Partial | Styles and protection markup have preservation paths. Full style-lock enforcement is unverified. |
+| Protection passwords | Hash, salt, algorithm and spin-count attributes | Preserve only | Preserves imported protection XML. No password verification workflow was found. |
+| Permission ranges | `w:permStart`, `w:permEnd`, `w:ed` and `w:edGrp` | Preserve only | Source paragraph markup can survive. No editor permission model for these ranges was found. |
+| Form-only sections | `w:formProt` | Preserve only | Section source properties can survive. Section-specific form enforcement is unverified. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/meta.rs) · [settings.ts](../src/import/docx/settings.ts) · [documentProperties.ts](../src/ooxml/opc/documentProperties.ts)
+
+## Document structure and alternative content
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Main story | `w:document`, `w:body`, `w:p` and `w:r` | Yes | Models ordered paragraphs, runs and tables and writes them back to DOCX. |
+| Block and inline custom XML | `w:customXml` and `w:customXmlPr` | Partial | Unwraps content for editing and preserves wrapper metadata. Custom properties and relationship changes have limited coverage. |
+| Smart tags | `w:smartTag` with child content unwrapped | Yes | Imports nested tags in block and inline content while keeping the surrounding field scope. Regenerated content can omit the tag metadata. |
+| Nested stories | Table cells, text boxes, notes, comments, headers and footers | Partial | Uses nested block parsing in these stories. Object placement and cross-story edits have separate limits. |
+| Alternative format chunks | `w:altChunk` and local aFChunk parts with a 256-chunk limit | Partial | Resolves local parts and imports editable blocks. Source-backed export can keep an unchanged anchored chunk or write the expanded blocks. |
+| HTML and XHTML chunks | HTML, HTM and XHTML | Partial | Uses the HTML importer in browser and worker contexts. Word-specific CSS and external assets have limited coverage. |
+| Plain-text chunks | Plain text through the format reader | Partial | Creates paragraphs at line breaks. The chunk reader uses UTF-8. Other encodings can produce incorrect characters. |
+| RTF chunks | Rich text and paragraph formatting | Partial | Reads code pages, Unicode, text styles and paragraph formatting. Embedded objects and pictures are skipped. |
+| MHTML chunks | MHT and MIME multipart HTML | Partial | Decodes HTML and resolves embedded images by content ID or location. Complex MIME structures remain unverified. |
+| Nested DOCX chunks | Recursive package import with a four-level limit | Partial | Imports body blocks, styles and images with a five-level limit. Does not merge nested section settings or secondary stories into the parent. |
+| Chunk style matching | `w:altChunkPr` and `w:matchSrc` for nested DOCX styles | Yes | An enabled matchSrc isolates nested styles. Otherwise, matching parent styles take precedence by ID or name, with the same style type. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/chunk.rs) · [alternativeChunk.ts](../src/import/docx/alternativeChunk.ts) · [docxImport.alternativeChunk.test.ts](../tests/vitest/__tests__/import/docxImport.alternativeChunk.test.ts)
+
+## Sections, pagination and page layout
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Section boundaries | `w:sectPr` in paragraph properties and at body end | Yes | Recognizes intervening and final sections and serializes their properties. |
+| Section break types | Continuous, next page, odd page, even page and next column | Partial | Models break types and paginates sections. Complex continuous and column transitions remain sensitive to layout. |
+| Paragraph identity metadata | `w14:paraId` and `w14:textId` | Partial | Uses source paragraph identity in preservation and anchoring. New editor node IDs are independent of Word IDs. |
+| Page dimensions | `w:pgSz`, orientation and custom paper dimensions | Yes | Reads dimensions, normalizes orientation and uses page geometry for layout and export. |
+| Page margins and gutter | `w:pgMar`, header and footer distances, gutter | Yes | Maps page geometry into the layout and preserves dimensions on save. |
+| Mirrored margins | `w:mirrorMargins` | Yes | Applies alternating page margins and retains the setting. |
+| Top gutter | `w:gutterAtTop` | Yes | Moves the binding allowance to the top of each page, including mirrored pages. Export retains the original section margins and the setting. |
+| Paper source | `w:paperSrc` | Preserve only | The section overlay can retain printer tray selection. No print-tray workflow was found. |
+| Page borders | `w:pgBorders` and edge properties | Partial | Supports page borders and offsets. Artistic borders and all display modes are unverified. |
+| Vertical page alignment | `w:vAlign` with top, center, bottom and both | Yes | Reads and writes all four values and adjusts body placement in section pagination. |
+| Section text direction | `w:textDirection` in `w:sectPr` | Preserve only | The section patcher can retain the property. Vertical cell text does not establish vertical section layout. |
+| Section bidi | `w:bidi` and right-to-left section layout | Partial | Reads and writes the section flag. Full section-level direction and column order are unverified. |
+| Columns | `w:cols` and `w:col`, spacing, widths and separators | Partial | Lays out multiple columns and supports explicit widths. Balancing and complex section transitions remain limited. |
+| Page numbering | `w:pgNumType`, start, format and chapter attributes | Partial | Resolves section starts, supported formats and numbered heading prefixes for PAGE, PAGEREF and TOC entries. Ambiguous continuous section restarts remain unresolved. |
+| Line numbering | `w:lnNumType`, countBy, distance, start and restart | Partial | Projects line numbers and exports section settings. An omitted countBy defaults to 1 in Oasis and disables numbering in WordCraft. |
+| Suppress line numbers | `w:suppressLineNumbers` | Yes | Imports and writes the paragraph flag and uses it in line numbering. |
+| Document grid | `w:docGrid`, type, linePitch and charSpace | Yes | Preserves explicit grids and applies line pitch and character cells. LinesAndChars snaps East Asian text and snapToChars also snaps Latin glyphs. Paragraph and run opt-outs affect placement. |
+| Grid snapping | `w:snapToGrid` on paragraphs, runs and styles | Partial | Paragraph-level snapping is modeled. Independent run and character-style behavior remains limited. |
+| First-page variants | `w:titlePg`, `w:headerReference` and `w:footerReference` | Yes | Resolves the first-page story separately from subsequent pages. |
+| Header and footer stories | Default, first and even page stories | Yes | Reads and writes the stories and their local relationships, including image references. |
+| Header and footer inheritance | Linked stories and shared relationship targets | Partial | Preserves source paths when section topology is stable. Structural changes and shared targets need care. |
+| Page backgrounds | `w:background`, `v:background` and `v:fill` | Partial | Supports page color and selected source backgrounds. Picture and texture fills lack equivalent editable coverage. |
+| Watermarks | VML text and image watermarks in header stories | Partial | Supports selected watermark forms. Arbitrary VML styling and positioning remain limited. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/write/story/section.rs) · [sectionProperties.ts](../src/import/docx/sectionProperties.ts) · [sectionPagination.ts](../src/layoutProjection/sectionPagination.ts)
+
+## Paragraph formatting and text flow
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Alignment | `w:jc` and logical start/end alignment | Yes | Resolves start and end using paragraph direction. Distribute and thaiDistribute expand gaps between graphemes, including on the last line. Both use the same distribution rule. |
+| Indentation | `w:ind`, left, right, firstLine and hanging | Yes | Parses and exports common twip-based indentation including hanging list indents. |
+| Character-unit indents | `w:firstLineChars`, `w:hangingChars`, `w:leftChars` and `w:rightChars` | Yes | Reads and exports all four values. Layout uses hundredths of the paragraph style’s font size and applies hanging-indent precedence. |
+| Mirrored indents | `w:mirrorIndents` | Partial | Reads and writes the flag. Complete parity across facing pages and bidi modes is unverified. |
+| Paragraph spacing | `w:spacing` before and after | Yes | Applies explicit spacing and separates automatic page breaks from manual breaks in modern compatibility mode. |
+| Automatic spacing | `w:beforeAutospacing` and `w:afterAutospacing` | Partial | Handles automatic margin collapsing in cells. General automatic spacing is more limited. |
+| Contextual spacing | `w:contextualSpacing` | Yes | Collapses same-style gaps in layout, canvas and PDF using the effective paragraph spacing. |
+| Line spacing | `w:line`, `w:lineRule`, exact, atLeast and auto | Yes | Implements fixed, minimum and proportional line heights. |
+| Keep with next | `w:keepNext` | Yes | Measures linked paragraphs and a following table together when they fit. Oversized chains flow across pages. A long table can start with its first row group. |
+| Keep lines together | `w:keepLines` | Partial | Keeps fitting paragraphs together and handles eligible table paragraphs. Oversized paragraphs can split. |
+| Widow and orphan control | `w:widowControl` | Yes | Adjusts paragraph splits in body text and table cells, with a fallback for constrained pages. |
+| Explicit page breaks | `w:pageBreakBefore` and `w:br` with type page | Partial | Projects page breaks into paragraph or block boundaries. The original run-level representation can change. |
+| Column and line breaks | `w:br`, `w:cr` and column breaks | Yes | Handles visible line breaks and column flow. Soft layout markers are separate from manual breaks. |
+| Paragraph tabs | `w:tabs`, `w:tab`, alignment, clear and leaders | Yes | Resolves explicit and default stops, including decimal and bar stops, with shared leader geometry. |
+| Positional tabs | `w:ptab`, alignment, relativeTo and leader | Yes | Imports, lays out and exports tabs relative to margins or paragraph indents. |
+| Paragraph borders | `w:pBdr`, edges, between and bar | Partial | Models border properties and draws common edges. Shared borders and complex wrapping have limits. |
+| Paragraph shading | `w:shd`, fill and theme values | Partial | Supports common fills. Pattern and theme transformations are less complete. |
+| Outline levels | `w:outlineLvl`, `w:pStyle` and heading styles | Yes | Uses outline levels and heading styles for navigation and eligible TOC entries. |
+| Drop caps | `w:framePr` with dropCap and lines | Partial | Extracts drop caps and wraps body text. Frame variants and export fidelity vary. |
+| Positioned paragraph frames | `w:framePr` without dropCap | Preserve only | Stores the frame XML and writes it back. The positioned frame is not laid out. |
+| Paragraph text alignment | `w:textAlignment` | Partial | Models the property. Baseline placement across mixed scripts is unverified. |
+| Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Partial | Paragraph bidi metadata is available. Directional override wrappers and complete mixed-direction behavior are limited. |
+| East Asian line breaking | `w:kinsoku`, `w:overflowPunct`, `w:topLinePunct` and `w:wordWrap` | Partial | Respects common opening and closing punctuation rules and allows breaks within Latin words when wordWrap is off. Hanging punctuation and top-line punctuation remain limited. |
+| Automatic script spacing | `w:autoSpaceDE`, `w:autoSpaceDN` and `w:adjustRightInd` | Yes | Adds gaps at East Asian boundaries with Latin letters and digits independently, including across runs. Uses face metrics when available and removes the gap at a line break. Right-indent adjustment fits whole grid cells. |
+| Suppress automatic hyphenation | `w:suppressAutoHyphens` | Partial | Paragraph flags are modeled. The outcome depends on available hyphenation data. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/props.rs) · [paragraphStyle.ts](../src/import/docx/paragraphStyle.ts) · [layoutProjection.test.ts](../tests/vitest/__tests__/ui/layoutProjection.test.ts)
+
+## Run content and typography
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Text and whitespace | `w:t` and `xml:space` | Yes | Preserves text and significant whitespace in normal runs. |
+| Tabs and special characters | `w:tab`, `w:noBreakHyphen` and `w:softHyphen` | Yes | Maps special characters into the text model and serializes their Word forms. |
+| Symbol fonts | `w:sym`, font and character code | Partial | Retains symbol information. Glyph mapping varies with available fonts. |
+| Character styles | `w:rStyle` and named character properties | Yes | Resolves named run styles with paragraph inheritance and direct overrides. |
+| Font selection | `w:rFonts`, ascii, hAnsi, eastAsia, cs and theme slots | Partial | Resolves common font and theme names, including fixed-width Courier New metrics. PDF uses predefined Chinese, Japanese and Korean character maps for missing glyphs. The PDF reader supplies the fallback fonts. Script-specific font selection remains limited. |
+| Font size | `w:sz` and `w:szCs` | Partial | Supports half-point sizes. Independent complex-script sizing is limited. |
+| Bold and italic | `w:b`, `w:i`, `w:bCs` and `w:iCs` | Partial | Standard formatting is editable. Complex-script overrides have narrower coverage. |
+| Underline | `w:u`, style and color | Yes | Reads and writes common underline styles and colors and paints text decorations. |
+| Strikethrough | `w:strike` and `w:dstrike` | Yes | Models single and double strike decorations. |
+| Capitalization | `w:caps` and `w:smallCaps` | Yes | Handles display capitalization while retaining the source text. |
+| Highlight and color | `w:highlight`, `w:color`, tint and shade | Partial | Supports color and highlight values. Theme-derived colors may be resolved to concrete colors. |
+| Run shading and borders | `w:shd` and `w:bdr` | Partial | Models common run shading and borders. Unusual patterns and edge behavior remain limited. |
+| Superscript and subscript | `w:vertAlign` | Yes | Supports baseline, superscript and subscript formatting. |
+| Baseline shift | `w:position` | Partial | Moves the text baseline. Line-box adjustments for mixed shifted runs need visual checks. |
+| Kerning and spacing | `w:kern` and `w:spacing` | Partial | Models kerning and spacing. Results depend on the font and rendering path. |
+| Character scale | `w:w` | Partial | Supports horizontal scaling with limits on extreme values. |
+| Hidden text | `w:vanish` and `w:webHidden` | Partial | Keeps distinct flags. Print, web and show-hidden modes are not fully equivalent. |
+| Proofing exclusion | `w:noProof` | Partial | Preserves the flag. Its effect on all proofing operations is unverified. |
+| Language metadata | `w:lang`, eastAsia and bidi | Partial | Reads language metadata and uses it in selected layout and numbering operations. |
+| Right-to-left runs | `w:rtl` and complex-script properties | Partial | Preserves direction metadata. Mixed-direction ordering and shaping need more coverage. |
+| Legacy text effects | `w:outline`, `w:shadow`, `w:emboss` and `w:imprint` | Partial | Run effects have model and serialization support. Exact raster and PDF appearance varies. |
+| OpenType ligatures | `w14:ligatures` | Partial | Reads and writes ligatures. Canvas uses a coarse text-rendering hint. |
+| Emphasis marks | `w:em`, dot, comma, circle and underDot | Partial | Paints marks in canvas and PDF. Line-height and vertical-script placement are not fully qualified. |
+| Ruby annotations | `w:ruby`, `w:rubyPr`, `w:rt` and `w:rubyBase` | Partial | Imports, edits and exports simple guides and compatible multi-run formatting; unsupported source markup is preserved with editing restricted. Canvas and PDF show span fonts, colors, underlines and strikes in horizontal and stacked text; compatible spans survive rich copy and paste. Word visual comparison remains open. |
+| East Asian combined text | `w:eastAsianLayout`, combine, combineBrackets, vert and vertCompress | Preserve only | Source run properties can survive. Two-line and horizontal-in-vertical composition is missing. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/runs.rs) · [runStyle.ts](../src/import/docx/runStyle.ts) · [runPropertiesXml.ts](../src/export/docx/text/runPropertiesXml.ts)
+
+## Styles, fonts and themes
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Document defaults | `w:docDefaults`, `w:pPrDefault` and `w:rPrDefault` | Partial | Applies defaults through the default paragraph style. An omitted container and an explicit empty container can normalize differently. |
+| Named styles | `w:style`, `w:styleId`, `w:name`, `w:type` and `w:default` | Yes | Models paragraph, character and table styles with default selection. |
+| Inheritance | `w:basedOn` and `w:next` | Partial | Resolves style chains and retains next-style metadata. Complex or cyclic inheritance needs care. |
+| Linked styles | `w:link` and linked paragraph and character styles | Preserve only | Source-backed export can retain the style link. Numbering links have a separate implementation. |
+| Style gallery metadata | `w:qFormat`, `w:uiPriority`, `w:semiHidden`, `w:unhideWhenUsed` and `w:customStyle` | Partial | Imports gallery metadata. Full Word gallery behavior is not established. |
+| Latent styles | `w:latentStyles` and `w:lsdException` | Preserve only | Preserves source metadata without a latent-style editor. |
+| Style locks | `w:locked` | Preserve only | Preserves source style properties. Lock enforcement is separate from document protection. |
+| Table styles | `w:tblStylePr`, row and column band sizes | Yes | Applies conditional formatting and table-level inheritance to cell layout. |
+| Font declarations | `w:font`, `w:altName`, family, pitch, charset, panose1 and sig | Yes | Reads and writes the font table. Font availability still affects rendering. |
+| Embedded fonts | `w:embedRegular`, `w:embedBold`, `w:embedItalic` and `w:embedBoldItalic` | Partial | Decodes supported obfuscated fonts and preserves the font relationships. Coverage depends on the font program and variant. |
+| Theme color scheme | `a:clrScheme`, accent colors, hyperlink and followed-link colors | Partial | Resolves common scheme colors. Mapping and effect transformations are incomplete. |
+| Theme fonts | `a:fontScheme`, majorFont, minorFont, latin, ea and cs | Partial | Uses theme font slots. Per-script selection and theme language matching are narrower. |
+| Theme language and mapping | `w:themeFontLang` and `w:clrSchemeMapping` | Partial | Supports selected theme mappings. Complete script-specific resolution is unverified. |
+| Theme effects | `a:fmtScheme` and style references | Partial | Preserves theme data and applies selected effects. Full editable effect lists are missing. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/styles.rs) · [stylesXml.ts](../src/import/docx/stylesXml.ts) · [fontTable.ts](../src/import/docx/fontTable.ts)
+
+## Numbering and lists
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| List definitions | `w:abstractNum`, `w:num`, `w:abstractNumId` and `w:numId` | Yes | Separates numbering definitions from instances and tracks independent counters. |
+| Numbering removal | `w:numId` with value 0 | Yes | Cancels inherited numbering and preserves the cancellation across DOCX export and reopen. |
+| Level-only numbering | `w:ilvl` without an explicit numId | Partial | Style-based lists are supported. A level-only override does not reliably inherit the list instance. |
+| Multilevel labels | `w:lvl`, `w:lvlText`, `w:lvlJc` and `w:suff` | Partial | Supports composite labels and level formatting. Suffix and alignment behavior varies. |
+| Legal numbering | `w:isLgl` | Yes | Formats referenced levels using legal numbering rules. |
+| Start and restart | `w:start`, `w:lvlRestart`, `w:startOverride` and `w:lvlOverride` | Partial | Supports starts, level restarts and overrides. Unusual combinations require review. |
+| Restart after breaks | `w15:restartNumberingAfterBreak` | Yes | Restarts flagged list instances at section boundaries using the original level starts and preserves the flag in numbering.xml. |
+| Style-linked lists | `w:numPr` in paragraph styles, `w:styleLink` and `w:numStyleLink` | Partial | Imports style-based lists and follows links. Complex chains and overrides have limits. |
+| Number format vocabulary | `w:numFmt`, decimal, letters, Roman numerals, bullets and localized formats | Partial | Supports common formats and selected localized labels. Some counting systems fall back to decimal. |
+| List formatting | Numbering-level rPr, paragraph indents and tab stops | Partial | Handles common indentation and label formatting. Label font and alignment parity are incomplete. |
+| Definition metadata | `w:multiLevelType`, `w:nsid` and `w:tmpl` | Preserve only | Source-backed export retains these values. They are not fully editable. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/write/styles.rs) · [numbering.ts](../src/import/docx/numbering.ts) · [docxImport.numberingAdvanced.test.ts](../tests/vitest/__tests__/import/docxImport.numberingAdvanced.test.ts)
+
+## Tables and cell layout
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Table structure | `w:tbl`, `w:tr`, `w:tc`, `w:tblGrid` and `w:gridCol` | Yes | Imports and exports rows, cells and grid columns with editable cell content. |
+| Hidden rows | `w:hidden` in `w:trPr` | Yes | Models hidden rows and excludes them from measured and painted table geometry. |
+| Nested tables | Tables inside `w:tc` | Yes | Supports recursive cell stories, selection and editing. Deep pagination remains a separate concern. |
+| Table widths | `w:tblW`, `w:tcW`, dxa, pct and auto | Partial | Explicit AutoFit tables with automatic width use content widths and cell preferences in points or percentages. Merged cells distribute extra width across their columns. Explicit table widths still use grid scaling. |
+| Layout and alignment | `w:tblLayout`, `w:jc` and `w:tblInd` | Partial | Models layout mode, alignment and indentation. Exact fit and interaction with margins vary. |
+| Floating tables | `w:tblpPr`, anchors, offsets and distances | Partial | Places floating tables and reserves wrap space. Collision handling and positioning have limits. |
+| Table overlap | `w:tblOverlap` | Partial | Uses overlap settings for selected collision cases. Full stacking behavior is unverified. |
+| Table look | `w:tblLook` and conditional row and column flags | Yes | Applies first and last rows or columns and banding with conditional styles. Continuations use the original row positions. |
+| Table and cell borders | `w:tblBorders` and `w:tcBorders` | Partial | Resolves common inside and outside edges. Conflict resolution and artistic styles are incomplete. |
+| Diagonal borders | `w:tl2br` and `w:tr2bl` | Yes | Reads and draws both diagonals in canvas and PDF. |
+| Margins | `w:tblCellMar` and `w:tcMar` | Yes | Resolves default and cell-specific padding, including logical start and end. |
+| Cell spacing | `w:tblCellSpacing` | Partial | Pagination and painting share the column width budget for table-level spacing. Row-level spacing overrides remain limited. |
+| Row property exceptions | `w:tblPrEx` | Partial | Models row-specific table properties. Some exception combinations depend on source preservation. |
+| Repeated headings | `w:tblHeader` | Yes | Repeats eligible leading rows on subsequent pages. |
+| Row height | `w:trHeight` and `w:hRule` | Yes | Uses measured content for automatic and minimum heights. Exact heights fix the row size and clip overflowing cell content in canvas and PDF. |
+| Row splitting | `w:cantSplit` and multi-page cell content | Partial | Handles row groups, cantSplit, partial cell paragraphs, keep-with-next chains and widow control. Long tables can still break at different lines. |
+| Grid omissions | `w:gridBefore`, `w:gridAfter`, `w:wBefore` and `w:wAfter` | Partial | Models skipped grid positions and widths. Complex omitted-cell geometry is less complete. |
+| Horizontal merges | `w:gridSpan` and `w:hMerge` | Partial | Supports spans and imports legacy merge forms. Original merge encoding may normalize. |
+| Vertical merges | `w:vMerge`, restart and continue | Yes | Models vertical spans and keeps merge groups together during pagination. |
+| Cell alignment | `w:vAlign` and per-cell alignment | Yes | Positions cell content using top, center and bottom alignment. |
+| Cell text direction | `w:textDirection` in `w:tcPr` | Partial | Supports selected rotated and stacked modes. This does not cover vertical section layout. |
+| Right-to-left tables | `w:bidiVisual` | Partial | Handles logical edges and selected visual ordering. Mixed-direction tables require review. |
+| No-wrap cells | `w:noWrap` | Partial | Uses the unwrapped width as the AutoFit minimum across all columns covered by the cell. Long unbreakable content can extend past the available width. |
+| End-of-cell marks | `w:hideMark` | Partial | Imports and exports the property. The full effect on empty-cell height is unverified. |
+| Table accessibility | `w:tblCaption` and `w:tblDescription` | Yes | Retains table caption and description metadata. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/blocks.rs) · [tables.ts](../src/import/docx/tables.ts) · [CanvasTableLayout.test.ts](../tests/vitest/__tests__/ui/CanvasTableLayout.test.ts)
+
+## Notes, comments and revisions
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Footnotes | `w:footnoteReference`, `w:footnote` and footnotes.xml | Yes | Imports note bodies and references, renumbers them and writes the note part. |
+| Endnotes | `w:endnoteReference`, `w:endnote` and endnotes.xml | Partial | Supports bodies and references. Section-specific placement and pagination vary. |
+| Note separators | `w:separator`, `w:continuationSeparator` and continuation notices | Partial | Models separator stories and continuation separators. Full notice behavior is unverified. |
+| Note numbering | `w:footnotePr`, `w:endnotePr`, `w:numFmt`, `w:numStart` and `w:numRestart` | Partial | Handles common numbering settings. Section-specific overrides and restart rules are limited. |
+| Note layout | `w:pos`, `w:noEndnote` and `w15:footnoteColumns` | Partial | Supports basic note placement. Multi-column notes and suppression by section need further work. |
+| Custom note marks | `w:customMarkFollows` and explicit markers | Partial | Reads custom marker metadata. Automatic renumbering and custom text interactions are limited. |
+| Comments | `w:comment`, `w:commentRangeStart`, `w:commentRangeEnd` and `w:commentReference` | Yes | Models anchors and comment bodies, including local relationships. |
+| Comment threads | `w15:paraIdParent`, `w15:done` and commentsExtended.xml | Partial | Supports replies and resolution. Some metadata is preserved without semantic editing. |
+| Modern comment metadata | Extended comment parts and related package data | Preserve only | Preserves people.xml, commentsIds.xml and commentsExtensible.xml under relationship and root validation gates. |
+| Rich comment bodies | Formatted text, images, tables and nested blocks | Partial | Imports rich blocks. The composer edits supported flat content and protects complex bodies. |
+| Comments in secondary stories | Comments in notes, headers and footers | Partial | Preserves supported story anchors. Full editing and positioning across stories are unverified. |
+| Tracked text | `w:ins`, `w:del` and `w:delText` | Yes | Supports tracked insertions and deletions with accept and reject operations. |
+| Paragraph-mark changes | Tracked paragraph breaks and paragraph marks | Partial | Models selected paragraph changes. Complex break replacement and mixed revisions need checks. |
+| Tracked moves | `w:moveFrom`, `w:moveTo` and both start and end range pairs | Partial | Links move pairs and supports revision operations. Nested ranges are preservation-oriented. |
+| Formatting revisions | `w:rPrChange`, `w:pPrChange` and `w:sectPrChange` | Partial | Models property histories. Rejecting complex concurrent changes is restricted. |
+| Table formatting revisions | `w:tblPrChange`, `w:trPrChange`, `w:tcPrChange` and `w:tblPrExChange` | Partial | Models previous properties and preserves additional XML. Structural edits can limit reconstruction. |
+| Cell revisions | `w:cellIns`, `w:cellDel` and `w:cellMerge` | Partial | Handles selected structural revisions with guarded restoration of previous cells. |
+| Numbering revisions | `w:numberingChange` | Partial | Retains previous numbering metadata. Complete reconstruction of list state is unverified. |
+| Tracked field instructions | `w:delInstrText` and field changes | Partial | Retains selected field and revision markup. Complex instruction changes have limited editing support. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/meta.rs) · [notes.ts](../src/import/docx/notes.ts) · [ooxml-ox13-qualification.md](ooxml-ox13-qualification.md)
+
+## Links, fields and references
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Bookmarks | `w:bookmarkStart` and `w:bookmarkEnd` | Yes | Tracks bookmark ranges and maps anchors through supported edits. |
+| Hyperlinks | `w:hyperlink` with external targets and internal anchors | Yes | Supports editable links, relationship targets and internal navigation. |
+| Link metadata | `w:tooltip`, `w:history` and `w:docLocation` | Partial | Basic targets are modeled. Auxiliary link metadata relies on preservation in some cases. |
+| Hyperlink fields | HYPERLINK instructions and quoted targets | Partial | The field engine retains instructions. Full switch and escaping parity is unverified. |
+| Simple fields | `w:fldSimple` | Partial | Extracts supported scalar fields and preserves other instructions. Some fields normalize to complex markup. |
+| Complex fields | `w:fldChar`, `w:instrText`, begin, separate and end | Yes | Tracks field boundaries and cached results, including spans across paragraphs. |
+| Legacy page-number runs | `w:pgNum` | Yes | Imports the run as a PAGE field, preserving formatting and adjacent text. Regenerated DOCX uses the standard PAGE instruction. |
+| Field switches and locks | `w:fldLock`, `w:dirty`, numeric and date pictures and case switches | Partial | Supports selected switches and respects locks in refresh operations. Unsupported syntax retains the cache. |
+| Field results | Formatting, hyperlinks, fragmented caches and nested fields | Partial | Preserves styled results and refreshes bounded cases. Arbitrary nested fields are not evaluated. |
+| Field editing | Show field codes, update selection and update all | Partial | Provides field code and refresh commands with protected mutation paths. |
+| Page fields | PAGE, NUMPAGES, SECTION and SECTIONPAGES | Partial | Uses physical page counts and formatted section labels, including chapter prefixes. Body cache refresh remains bounded by geometry and convergence checks. |
+| Bookmark references | REF, PAGEREF and hyperlink switches | Partial | Supports text references and formatted target page labels. Relative position and numbering switches have limited coverage. |
+| Style references | STYLEREF with paragraph and character styles | Partial | Handles qualified styles, numbering and selected repeating header cases. Complex results are restricted. |
+| Sequence fields | SEQ and caption numbering | Partial | Evaluates ordered sequences and selected reset rules. Unsupported switches retain their cached result. |
+| Date and time fields | DATE, TIME, CREATEDATE, SAVEDATE and PRINTDATE | Partial | Uses clock and document-property context with supported picture formats. Locale coverage varies. |
+| Summary property fields | TITLE, SUBJECT, AUTHOR, KEYWORDS and COMMENTS | Partial | Resolves the five read-only commands from core metadata, including MERGEFORMAT. Assignments retain their cached results and instructions. |
+| Document property fields | DOCPROPERTY | Partial | Resolves bounded core and custom properties from the document snapshot. |
+| Conditional fields | IF, literal operands and nested comparisons | Partial | Evaluates supported literal and nested property or variable operands. Unsupported expressions keep the prior result. |
+| Variable and prompt fields | SET, ASK and FILLIN | Partial | Supports variables and injected prompts. Without a prompt callback the saved result stays in place. |
+| Calculations | Formula fields and table formulas | Partial | Supports bounded expressions. WordCraft has a wider table formula and cell-reference engine. |
+| Table of contents | TOC, heading styles, outline levels and explicit style mappings | Partial | Recognizes supported TOCs and refreshes entries and section page labels, including chapter prefixes, with bounded repagination. |
+| TOC ranges and navigation | Multi-paragraph TOCs, linked entries and nested PAGEREF fields | Partial | Preserves supported envelopes and regenerates selected flat linked results. Complex ranges have mutation guards. |
+| Manual TOC entries | TC and mixed heading and TC sources | Partial | Supports bounded entry parsing and refresh. Unsupported structures remain cached. |
+| Captions and figures | Caption labels, SEQ and tables of figures or tables | Partial | Supports caption-based generation with selected field switches. |
+| Index | XE and INDEX | Partial | Supports index entries, refresh, bookmark scopes and multiple columns. Some switches remain unsupported. |
+| Table of authorities | TA and TOA | Partial | Supports category and bookmark-scoped entries and selected page ranges. |
+| Citations | CITATION, ADDIN and Word bibliography records | Preserve only | Field text and source parts can survive. No equivalent citation source manager or refresh engine was found. |
+| Bibliography | BIBLIOGRAPHY and bibliography source lists | Preserve only | Keeps supported cached results and source parts. No bibliography generator was found. |
+| Mail merge fields | MERGEFIELD, NEXT, NEXTIF, SKIPIF and IF rules | Partial | Supports bounded merge commands and record breaks. External source connections are separate. |
+| Mail merge settings | `w:mailMerge`, document type and data source relationships | Preserve only | Can retain the imported settings. No dedicated connection setup for these parts was found. |
+| Legacy forms | `w:ffData`, FORMTEXT, FORMCHECKBOX and FORMDROPDOWN | Partial | Imports form definitions and supports selected form actions. Entry and exit macros are retained as text. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/fields.rs) · [ooxml-field-engine-execution.md](ooxml-field-engine-execution.md) · [fieldFamiliesRoundTrip.test.ts](../tests/vitest/__tests__/core/fieldFamiliesRoundTrip.test.ts)
+
+## Content controls, custom XML and building blocks
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Control structure | `w:sdt`, `w:sdtPr`, `w:sdtContent` and `w:sdtEndPr` | Yes | Models block, inline, row and cell wrappers and preserves nested structure. |
+| Control identity | `w:alias`, `w:tag` and `w:id` | Yes | Stores Word metadata separately from editor identity. |
+| Control run formatting | `w:sdtPr` with `w:rPr` and placeholder styles | Partial | Preserves control properties and applies supported text formatting. Localized placeholder-style behavior is unverified. |
+| Control data bindings | `w:dataBinding`, `w:storeItemID`, `w:xpath` and `w:prefixMappings` retained as XML | Partial | Supports two-way synchronization for local XPath expressions. External stores and complex queries are excluded. |
+| Control restrictions | `w:lock` and `w:temporary` | Partial | Enforces supported control locks and lifecycle rules in the transaction layer. |
+| Control placeholders | `w:placeholder`, `w:docPart` and `w:showingPlcHdr` | Partial | Resolves local glossary text and retains placeholder state. Full widget behavior is limited. |
+| Plain and rich text controls | `w:text`, `w:multiLine` and `w:richText` | Partial | Supports text authoring and metadata. Complete rich-widget behavior is unverified. |
+| Checkboxes | `w14:checkbox`, `w14:checkedState` and `w14:uncheckedState` | Partial | Models checkbox metadata and supported interactions. Font and glyph parity vary. |
+| Lists and combo boxes | `w:dropDownList`, `w:comboBox`, `w:listItem` and `w:lastValue` | Partial | Reads item definitions and supports selected authoring operations. Full interactive behavior is limited. |
+| Date controls | `w:date`, `w:fullDate`, `w:dateFormat`, `w:lid` and `w:calendar` | Partial | Retains typed date metadata. Calendar-specific interaction and formatting are incomplete. |
+| Picture controls | `w:picture` | Partial | Models picture-control metadata. A complete replacement widget was not established. |
+| Repeating sections | `w15:repeatingSection`, `w15:repeatingSectionItem`, sectionTitle and insertion restrictions | Partial | Retains structure and supports guarded operations. Complex nested repetitions have limits. |
+| Building-block controls | `w:docPartObj`, `w:docPartList`, `w:docPartUnique` and gallery metadata | Partial | Recognizes selected TOC gallery wrappers. General AutoText insertion is unavailable. |
+| Custom XML stores | customXml items, item properties and relationships | Partial | Preserves package-local stores and supports selected store updates. |
+| Glossary documents | word/glossary/document.xml, `w:docPartPr`, `w:docPartBody`, behaviors and GUIDs | Partial | Resolves local placeholder text. No full Quick Parts gallery or document-level building-block authoring was found. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/sdt.rs) · [ooxml-content-controls-execution.md](ooxml-content-controls-execution.md) · [customXmlBinding.ts](../src/ooxml/word/customXmlBinding.ts)
+
+## Pictures, shapes and drawing placement
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Drawing containers | `w:drawing`, `wp:inline`, `wp:anchor` and `wp:extent` | Yes | Models inline and floating pictures with size and placement metadata. |
+| Drawing visibility | Hidden drawing flags and document properties | Unverified | No equivalent visibility behavior across canvas, PDF and DOCX was established. |
+| Picture relationships | `pic:pic`, `a:blip`, `r:embed` and `r:link` | Partial | Loads embedded assets and retains selected links. External and missing-image behavior varies. |
+| Anchor coordinates | `wp:positionH`, `wp:positionV`, align and posOffset | Partial | Supports common reference origins and positions. Complex layout contexts have narrower coverage. |
+| Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Unverified | No explicit relative-size parser was found. Absolute extent support is separate. |
+| Text wrapping | `wp:wrapNone`, wrapSquare and wrapTopAndBottom | Partial | Supports common wrap and exclusion geometry. Multi-column and cross-story placement have limits. |
+| Polygon wrapping | `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon` | Partial | Handles selected polygon geometry. Exact contour and hole behavior remain incomplete. |
+| Anchor stacking | behindDoc, relativeHeight, allowOverlap and layoutInCell | Partial | Models selected layers and collision behavior. Full stacking parity is unverified. |
+| Picture transforms | `a:xfrm`, rotation, flipH and flipV | Yes | Imports and writes rotation and flips and supports editable transforms. |
+| Crop and fill | `a:srcRect`, `a:stretch` and `a:fillRect` | Partial | Supports common crop and stretch. Complex fills and clipping vary. |
+| Drawing descriptions | `wp:docPr` and `pic:cNvPr` title and description | Partial | Supports picture alternative text. Metadata on nested objects is less complete. |
+| Decorative drawings | `adec:decorative` | Unverified | No verified decorative flag workflow was found across import, accessibility and export. |
+| Drawing hyperlinks | `a:hlinkClick` on pictures and shapes | Unverified | Run hyperlinks are supported. Direct drawing-level link handling was not established. |
+| Shape presets | `wps:wsp`, `a:prstGeom` and adjustment values | Partial | Supports a preset subset and shape editing. Unsupported geometries can become opaque. |
+| Shape style references | `wps:style`, `a:fillRef`, `a:lnRef` and `a:fontRef` | Partial | Supports selected theme and SmartArt references. General inherited shape styles are less complete. |
+| Shape fills | Solid, gradient, picture and pattern fills | Partial | Supports selected fills. Complex gradients, patterns and inherited theme styles have limited coverage. |
+| Shape outlines | `a:ln`, width, joins, caps and dash patterns | Partial | Supports common outlines. Line caps and custom dash patterns have narrower coverage. |
+| Arrowheads and connectors | `a:headEnd`, `a:tailEnd`, `a:stCxn` and `a:endCxn` | Partial | Supports selected line and arrow styles. Connection points and routing are incomplete. |
+| Drawing effects | `a:effectLst`, outer shadow, glow and soft edges | Partial | Selected effects have model or rendering support. Complete effect stacks are unverified. |
+| Modern text effects | `w14:textFill`, textOutline, shadow, glow and reflection | Partial | Models selected WordArt effects. Color transforms and PDF appearance vary. |
+| Text-effect colors | `w14:solidFill`, `w14:gradFill`, alpha and luminance transforms | Partial | Handles selected color and gradient forms. Full transform precedence and rendering are incomplete. |
+| Warped text | `a:prstTxWarp` | Unverified | No dedicated importer for text-warp presets was found. Vertical text is a separate feature. |
+| Text boxes | `wps:txbx`, `w:txbxContent` and nested stories | Yes | Imports and exports editable text-box content, including nested blocks. |
+| Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Partial | Supports selected text-body properties. Autofit and vertical flow have limits. |
+| Linked text boxes | `wps:linkedTxbx` | Preserve only | Source markup can survive. Chained text flow and link editing are missing. |
+| Freeform paths | `a:custGeom`, `a:pathLst`, points and curves | Partial | SmartArt uses selected custom paths. General freeform import and path editing are incomplete. |
+| Grouped objects | `wpg:wgp` and `wpg:grpSpPr` | Partial | Supports selected grouping and transforms. Arbitrary imported group hierarchies have limited semantic coverage. |
+| Drawing canvases | `wpc:wpc` and locked canvases | Preserve only | Unsupported drawings can remain opaque with their dependencies. No general canvas editor was found. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/drawing.rs) · [drawingImage.ts](../src/import/docx/runs/drawingImage.ts) · [textBox.ts](../src/import/docx/runs/textBox.ts)
+
+## VML, ink and embedded objects
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| VML pictures | `w:pict`, `v:shape` and `v:imagedata` | Partial | Imports common legacy images. Canonical export can replace VML with DrawingML. |
+| VML shapes | `v:rect`, `v:oval`, `v:roundrect`, `v:fill` and `v:stroke` | Preserve only | Source-backed export can retain eligible legacy shapes. Native DrawingML shape support is separate. |
+| VML text boxes | `v:textbox`, `w:txbxContent` and frame properties | Partial | Recognizes selected DrawingML and VML fallback pairs. Independent VML text-box layout is limited. |
+| VML freeforms and groups | `v:group`, `v:path`, formulas and shape types | Preserve only | Source-backed export can preserve opaque VML. No complete path or group engine was found. |
+| VML horizontal rules | `o:hr`, `o:hralign` and `o:hrpct` | Preserve only | Legacy rule markup can survive. A dedicated horizontal-rule renderer was not established. |
+| Signature lines | `o:signatureline` | Preserve only | Can retain the underlying source object. No signature-line workflow was found. |
+| OLE and ActiveX objects | `w:object`, OLE relationships, embedded files and preview pictures | Preserve only | Retains eligible opaque payloads and dependencies. The editor shows a placeholder and does not activate the object. |
+| Native ink | `w:contentPart`, `w14:contentPart` and InkML | Preserve only | Preserves eligible opaque ink objects. Native stroke editing and preview fidelity are limited. |
+| Freehand ink as shapes | Freehand strokes represented as DrawingML freeforms | Unverified | No equivalent freehand-to-OOXML conversion was established. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/vml.rs) · [opaqueObjects.ts](../src/ooxml/word/opaqueObjects.ts) · [ooxml-preservation-matrix.md](ooxml-preservation-matrix.md)
+
+## Charts and SmartArt
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Chart packages | `c:chart`, `c:chartSpace` and chart relationships | Partial | Supports authored chart parts and selected imported charts. Unsupported charts are retained as opaque objects. |
+| Chart data caches | `c:ser`, `c:cat`, `c:val`, `c:numCache` and `c:strCache` | Partial | Renders supported caches and edits bounded series data. Unsupported references can block changes. |
+| Basic chart families | Bar, column, line and area charts | Partial | Supports common families with editable native models. Combinations and advanced axes are limited. |
+| Circular charts | Pie and doughnut charts | Partial | Renders supported series and labels. Complex slice formatting is limited. |
+| Scatter and bubble charts | `c:xVal`, `c:yVal` and `c:bubbleSize` | Partial | Supports selected XY and bubble layouts. Data editing and export vary by family. |
+| Radar charts | `c:radarChart` and radar styles | Partial | Supports selected preview geometry. Full authoring and source mutation are unverified. |
+| ChartEx | `cx:chart` with type and title placeholders | Partial | Supports selected extended-chart previews and models. Coverage varies by family and source package. |
+| Extended chart types | Names waterfall, funnel, treemap, sunburst, box and whisker, histogram, Pareto and map placeholders | Partial | Selected non-map types have dedicated preview paths. A native editable map chart was not found. |
+| Unsupported classic charts | Stock and surface chart placeholders | Partial | Has a stock chart preview path. Surface charts remain outside the supported native families. |
+| Chart axes | `c:catAx`, `c:valAx`, `c:dateAx`, bounds, ticks and gridlines | Partial | Projects selected axes and number formats. Secondary axes and complex scale combinations remain limited. |
+| Chart labels and legends | `c:title`, `c:legend`, `c:dLbls` and `c:showVal` | Partial | Supports common title, legend and label geometry. Full positioning and rich formatting are limited. |
+| Series formatting | `c:spPr`, markers, per-point styles and automatic colors | Partial | Supports selected styling and theme-based previews. Full source-backed formatting is incomplete. |
+| Chart workbook dependencies | `c:externalData` and embedded workbook relationships | Partial | Synchronizes eligible embedded worksheets and chart caches. External links, shared workbooks and unsupported formulas are guarded. |
+| Chart placement | Inline and anchored chart frames | Partial | Supports qualified source-backed movement and resizing. Authored floating placement and combined edits are limited. |
+| SmartArt package | `dgm:relIds`, data, layout, colors and style parts | Partial | Supports selected native diagrams and preservation of source dependency groups. |
+| SmartArt drawing cache | Stored drawing shapes, connectors and labels | Partial | Projects eligible cached scenes. Missing or unsupported caches can use placeholders. |
+| SmartArt editing | Hierarchy, node text, ordering and color palettes | Partial | Supports bounded authored operations and selected source label edits. General Word gallery and layout parity are incomplete. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/chart.rs) · [ooxml-native-chart-execution.md](ooxml-native-chart-execution.md) · [ooxml-smartart-authored-export.md](ooxml-smartart-authored-export.md)
+
+## Office Math
+
+| Feature | WordCraft coverage | Oasis support | Status in Oasis |
+| --- | --- | --- | --- |
+| Equation containers | `m:oMath` and `m:oMathPara` | Partial | Parses common equation trees and exports OMML. Standalone body and cell equations need more coverage. |
+| Math runs | `m:r`, `m:t` and run properties | Partial | Models mathematical text and formatting. Full script-specific styling is unverified. |
+| Fractions | `m:f`, numerator and denominator | Yes | Supports structured fractions in canvas, PDF and DOCX. |
+| Radicals | `m:rad`, degree and radicand | Yes | Supports square and indexed roots with structured editing. |
+| Scripts | `m:sSub`, `m:sSup`, `m:sSubSup` and `m:sPre` | Yes | Models subscript, superscript, combined and pre-script structures. |
+| Delimiters | `m:d` and separator characters | Partial | Supports delimiter assembly. Stretching and font-specific geometry can differ. |
+| Accents and bars | `m:acc` and `m:bar` | Partial | Supports common accent and bar layouts. Glyph positioning varies. |
+| Large operators | `m:nary`, `m:limLow` and `m:limUpp` | Partial | Supports large operators and limits. Font-specific spacing and placement vary. |
+| Matrices | `m:m` and `m:mr` | Partial | Supports structured matrices. Complex alignment and properties have limits. |
+| Equation arrays | `m:eqArr` and alignment points | Partial | Supports array layout and alignment points. Per-column justification and equation numbering are incomplete. |
+| Other math structures | `m:func`, `m:groupChr`, `m:box`, `m:borderBox` and `m:phant` | Partial | Parses these structures. Rendering and editing support differ by construct. |
+| Manual equation breaks | `m:brk` and wrapping behavior | Preserve only | Source equation XML can survive. Manual math breaks have no verified semantic layout path. |
+| Equation settings | `m:mathPr`, font selection, justification and wrapping options | Partial | Uses selected equation properties and font metrics. Complete settings-part wrapping behavior is missing. |
+| Equation paragraph alignment | `m:oMathParaPr` and `m:jc` | Partial | Reads and writes display alignment. Full nested and multi-equation alignment is unverified. |
+
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/math.rs) · [math.ts](../src/import/docx/math.ts) · [ooxml-math-font-execution.md](ooxml-math-font-execution.md)
+
+## Evidence and limitations
+
+The review used WordCraft's [format notes](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/docs/file-format-parity.md), [application bridge](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/docx/src/lib.rs), [DOCX tests](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/docx/tests/it), [field evaluation](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/engine/src/cmd/references/fields.rs) and [alternative-format import](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/engine/src/io.rs). Where the format notes repeat or conflict, the pinned codec and application code take precedence.
+
+The Oasis comparison used the current importer, model, layout, export paths and focused tests. The [capability registry](../src/ooxml/capabilities/seed.json) supplies evidence for individual cases. The [registry methodology](ooxml-capability-tooling.md) explains why these cases do not establish full schema coverage. The [historical checklist](ooxml-coverage-matrix-2026-06.md) helped identify features, but its original ratings were not reused.
+
+WordCraft's published format notes list 3D models, subdocuments and run-level `w:fitText` as unsupported. These are outside the comparison. Table-cell fitting uses a different property, `w:tcFitText`.

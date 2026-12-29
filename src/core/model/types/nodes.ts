@@ -11,6 +11,7 @@ import type {
   EditorFootnoteReferenceData,
   EditorImageFloatingLayout,
   EditorImageRunData,
+  EditorRubyData,
   EditorMoveRangeMarker,
   EditorParagraphListStyle,
   EditorNumberingRevision,
@@ -20,6 +21,10 @@ import type {
   EditorTableRowHeightRule,
 } from "./primitives.js";
 import type { EditorMathExpression } from "./math.js";
+import type {
+  EditorDrawingRelativeSize,
+  EditorTextWarp,
+} from "./primitives.js";
 import type { EditorNativeChartData } from "./nativeChart.js";
 import type { EditorNativeSmartArtData } from "./nativeSmartArt.js";
 import type {
@@ -88,6 +93,18 @@ export interface EditorTextBoxData {
   alt?: string;
   shape?: EditorTextBoxShape;
   body?: EditorTextBoxBody;
+  /** `wp:docPr/@hidden`: kept in the file but not laid out, drawn or hit-tested. */
+  hidden?: boolean;
+  /** `<adec:decorative val="1"/>` inside `wp:docPr`. */
+  decorative?: boolean;
+  /** Direct drawing hyperlink (`wp:docPr/a:hlinkClick`), resolved target. */
+  hyperlink?: string;
+  /** Relative width (`wp14:sizeRelH`) overriding the absolute extent in layout. */
+  relativeWidth?: EditorDrawingRelativeSize;
+  /** Relative height (`wp14:sizeRelV`) overriding the absolute extent in layout. */
+  relativeHeight?: EditorDrawingRelativeSize;
+  /** `a:prstTxWarp` inside `wps:bodyPr`. */
+  textWarp?: EditorTextWarp;
 }
 
 /**
@@ -168,6 +185,7 @@ export type EditorTextRun =
    * character is also stored in `text` so the canvas can render it.
    */
   | (EditorRunBase & { kind: "sym"; sym: { font: string; char: string } })
+  | (EditorRunBase & { kind: "ruby"; ruby: EditorRubyData })
   | (EditorRunBase & { kind: "math"; math: EditorMathExpression });
 
 /**
@@ -343,6 +361,10 @@ export interface EditorParagraphNode {
   id: string;
   type: "paragraph";
   runs: EditorTextRun[];
+  /** Layout-only cell slice with more text in the next table segment. */
+  continuesInNextSegment?: true;
+  /** A cell slice starting inside a paragraph on a previous page. */
+  continuesFromPreviousSegment?: true;
   style?: EditorParagraphStyle;
   list?: EditorParagraphListStyle;
   /** Tracked previous numbering metadata from `w:numPr/w:numberingChange`. */
@@ -425,6 +447,8 @@ export interface EditorTableNode {
   id: string;
   type: "table";
   rows: EditorTableRowNode[];
+  /** Layout-only source coordinates for a paginated table, including repeated headers. */
+  segmentRows?: { sourceIndices: number[]; sourceTable: EditorTableNode };
   gridCols?: number[];
   style?: EditorTableStyle;
   /** Preservation-only `w:tblGridChange` XML. */

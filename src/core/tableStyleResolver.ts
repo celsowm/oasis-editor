@@ -74,6 +74,22 @@ export function resolveTableParagraphInheritance(
   const effectiveStyleId =
     paragraphStyleId ?? resolveDefaultParagraphStyleId(styles);
   const named = resolveNamedParagraphStyle(effectiveStyleId, styles);
+  // docDefaults are merged into Normal on import, but table styles outrank them.
+  const defaults = new Set<keyof EditorParagraphStyle>();
+  const seen = new Set<string>();
+  let styleId = effectiveStyleId;
+  while (styleId && !seen.has(styleId)) {
+    seen.add(styleId);
+    const style = styles?.[styleId];
+    if (!style) break;
+    for (const key of style.docDefaultParagraphKeys ?? []) {
+      if (!defaults.has(key)) delete named[key];
+    }
+    for (const key of Object.keys(style.paragraphStyle ?? {})) {
+      defaults.add(key as keyof EditorParagraphStyle);
+    }
+    styleId = style.basedOn;
+  }
   const inherited: EditorParagraphStyle = {};
   for (const [key, value] of Object.entries(tableStyle)) {
     if (!(key in named)) {
@@ -254,6 +270,9 @@ export function resolveEffectiveTableCellFormatting(options: {
     options;
   const named = resolveTableCascade(table, styles);
   const row = table.rows[rowIndex];
+  const sourceRow = table.segmentRows?.sourceIndices[rowIndex] ?? rowIndex;
+  const rowCount =
+    table.segmentRows?.sourceTable.rows.length ?? table.rows.length;
   // `w:tblPrEx` row exceptions override the table's own properties for this
   // row's cells (borders, margins, cell spacing, indent, width, layout, jc).
   const baseTableStyle = row?.propertyExceptions
@@ -261,9 +280,9 @@ export function resolveEffectiveTableCellFormatting(options: {
     : named.tableStyle;
   const cell = row?.cells[cellIndex];
   const keys = conditionalKeys({
-    rowIndex,
+    rowIndex: sourceRow,
     columnIndex: visualColumnIndex,
-    rowCount: table.rows.length,
+    rowCount,
     columnCount,
     tableStyle: baseTableStyle,
     rowFlags: row?.conditionalStyle,
@@ -292,16 +311,14 @@ export function resolveEffectiveTableCellFormatting(options: {
     ...(baseTableStyle.defaultCellMargins?.end !== undefined
       ? { paddingEnd: baseTableStyle.defaultCellMargins.end }
       : {}),
-    ...(rowIndex === 0 && baseTableStyle.borders?.borderTop
+    ...(sourceRow === 0 && baseTableStyle.borders?.borderTop
       ? { borderTop: baseTableStyle.borders.borderTop }
-      : rowIndex > 0 && baseTableStyle.borders?.borderInsideH
+      : sourceRow > 0 && baseTableStyle.borders?.borderInsideH
         ? { borderTop: baseTableStyle.borders.borderInsideH }
         : {}),
-    ...(rowIndex === table.rows.length - 1 &&
-    baseTableStyle.borders?.borderBottom
+    ...(sourceRow === rowCount - 1 && baseTableStyle.borders?.borderBottom
       ? { borderBottom: baseTableStyle.borders.borderBottom }
-      : rowIndex < table.rows.length - 1 &&
-          baseTableStyle.borders?.borderInsideH
+      : sourceRow < rowCount - 1 && baseTableStyle.borders?.borderInsideH
         ? { borderBottom: baseTableStyle.borders.borderInsideH }
         : {}),
     ...(visualColumnIndex === 0 && baseTableStyle.borders?.borderLeft

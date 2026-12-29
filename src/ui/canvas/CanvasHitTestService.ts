@@ -15,6 +15,8 @@ import {
 } from "@/core/model.js";
 import { hitTestPlacedObjects } from "@/layoutProjection/objectScene.js";
 import { VERTICAL_HIT_WEIGHT } from "@/core/layoutConstants.js";
+import { rubyRangeAtOffset } from "@/core/document/rubyBoundaries.js";
+import type { EditorParagraphNode } from "@/core/model.js";
 import type {
   CanvasLayoutSnapshot,
   CanvasSnapshotInlineImage,
@@ -158,6 +160,7 @@ function resolveClosestOffsetInLine(
   line: CanvasSnapshotLine,
   clientX: number,
   clientY: number,
+  paragraph: EditorParagraphNode,
 ): {
   offset: number;
   score: number;
@@ -174,6 +177,7 @@ function resolveClosestOffsetInLine(
   let bestSlotTop = line.slots[0]!.top;
   let bestSlotHeight = line.slots[0]!.height;
   for (const slot of line.slots) {
+    if (rubyRangeAtOffset(paragraph, slot.offset)) continue;
     const verticalDelta =
       clientY < slot.top
         ? slot.top - clientY
@@ -211,6 +215,7 @@ function resolveClosestOffsetInParagraph(
       line,
       clientX,
       clientY,
+      paragraph.paragraph,
     );
     if (score < bestScore) {
       bestScore = score;
@@ -247,7 +252,7 @@ function resolveParagraphHit(
       const lineBottom = line.top + line.height + 2;
       if (clientY < lineTop || clientY > lineBottom) continue;
       const { offset, score, slotLeft, slotTop, slotHeight } =
-        resolveClosestOffsetInLine(line, clientX, clientY);
+        resolveClosestOffsetInLine(line, clientX, clientY, paragraph.paragraph);
       if (!bestLineHit || score < bestLineHit.score) {
         bestLineHit = {
           paragraph,

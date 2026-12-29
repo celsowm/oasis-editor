@@ -24,6 +24,12 @@ import {
   type Control,
   type ControlSpan,
 } from "./contentControlIndex.js";
+import { getDocumentParagraphs } from "@/core/model.js";
+import { stylesEqual } from "@/core/textStyle/textStyleMutations.js";
+import {
+  createEditorRunSemanticSignature,
+  getEditorRunOoxmlSource,
+} from "@/ooxml/word/sourceFragments.js";
 import {
   isFormControlEdit,
   lockedChange,
@@ -66,6 +72,59 @@ export function applyCoreContentControlEdit(
   previous: EditorState,
   proposed: EditorState,
 ): EditorState {
+  const styledRuby = new Map(
+    getDocumentParagraphs(previous.document).flatMap((paragraph) =>
+      paragraph.runs.flatMap((run) =>
+        run.kind === "ruby" && run.ruby.baseRuns
+          ? [[run.id, run] as const]
+          : [],
+      ),
+    ),
+  );
+  // Run IDs can change during formatting. Match the unchanged base within the
+  // same paragraph as a fallback, keeping all candidates: two guides can have
+  // identical bases but different outer formatting.
+  const styledRubyBases = new Map<
+    string,
+    Array<typeof styledRuby extends Map<string, infer R> ? R : never>
+  >();
+  for (const paragraph of getDocumentParagraphs(previous.document)) {
+    for (const run of paragraph.runs) {
+      if (run.kind !== "ruby" || !run.ruby.baseRuns) continue;
+      const key = JSON.stringify([paragraph.id, run.text, run.ruby.baseRuns]);
+      const candidates = styledRubyBases.get(key) ?? [];
+      candidates.push(run);
+      styledRubyBases.set(key, candidates);
+    }
+  }
+  for (const paragraph of getDocumentParagraphs(proposed.document)) {
+    for (const run of paragraph.runs) {
+      const prior = styledRuby.get(run.id);
+      const candidates =
+        run.kind === "ruby" && run.ruby.baseRuns
+          ? styledRubyBases.get(
+              JSON.stringify([paragraph.id, run.text, run.ruby.baseRuns]),
+            )
+          : undefined;
+      if (
+        run.kind === "ruby" &&
+        (prior
+          ? !stylesEqual(prior.styles, run.styles)
+          : !!candidates?.length &&
+            !candidates.some((candidate) =>
+              stylesEqual(candidate.styles, run.styles),
+            ))
+      )
+        return previous;
+      if (run.kind !== "ruby" || !run.ruby.restricted) continue;
+      const source = getEditorRunOoxmlSource(run);
+      if (
+        !source ||
+        source.semanticSignature !== createEditorRunSemanticSignature(run)
+      )
+        return previous;
+    }
+  }
   const locked = validateContentControlLocks(previous, proposed);
   if (locked === previous) return locked;
   if (contentControlProjections.has(previous.document)) return locked;

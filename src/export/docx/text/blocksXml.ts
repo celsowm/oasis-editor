@@ -174,9 +174,13 @@ function serializeTableCellBlockXml(
   styles: Record<string, EditorNamedStyle> | undefined,
 ): string {
   if (block.type === "paragraph") {
-    return serializeParagraphXml(block, context, styles, {
-      align: cell.style?.horizontalAlign,
-    });
+    return serializeParagraphXml(
+      block,
+      context,
+      styles,
+      { align: cell.style?.horizontalAlign },
+      true,
+    );
   }
   return serializeSingleBlockXml(block, context, styles);
 }
@@ -275,6 +279,7 @@ export function serializeParagraphXml(
   context: DocContext,
   styles: Record<string, EditorNamedStyle> | undefined,
   overrides?: { align?: EditorParagraphStyle["align"] },
+  inTable = false,
 ): string {
   const runs =
     paragraph.runs.length > 0
@@ -345,6 +350,7 @@ export function serializeParagraphXml(
     context.numberingInfo,
     styles,
     overrides,
+    inTable,
   );
   const paragraphProperties = mergeParagraphPropertiesOoxmlSource(
     paragraph,

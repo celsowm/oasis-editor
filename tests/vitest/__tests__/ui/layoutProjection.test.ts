@@ -12,6 +12,7 @@ import {
   createEditorTableCell,
   createEditorTableRow,
 } from "@/core/editorState.js";
+import { createDocumentProjectionContext } from "@/layoutProjection/paragraphPagination.js";
 import { buildSegmentTable } from "@/core/tableLayout.js";
 import type { EditorPageSettings } from "@/core/model.js";
 import type { ITextMeasurer, TextMeasureOptions } from "@/core/engine.js";
@@ -32,6 +33,58 @@ const A4: EditorPageSettings = {
 };
 
 describe("layout projection", () => {
+  it("keeps a linked sequence with a following table and honors exact row heights", () => {
+    const blocks = ["prefix", "heading", "intro", "caption"].map((text, i) => {
+      const p = createEditorParagraph(text);
+      p.style = {
+        lineHeight: 20,
+        lineRule: "exact",
+        spacingBefore: 0,
+        spacingAfter: 0,
+        keepWithNext: i > 0,
+      };
+      return p;
+    });
+    const row = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("a\nb\nc")]),
+    ]);
+    row.style = { height: 15, heightRule: "exact" };
+    const table = createEditorTable([row]);
+    const pages = projectBlocksLayout({
+      blocks: [...blocks, table],
+      pageSettings: A4,
+      maxPageHeight: 85,
+    });
+    expect(pages.map((p) => p.blocks.map((b) => b.sourceBlock.id))).toEqual([
+      [blocks[0]!.id],
+      [...blocks.slice(1).map((p) => p.id), table.id],
+    ]);
+    expect(pages[1]!.blocks.at(-1)!.estimatedHeight).toBe(20);
+  });
+  it("uses the larger of adjacent paragraph margins in layout and painting", () => {
+    const a = createEditorParagraph("heading");
+    const b = createEditorParagraph("body");
+    a.style = {
+      lineHeight: 20,
+      lineRule: "exact",
+      spacingBefore: 0,
+      spacingAfter: 16,
+    };
+    b.style = {
+      lineHeight: 20,
+      lineRule: "exact",
+      spacingBefore: 8,
+      spacingAfter: 0,
+    };
+    const pages = projectBlocksLayout({
+      blocks: [a, b],
+      pageSettings: A4,
+      maxPageHeight: 56,
+    });
+    expect(pages).toHaveLength(1);
+    expect(pages[0]!.height).toBe(56);
+    expect(pages[0]!.blocks[1]!.appliedSpacingBefore).toBe(0);
+  });
   describe("projectParagraphLayout", () => {
     function createFixedWidthMeasurer(charWidth: number): ITextMeasurer {
       return {
@@ -65,6 +118,18 @@ describe("layout projection", () => {
         resolveRenderedLineHeightPx: () => 16,
       };
     }
+
+    it("measures the runs on each line independently of the default style size", () => {
+      const paragraph = createEditorParagraphFromRuns([
+        { text: "small\n", styles: { fontSize: 10 } },
+        { text: "large", styles: { fontSize: 30 } },
+      ]);
+      paragraph.style = { lineHeight: 1 };
+      const lines = projectParagraphLayout(paragraph).lines;
+      expect(lines).toHaveLength(2);
+      expect(lines[0]!.height).toBeCloseTo(lines[1]!.height / 3);
+      expect(lines[1]!.top).toBeCloseTo(lines[0]!.height);
+    });
 
     it("projects a simple paragraph into a single line", () => {
       const p = createEditorParagraph("hello");
@@ -232,6 +297,33 @@ describe("layout projection", () => {
       expect(block.estimatedHeight).toBeCloseTo(lineHeights + 24, 4);
     });
 
+    it("suppresses spacing at automatic Word page breaks and retains it at manual breaks", () => {
+      const blocks = ["first", "next", "manual"].map((text) =>
+        createEditorParagraph(text),
+      );
+      for (const block of blocks) {
+        block.style = {
+          lineRule: "exact",
+          lineHeight: 20,
+          spacingBefore: 8,
+          spacingAfter: 0,
+        };
+      }
+      blocks[2]!.style!.pageBreakBefore = true;
+      const pages = projectBlocksLayout({
+        blocks,
+        pageSettings: A4,
+        maxPageHeight: 35,
+        projectionContext: createDocumentProjectionContext({
+          compatibilityMode: 15,
+        }),
+      });
+      expect(pages.map((page) => page.blocks[0]!.appliedSpacingBefore)).toEqual(
+        [8, 0, 8],
+      );
+      expect(pages.map((page) => page.height)).toEqual([28, 20, 28]);
+    });
+
     it("does not repeat spacing before on a continued paragraph segment", () => {
       const p = createEditorParagraph("word ".repeat(80));
       p.style = { spacingBefore: 24, spacingAfter: 0, widowControl: false };
@@ -380,9 +472,10 @@ describe("layout projection", () => {
 
       expect(firstBlock.estimatedHeight).toBeCloseTo(firstLineHeights, 4);
       expect(secondBlock.estimatedHeight).toBeCloseTo(secondLineHeights, 4);
+      expect(secondBlock.appliedSpacingBefore).toBe(0);
     });
 
-    it("preserves contextual spacing between different paragraph styles", () => {
+    it("retains the larger margin between different contextual paragraph styles", () => {
       const first = createEditorParagraph("first");
       first.style = {
         spacingBefore: 0,
@@ -414,10 +507,7 @@ describe("layout projection", () => {
       );
 
       expect(firstBlock.estimatedHeight).toBeCloseTo(firstLineHeights + 20, 4);
-      expect(secondBlock.estimatedHeight).toBeCloseTo(
-        secondLineHeights + 10,
-        4,
-      );
+      expect(secondBlock.estimatedHeight).toBeCloseTo(secondLineHeights, 4);
     });
 
     it("does not collapse contextual paragraph spacing across a table boundary", () => {
@@ -582,6 +672,67 @@ describe("layout projection", () => {
       );
     });
 
+    it("fills the remaining lines of a cell after a complete paragraph and counts its continuation once", () => {
+      const first = createEditorParagraph("first");
+      const second = createEditorParagraph("a\nb\nc\nd");
+      for (const p of [first, second]) {
+        p.style = {
+          lineRule: "exact",
+          lineHeight: 20,
+          spacingBefore: 0,
+          spacingAfter: 0,
+        };
+      }
+      const table = createEditorTable([
+        createEditorTableRow([createEditorTableCell([first, second])]),
+        createEditorTableRow([createEditorTableCell([first])]),
+      ]);
+      const pages = projectBlocksLayout({
+        blocks: [table],
+        pageSettings: A4,
+        maxPageHeight: 65,
+      });
+      expect(pages).toHaveLength(2);
+      const start = pages[0]!.blocks[0]!.tableSegment!;
+      expect(start.endRowCellBlockPositions?.[0]).toEqual({
+        blockIndex: 1,
+        offset: 4,
+      });
+      const continuation = pages[1]!.blocks[0]!;
+      expect(continuation.tableSegment?.startRowCellBlockPositions).toEqual(
+        start.endRowCellBlockPositions,
+      );
+      expect(continuation.tableSegment?.endRowIndex).toBe(2);
+      expect(continuation.estimatedHeight).toBeLessThanOrEqual(65);
+    });
+
+    it("moves a lone first line of a table paragraph to the next page", () => {
+      const first = createEditorParagraph("first");
+      const second = createEditorParagraph("a\nb\nc");
+      for (const block of [first, second]) {
+        block.style = {
+          lineRule: "exact",
+          lineHeight: 20,
+          spacingBefore: 0,
+          spacingAfter: 0,
+        };
+      }
+      const table = createEditorTable([
+        createEditorTableRow([createEditorTableCell([first, second])]),
+      ]);
+      const pages = projectBlocksLayout({
+        blocks: [table],
+        pageSettings: A4,
+        maxPageHeight: 45,
+      });
+      expect(pages[0]!.blocks[0]!.tableSegment?.endRowCellBlockEnds).toEqual([
+        1,
+      ]);
+      expect(
+        pages[0]!.blocks[0]!.tableSegment?.endRowCellBlockPositions,
+      ).toBeUndefined();
+    });
+
     it("splits a long table-cell paragraph across pages when the row can split", () => {
       const paragraph = createEditorParagraph(
         Array.from({ length: 80 }, (_, index) => `word${index}`).join(" "),
@@ -627,22 +778,60 @@ describe("layout projection", () => {
       );
     });
 
-    it("keeps a long single-paragraph table row together when cantSplit is true", () => {
-      const paragraph = createEditorParagraph(
-        Array.from({ length: 80 }, (_, index) => `word${index}`).join(" "),
-      );
+    it("moves a cantSplit row to a fresh page if the row fits there", () => {
+      const paragraph = createEditorParagraph("a\nb\nc");
+      paragraph.style = {
+        lineHeight: 20,
+        lineRule: "exact",
+        spacingBefore: 0,
+        spacingAfter: 0,
+      };
+      const prefix = createEditorParagraph("prefix");
       const row = createEditorTableRow([createEditorTableCell([paragraph])]);
       row.style = { cantSplit: true };
       const table = createEditorTable([row]);
 
       const pages = projectBlocksLayout({
-        blocks: [table],
+        blocks: [prefix, table],
         pageSettings: A4,
         maxPageHeight: 70,
       });
 
-      expect(pages).toHaveLength(1);
-      expect(pages[0]!.blocks[0]!.tableSegment).toBeUndefined();
+      expect(pages).toHaveLength(2);
+      expect(pages[0]!.blocks[0]!.sourceBlock).toBe(prefix);
+      expect(pages[1]!.blocks[0]!.tableSegment).toBeUndefined();
+    });
+
+    it("splits a cantSplit row taller than a full page without duplicating its content", () => {
+      const paragraph = createEditorParagraph("a\nb\nc\nd\ne\nf");
+      paragraph.style = {
+        lineHeight: 20,
+        lineRule: "exact",
+        spacingBefore: 0,
+        spacingAfter: 0,
+      };
+      const row = createEditorTableRow([createEditorTableCell([paragraph])]);
+      row.style = { cantSplit: true };
+      const table = createEditorTable([row]);
+      const pages = projectBlocksLayout({
+        blocks: [table],
+        pageSettings: A4,
+        maxPageHeight: 70,
+      });
+      expect(pages).toHaveLength(2);
+      const slices = pages.map(
+        (page) =>
+          buildSegmentTable(table, page.blocks[0]!.tableSegment!).rows[0]!
+            .cells[0]!.blocks[0]!,
+      );
+      expect(slices[1]).toMatchObject({ continuesFromPreviousSegment: true });
+      expect(
+        slices
+          .flatMap((p) =>
+            p.type === "paragraph" ? p.runs.map((r) => r.text) : [],
+          )
+          .join(""),
+      ).toBe("a\nb\nc\nd\ne\nf");
     });
 
     it("repeats the header row at the top of every continuation page", () => {

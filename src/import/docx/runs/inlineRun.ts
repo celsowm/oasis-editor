@@ -10,6 +10,7 @@ import { parseRunStyle } from "../runStyle.js";
 import { parseRunElement } from "./runElement.js";
 import { isFieldControl, type RunFields } from "./fields.js";
 import { readRunText } from "./runText.js";
+import { parseRubyRun } from "./ruby.js";
 import type { ImportedRun, RunImportContext } from "./types.js";
 
 type NativeRun = Awaited<ReturnType<typeof parseRunElement>>;
@@ -25,6 +26,11 @@ function appendNative(
     (styles ??= {}).fontFamily = sym.font;
   }
   if (inheritedLink) (styles ??= {}).link = inheritedLink;
+  if (styles?.link) {
+    // An enclosing `w:hyperlink` around the run wins over a drawing's own click.
+    if (image?.hyperlink) delete image.hyperlink;
+    if (textBox?.hyperlink) delete textBox.hyperlink;
+  }
   const markers = [
     ...(innerBookmarks ?? []).map(({ offset, marker }) => ({
       offset,
@@ -99,6 +105,40 @@ function isStructuredChild(child: XmlElement): boolean {
   );
 }
 
+function isPositionalTab(child: XmlElement): boolean {
+  return child.namespaceURI === WORD_NS && child.localName === "ptab";
+}
+
+function isLegacyPageNumber(child: XmlElement): boolean {
+  return child.namespaceURI === WORD_NS && child.localName === "pgNum";
+}
+
+function isRuby(child: XmlElement): boolean {
+  return child.namespaceURI === WORD_NS && child.localName === "ruby";
+}
+
+function parsePositionalTab(
+  child: XmlElement,
+): EditorTextStyle["positionalTab"] {
+  const alignment = getAttributeValue(child, "alignment");
+  const relativeTo = getAttributeValue(child, "relativeTo");
+  if (alignment !== "left" && alignment !== "center" && alignment !== "right")
+    return;
+  if (relativeTo !== "margin" && relativeTo !== "indent") return;
+  const leader = getAttributeValue(child, "leader");
+  return {
+    alignment,
+    relativeTo,
+    leader:
+      leader === "dot" ||
+      leader === "hyphen" ||
+      leader === "underscore" ||
+      leader === "middleDot"
+        ? leader
+        : "none",
+  };
+}
+
 interface ProjectedChild {
   child: XmlElement;
   opaque?: EditorOpaqueRunData;
@@ -112,13 +152,27 @@ function projectChildren(
     child,
     opaque: projectOpaqueRunElement(child),
   }));
-  if (!projected.some((entry) => entry.opaque)) return;
+  const containsRuby = projected.some(({ child }) => isRuby(child));
+  if (
+    !projected.some(
+      ({ child, opaque }) =>
+        opaque ||
+        isPositionalTab(child) ||
+        isLegacyPageNumber(child) ||
+        isRuby(child),
+    )
+  )
+    return;
   if (
     children.length === 1 ||
-    (!inField &&
+    ((!inField || containsRuby) &&
       projected.every(
         ({ child, opaque }) =>
           opaque ||
+          isRuby(child) ||
+          (containsRuby && isFieldControl(child)) ||
+          isLegacyPageNumber(child) ||
+          isPositionalTab(child) ||
           readRunText(child) !== undefined ||
           isStructuredChild(child),
       ))
@@ -132,6 +186,7 @@ async function appendMixed(
   element: XmlElement,
   projected: ProjectedChild[],
   context: RunImportContext,
+  fields: RunFields,
   styles?: EditorTextStyle,
 ): Promise<void> {
   let text = "";
@@ -147,6 +202,22 @@ async function appendMixed(
         text: "\uFFFC",
         opaque,
         ...(styles ? { styles: { ...styles } } : {}),
+      });
+    } else if (isFieldControl(child)) {
+      flush();
+      fields.appendControls([child], styles);
+    } else if (isRuby(child)) {
+      flush();
+      runs.push(parseRubyRun(child, element, context, styles));
+    } else if (isLegacyPageNumber(child)) {
+      flush();
+      runs.push({ text: "1", field: { type: "PAGE" }, styles });
+    } else if (isPositionalTab(child)) {
+      flush();
+      const positionalTab = parsePositionalTab(child);
+      runs.push({
+        text: "\t",
+        styles: positionalTab ? { ...styles, positionalTab } : styles,
       });
     } else if (isStructuredChild(child)) {
       flush();
@@ -192,9 +263,15 @@ export async function appendInlineRun(
       element,
       projected,
       context,
+      fields,
       inheritedLink ? { ...styles, link: inheritedLink } : styles,
     );
     return;
+  }
+  if (children.some(isRuby)) {
+    throw new Error(
+      "Cannot safely import a ruby guide mixed with unsupported run content.",
+    );
   }
   if (wordChildren.some(isFieldControl)) {
     fields.appendControls(children, styles);

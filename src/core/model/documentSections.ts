@@ -6,6 +6,7 @@
 import type { EditorDocument, EditorSection } from "./types/document.js";
 import {
   getDocumentPageSettings,
+  getLayoutPageSettings,
   normalizePageSettings,
 } from "./pageGeometry.js";
 
@@ -30,4 +31,16 @@ export function getDocumentSectionsCanonical(
 
 export function getDocumentSections(document: EditorDocument): EditorSection[] {
   return getDocumentSectionsCanonical(document);
+}
+
+export function getLayoutSections(document: EditorDocument): EditorSection[] {
+  const sections = getDocumentSections(document);
+  if (!document.settings?.gutterAtTop) return sections;
+  return sections.map((section) => ({
+    ...section,
+    pageSettings: getLayoutPageSettings(
+      section.pageSettings,
+      document.settings,
+    ),
+  }));
 }

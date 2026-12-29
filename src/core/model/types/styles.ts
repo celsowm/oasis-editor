@@ -69,6 +69,12 @@ export interface EditorTextStyle {
   numberForm?: EditorNumberForm | null;
   stylisticSet?: number | null;
   contextualAlternates?: boolean;
+  /** Word alignment tab, relative to the column margins or paragraph indents. */
+  positionalTab?: {
+    alignment: "left" | "center" | "right";
+    relativeTo: "margin" | "indent";
+    leader?: EditorTabStop["leader"];
+  };
   fontFamily?: string | null;
   fontSize?: number | null;
   color?: string | null;
@@ -105,7 +111,17 @@ export interface EditorParagraphStyle {
   styleId?: string;
   /** `w:pPr/w:numPr`: a paragraph using this style becomes a list item. */
   list?: EditorParagraphListStyle;
-  align?: "left" | "center" | "right" | "justify";
+  /** Word's w:numId=0 cancels numbering inherited from a paragraph style. */
+  suppressNumbering?: boolean;
+  align?:
+    | "left"
+    | "center"
+    | "right"
+    | "justify"
+    | "start"
+    | "end"
+    | "distribute"
+    | "thaiDistribute";
   spacingBefore?: number | null;
   spacingAfter?: number | null;
   contextualSpacing?: boolean;
@@ -119,11 +135,20 @@ export interface EditorParagraphStyle {
   lineRule?: "auto" | "exact" | "atLeast" | null;
   lineGridPitch?: number | null;
   lineGridType?: "lines" | "linesAndChars" | "snapToChars" | null;
+  /** Section character grid adjustment in 1/4096 pt. */
+  gridCharSpace?: number;
   snapToGrid?: boolean;
   indentLeft?: number | null;
   indentRight?: number | null;
   indentFirstLine?: number | null;
   indentHanging?: number | null;
+  /** OOXML character-based indents in hundredths of the paragraph em. */
+  indentChars?: {
+    left?: number;
+    right?: number;
+    firstLine?: number;
+    hanging?: number;
+  } | null;
   /** `w:mirrorIndents`: swap left/right indents on facing pages. */
   mirrorIndents?: boolean;
   shading?: string | null;
@@ -386,6 +411,8 @@ export interface EditorNamedStyle {
   /** Explicit OOXML w:customStyle, when available. */
   customStyle?: boolean;
   isDefault?: boolean;
+  /** Properties inherited from DOCX docDefaults, below table styles in the cascade. */
+  docDefaultParagraphKeys?: (keyof EditorParagraphStyle)[];
   basedOn?: string;
   nextStyle?: string;
   /** Word quick-style gallery metadata (`w:qFormat`). */

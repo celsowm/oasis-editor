@@ -578,182 +578,189 @@
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 17,
+      "line": 18,
       "role": "iconName",
       "name": "undo",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 25,
+      "line": 26,
       "role": "iconName",
       "name": "redo",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 36,
+      "line": 37,
       "role": "iconName",
       "name": "clipboardPaste",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 49,
+      "line": 50,
       "role": "iconName",
       "name": "clipboardPaste",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 57,
+      "line": 58,
       "role": "iconName",
       "name": "formatPainter",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 65,
+      "line": 66,
       "role": "iconName",
       "name": "clipboard",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 76,
+      "line": 77,
       "role": "iconName",
       "name": "formatPainter",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 87,
+      "line": 88,
       "role": "iconName",
       "name": "formatPainter",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 95,
+      "line": 96,
       "role": "iconName",
       "name": "formatPainterContinuous",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 103,
+      "line": 104,
       "role": "iconName",
       "name": "formatPainterCancel",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 114,
+      "line": 115,
       "role": "iconName",
       "name": "clipboardCut",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 123,
+      "line": 124,
       "role": "iconName",
       "name": "copy",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 132,
+      "line": 133,
       "role": "iconName",
       "name": "search",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 141,
+      "line": 142,
       "role": "iconName",
       "name": "text-select",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 180,
+      "line": 181,
       "role": "iconName",
       "name": "a-arrow-up",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 188,
+      "line": 189,
       "role": "iconName",
       "name": "a-arrow-down",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 196,
+      "line": 197,
+      "role": "iconName",
+      "name": "languages",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+      "line": 205,
       "role": "iconName",
       "name": "case-sensitive",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 255,
+      "line": 264,
       "role": "iconName",
       "name": "remove-formatting",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 265,
+      "line": 274,
       "role": "iconName",
       "name": "bold",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 273,
+      "line": 282,
       "role": "iconName",
       "name": "italic",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 286,
+      "line": 295,
       "role": "iconName",
       "name": "strikethrough",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 294,
+      "line": 303,
       "role": "iconName",
       "name": "subscript",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 302,
+      "line": 311,
       "role": "iconName",
       "name": "superscript",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 312,
+      "line": 321,
       "role": "iconName",
       "name": "fontColor",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 322,
+      "line": 331,
       "role": "iconName",
       "name": "highlight",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
-      "line": 332,
+      "line": 341,
       "role": "iconName",
       "name": "shading",
       "origin": "oasis"
@@ -1124,133 +1131,147 @@
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 50,
+      "line": 32,
       "role": "iconName",
       "name": "eye",
       "origin": "lucide"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 59,
+      "line": 41,
+      "role": "iconName",
+      "name": "eye",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 68,
+      "role": "iconName",
+      "name": "eye",
+      "origin": "lucide"
+    },
+    {
+      "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
+      "line": 77,
       "role": "iconName",
       "name": "reviewTrackChanges",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 69,
+      "line": 87,
       "role": "iconName",
       "name": "reviewMarkup",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 90,
+      "line": 108,
       "role": "iconName",
       "name": "reviewPane",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 99,
+      "line": 117,
       "role": "iconName",
       "name": "reviewAccept",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 109,
+      "line": 127,
       "role": "iconName",
       "name": "reviewReject",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 120,
+      "line": 138,
       "role": "iconName",
       "name": "reviewAcceptAll",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 129,
+      "line": 147,
       "role": "iconName",
       "name": "reviewRejectAll",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 139,
+      "line": 157,
       "role": "iconName",
       "name": "reviewPrevious",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 148,
+      "line": 166,
       "role": "iconName",
       "name": "reviewNext",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 157,
+      "line": 175,
       "role": "iconName",
       "name": "commentNew",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 167,
+      "line": 185,
       "role": "iconName",
       "name": "commentsPane",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 177,
+      "line": 195,
       "role": "iconName",
       "name": "commentReply",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 186,
+      "line": 204,
       "role": "iconName",
       "name": "commentEdit",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 195,
+      "line": 213,
       "role": "iconName",
       "name": "commentPrevious",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 204,
+      "line": 222,
       "role": "iconName",
       "name": "commentNext",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 213,
+      "line": 231,
       "role": "iconName",
       "name": "commentResolve",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 222,
+      "line": 240,
       "role": "iconName",
       "name": "commentReopen",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/presets/defaultToolbar/reviewItems.ts",
-      "line": 231,
+      "line": 249,
       "role": "iconName",
       "name": "commentDelete",
       "origin": "oasis"

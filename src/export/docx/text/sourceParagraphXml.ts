@@ -95,7 +95,7 @@ function parseGeneratedElement(
   expectedLocalName: string,
 ): XmlElement | undefined {
   const wrapper = new DOMParser().parseFromString(
-    `<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}" xmlns:r="${OFFICE_REL_NS}" xmlns:mc="${MARKUP_COMPATIBILITY_NS}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">${xml}</oasis:root>`,
+    `<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}" xmlns:r="${OFFICE_REL_NS}" xmlns:mc="${MARKUP_COMPATIBILITY_NS}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative">${xml}</oasis:root>`,
     "application/xml",
   ).documentElement as XmlElement | undefined;
   if (!wrapper) {
@@ -199,6 +199,14 @@ export function overlayEditorParagraphOnOoxmlSource(
   }
 
   const sourceRuns = collectInlineRuns(sourceParagraph);
+  // One source run can project into several runs around ruby annotations.
+  if (
+    sourceRuns.some(
+      (run) => run.getElementsByTagNameNS(WORD_NS, "ruby").length > 0,
+    )
+  ) {
+    return undefined;
+  }
   if (sourceRuns.length !== generatedRunXml.length) {
     return undefined;
   }

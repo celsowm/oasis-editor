@@ -128,6 +128,10 @@ function mergeExtensionChildrenOnly(
 }
 
 const SETTINGS_MODELED_ROOT_NAMES = new Set([
+  "hideSpellingErrors",
+  "hideGrammaticalErrors",
+  "trackRevisions",
+  "doNotTrackMoves",
   "documentProtection",
   "defaultTabStop",
   "autoHyphenation",
@@ -136,6 +140,7 @@ const SETTINGS_MODELED_ROOT_NAMES = new Set([
   "doNotHyphenateCaps",
   "evenAndOddHeaders",
   "mirrorMargins",
+  "gutterAtTop",
 ]);
 
 function mergePartialSettingsContainer(
@@ -144,14 +149,18 @@ function mergePartialSettingsContainer(
   modeledChildNames: ReadonlySet<string>,
 ): void {
   copyMissingAttributes(source, target);
+  const childKey = (child: XmlElement): string =>
+    child.namespaceURI === WORD_NS && child.localName === "compatSetting"
+      ? elementKey(child) + ":" + getAttributeByLocalName(child, "name")
+      : elementKey(child);
   const targetChildren = elementChildren(target);
   const targetByKey = new Map(
-    targetChildren.map((child) => [elementKey(child), child]),
+    targetChildren.map((child) => [childKey(child), child]),
   );
   const sourceChildren = elementChildren(source);
 
   sourceChildren.forEach((sourceChild, sourceIndex): void => {
-    const key = elementKey(sourceChild);
+    const key = childKey(sourceChild);
     const targetChild = targetByKey.get(key);
     if (targetChild) {
       copyMissingAttributes(sourceChild, targetChild);
@@ -170,7 +179,7 @@ function mergePartialSettingsContainer(
       sourceChild,
       target,
       (candidate): XmlElement | undefined =>
-        targetByKey.get(elementKey(candidate)),
+        targetByKey.get(childKey(candidate)),
     );
   });
 }
@@ -203,7 +212,14 @@ function mergeSettingsXml(sourceXml: string, rebuiltXml: string): string {
   copyMissingAttributes(sourceRoot, rebuiltRoot);
 
   const partialContainers = new Map<string, ReadonlySet<string>>([
-    ["compat", new Set(["allowSpaceOfSameStyleInTable"])],
+    [
+      "compat",
+      new Set([
+        "allowSpaceOfSameStyleInTable",
+        "adjustLineHeightInTable",
+        "doNotExpandShiftReturn",
+      ]),
+    ],
     ["footnotePr", new Set(["numFmt", "numStart", "numRestart"])],
     ["endnotePr", new Set(["numFmt", "numStart", "numRestart"])],
   ]);

@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createEditorDocument,
   createEditorParagraph,
+  createEditorParagraphFromRuns,
   createEditorStateFromDocument,
 } from "@/core/editorState.js";
 import {
   estimateStackedColumnWidth,
+  estimateStackedParagraphHeight,
+  drawStackedParagraph,
   layoutStackedGlyphs,
   projectRotatedPoint,
   projectRotatedSlot,
@@ -77,6 +80,129 @@ describe("layoutStackedGlyphs", () => {
   it("reports a positive natural column width", () => {
     const { paragraph, state } = stateWith("AB");
     expect(estimateStackedColumnWidth(paragraph, state)).toBeGreaterThan(15);
+  });
+
+  it("keeps a ruby group together and paints its reading beside upright base glyphs", () => {
+    const paragraph = createEditorParagraphFromRuns([
+      { text: "A" },
+      {
+        text: "漢字",
+        ruby: {
+          ruby: "かんじ",
+          align: "center",
+          size: 6,
+          raise: 11,
+          baseSize: 12,
+        },
+      },
+      { text: "𠮷" },
+    ]);
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const box = { x: 0, y: 0, width: 200, height: 45 };
+    const layout = layoutStackedGlyphs(paragraph, state, box, box.width);
+    expect(layout.glyphs.map((glyph) => glyph.offset)).toEqual([0, 1, 2, 3]);
+    expect(layout.glyphs[1]!.centerX).toBe(layout.glyphs[2]!.centerX);
+    expect(layout.glyphs[1]!.centerX).toBeLessThan(layout.glyphs[0]!.centerX);
+    expect(layout.readings.map((reading) => reading.char)).toEqual([
+      "か",
+      "ん",
+      "じ",
+    ]);
+    expect(layout.readings[0]!.centerX).toBeGreaterThan(
+      layout.glyphs[1]!.centerX,
+    );
+    expect(layout.readings[2]!.top).toBeGreaterThan(layout.readings[0]!.top);
+    expect(estimateStackedColumnWidth(paragraph, state)).toBeGreaterThan(20);
+    const context = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      fillText: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    drawStackedParagraph(context, paragraph, state, box, box.width);
+    expect(
+      vi.mocked(context.fillText).mock.calls.map((call) => call[0]),
+    ).toEqual(["A", "漢", "字", "𠮷", "か", "ん", "じ"]);
+  });
+
+  it("preserves individual base and reading styles in stacked text", () => {
+    const paragraph = createEditorParagraphFromRuns([
+      {
+        text: "漢字",
+        styles: { bold: true },
+        ruby: {
+          ruby: "かじ",
+          align: "center",
+          size: 6,
+          raise: 11,
+          baseSize: 12,
+          baseRuns: [
+            { text: "漢", styles: { bold: true, underline: true } },
+            { text: "字", styles: { italic: true, fontSize: 24 } },
+          ],
+          readingRuns: [
+            { text: "か", styles: { bold: true } },
+            { text: "じ", styles: { italic: true, strike: true } },
+          ],
+        },
+      },
+    ]);
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const box = { x: 0, y: 0, width: 200, height: 100 };
+    const layout = layoutStackedGlyphs(paragraph, state, box, box.width);
+    expect(
+      layout.glyphs.map((glyph) => [glyph.styles.bold, glyph.styles.italic]),
+    ).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    expect(
+      layout.readings.map((glyph) => [glyph.styles.bold, glyph.styles.italic]),
+    ).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    expect(layout.glyphs[1]!.height).toBeGreaterThan(layout.glyphs[0]!.height);
+    const context = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      fillText: vi.fn(),
+      setLineDash: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    drawStackedParagraph(context, paragraph, state, box, box.width);
+    expect(context.stroke).toHaveBeenCalledTimes(2);
+  });
+
+  it("reserves vertical space when the reading is longer than the base", () => {
+    const paragraph = createEditorParagraphFromRuns([
+      {
+        text: "漢",
+        ruby: {
+          ruby: "かんじよみ",
+          align: "center",
+          size: 12,
+          raise: 11,
+          baseSize: 12,
+        },
+      },
+    ]);
+    const state = createEditorStateFromDocument(
+      createEditorDocument([paragraph]),
+    );
+    const box = { x: 0, y: 0, width: 200, height: 1000 };
+    const layout = layoutStackedGlyphs(paragraph, state, box, box.width);
+    expect(
+      estimateStackedParagraphHeight(paragraph, state),
+    ).toBeGreaterThanOrEqual(
+      layout.readings.at(-1)!.top + 12 * (96 / 72) * 1.25,
+    );
   });
 });
 

@@ -2,6 +2,7 @@ import type {
   EditorNamedStyle,
   EditorParagraphNode,
   EditorParagraphStyle,
+  EditorTextStyle,
 } from "@/core/model.js";
 import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import { PX_PER_POINT } from "./constants.js";
@@ -64,6 +65,7 @@ export function resolveParagraphLineMetrics(
   paragraphStyle: EditorParagraphStyle,
 ): {
   lineHeight: number;
+  textHeight: (style: EditorTextStyle) => number;
   drawingHeight: (heightPx: number) => number;
 } {
   const spacing = resolveLineSpacing(paragraphStyle);
@@ -71,39 +73,21 @@ export function resolveParagraphLineMetrics(
   const lineGridPitch = paragraphStyle.lineGridPitch;
   const snapToGrid = paragraphStyle.snapToGrid !== false;
 
-  const paragraphTextStyle = resolveEffectiveTextStyleForParagraph(
-    undefined,
+  const naturalHeight = (style: EditorTextStyle): number =>
+    resolveRenderedLineHeightPx(
+      { ...style, fontSize: style.fontSize ?? fallbackFontSize },
+      multiplier,
+    ) +
+    Math.abs(style.baselineShift ?? 0) * PX_PER_POINT;
+
+  // Empty lines and inline objects use the paragraph mark's formatting.
+  // For populated lines, the composer measures only the runs on that line.
+  const markStyle = resolveEffectiveTextStyleForParagraph(
+    paragraph.runs.at(-1)?.styles,
     paragraph.style?.styleId,
     styles,
   );
-  const maxRunHeight = paragraph.runs.reduce((largest, run): number => {
-    const runTextStyle = resolveEffectiveTextStyleForParagraph(
-      run.styles,
-      paragraph.style?.styleId,
-      styles,
-    );
-    const fontSize =
-      runTextStyle.fontSize ?? paragraphTextStyle.fontSize ?? fallbackFontSize;
-    const baselineShiftPx =
-      Math.abs(runTextStyle.baselineShift ?? 0) * PX_PER_POINT;
-    const runLineHeight = resolveRenderedLineHeightPx(
-      { ...runTextStyle, fontSize },
-      multiplier,
-    );
-    return Math.max(largest, runLineHeight + baselineShiftPx);
-  }, 0);
-
-  const renderedLineHeight = Math.max(
-    resolveRenderedLineHeightPx(
-      {
-        ...paragraphTextStyle,
-        fontSize: paragraphTextStyle.fontSize ?? fallbackFontSize,
-      },
-      multiplier,
-    ),
-    maxRunHeight,
-  );
-
+  const renderedLineHeight = naturalHeight(markStyle);
   const height = applyLineRule(renderedLineHeight, spacing);
   const grid =
     snapToGrid && lineGridPitch && lineGridPitch > 0 ? lineGridPitch : 0;
@@ -116,8 +100,16 @@ export function resolveParagraphLineMetrics(
     spacing.rule === "auto" && multiplier > 1 && !grid
       ? renderedLineHeight * (1 - 1 / multiplier)
       : 0;
+  const heights = new Map<EditorTextStyle, number>();
   return {
     lineHeight: snap(height),
+    textHeight: (style): number => {
+      const cached = heights.get(style);
+      if (cached !== undefined) return cached;
+      const measured = snap(applyLineRule(naturalHeight(style), spacing));
+      heights.set(style, measured);
+      return measured;
+    },
     drawingHeight: (heightPx: number): number =>
       spacing.rule === "exact"
         ? snap(height)

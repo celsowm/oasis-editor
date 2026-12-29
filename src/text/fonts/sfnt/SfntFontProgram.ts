@@ -81,6 +81,7 @@ export class SfntFontProgram implements ParsedFontProgram {
   readonly unitsPerEm: number;
   readonly verticalMetrics;
   readonly os2VerticalMetrics;
+  readonly averageCharWidth: number | undefined;
   readonly metadata: FontMetadata;
   readonly glyphCount: number;
 
@@ -110,6 +111,10 @@ export class SfntFontProgram implements ParsedFontProgram {
     this.cmap = parseCmap(reader, cmap.offset);
 
     const os2 = directory.getTable("OS/2");
+    if (os2 && os2.length >= 4) {
+      reader.seek(os2.offset + 2);
+      this.averageCharWidth = reader.i16();
+    }
     this.os2VerticalMetrics = os2
       ? parseOs2VerticalMetrics(reader, os2.offset, os2.length)
       : null;

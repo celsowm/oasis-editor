@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoot } from "solid-js";
 import { createEditorAppState } from "@/ui/app/useEditorAppState.js";
 import { useEditorProofing } from "@/app/controllers/useEditorProofing.js";
-import { createEditorDocument, createEditorStateFromDocument } from "@/core/editorState.js";
+import {
+  createEditorDocument,
+  createEditorStateFromDocument,
+} from "@/core/editorState.js";
 import type {
   EditorDocument,
   EditorParagraphNode,
@@ -47,7 +50,9 @@ function fakeSnapshot(surfaceLeft = 0, surfaceTop = 0): CanvasLayoutSnapshot {
     top: 50,
     width: 400,
     height: 20,
-    lines: [{ startOffset: 0, endOffset: TEXT.length, top: 50, height: 20, slots }],
+    lines: [
+      { startOffset: 0, endOffset: TEXT.length, top: 50, height: 20, slots },
+    ],
   };
   return {
     surfaceRect: {
@@ -68,7 +73,7 @@ function fakeSnapshot(surfaceLeft = 0, surfaceTop = 0): CanvasLayoutSnapshot {
   } as unknown as CanvasLayoutSnapshot;
 }
 
-function createFakeProvider(): {
+function createFakeProvider(includeGrammar = false): {
   provider: ProofingControllerProvider;
   calls: ProofingCheckRequest[];
 } {
@@ -92,13 +97,27 @@ function createFakeProvider(): {
               message: "Erro ortográfico",
               suggestions: ["contestação"],
             },
+            ...(includeGrammar
+              ? [
+                  {
+                    start: 0,
+                    end: TEXT.length,
+                    kind: "grammar" as const,
+                    language: "pt-BR",
+                    message: "Erro gramatical",
+                    suggestions: [],
+                  },
+                ]
+              : []),
           ],
           coverage: request.spans.map((span) => ({
             start: span.start,
             end: span.end,
             language: span.language,
             spelling: "checked" as const,
-            grammar: "skipped" as const,
+            grammar: includeGrammar
+              ? ("checked" as const)
+              : ("skipped" as const),
             qualified: true,
           })),
           dictionaryGeneration: 7,
@@ -116,8 +135,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(options: { enabled: boolean }) {
-  const fake = createFakeProvider();
+function setup(options: { enabled: boolean; includeGrammar?: boolean }) {
+  const fake = createFakeProvider(options.includeGrammar);
   const providerFactory = vi.fn(() => fake.provider);
   const { state, commitState } = createEditorAppState({
     initialDocument: documentWith("doc-1"),
@@ -139,6 +158,53 @@ function commitDocument(
 }
 
 describe("useEditorProofing", () => {
+  it("hides each kind independently without removing issues from review", async () => {
+    const { state, commitState, config } = setup({
+      enabled: true,
+      includeGrammar: true,
+    });
+    await createRoot(async (dispose) => {
+      const session = useEditorProofing({ state, config });
+      await vi.advanceTimersByTimeAsync(0);
+      session.syncSnapshot(fakeSnapshot());
+      expect(session.annotations().map((mark) => mark.kind)).toEqual([
+        "spelling",
+        "grammar",
+      ]);
+      expect(session.issueCount()).toBe(2);
+      const setPreferences = (
+        hideSpellingErrors: boolean,
+        hideGrammaticalErrors: boolean,
+      ): void => {
+        commitState({
+          ...state,
+          document: {
+            ...state.document,
+            settings: { hideSpellingErrors, hideGrammaticalErrors },
+          },
+        });
+      };
+      setPreferences(true, false);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(session.annotations().map((mark) => mark.kind)).toEqual([
+        "grammar",
+      ]);
+      expect(session.issueCount()).toBe(2);
+      setPreferences(false, true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(session.annotations().map((mark) => mark.kind)).toEqual([
+        "spelling",
+      ]);
+      setPreferences(true, true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(session.annotations()).toEqual([]);
+      expect(session.issueCount()).toBe(2);
+      setPreferences(false, false);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(session.annotations()).toHaveLength(2);
+      dispose();
+    });
+  });
   it("does nothing when disabled: no provider, no controller, no annotations", async () => {
     const { state, config, providerFactory, fake } = setup({ enabled: false });
     await createRoot(async (dispose) => {

@@ -39,6 +39,7 @@ function countActiveSectionProperties(xml: string): number {
 export async function patchRebuiltDocxPreservingSource(
   document: EditorDocument,
   rebuiltBuffer: ArrayBuffer,
+  expandedIds?: ReadonlySet<string>,
 ): Promise<ArrayBuffer> {
   const sourcePackage = document.sourcePackage;
   if (!sourcePackage) return rebuiltBuffer;
@@ -104,8 +105,11 @@ export async function patchRebuiltDocxPreservingSource(
     (await patchRebuiltHeaderFooterRootsFromSource(sourcePackage, rebuilt)) ||
     rebuiltChanged;
   rebuiltChanged =
-    (await patchRebuiltDocumentRootFromSource(sourcePackage, rebuilt)) ||
-    rebuiltChanged;
+    (await patchRebuiltDocumentRootFromSource(
+      sourcePackage,
+      rebuilt,
+      expandedIds,
+    )) || rebuiltChanged;
 
   const rebuiltMainXml = await rebuilt
     .file(CONVENTIONAL_MAIN_DOCUMENT_PATH)

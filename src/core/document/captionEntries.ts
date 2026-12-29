@@ -11,7 +11,6 @@ import {
   sequenceOccurrenceKey,
 } from "./sequenceFields.js";
 import { createDocumentFieldContext } from "./fieldDocumentContext.js";
-import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
 
 /** Caption source for `TOC \c "Figure"` / `\a Table`: a complete, single SEQ
  * field in a plain top-level paragraph. Broken or nested fields refuse the
@@ -147,10 +146,7 @@ export function resolveCaptionPage(
     return undefined;
   const section = getDocumentSections(document)[entry.sectionIndex];
   if (!section) return undefined;
-  const label = formatSectionPageLabel(
-    facts.pageNumber,
-    section.pageNumbering?.format,
-  );
+  const label = context.pageLabel(physicalPageIndex);
   return label === undefined
     ? undefined
     : { physicalPageIndex, label: String(label) };

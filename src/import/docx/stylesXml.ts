@@ -2,6 +2,7 @@ import { DOMParser } from "@xmldom/xmldom";
 import { identifyImportedBuiltinStyle } from "@/core/model/builtinStyles.js";
 import type {
   EditorNamedStyle,
+  EditorParagraphStyle,
   EditorTableConditionalFormat,
   EditorTableStyle,
 } from "@/core/model.js";
@@ -66,17 +67,13 @@ export function parseImportedStyles(
   // 8pt sets it explicitly on a style). Pin them to 0 here so oasis's
   // blank-document default (DEFAULT_PARAGRAPH_STYLE.spacingAfter = 8px) does not
   // leak into every imported paragraph and inflate pagination.
-  const defaultParagraphStyle = pPrDefault
-    ? {
-        spacingBefore: 0,
-        spacingAfter: 0,
-        ...withDocxImplicitSingleLineHeight(
-          parseParagraphStyle(pPrDefault, theme.colors),
-        ),
-      }
-    : withDocxImplicitSingleLineHeight(
-        parseParagraphStyle(pPrDefault, theme.colors),
-      );
+  const defaultParagraphStyle = {
+    spacingBefore: 0,
+    spacingAfter: 0,
+    ...withDocxImplicitSingleLineHeight(
+      parseParagraphStyle(pPrDefault, theme.colors),
+    ),
+  };
   const defaultTextStyle = parseRunStyle(rPrDefault, theme);
   const styles: Record<string, EditorNamedStyle> = {};
   let defaultParagraphStyleId: string | undefined;
@@ -127,15 +124,19 @@ export function parseImportedStyles(
       Number.isInteger(parsedUiPriority) && parsedUiPriority >= 0
         ? parsedUiPriority
         : undefined;
-    const paragraphStyle = withDocxImplicitSingleLineHeight(
+    const paragraphStyle =
       parseParagraphStyle(
         getFirstChildByTagNameNS(styleElement, WORD_NS, "pPr"),
         theme.colors,
-      ),
-    );
+      ) ?? {};
     // A paragraph style can make list items without any direct w:numPr on the
     // paragraph. Resolve it without consuming the instance's start override.
-    if (numberingMaps && type === "paragraph" && !paragraphStyle.list) {
+    if (
+      numberingMaps &&
+      type === "paragraph" &&
+      !paragraphStyle.list &&
+      !paragraphStyle.suppressNumbering
+    ) {
       const pPr = getFirstChildByTagNameNS(styleElement, WORD_NS, "pPr");
       const listResult = parseParagraphList(pPr, numberingMaps, {
         trackInstance: false,
@@ -145,7 +146,12 @@ export function parseImportedStyles(
     }
     // `w:lvl/w:pStyle` and `w:styleLink` make the style itself a list style
     // even when it has no `w:numPr` of its own.
-    if (numberingMaps && type === "paragraph" && !paragraphStyle.list) {
+    if (
+      numberingMaps &&
+      type === "paragraph" &&
+      !paragraphStyle.list &&
+      !paragraphStyle.suppressNumbering
+    ) {
       const linked = listForStyleNumbering(id, numberingMaps);
       if (linked) paragraphStyle.list = linked.list;
     }
@@ -263,6 +269,15 @@ export function parseImportedStyles(
       uiPriority,
       semiHidden,
       unhideWhenUsed,
+      ...(isDefaultParagraph
+        ? {
+            docDefaultParagraphKeys: (
+              Object.keys(
+                defaultParagraphStyle,
+              ) as (keyof EditorParagraphStyle)[]
+            ).filter((key) => !(key in paragraphStyle)),
+          }
+        : {}),
       paragraphStyle:
         type === "paragraph" && isDefaultParagraph
           ? mergeStyles(defaultParagraphStyle, paragraphStyle)
@@ -283,7 +298,12 @@ export function parseImportedStyles(
     while (baseId && !seen.has(baseId)) {
       seen.add(baseId);
       const base = styles[baseId];
-      if (!base) break;
+      if (
+        !base ||
+        style.paragraphStyle?.suppressNumbering ||
+        base.paragraphStyle?.suppressNumbering
+      )
+        break;
       if (!style.paragraphStyle?.list && base.paragraphStyle?.list) {
         (style.paragraphStyle ??= {}).list = { ...base.paragraphStyle.list };
       }
@@ -301,6 +321,9 @@ export function parseImportedStyles(
       name: "Normal",
       type: "paragraph",
       builtinStyle: "normal",
+      docDefaultParagraphKeys: Object.keys(
+        defaultParagraphStyle,
+      ) as (keyof EditorParagraphStyle)[],
       paragraphStyle: defaultParagraphStyle,
       textStyle: defaultTextStyle,
     };

@@ -26,8 +26,8 @@ export function parseInlineImage(
 
   const widthAttr = img.getAttribute("width")?.trim() ?? "";
   const heightAttr = img.getAttribute("height")?.trim() ?? "";
-  const widthStyle = img.style.width.trim();
-  const heightStyle = img.style.height.trim();
+  const widthStyle = (img.style.width ?? "").trim();
+  const heightStyle = (img.style.height ?? "").trim();
   const widthFromStyle = widthStyle.endsWith("px")
     ? Number.parseFloat(widthStyle)
     : Number.NaN;

@@ -455,7 +455,7 @@ function createEditorCommandsControllerImpl(
   };
 
   const applyToggleTrackChangesCommand = (): void => {
-    execState(toggleTrackChanges(state));
+    execTransactional(toggleTrackChanges);
   };
 
   const applyToggleRevisionMarkupCommand = (): void => {

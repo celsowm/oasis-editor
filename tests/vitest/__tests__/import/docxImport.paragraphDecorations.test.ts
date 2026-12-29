@@ -7,9 +7,7 @@ import { getDocumentParagraphs } from "./docxTestHelpers.js";
 /**
  * Round-trip tests for the paragraph decoration properties (CJK typography,
  * RTL, legacy/positional flags, pBdr `between`/`bar`, and non-drop-cap
- * `w:framePr`). These are round-trip-only — the editor does not render them on
- * canvas/PDF — so each test asserts both the imported model field and that the
- * element survives re-export back to DOCX.
+ * `w:framePr`). Each test checks the imported model field and the exported XML.
  */
 
 const WORD_DOC_SHELL = (pPrInner: string): string =>
@@ -43,6 +41,20 @@ async function importSingleParagraph(pPrInner: string): Promise<{
 }
 
 describe("DOCX import/export: paragraph decorations", () => {
+  it.each(["start", "end", "distribute", "thaiDistribute"])(
+    "preserves w:jc=%s and explicit overrides",
+    async (align) => {
+      const { model, xml } = await importSingleParagraph(
+        `<w:jc w:val="${align}"/><w:bidi w:val="0"/><w:autoSpaceDE/><w:snapToGrid w:val="0"/>`,
+      );
+      expect(model.style?.align).toBe(align);
+      expect(xml).toContain(`<w:jc w:val="${align}"/>`);
+      expect(xml).toContain('<w:bidi w:val="0"/>');
+      expect(xml).toContain("<w:autoSpaceDE/>");
+      expect(xml).toContain('<w:snapToGrid w:val="0"/>');
+    },
+  );
+
   describe("on/off booleans (default-off)", () => {
     it("round-trips w:suppressLineNumbers", async () => {
       const { model, xml } = await importSingleParagraph(

@@ -1,5 +1,6 @@
 import {
   normalizeFamily,
+  isCourierFamily,
   resolveMetricCompatibleFamily,
 } from "@/export/pdf/fonts/officeFontAssets.js";
 import {
@@ -59,7 +60,11 @@ export function resolveCanvasFontFamily(
   if (preciseBrowserFamily) {
     families.unshift(preciseBrowserFamily);
   }
-  const generic = /serif/i.test(fontFamily ?? "") ? "serif" : "sans-serif";
+  const generic = isCourierFamily(fontFamily)
+    ? "monospace"
+    : /serif/i.test(fontFamily ?? "")
+      ? "serif"
+      : "sans-serif";
   return [...families.map(quoteFontFamily), generic].join(", ");
 }
 

@@ -24,6 +24,14 @@ function field(id:string,raw:string,cache="old"):EditorParagraphNode{
   ]};
 }
 describe("F2B DOC PROPERTY source snapshots",()=>{
+  it.each(["TITLE", "SUBJECT", "AUTHOR", "KEYWORDS", "COMMENTS"])("resolves %s and preserves property assignments", (command) => {
+    const documentProperties = { core: { [command]: "Metadata" }, custom: { [command]: "Custom" } };
+    for (const raw of [command, command + " \\* MERGEFORMAT"]) {
+      expect(evaluateFieldInstruction(raw, { documentProperties }, "cached"))
+        .toMatchObject({ status: "resolved", text: "Metadata" });
+    }
+    expect(compileFieldInstruction(command + ' "New value"')).toBeUndefined();
+  });
   it("reads unambiguous built-in core fields without interpreting XML markup",()=>{
     const xml='<cp:coreProperties xmlns:cp="'+coreNs+'" xmlns:dc="'+dc+'">'+
       '<dc:title>Processo &amp; Revisão</dc:title><dc:creator>PGE</dc:creator>'+

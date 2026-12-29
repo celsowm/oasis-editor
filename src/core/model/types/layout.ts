@@ -33,11 +33,14 @@ import type {
   EditorTabStop,
 } from "./primitives.js";
 import type { EditorTextStyle } from "./styles.js";
+import type { EditorRubyData } from "./primitives.js";
 
 export interface EditorCaretSlot {
   paragraphId: string;
   offset: number;
   left: number;
+  /** Horizontal offset of the glyph inside its grid cell, in pixels. */
+  glyphOffset?: number;
   top: number;
   height: number;
   /** Content-space typographic metrics for caret geometry (CARET-02/2.1). */
@@ -64,6 +67,7 @@ export interface EditorLayoutFragment {
   nativeChart?: EditorNativeChartData;
   nativeSmartArt?: EditorNativeSmartArtData;
   math?: EditorMathExpression;
+  ruby?: EditorRubyData;
   opaque?: EditorOpaqueRunData;
   /** Qualified, derived floating chart; never persisted in the editor model. */
   floatingChart?: FloatingNativeChart;
@@ -94,6 +98,8 @@ export interface EditorLayoutLine {
   slots: EditorCaretSlot[];
   fragments: EditorLayoutFragment[];
   availableWidth?: number;
+  /** Glyphs have individual positions that must survive text shaping and export. */
+  positionedText?: boolean;
   /** Resolved tabs keyed by document paragraph offset, not shifted screen x. */
   resolvedTabs?: Record<number, EditorResolvedTab>;
   /** Column-relative x positions of independent vertical bar decorations. */
@@ -137,6 +143,8 @@ export interface EditorLayoutBlock {
   paragraphId?: string;
   globalIndex: number;
   estimatedHeight: number;
+  /** Actual paragraph gap after contextual spacing and page breaks. */
+  appliedSpacingBefore?: number;
   /** Measured visual height for a zero-flow-height floating table. */
   floatingTableHeight?: number;
   /** Runtime collision displacement for `w:tblOverlap="never"`. */

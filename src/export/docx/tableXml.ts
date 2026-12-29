@@ -510,7 +510,12 @@ function serializeTableProperties(table: EditorTableNode): string {
     table.gridCols && table.gridCols.length > 0
       ? table.gridCols.reduce((sum, width): number => sum + width, 0)
       : undefined;
-  parts.push(serializeTableWidth(table.style?.width ?? gridWidth));
+  parts.push(
+    serializeTableWidth(
+      table.style?.width ??
+        (table.style?.layout === "autofit" ? "auto" : gridWidth),
+    ),
+  );
   if (table.style?.align) {
     parts.push(`<w:jc w:val="${table.style.align}"/>`);
   }
@@ -633,7 +638,12 @@ export function serializeTableXml(
         .map((cell, cellIndex): string => {
           const entry = tableEntriesByKey.get(`${rowIndex}:${cellIndex}`);
           const fallbackWidthPt =
-            entry && table.gridCols
+            entry &&
+            table.gridCols &&
+            !(
+              table.style?.layout === "autofit" &&
+              (table.style.width === undefined || table.style.width === "auto")
+            )
               ? table.gridCols
                   .slice(
                     entry.visualColumnIndex,

@@ -3,6 +3,7 @@ import type {
   EditorTextRun,
   EditorOpaqueRunData,
 } from "./types/nodes.js";
+import type { EditorRubyData } from "./types/primitives.js";
 import type { EditorNativeChartData } from "./types/nativeChart.js";
 import type { EditorNativeSmartArtData } from "./types/nativeSmartArt.js";
 import type { EditorMathExpression } from "./types/math.js";
@@ -108,6 +109,10 @@ export function getRunMath(
   return run.kind === "math" ? run.math : undefined;
 }
 
+export function getRunRuby(run: EditorTextRun): EditorRubyData | undefined {
+  return run.kind === "ruby" ? run.ruby : undefined;
+}
+
 export function getRunOpaque(
   run: EditorTextRun,
 ): EditorOpaqueRunData | undefined {
@@ -127,6 +132,7 @@ export interface RunVisitor<R> {
   footnoteReference(run: RunOfKind<"footnoteReference">): R;
   endnoteReference(run: RunOfKind<"endnoteReference">): R;
   sym(run: RunOfKind<"sym">): R;
+  ruby(run: RunOfKind<"ruby">): R;
   math?(run: RunOfKind<"math">): R;
 }
 
@@ -159,6 +165,8 @@ export function visitRun<R>(run: EditorTextRun, visitor: RunVisitor<R>): R {
       return visitor.image(run);
     case "sym":
       return visitor.sym(run);
+    case "ruby":
+      return visitor.ruby(run);
     case "math":
       return visitor.math
         ? visitor.math(run)

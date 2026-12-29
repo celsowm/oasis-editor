@@ -1,10 +1,21 @@
-import type { EditorParagraphNode, EditorState } from "@/core/model.js";
+import type {
+  EditorParagraphNode,
+  EditorState,
+  EditorTextStyle,
+} from "@/core/model.js";
 import {
   isInlineObjectRun,
   resolveEffectiveTextStyleForParagraph,
 } from "@/core/model.js";
 import { resolveCanvasRunPaintStyle } from "./canvasFontResolution.js";
-import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
+import { DEFAULT_FONT_SIZE_PX, PX_PER_POINT } from "@/core/units.js";
+import {
+  placeRubyReading,
+  placeStyledRubyReading,
+  segmentRubyReading,
+} from "@/ui/textMeasurement/rubyPlacement.js";
+import { rubySpanAtOffset } from "@/ui/textMeasurement/rubySpanStyles.js";
+import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
 
 /**
  * How a block of text should be painted given its OOXML flow direction.
@@ -137,6 +148,7 @@ export function estimateStackedParagraphHeight(
 ): number {
   let glyphs = 0;
   let maxFontSize = 0;
+  const rubyHeights: Array<{ baseGlyphs: number; readingHeight: number }> = [];
   for (const run of paragraph.runs) {
     if (isInlineObjectRun(run)) {
       continue;
@@ -148,16 +160,44 @@ export function estimateStackedParagraphHeight(
     );
     const fontSize = styles.fontSize ?? DEFAULT_FONT_SIZE_PX;
     maxFontSize = Math.max(maxFontSize, fontSize);
+    if (run.kind === "ruby") {
+      for (const span of run.ruby.baseRuns ?? [])
+        maxFontSize = Math.max(
+          maxFontSize,
+          resolveEffectiveTextStyleForParagraph(
+            span.styles,
+            paragraph.style?.styleId,
+            state.document.styles,
+          ).fontSize ?? DEFAULT_FONT_SIZE_PX,
+        );
+    }
     for (const char of run.text) {
       if (char !== "\n") {
         glyphs += 1;
       }
     }
+    if (run.kind === "ruby" && !run.text.includes("\n"))
+      rubyHeights.push({
+        baseGlyphs: Array.from(run.text).length,
+        readingHeight:
+          segmentRubyReading(run.ruby.ruby).length *
+          run.ruby.size *
+          PX_PER_POINT *
+          STACK_LINE_FACTOR,
+      });
   }
   if (glyphs === 0) {
     return Math.max(1, maxFontSize * STACK_LINE_FACTOR);
   }
-  return glyphs * maxFontSize * STACK_LINE_FACTOR;
+  const glyphHeight = maxFontSize * STACK_LINE_FACTOR;
+  return (
+    glyphs * glyphHeight +
+    rubyHeights.reduce(
+      (extra, ruby) =>
+        extra + Math.max(0, ruby.readingHeight - ruby.baseGlyphs * glyphHeight),
+      0,
+    )
+  );
 }
 
 /**
@@ -166,9 +206,10 @@ export function estimateStackedParagraphHeight(
  */
 export function estimateStackedColumnWidth(
   paragraph: EditorParagraphNode,
-  state: EditorState,
+  state: Pick<EditorState, "document">,
 ): number {
   let columnWidth = 0;
+  let rubyWidth = 0;
   for (const run of paragraph.runs) {
     if (isInlineObjectRun(run)) continue;
     const styles = resolveEffectiveTextStyleForParagraph(
@@ -180,8 +221,21 @@ export function estimateStackedColumnWidth(
       columnWidth,
       (styles.fontSize ?? DEFAULT_FONT_SIZE_PX) * 1.1,
     );
+    if (run.kind === "ruby") {
+      for (const span of run.ruby.baseRuns ?? [])
+        columnWidth = Math.max(
+          columnWidth,
+          (resolveEffectiveTextStyleForParagraph(
+            span.styles,
+            paragraph.style?.styleId,
+            state.document.styles,
+          ).fontSize ?? DEFAULT_FONT_SIZE_PX) * 1.1,
+        );
+    }
+    if (run.kind === "ruby")
+      rubyWidth = Math.max(rubyWidth, run.ruby.size * PX_PER_POINT * 1.1);
   }
-  return columnWidth > 0 ? columnWidth : 16;
+  return (columnWidth > 0 ? columnWidth : 16) + rubyWidth;
 }
 
 /** One upright glyph positioned within a stacked column (screen space). */
@@ -201,10 +255,20 @@ export interface StackedGlyph {
   font: string;
   /** Fill color. */
   color: string;
+  styles: EditorTextStyle;
 }
 
 export interface StackedLayout {
   glyphs: StackedGlyph[];
+  readings: Array<{
+    char: string;
+    centerX: number;
+    top: number;
+    font: string;
+    color: string;
+    styles: EditorTextStyle;
+    language?: string;
+  }>;
   /** The x edge consumed, so callers can chain paragraphs as adjacent columns. */
   endColumnRight: number;
 }
@@ -219,7 +283,7 @@ export interface StackedLayout {
  */
 export function layoutStackedGlyphs(
   paragraph: EditorParagraphNode,
-  state: EditorState,
+  state: Pick<EditorState, "document">,
   box: VerticalBox,
   startColumn: number,
   columnsRtl = true,
@@ -227,20 +291,14 @@ export function layoutStackedGlyphs(
   const startColumnRight = startColumn;
 
   // Resolve the widest font so columns have a stable width.
-  let columnWidth = 0;
-  for (const run of paragraph.runs) {
-    if (isInlineObjectRun(run)) continue;
-    const styles = resolveEffectiveTextStyleForParagraph(
-      run.styles,
-      paragraph.style?.styleId,
-      state.document.styles,
-    );
-    columnWidth = Math.max(
-      columnWidth,
-      (styles.fontSize ?? DEFAULT_FONT_SIZE_PX) * 1.1,
-    );
-  }
-  if (columnWidth <= 0) columnWidth = 16;
+  const columnWidth = estimateStackedColumnWidth(paragraph, state);
+  const rubyWidth = paragraph.runs.reduce(
+    (width, run) =>
+      run.kind === "ruby"
+        ? Math.max(width, run.ruby.size * PX_PER_POINT * 1.1)
+        : width,
+    0,
+  );
 
   let columnRight = startColumnRight;
   let columnCenter = columnsRtl
@@ -260,6 +318,7 @@ export function layoutStackedGlyphs(
   };
 
   const glyphs: StackedGlyph[] = [];
+  const readings: StackedLayout["readings"] = [];
   let offset = 0;
   for (const run of paragraph.runs) {
     if (isInlineObjectRun(run)) {
@@ -274,6 +333,114 @@ export function layoutStackedGlyphs(
     const { font, fillStyle: color } = resolveCanvasRunPaintStyle(styles);
     const glyphHeight = fontSize * STACK_LINE_FACTOR;
 
+    if (run.kind === "ruby" && !run.text.includes("\n")) {
+      const rubySize = run.ruby.size * PX_PER_POINT;
+      const readingHeight = rubySize * STACK_LINE_FACTOR;
+      const baseChars = Array.from(run.text);
+      let characterOffset = 0;
+      const baseEntries = baseChars.map((char) => {
+        const span =
+          run.ruby.baseRuns &&
+          rubySpanAtOffset(run.ruby.baseRuns, characterOffset);
+        characterOffset += char.length;
+        const glyphStyle = span
+          ? resolveEffectiveTextStyleForParagraph(
+              span.styles,
+              paragraph.style?.styleId,
+              state.document.styles,
+            )
+          : styles;
+        return {
+          char,
+          glyphStyle,
+          height:
+            (glyphStyle.fontSize ?? DEFAULT_FONT_SIZE_PX) * STACK_LINE_FACTOR,
+        };
+      });
+      const baseHeight = baseEntries.reduce(
+        (sum, entry) => sum + entry.height,
+        0,
+      );
+      const groupHeight = Math.max(
+        baseHeight,
+        segmentRubyReading(run.ruby.ruby).length * readingHeight,
+      );
+      if (y + groupHeight > box.y + box.height && y > box.y) newColumn();
+      const groupTop = y;
+      let baseTop = groupTop + (groupHeight - baseHeight) / 2;
+      if (!styles.hidden) {
+        let baseOffset = offset;
+        for (const { char, glyphStyle, height } of baseEntries) {
+          const glyphPaint = resolveCanvasRunPaintStyle(glyphStyle);
+          glyphs.push({
+            char,
+            offset: baseOffset,
+            centerX: columnCenter - rubyWidth / 2,
+            top: baseTop,
+            width: columnWidth - rubyWidth,
+            height,
+            font: glyphPaint.font,
+            color: glyphPaint.fillStyle,
+            styles: glyphStyle,
+          });
+          baseOffset += char.length;
+          baseTop += height;
+        }
+        const readingStyle = {
+          ...styles,
+          ...run.ruby.styles,
+          fontSize: rubySize,
+        };
+        const readingPaint = resolveCanvasRunPaintStyle(readingStyle);
+        const measure = (text: string): number =>
+          segmentRubyReading(text).length * readingHeight;
+        const readingPieces = run.ruby.readingRuns
+          ? placeStyledRubyReading(
+              run.ruby.readingRuns,
+              groupHeight,
+              run.ruby.align,
+              measure,
+            )
+          : placeRubyReading(
+              run.ruby.ruby,
+              groupHeight,
+              run.ruby.align,
+              measure,
+            ).map((piece) => ({ ...piece, styles: undefined }));
+        for (const piece of readingPieces) {
+          let top = groupTop + piece.x;
+          const pieceStyle = run.ruby.readingRuns
+            ? {
+                ...resolveEffectiveTextStyleForParagraph(
+                  piece.styles,
+                  paragraph.style?.styleId,
+                  state.document.styles,
+                ),
+                fontSize: rubySize,
+              }
+            : readingStyle;
+          const piecePaint = run.ruby.readingRuns
+            ? resolveCanvasRunPaintStyle(pieceStyle)
+            : readingPaint;
+          for (const char of segmentRubyReading(piece.text)) {
+            readings.push({
+              char,
+              centerX: columnCenter + (columnWidth - rubyWidth) / 2,
+              top,
+              font: piecePaint.font,
+              color: piecePaint.fillStyle,
+              styles: pieceStyle,
+              language: run.ruby.lang,
+            });
+            top += readingHeight;
+          }
+        }
+      }
+      y += groupHeight;
+      offset += run.text.length;
+      continue;
+    }
+
     for (const char of run.text) {
       if (char === "\n") {
         newColumn();
@@ -287,21 +454,23 @@ export function layoutStackedGlyphs(
         glyphs.push({
           char,
           offset,
-          centerX: columnCenter,
+          centerX: columnCenter - rubyWidth / 2,
           top: y,
           width: columnWidth,
           height: glyphHeight,
           font,
           color,
+          styles,
         });
       }
       y += glyphHeight;
-      offset += 1;
+      offset += char.length;
     }
   }
 
   return {
     glyphs,
+    readings,
     endColumnRight: columnsRtl
       ? columnRight - columnWidth
       : columnRight + columnWidth,
@@ -322,7 +491,7 @@ export function drawStackedParagraph(
   startColumn: number,
   columnsRtl = true,
 ): number {
-  const { glyphs, endColumnRight } = layoutStackedGlyphs(
+  const { glyphs, readings, endColumnRight } = layoutStackedGlyphs(
     paragraph,
     state,
     box,
@@ -337,8 +506,53 @@ export function drawStackedParagraph(
     ctx.font = glyph.font;
     ctx.fillStyle = glyph.color;
     ctx.fillText(glyph.char, glyph.centerX, glyph.top);
+    paintStackedDecorations(
+      ctx,
+      glyph.styles,
+      glyph.centerX,
+      glyph.top,
+      glyph.height,
+    );
+  }
+  for (const reading of readings) {
+    ctx.font = reading.font;
+    ctx.fillStyle = reading.color;
+    ctx.fillText(reading.char, reading.centerX, reading.top);
+    paintStackedDecorations(
+      ctx,
+      reading.styles,
+      reading.centerX,
+      reading.top,
+      (reading.styles.fontSize ?? DEFAULT_FONT_SIZE_PX) * STACK_LINE_FACTOR,
+    );
   }
   ctx.restore();
 
   return endColumnRight;
+}
+
+function paintStackedDecorations(
+  ctx: CanvasRenderingContext2D,
+  styles: EditorTextStyle,
+  centerX: number,
+  top: number,
+  height: number,
+): void {
+  for (const decoration of stackedTextDecorations(
+    styles,
+    centerX,
+    top,
+    height,
+  )) {
+    ctx.save();
+    ctx.strokeStyle = decoration.color;
+    ctx.lineWidth = decoration.width;
+    ctx.setLineDash(decoration.dash ?? []);
+    ctx.beginPath();
+    ctx.moveTo(decoration.points[0]!.x, decoration.points[0]!.y);
+    for (const point of decoration.points.slice(1))
+      ctx.lineTo(point.x, point.y);
+    ctx.stroke();
+    ctx.restore();
+  }
 }

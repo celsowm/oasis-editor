@@ -138,7 +138,7 @@ function pageHasExclusions(blocks: readonly EditorLayoutBlock[]): boolean {
 }
 
 /** Last, geometry-certified projection pass shared by Canvas and PDF.
- * Body fields retain source lengths. Shared header/footer STYLEREF fields may
+ * Body fields retain source lengths. Shared header/footer reference fields may
  * vary in display length only when both layouts occupy a single unchanged
  * line, with a separate visual-to-source offset mapping for caret geometry.
  * Model runs and cached DOCX results remain untouched. */
@@ -172,8 +172,6 @@ export function refreshProjectedFields(
   let changed = false;
   const pages = layout.pages.map((page) => {
     const fieldContext = index.forPage(page.index);
-    const section = sections[page.sectionIndex ?? 0];
-    const numberingFormat = section?.pageNumbering?.format;
     const refresh = (
       blocks: EditorLayoutBlock[] | undefined,
       story: "body" | "header" | "footer",
@@ -246,22 +244,6 @@ export function refreshProjectedFields(
         let lengthChanging = false;
         for (const candidate of candidates.get(p.id)!) {
           const { runIndex, field } = candidate;
-          if (
-            field.type === "PAGE" &&
-            !field.format &&
-            numberingFormat &&
-            numberingFormat !== "decimal"
-          )
-            continue;
-          // PAGEREF formatted labels and chapter numbering remain separate.
-          if (
-            field.type === "PAGEREF" &&
-            sections.some(
-              (s) =>
-                s.pageNumbering?.format && s.pageNumbering.format !== "decimal",
-            )
-          )
-            continue;
           const previous = texts[runIndex]!;
           const evaluated = evaluateField(
             field,
@@ -308,7 +290,9 @@ export function refreshProjectedFields(
           if (
             changesLength &&
             (body ||
-              field.type !== "STYLEREF" ||
+              (field.type !== "STYLEREF" &&
+                field.type !== "PAGE" &&
+                field.type !== "PAGEREF") ||
               !p.runs[runIndex]!.text.length ||
               old.lines.length !== 1)
           )

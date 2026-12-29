@@ -5,7 +5,10 @@ import {
   type FindOptions,
   type FindReplaceMatch,
 } from "@/app/services/FindReplaceService.js";
-import { replaceAllInDocument } from "@/core/commands/findReplace.js";
+import {
+  matchCutsRuby,
+  replaceAllInDocument,
+} from "@/core/commands/findReplace.js";
 import type { EditorState, EditorDocument } from "@/core/model.js";
 import { setSelection } from "@/core/commands/selection.js";
 import { insertTextAtSelection } from "@/core/commands/text.js";
@@ -111,6 +114,7 @@ export function useEditorFindReplace(
 
     deps.applyTransactionalState(
       (current): EditorState => {
+        if (matchCutsRuby(current.document, match)) return current;
         const stateWithSelection = setSelection(current, {
           anchor: match.anchor,
           focus: match.focus,

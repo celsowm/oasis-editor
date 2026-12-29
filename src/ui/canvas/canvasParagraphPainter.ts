@@ -10,7 +10,7 @@ import {
   resolveParagraphList,
 } from "@/core/model.js";
 import { resolveEffectiveParagraphStyle } from "@/core/model.js";
-import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
+import { DEFAULT_FONT_SIZE_PX, PX_PER_POINT } from "@/core/units.js";
 import {
   TEXT_BASELINE_RATIO,
   resolveTextAlignmentBaselineOffset,
@@ -43,6 +43,10 @@ import { getCachedCanvasImage } from "./canvasImageCache.js";
 import { resolveImageSrc } from "@/core/model.js";
 import { drawMathExpression } from "@/ui/math/mathPainter.js";
 import {
+  placeRubyReading,
+  placeStyledRubyReading,
+} from "@/ui/textMeasurement/rubyPlacement.js";
+import {
   fieldCodeHiddenOffsets,
   getFieldCodeOverlays,
 } from "@/core/document/fieldCodeDisplay.js";
@@ -63,7 +67,10 @@ import {
   resolveCanvasTextFill,
   getRenderedChar,
 } from "./paragraph/canvasTextEffects.js";
-import { drawTextDecoration } from "./paragraph/canvasTextDecoration.js";
+import {
+  drawTextDecoration,
+  drawDecorationLine,
+} from "./paragraph/canvasTextDecoration.js";
 import { drawFragmentEmphasis } from "./paragraph/canvasEmphasis.js";
 import {
   drawFloatingImagesForParagraph,
@@ -210,6 +217,7 @@ function drawTextFragment(
     }
 
     const renderedChar = getRenderedChar(char.char, styles);
+    const glyphLeft = slot.left + (slot.glyphOffset ?? 0);
     if (styles.smallCaps) {
       flushSegment();
       const previousFont = ctx.font;
@@ -217,7 +225,7 @@ function drawTextFragment(
       drawStyledText(
         ctx,
         renderedChar,
-        originX + slot.left,
+        originX + glyphLeft,
         baselineY,
         scale,
         styles,
@@ -225,12 +233,12 @@ function drawTextFragment(
       ctx.font = previousFont;
       continue;
     }
-    if (hasManualCharacterSpacing) {
+    if (hasManualCharacterSpacing || line.positionedText) {
       flushSegment();
       drawStyledText(
         ctx,
         renderedChar,
-        originX + slot.left,
+        originX + glyphLeft,
         baselineY,
         scale,
         styles,
@@ -312,7 +320,11 @@ export function drawParagraph(
     const textAlignment = paragraphStyle.textAlignment;
 
     const listPrefix =
-      line.index === 0 ? resolveListPrefix(paragraph, state.document) : "";
+      line.index === 0 &&
+      line.startOffset === 0 &&
+      !paragraph.continuesFromPreviousSegment
+        ? resolveListPrefix(paragraph, state.document)
+        : "";
     if (listPrefix) {
       const prefixStyles = resolveEffectiveTextStyleForParagraph(
         paragraph.runs[0]?.styles,
@@ -600,7 +612,7 @@ export function drawParagraph(
         }
       } else if (fragment.image && !fragment.image.floating) {
         const slot = slotByOffset.get(fragment.startOffset);
-        if (slot) {
+        if (slot && !fragment.image.hidden) {
           const src = resolveImageSrc(state.document, fragment.image.src);
           const img = getCachedCanvasImage(src, onUpdate);
           if (img.complete && img.naturalWidth > 0) {
@@ -657,7 +669,7 @@ export function drawParagraph(
         }
       } else if (fragment.textBox && !fragment.textBox.floating) {
         const slot = slotByOffset.get(fragment.startOffset);
-        if (slot) {
+        if (slot && !fragment.textBox.hidden) {
           const textBox = fragment.textBox;
           const height = resolveTextBoxRenderHeight(textBox, state, pageIndex);
           const rect = resolveInlineObjectRect({
@@ -699,23 +711,147 @@ export function drawParagraph(
           );
         }
       } else {
-        drawTextFragment(
-          ctx,
-          line,
-          fragment,
-          slotByOffset,
-          state,
-          styles,
-          originX,
-          baselineY +
-            renderMetrics.baselineOffset +
-            resolveTextAlignmentBaselineOffset(
-              textAlignment,
-              fontSize,
-              line.height,
-            ),
-          hiddenOffsets,
-        );
+        const baseRuns = fragment.ruby?.baseRuns;
+        let baseOffset = 0;
+        for (const span of baseRuns ?? [
+          { text: fragment.text, styles: fragment.styles },
+        ]) {
+          const start = baseOffset;
+          baseOffset += span.text.length;
+          const part = baseRuns
+            ? {
+                ...fragment,
+                chars: fragment.chars.filter(
+                  (char) =>
+                    char.runOffset >= start && char.runOffset < baseOffset,
+                ),
+              }
+            : fragment;
+          const partStyles = baseRuns
+            ? resolveEffectiveTextStyleForParagraph(
+                span.styles,
+                paragraph.style?.styleId,
+                state.document.styles,
+              )
+            : styles;
+          ctx.save();
+          ctx.font = resolveCanvasRunPaintStyle(partStyles).font;
+          ctx.fillStyle = resolveCanvasTextFill(
+            ctx,
+            partStyles,
+            line,
+            part,
+            originX,
+            originY,
+          );
+          drawTextFragment(
+            ctx,
+            line,
+            part,
+            slotByOffset,
+            state,
+            partStyles,
+            originX,
+            baselineY +
+              renderMetrics.baselineOffset +
+              resolveTextAlignmentBaselineOffset(
+                textAlignment,
+                fontSize,
+                line.height,
+              ),
+            hiddenOffsets,
+          );
+          ctx.restore();
+        }
+        if (fragment.ruby) {
+          const start = slotByOffset.get(fragment.startOffset);
+          const end = slotByOffset.get(fragment.endOffset);
+          if (start && end) {
+            const ruby = fragment.ruby;
+            const readingStyle = {
+              ...styles,
+              ...ruby.styles,
+              fontSize: ruby.size * PX_PER_POINT,
+            };
+            const readingPaint = resolveCanvasRunPaintStyle(readingStyle);
+            ctx.save();
+            ctx.font = readingPaint.font;
+            ctx.fillStyle = readingStyle.color ?? "#000000";
+            const pieces = ruby.readingRuns
+              ? placeStyledRubyReading(
+                  ruby.readingRuns,
+                  end.left - start.left,
+                  ruby.align,
+                  (text, spanStyle) => {
+                    ctx.font = resolveCanvasRunPaintStyle({
+                      ...resolveEffectiveTextStyleForParagraph(
+                        spanStyle,
+                        paragraph.style?.styleId,
+                        state.document.styles,
+                      ),
+                      fontSize: ruby.size * PX_PER_POINT,
+                    }).font;
+                    return ctx.measureText(text).width;
+                  },
+                )
+              : placeRubyReading(
+                  ruby.ruby,
+                  end.left - start.left,
+                  ruby.align,
+                  (text) => ctx.measureText(text).width,
+                ).map((piece) => ({ ...piece, styles: undefined }));
+            for (const piece of pieces) {
+              const pieceStyle = ruby.readingRuns
+                ? {
+                    ...resolveEffectiveTextStyleForParagraph(
+                      piece.styles,
+                      paragraph.style?.styleId,
+                      state.document.styles,
+                    ),
+                    fontSize: ruby.size * PX_PER_POINT,
+                  }
+                : readingStyle;
+              if (ruby.readingRuns) {
+                ctx.font = resolveCanvasRunPaintStyle(pieceStyle).font;
+                ctx.fillStyle = pieceStyle.color ?? "#000000";
+              }
+              const pieceX = originX + start.left + piece.x;
+              const pieceBaseline =
+                baselineY +
+                renderMetrics.baselineOffset -
+                ruby.raise * PX_PER_POINT;
+              ctx.fillText(piece.text, pieceX, pieceBaseline);
+              const pieceEnd = pieceX + ctx.measureText(piece.text).width;
+              if (pieceStyle.underline)
+                drawDecorationLine(
+                  ctx,
+                  pieceX,
+                  pieceEnd,
+                  pieceBaseline + 1,
+                  "underline",
+                  pieceStyle.underlineStyle ?? undefined,
+                  pieceStyle.underlineColor ?? undefined,
+                );
+              if (pieceStyle.strike)
+                drawDecorationLine(
+                  ctx,
+                  pieceX,
+                  pieceEnd,
+                  pieceBaseline - ruby.size * PX_PER_POINT * 0.3,
+                  "strike",
+                );
+              if (pieceStyle.doubleStrike)
+                drawDecorationLine(
+                  ctx,
+                  pieceX,
+                  pieceEnd,
+                  pieceBaseline - ruby.size * PX_PER_POINT * 0.3,
+                  "doubleStrike",
+                );
+            }
+            ctx.restore();
+          }
+        }
         if (styles.reflection) {
           drawFragmentReflection(
             ctx,
@@ -735,30 +871,50 @@ export function drawParagraph(
         }
       }
 
-      if (styles.underline) {
-        drawTextDecoration(
-          ctx,
-          line,
-          fragment,
-          originX,
-          originY,
-          "underline",
-          styles.underlineStyle ?? undefined,
-          styles.underlineColor ?? undefined,
-        );
-      }
-      if (styles.strike) {
-        drawTextDecoration(ctx, line, fragment, originX, originY, "strike");
-      }
-      if (styles.doubleStrike) {
-        drawTextDecoration(
-          ctx,
-          line,
-          fragment,
-          originX,
-          originY,
-          "doubleStrike",
-        );
+      let decorationOffset = 0;
+      for (const span of fragment.ruby?.baseRuns ?? [
+        { text: fragment.text, styles: fragment.styles },
+      ]) {
+        const start = decorationOffset;
+        decorationOffset += span.text.length;
+        const part = fragment.ruby?.baseRuns
+          ? {
+              ...fragment,
+              chars: fragment.chars.filter(
+                (char) =>
+                  char.runOffset >= start && char.runOffset < decorationOffset,
+              ),
+            }
+          : fragment;
+        const partStyles = fragment.ruby?.baseRuns
+          ? resolveEffectiveTextStyleForParagraph(
+              span.styles,
+              paragraph.style?.styleId,
+              state.document.styles,
+            )
+          : styles;
+        ctx.save();
+        if (fragment.ruby?.baseRuns)
+          ctx.fillStyle = partStyles.color ?? "#000000";
+        if (partStyles.underline) {
+          drawTextDecoration(
+            ctx,
+            line,
+            part,
+            originX,
+            originY,
+            "underline",
+            partStyles.underlineStyle ?? undefined,
+            partStyles.underlineColor ?? undefined,
+          );
+        }
+        if (partStyles.strike) {
+          drawTextDecoration(ctx, line, part, originX, originY, "strike");
+        }
+        if (partStyles.doubleStrike) {
+          drawTextDecoration(ctx, line, part, originX, originY, "doubleStrike");
+        }
+        ctx.restore();
       }
       if (styles.emphasisMark) {
         drawFragmentEmphasis(

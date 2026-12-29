@@ -95,11 +95,13 @@ export const DEFAULT_PARAGRAPH_STYLE: Required<EditorParagraphStyle> =
     lineGridPitch: null as unknown as number | null,
     lineGridType: null as unknown as
       "lines" | "linesAndChars" | "snapToChars" | null,
+    gridCharSpace: 0,
     snapToGrid: true,
     indentLeft: 0,
     indentRight: 0,
     indentFirstLine: 0,
     indentHanging: 0,
+    indentChars: null,
     mirrorIndents: false,
     shading: null as unknown as string | null,
     borderTop: null as unknown as EditorBorderStyle | null,

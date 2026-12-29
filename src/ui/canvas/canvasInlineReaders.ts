@@ -54,6 +54,7 @@ export function collectInlineImagesFromLines(options: {
         width: number;
         height: number;
         rotation?: number;
+        hidden?: boolean;
         floating?: unknown;
       };
     }>;
@@ -71,7 +72,7 @@ export function collectInlineImagesFromLines(options: {
     for (const fragment of line.fragments) {
       // Floating images are tracked separately; here we only collect images
       // that flow inline (occupy a slot in the line).
-      if (!fragment.image || fragment.image.floating) {
+      if (!fragment.image || fragment.image.floating || fragment.image.hidden) {
         continue;
       }
       const imageStartOffset = fragment.startOffset;
@@ -123,6 +124,7 @@ export function collectInlineTextBoxesFromLines(options: {
         width: number;
         height: number;
         rotation?: number;
+        hidden?: boolean;
         floating?: unknown;
       };
     }>;
@@ -141,7 +143,11 @@ export function collectInlineTextBoxesFromLines(options: {
     for (const fragment of line.fragments) {
       // Floating text boxes are tracked separately; here we only collect
       // text boxes that flow inline (occupy a slot like an inline image).
-      if (!fragment.textBox || fragment.textBox.floating) {
+      if (
+        !fragment.textBox ||
+        fragment.textBox.floating ||
+        fragment.textBox.hidden
+      ) {
         continue;
       }
       const startOffset = fragment.startOffset;

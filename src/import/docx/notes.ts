@@ -11,6 +11,7 @@ import { type DocxImportTheme } from "./theme.js";
 import { type NumberingMaps } from "./numbering.js";
 import { parseParagraphNode } from "./paragraphs.js";
 import { parseTableNode } from "./tables.js";
+import { readAlternativeChunk } from "./alternativeChunk.js";
 import { createNestedBlockParser } from "./nestedBlocks.js";
 
 /** Common body shape of a footnote/endnote (structurally identical). */
@@ -97,7 +98,11 @@ export async function parseDocxNotesXml<TNote extends DocxNoteBody>(
       if (node?.nodeType !== node.ELEMENT_NODE) continue;
       const element = node as XmlElement;
       if (element.namespaceURI !== WORD_NS) continue;
-      if (element.localName === "p") {
+      if (element.localName === "altChunk") {
+        blocks.push(
+          ...(await readAlternativeChunk(element, zip, relsMap, assets)),
+        );
+      } else if (element.localName === "p") {
         blocks.push(
           await parseParagraphNode(
             element,

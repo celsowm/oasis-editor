@@ -347,21 +347,6 @@ export function refreshBodyFieldCaches(
               field.type === "PAGEREF")
           )
             continue;
-          if (
-            field.type === "PAGE" &&
-            !field.format &&
-            section.pageNumbering?.format &&
-            section.pageNumbering.format !== "decimal"
-          )
-            continue;
-          if (
-            field.type === "PAGEREF" &&
-            currentSections.some(
-              (s) =>
-                s.pageNumbering?.format && s.pageNumbering.format !== "decimal",
-            )
-          )
-            continue;
           const language = run.styles?.language?.value?.toLowerCase();
           const locale =
             language === "pt-br"

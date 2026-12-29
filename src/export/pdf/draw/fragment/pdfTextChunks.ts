@@ -18,6 +18,7 @@ export interface TextChunkCtx {
     bold: boolean | undefined;
     italic: boolean | undefined;
     fontResourceName: string;
+    eastAsianLanguage?: string;
     characterSpacing: number;
     horizontalScale: number;
     fontFeatures: string[];

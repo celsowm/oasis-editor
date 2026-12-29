@@ -46,25 +46,21 @@ export function normalizeImportedParagraphStyle(
 
   const normalized = stripUndefined({
     styleId: style.styleId,
+    suppressNumbering: style.suppressNumbering,
     align:
-      effective.align !== defaultEffective.align ? effective.align : undefined,
-    spacingBefore:
-      effective.spacingBefore !== defaultEffective.spacingBefore
-        ? effective.spacingBefore
+      style.align !== undefined || effective.align !== defaultEffective.align
+        ? effective.align
         : undefined,
-    spacingAfter:
-      effective.spacingAfter !== defaultEffective.spacingAfter
-        ? effective.spacingAfter
-        : undefined,
+    // Direct spacing overrides the document's own styles, even when it
+    // happens to match the editor's blank-document defaults.
+    spacingBefore: style.spacingBefore,
+    spacingAfter: style.spacingAfter,
     contextualSpacing:
       style.contextualSpacing !== undefined ||
       effective.contextualSpacing !== defaultEffective.contextualSpacing
         ? effective.contextualSpacing
         : undefined,
-    lineHeight:
-      effective.lineHeight !== defaultEffective.lineHeight
-        ? effective.lineHeight
-        : undefined,
+    lineHeight: style.lineHeight,
     lineRule: effective.lineRule ?? undefined,
     lineGridPitch: style.lineGridPitch ?? undefined,
     snapToGrid:
@@ -72,6 +68,7 @@ export function normalizeImportedParagraphStyle(
       effective.snapToGrid !== defaultEffective.snapToGrid
         ? effective.snapToGrid
         : undefined,
+    indentChars: style.indentChars,
     indentLeft:
       style.indentLeft !== undefined ||
       effective.indentLeft !== defaultEffective.indentLeft
@@ -293,6 +290,15 @@ export function parseParagraphStyle(
   }
 
   const style: EditorParagraphStyle = {};
+  const numPr = getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "numPr");
+  if (
+    getAttributeValue(
+      getFirstChildByTagNameNS(numPr, WORD_NS, "numId"),
+      "val",
+    ) === "0"
+  ) {
+    style.suppressNumbering = true;
+  }
   const styleId = parseStyleIdProperty(paragraphProperties, "pStyle");
   if (styleId) {
     style.styleId = styleId;
@@ -309,20 +315,12 @@ export function parseParagraphStyle(
     justificationValue === "center" ||
     justificationValue === "right" ||
     justificationValue === "end" ||
-    justificationValue === "justify"
+    justificationValue === "justify" ||
+    justificationValue === "distribute" ||
+    justificationValue === "thaiDistribute"
   ) {
-    style.align =
-      justificationValue === "start"
-        ? "left"
-        : justificationValue === "end"
-          ? "right"
-          : (justificationValue as "left" | "center" | "right" | "justify");
-  } else if (
-    justificationValue === "both" ||
-    justificationValue === "distribute"
-  ) {
-    // Word OOXML uses "both" for full justification (both edges aligned)
-    // and "distribute" for distributed justification (a variant of justify).
+    style.align = justificationValue;
+  } else if (justificationValue === "both") {
     style.align = "justify";
   }
 
@@ -373,6 +371,14 @@ export function parseParagraphStyle(
     getAttributeValue(indent, "start") ?? getAttributeValue(indent, "left");
   const right =
     getAttributeValue(indent, "end") ?? getAttributeValue(indent, "right");
+  const chars: NonNullable<EditorParagraphStyle["indentChars"]> = {};
+  for (const key of ["left", "right", "firstLine", "hanging"] as const) {
+    const raw = getAttributeValue(indent, key + "Chars");
+    if (raw && /^-?\d+$/.test(raw) && Number.isSafeInteger(Number(raw)))
+      chars[key] = Number(raw);
+  }
+  if (chars.hanging !== undefined) delete chars.firstLine;
+  if (Object.keys(chars).length) style.indentChars = chars;
   const firstLine = getAttributeValue(indent, "firstLine");
   const hanging = getAttributeValue(indent, "hanging");
   if (left) {
@@ -475,7 +481,7 @@ export function parseParagraphStyle(
   }
 
   // ---- Paragraph decorations (CJK typography, RTL, legacy/positional) ----
-  // These are round-trip-only flags; parseOnOffProperty honors explicit
+  // parseOnOffProperty honors explicit
   // `w:val="0"`. Default-on flags (kinsoku/wordWrap/overflowPunct/autoSpace*/
   // adjustRightInd) are still captured so an explicit "off" round-trips.
   const suppressLineNumbers = parseOnOffProperty(

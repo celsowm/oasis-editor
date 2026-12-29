@@ -6,7 +6,7 @@ import {
   type Node as XmlNode,
 } from "@xmldom/xmldom";
 import type { EditorDocxSourcePackage } from "@/core/model.js";
-import { WORD_NS } from "@/export/docx/xmlUtils.js";
+import { OFFICE_REL_NS, WORD_NS } from "@/export/docx/xmlUtils.js";
 import { mergeWordPartRootExtensionsFromSource } from "./wordPartRootSourcePatcher.js";
 
 const REBUILT_MAIN_DOCUMENT_PATH = "word/document.xml";
@@ -221,7 +221,11 @@ function mergeDocumentSiblings(
   }
 }
 
-function mergeBodyExtensions(sourceXml: string, rebuiltXml: string): string {
+function mergeBodyExtensions(
+  sourceXml: string,
+  rebuiltXml: string,
+  expandedIds?: ReadonlySet<string>,
+): string {
   const sourceDocument = new DOMParser().parseFromString(
     sourceXml,
     "application/xml",
@@ -258,6 +262,12 @@ function mergeBodyExtensions(sourceXml: string, rebuiltXml: string): string {
   const opaqueKeyOccurrences = new Map<string, number>();
 
   sourceChildren.forEach((sourceChild, sourceIndex): void => {
+    if (
+      sourceChild.namespaceURI === WORD_NS &&
+      sourceChild.localName === "altChunk" &&
+      expandedIds?.has(sourceChild.getAttributeNS(OFFICE_REL_NS, "id") ?? "")
+    )
+      return;
     if (isModeledBodyWordChild(sourceChild)) {
       return;
     }
@@ -304,18 +314,20 @@ function mergeBodyExtensions(sourceXml: string, rebuiltXml: string): string {
 export function mergeDocumentRootAndBodyExtensionsFromSource(
   sourceXml: string,
   rebuiltXml: string,
+  expandedIds?: ReadonlySet<string>,
 ): string {
   const rootMerged = mergeWordPartRootExtensionsFromSource(
     sourceXml,
     rebuiltXml,
     "document",
   );
-  return mergeBodyExtensions(sourceXml, rootMerged);
+  return mergeBodyExtensions(sourceXml, rootMerged, expandedIds);
 }
 
 export async function patchRebuiltDocumentRootFromSource(
   sourcePackage: EditorDocxSourcePackage,
   rebuilt: JSZip,
+  expandedIds?: ReadonlySet<string>,
 ): Promise<boolean> {
   const sourcePart = sourcePackage.parts[sourcePackage.mainDocumentPart];
   const rebuiltEntry = rebuilt.file(REBUILT_MAIN_DOCUMENT_PATH);
@@ -326,6 +338,7 @@ export async function patchRebuiltDocumentRootFromSource(
   const mergedXml = mergeDocumentRootAndBodyExtensionsFromSource(
     sourcePart.data,
     rebuiltXml,
+    expandedIds,
   );
   if (mergedXml === rebuiltXml) {
     return false;

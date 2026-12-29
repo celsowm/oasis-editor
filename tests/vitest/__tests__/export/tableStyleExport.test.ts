@@ -10,6 +10,7 @@ import {
   createEditorTableRow,
 } from "@/core/editorState.js";
 import type { EditorNamedStyle } from "@/core/model.js";
+import { projectDocumentLayout } from "@/layoutProjection/index.js";
 
 function buildDocumentWithTableStyle() {
   const styles: Record<string, EditorNamedStyle> = {
@@ -65,6 +66,34 @@ async function readStylesXml(buffer: ArrayBuffer): Promise<string> {
 }
 
 describe("table style definition export", () => {
+  it("retains table style line spacing and direct cell overrides on export", async () => {
+    const zip = new JSZip();
+    const word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    zip.file(
+      "word/styles.xml",
+      `<w:styles xmlns:w="${word}">
+      <w:docDefaults><w:pPrDefault><w:pPr><w:spacing w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+      <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+      <w:style w:type="table" w:styleId="GridAccent"><w:name w:val="Grid Accent"/><w:pPr><w:spacing w:line="240" w:lineRule="auto"/></w:pPr></w:style>
+    </w:styles>`,
+    );
+    zip.file(
+      "word/document.xml",
+      `<w:document xmlns:w="${word}"><w:body><w:tbl><w:tblPr><w:tblStyle w:val="GridAccent"/></w:tblPr>
+      <w:tr><w:tc><w:p><w:r><w:t>Inherited</w:t></w:r></w:p></w:tc></w:tr>
+      <w:tr><w:tc><w:p><w:pPr><w:spacing w:line="480" w:lineRule="auto"/></w:pPr><w:r><w:t>Direct</w:t></w:r></w:p></w:tc></w:tr>
+    </w:tbl></w:body></w:document>`,
+    );
+    const doc = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const reopened = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(doc),
+    );
+    const height = (document: typeof doc) =>
+      projectDocumentLayout(document).pages[0]!.blocks[0]!.estimatedHeight;
+    expect(height(reopened)).toBeCloseTo(height(doc), 4);
+  });
   it("serializes a table style with tblPr and conditional tblStylePr buckets", async () => {
     const buffer = await exportEditorDocumentToDocx(
       buildDocumentWithTableStyle(),
@@ -73,7 +102,7 @@ describe("table style definition export", () => {
 
     expect(xml).toContain('<w:style w:type="table" w:styleId="GridAccent">');
     expect(xml).toContain('<w:name w:val="Grid Accent"/>');
-    expect(xml).toContain("<w:tblStyleRowBandSize w:val=\"1\"/>");
+    expect(xml).toContain('<w:tblStyleRowBandSize w:val="1"/>');
     expect(xml).toContain("<w:tblBorders>");
     expect(xml).toContain("<w:tblCellMar>");
     // Conditional buckets emitted with their type attribute.

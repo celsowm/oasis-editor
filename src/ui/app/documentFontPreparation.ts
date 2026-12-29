@@ -9,7 +9,10 @@ import {
   bumpLayoutMetricsEpoch,
   clearProjectedParagraphLayoutCache,
 } from "@/layoutProjection/index.js";
-import { preloadLayoutFonts } from "@/text/fonts/FontMetricsProvider.js";
+import {
+  preloadLayoutFonts,
+  registerEmbeddedFonts,
+} from "@/text/fonts/FontMetricsProvider.js";
 import {
   getPreciseBrowserFontFamily,
   hasPreciseFont,
@@ -55,8 +58,9 @@ const preparationLoads = new Map<
 function collectFamilies(document: EditorDocument): string[] {
   return Array.from(
     new Set(
-      Array.from(collectPdfFontFamilies(document), (family): string =>
-        normalizeFamily(family),
+      Array.from(
+        collectPdfFontFamilies(document),
+        (family): string => family?.trim() || normalizeFamily(family),
       ),
     ),
   ).sort((left, right): number => left.localeCompare(right));
@@ -103,6 +107,7 @@ export function prepareDocumentFonts(
       remoteWebFonts: options.remoteWebFonts === true,
     });
 
+    const embeddedChanged = await registerEmbeddedFonts(document.fontTable);
     const bundledChanged = await preloadLayoutFonts(families);
     const localChanged = await loadPreciseFontProgramsForFamilies(families);
     const remoteCandidates = families.filter(
@@ -118,7 +123,8 @@ export function prepareDocumentFonts(
       options.remoteWebFonts === true && remoteCandidates.length > 0
         ? await loadRemoteWebFonts(remoteCandidates)
         : false;
-    const changed = bundledChanged || localChanged || remoteChanged;
+    const changed =
+      embeddedChanged || bundledChanged || localChanged || remoteChanged;
 
     if (changed) {
       clearTextMeasureCache();
@@ -138,7 +144,7 @@ export function prepareDocumentFonts(
               ? resolveMetricCompatibleFamily(family)
               : family;
         return {
-          requested: family,
+          requested: normalizeFamily(family),
           metricFamily: resolveMetricCompatibleFamily(family),
           source,
           browserFamily,
@@ -166,7 +172,7 @@ export function prepareDocumentFonts(
     return {
       changed: false,
       families: families.map((family) => ({
-        requested: family,
+        requested: normalizeFamily(family),
         metricFamily: resolveMetricCompatibleFamily(family),
         source: "fallback" as const,
         browserFamily: null,

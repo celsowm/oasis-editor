@@ -8,6 +8,8 @@ import type {
   EditorImageFloatingLayout,
   EditorParagraphListStyle,
   EditorWrapPolygonPoint,
+  EditorDrawingRelativeSize,
+  EditorTextWarp,
 } from "@/core/model.js";
 import type { EditorListOoxmlNumberingMetadata } from "@/ooxml/word/numberingMetadata.js";
 import type { BookmarkEventsByParagraph } from "./bookmarksXml.js";
@@ -44,6 +46,7 @@ export interface NumberingDefinition {
   abstractNumId: number;
   numId: number;
   multiLevelType?: "singleLevel" | "multilevel" | "hybridMultilevel";
+  restartAfterBreak?: boolean;
   levels: NumberingLevelDefinition[];
 }
 
@@ -106,6 +109,11 @@ export interface DocContext {
     transparency?: number;
     floating?: EditorImageFloatingLayout;
     wrapPolygon?: EditorWrapPolygonPoint[];
+    hidden?: boolean;
+    decorative?: boolean;
+    hyperlink?: string;
+    relativeWidth?: EditorDrawingRelativeSize;
+    relativeHeight?: EditorDrawingRelativeSize;
   }>;
   imageMap: Map<string, string>;
   /** Generated ChartML parts for authored native charts in this story. */
@@ -119,6 +127,7 @@ export interface DocContext {
    * ids come from a dedicated counter to stay globally unique.
    */
   textBoxDocPrIds: Map<string, number>;
+  textBoxDrawingMetadata?: Map<string, TextBoxDrawingMetadata>;
   hyperlinks: Array<{ rId: string; href: string }>;
   hyperlinkMap: Map<string, string>;
   /**
@@ -145,6 +154,15 @@ export interface DocContext {
    * part contexts since paragraph ids are globally unique.
    */
   commentEventsByParagraph?: CommentEventsByParagraph;
+}
+
+export interface TextBoxDrawingMetadata {
+  hidden?: boolean;
+  decorative?: boolean;
+  hyperlink?: string;
+  relativeWidth?: EditorDrawingRelativeSize;
+  relativeHeight?: EditorDrawingRelativeSize;
+  textWarp?: EditorTextWarp;
 }
 
 export interface NumberingContext {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { createEditorParagraphFromRuns } from "@/core/editorState.js";
+import { getDocumentParagraphs, getParagraphText } from "@/core/model.js";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { attachDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
 import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
 
-const WORD_NS =
-  "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const WORD14_NS = "http://schemas.microsoft.com/office/word/2010/wordml";
 const WORD15_NS = "http://schemas.microsoft.com/office/word/2012/wordml";
 const MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006";
@@ -53,8 +53,14 @@ async function buildSourcePackage(): Promise<ArrayBuffer> {
   </w:body>
 </w:document>`,
   );
-  zip.file("customXml/opaque.xml", "<opaque><value>preserve-me</value></opaque>");
-  zip.file("word/altChunk1.html", "<html><body>Imported HTML chunk</body></html>");
+  zip.file(
+    "customXml/opaque.xml",
+    "<opaque><value>preserve-me</value></opaque>",
+  );
+  zip.file(
+    "word/altChunk1.html",
+    "<html><body>Imported HTML chunk</body></html>",
+  );
   return zip.generateAsync({ type: "arraybuffer" });
 }
 
@@ -68,7 +74,9 @@ async function importSourceBackedDocument() {
 async function exportSourceBackedDocument(
   document: Awaited<ReturnType<typeof importSourceBackedDocument>>,
 ): Promise<JSZip> {
-  return JSZip.loadAsync(await exportEditorDocumentToDocxPreservingSource(document));
+  return JSZip.loadAsync(
+    await exportEditorDocumentToDocxPreservingSource(document),
+  );
 }
 
 describe("source-backed document root preservation", () => {
@@ -105,6 +113,15 @@ describe("source-backed document root preservation", () => {
       documentXml!.indexOf("Second paragraph"),
     );
 
+    const reopened = await importDocxToEditorDocument(
+      await output.generateAsync({ type: "arraybuffer" }),
+    );
+    expect(getDocumentParagraphs(reopened).map(getParagraphText)).toEqual([
+      "Edited",
+      "Imported HTML chunk",
+      "Second paragraph",
+    ]);
+
     const relationshipsXml = await output
       .file("word/_rels/document.xml.rels")
       ?.async("string");
@@ -120,6 +137,22 @@ describe("source-backed document root preservation", () => {
     );
   });
 
+  it("writes edited chunk content once when the original chunk no longer matches", async () => {
+    const document = await importSourceBackedDocument();
+    getDocumentParagraphs(document)[1]!.runs[0]!.text = "Edited chunk";
+    const output = await exportSourceBackedDocument(document);
+    const xml = await output.file("word/document.xml")?.async("string");
+    expect(xml).not.toContain("w:altChunk");
+    const reopened = await importDocxToEditorDocument(
+      await output.generateAsync({ type: "arraybuffer" }),
+    );
+    expect(getDocumentParagraphs(reopened).map(getParagraphText)).toEqual([
+      "Original",
+      "Edited chunk",
+      "Second paragraph",
+    ]);
+  });
+
   it("anchors altChunk to the next original paraId when a new paragraph changes block count", async () => {
     const document = await importSourceBackedDocument();
     const section = document.sections?.[0];
@@ -127,7 +160,9 @@ describe("source-backed document root preservation", () => {
       throw new Error("Expected two imported body paragraphs.");
     }
 
-    const inserted = createEditorParagraphFromRuns([{ text: "Inserted paragraph" }]);
+    const inserted = createEditorParagraphFromRuns([
+      { text: "Inserted paragraph" },
+    ]);
     section.blocks.splice(1, 0, inserted);
 
     const output = await exportSourceBackedDocument(document);

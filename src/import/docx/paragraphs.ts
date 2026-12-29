@@ -22,7 +22,6 @@ import { parseRunStyle, normalizeImportedRunStyle } from "./runStyle.js";
 import {
   parseParagraphStyle,
   normalizeImportedParagraphStyle,
-  withDocxImplicitSingleLineHeight,
 } from "./paragraphStyle.js";
 import {
   type NumberingMaps,
@@ -124,7 +123,7 @@ function captureImportedParagraphSource(
   // positional source-run association is unsafe when an original w:r can
   // project into multiple runs (counts may accidentally match after skips).
   const runXml =
-    !importedRuns.some((run) => run.opaque) &&
+    !importedRuns.some((run) => run.opaque || run.ruby) &&
     collectedRunXml.length === importedRuns.length
       ? collectedRunXml
       : undefined;
@@ -172,6 +171,8 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
     };
   } else if (run.field) {
     editorRun = { ...base, kind: "field", field: { ...run.field } };
+  } else if (run.ruby) {
+    editorRun = { ...base, kind: "ruby", ruby: run.ruby };
   } else if (run.opaque) {
     editorRun = { ...base, text: "\uFFFC", kind: "opaque", opaque: run.opaque };
   } else if (run.textBox) {
@@ -243,6 +244,11 @@ function createImportedParagraph(
       paragraph.style?.styleId,
     );
   }
+  runs.forEach((run, index) => {
+    if (run.rubySourceXml && paragraph.runs[index]) {
+      setEditorRunOoxmlSource(paragraph.runs[index]!, run.rubySourceXml);
+    }
+  });
   paragraph.list = list ? { ...list } : undefined;
   paragraph.numberingRevision = numberingRevision
     ? { ...numberingRevision }
@@ -270,6 +276,7 @@ function splitRunsAtPageBreaks(runs: ImportedRun[]): {
     if (
       text.length === 0 &&
       !run.image &&
+      !run.ruby &&
       !run.textBox &&
       !run.field &&
       !run.fieldChar &&
@@ -310,6 +317,7 @@ function paragraphHasVisibleContent(runs: ImportedRun[]): boolean {
   return runs.some(
     (run) =>
       run.image ||
+      run.ruby ||
       run.textBox ||
       run.field ||
       run.fieldChar ||
@@ -350,9 +358,7 @@ export async function parseParagraphNodes(
     undefined,
     parseNestedBlocks,
   );
-  const parsedStyle = withDocxImplicitSingleLineHeight(
-    parseParagraphStyle(paragraphProperties, theme.colors),
-  );
+  const parsedStyle = parseParagraphStyle(paragraphProperties, theme.colors);
   const markRunStyle = parseRunStyle(
     getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "rPr"),
     theme,

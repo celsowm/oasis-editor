@@ -5,7 +5,6 @@ import type {
 } from "@/core/model.js";
 import { getDocumentSections, getParagraphLength } from "@/core/model.js";
 import { createDocumentFieldContext } from "./fieldDocumentContext.js";
-import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
 import type { XePage } from "./xeEntries.js";
 
 export interface XeRangePage extends XePage {
@@ -114,10 +113,7 @@ export function resolveXeBookmarkRange(
     const sectionIndex = facts.sectionNumber - 1,
       section = sections[sectionIndex];
     if (!section) return undefined;
-    const label = formatSectionPageLabel(
-      facts.pageNumber,
-      section.pageNumbering?.format,
-    );
+    const label = context.pageLabel(i);
     if (label === undefined) return undefined;
     pages.push({ physicalPageIndex: i, sectionIndex, label: String(label) });
   }

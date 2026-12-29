@@ -3,6 +3,12 @@ import JSZip from "jszip";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import { parseFontTable } from "@/import/docx/fontTable.js";
+import { getDocumentParagraphs } from "@/core/model.js";
+import { resolveMetricCompatibleFamily } from "@/export/pdf/fonts/officeFontAssets.js";
+import { readFontAssetSync } from "@/export/pdf/fonts/officeFontAssets.js";
+import { projectDocumentLayout } from "@/layoutProjection/index.js";
+import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
+import { getFontMetricsProvider } from "@/text/fonts/FontMetricsProvider.js";
 
 const FONT_TABLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -20,14 +26,18 @@ const FONT_TABLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   </w:font>
 </w:fonts>`;
 
-async function importWithFontTable(fontTableXml: string | null) {
+async function importWithFontTable(
+  fontTableXml: string | null,
+  runProperties = "",
+  fontBytes?: Uint8Array,
+) {
   const zip = new JSZip();
   zip.file(
     "word/document.xml",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:body>
-    <w:p><w:r><w:t>Body</w:t></w:r></w:p>
+    <w:p><w:r>${runProperties}<w:t>Body</w:t></w:r></w:p>
     <w:sectPr>
       <w:pgSz w:w="12240" w:h="15840"/>
       <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
@@ -38,12 +48,53 @@ async function importWithFontTable(fontTableXml: string | null) {
   if (fontTableXml !== null) {
     zip.file("word/fontTable.xml", fontTableXml);
   }
+  if (fontBytes) {
+    zip.file("word/fonts/face.ttf", fontBytes);
+    zip.file(
+      "word/_rels/fontTable.xml.rels",
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/face.ttf"/>
+    </Relationships>`,
+    );
+  }
   return importDocxToEditorDocument(
     await zip.generateAsync({ type: "arraybuffer" }),
   );
 }
 
 describe("parseFontTable", () => {
+  it("uses actual embedded faces for layout and PDF and preserves them in DOCX", async () => {
+    const table = `<w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <w:font w:name="Open Sans"><w:family w:val="swiss"/><w:embedRegular r:id="rId1"/></w:font>
+    </w:fonts>`;
+    const run = '<w:rPr><w:rFonts w:ascii="Open Sans"/></w:rPr>';
+    const data = readFontAssetSync("Arimo-Regular.woff2")!;
+    const document = await importWithFontTable(table, run, data);
+    const family =
+      getDocumentParagraphs(document)[0]!.runs[0]!.styles?.fontFamily;
+    const alias = document.fontTable?.[0]?.embedded?.alias;
+    expect(alias).toBeTruthy();
+    expect(resolveMetricCompatibleFamily(family)).toBe(alias);
+    const registry = new PdfFontRegistry();
+    registry.registerEmbeddedFonts(document.fontTable);
+    expect(registry.resolveFontFace({ fontFamily: family }).family).toBe(alias);
+    const plain = await importWithFontTable(table, run);
+    const height = (doc: typeof document) =>
+      projectDocumentLayout(doc).pages[0]!.blocks[0]!.layout!.lines[0]!.height;
+    expect(height(document)).not.toBeCloseTo(height(plain));
+    const exported = await exportEditorDocumentToDocx(document);
+    const zip = await JSZip.loadAsync(exported);
+    expect(await zip.file("word/document.xml")!.async("string")).toContain(
+      'w:ascii="Open Sans"',
+    );
+    const reopened = await importDocxToEditorDocument(exported);
+    expect(height(reopened)).toBeCloseTo(height(document));
+    expect(reopened.fontTable?.[0]?.embedded?.faces.regular?.data).toEqual(
+      document.fontTable?.[0]?.embedded?.faces.regular?.data,
+    );
+  });
+
   it("returns undefined for an absent or empty table", () => {
     expect(parseFontTable(null)).toBeUndefined();
     expect(
@@ -137,4 +188,19 @@ describe("DOCX font table round-trip", () => {
     const contentTypes = await zip.file("[Content_Types].xml")?.async("string");
     expect(contentTypes ?? "").not.toContain("fontTable");
   });
+});
+it("uses constant Courier New advances and matching PDF faces", async () => {
+  const family = '"Courier New", monospace';
+  const provider = getFontMetricsProvider();
+  for (const char of ["i", "W", " "]) {
+    expect(
+      provider.getAdvanceWidthPx(family, false, false, char.charCodeAt(0), 20),
+    ).toBe(12);
+  }
+  const registry = new PdfFontRegistry();
+  await registry.loadBundledUnicodeFaces({ families: [family] });
+  expect(
+    registry.resolveFontFace({ fontFamily: family, bold: true, italic: true })
+      .pdfResource,
+  ).toMatchObject({ kind: "base14", baseFont: "Courier-BoldOblique" });
 });

@@ -1,6 +1,8 @@
 import type { TableAutoFitMeasurer } from "@/core/commands/table.js";
 import {
   getActiveSectionIndex,
+  getLayoutPageSettings,
+  getPageContentWidth,
   type EditorParagraphNode,
   type EditorState,
 } from "@/core/model.js";
@@ -24,10 +26,9 @@ export function createTableAutoFitMeasurer(
     sections?.[getActiveSectionIndex(state)]?.pageSettings ??
     state.document.pageSettings;
   const pageWidthPx = settings
-    ? settings.width -
-      settings.margins.left -
-      settings.margins.right -
-      settings.margins.gutter
+    ? getPageContentWidth(
+        getLayoutPageSettings(settings, state.document.settings),
+      )
     : 624;
   const styles = state.document.styles;
   return {
@@ -49,7 +50,10 @@ export function createTableAutoFitMeasurer(
           measureParagraphMaxContentWidthPx(paragraph, styles),
         ),
       );
-      return { min: pxToPt(min + chrome), max: pxToPt(max + chrome) };
+      return {
+        min: pxToPt((cell.style?.noWrap ? max : min) + chrome),
+        max: pxToPt(max + chrome),
+      };
     },
   };
 }

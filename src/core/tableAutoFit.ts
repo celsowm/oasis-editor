@@ -1,3 +1,5 @@
+import type { TableCellLayoutEntry } from "./tableLayout.js";
+
 /**
  * Pure column-width distribution for Word's "AutoFit to Contents".
  *
@@ -14,6 +16,40 @@
 export interface AutoFitColumn {
   min: number;
   max: number;
+}
+
+/** Apply single-cell constraints first, then grow only the columns covered by each span. */
+export function resolveAutoFitContentWidths(
+  entries: readonly TableCellLayoutEntry[],
+  count: number,
+  available: number,
+  grid: readonly number[] | undefined,
+  spacing: number,
+  measure: (entry: TableCellLayoutEntry) => AutoFitColumn,
+): number[] {
+  const columns = Array.from({ length: count }, () => ({ min: 1, max: 1 }));
+  const ordered = [...entries].sort((a, b) => a.colSpan - b.colSpan);
+  for (const entry of ordered) {
+    const { visualColumnIndex: start, colSpan } = entry;
+    const measured = measure(entry);
+    const covered = columns.slice(start, start + colSpan);
+    const gap = (colSpan - 1) * spacing;
+    const weights = covered.map((_, index) =>
+      Math.max(0, grid?.[start + index] ?? 0),
+    );
+    const total = sum(weights);
+    for (const key of ["min", "max"] as const) {
+      const deficit =
+        measured[key] - gap - sum(covered.map((column) => column[key]));
+      if (deficit <= 0) continue;
+      covered.forEach((column, index) => {
+        column[key] +=
+          deficit * (total > 0 ? weights[index]! / total : 1 / colSpan);
+        column.max = Math.max(column.min, column.max);
+      });
+    }
+  }
+  return distributeAutoFitWidths(columns, available);
 }
 
 export function distributeAutoFitWidths(

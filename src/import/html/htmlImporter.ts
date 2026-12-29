@@ -10,7 +10,7 @@ import { importHtmlToEditorDocument } from "./importHtmlToEditorDocument.js";
  * Decodes the HTML bytes to a string, honouring a `<meta charset>` declaration
  * when present (defaulting to UTF-8).
  */
-function decodeHtml(buffer: ArrayBuffer): string {
+export function decodeHtml(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   // Probe the first chunk as UTF-8 to look for a charset hint.
   const head = new TextDecoder("utf-8").decode(bytes.subarray(0, 2048));

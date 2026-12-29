@@ -20,6 +20,7 @@ const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 const TEXT_CONTENT_NAMES = new Set([
   "t",
   "tab",
+  "ptab",
   "br",
   "cr",
   "noBreakHyphen",
@@ -31,6 +32,7 @@ const GENERATED_RUN_CONTENT_NAMES = new Set([
   "drawing",
   "pict",
   "sym",
+  "ruby",
   "fldChar",
   "instrText",
   "footnoteReference",
@@ -185,7 +187,7 @@ function patchTextRunSourceXml(
     null;
 
   const generatedRun = parseGeneratedSingleRunXml(
-    `<w:r>${serializeRunText(run.text)}</w:r>`,
+    `<w:r>${serializeRunText(run.text, run.styles?.positionalTab)}</w:r>`,
   );
   if (!generatedRun) {
     return undefined;

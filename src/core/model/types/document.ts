@@ -110,9 +110,8 @@ export interface EditorPageBorder {
 }
 
 /**
- * Page numbering settings for a section (`w:pgNumType`). Preserved for
- * round-trip; `start` is intended to seed PAGE-field numbering in a future
- * pass. The `format` string is stored verbatim from the OOXML `ST_NumberFormat`
+ * Section page numbering (`w:pgNumType`) drives PAGE, PAGEREF and TOC labels.
+ * The `format` string is stored verbatim from the OOXML `ST_NumberFormat`
  * vocabulary (decimal, upperRoman, lowerLetter, …) so uncommon values survive
  * round-trip even though the editor only renders a subset.
  */
@@ -121,7 +120,7 @@ export interface EditorPageNumbering {
   start?: number;
   /** `w:fmt` — page number format (OOXML `ST_NumberFormat` value). */
   format?: string;
-  /** `w:chapStyle` — heading style id used for chapter-based page numbers. */
+  /** `w:chapStyle` — heading level used for chapter-based page numbers. */
   chapterStyle?: string;
   /** `w:chapSep` — separator between chapter number and page number. */
   chapterSeparator?: string;
@@ -175,7 +174,7 @@ export interface EditorSection {
    * own `w:sectPr`. `nextPage` is the Word default and is omitted on export.
    */
   breakType?: EditorSectionBreakType;
-  /** `w:pgNumType` — page numbering format/start/chapter. Round-trip only. */
+  /** `w:pgNumType` — page numbering format, start and chapter. */
   pageNumbering?: EditorPageNumbering;
   /** `w:lnNumType` — line numbering in the left margin. */
   lineNumbering?: EditorLineNumbering;
@@ -190,7 +189,7 @@ export interface EditorSection {
    * Layout applies it to grid-eligible paragraphs that carry no pitch of their
    * own, so paragraphs inserted while editing (paste, split, new) snap too.
    */
-  lineGrid?: { pitch: number; type?: string | null };
+  lineGrid?: { pitch: number; type?: string | null; charSpace?: number };
   /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
@@ -202,12 +201,26 @@ export interface EditorSection {
 /**
  * One `w:font` entry from `word/fontTable.xml`: the document's declaration of a
  * font it uses, with substitution metadata. Preserved for round-trip (and as the
- * basis for future font-substitution decisions). Embedded font references
- * (`w:embedRegular`/etc.) are intentionally not modeled.
+ * basis for future font-substitution decisions).
  */
 export interface EditorFontInfo {
   /** `w:font/@w:name`: the font's primary name (e.g. "Calibri"). */
   name: string;
+  /** Namespaced to the document, so identically named fonts in different documents can coexist. */
+  embedded?: {
+    alias: string;
+    faces: Partial<
+      Record<
+        "regular" | "bold" | "italic" | "bolditalic",
+        {
+          /** Base64 of the original package part, including any DOCX font obfuscation. */
+          data: string;
+          fontKey?: string;
+          subsetted?: string;
+        }
+      >
+    >;
+  };
   /** `w:altName/@w:val`: fallback font name when `name` is unavailable. */
   altName?: string;
   /** `w:family/@w:val`: roman | swiss | modern | script | decorative | auto. */
@@ -280,8 +293,17 @@ export interface EditorDocument {
       sourceXml: string;
     };
     defaultTabStop?: number;
-    /** `w:allowSpaceOfSameStyleInTable`: contextual spacing applies in table cells. */
+    /** Hide proofing annotations without disabling checks or the review pane. */
+    hideSpellingErrors?: boolean;
+    hideGrammaticalErrors?: boolean;
+    /** Word document-level tracking preferences. */
+    trackRevisions?: boolean;
+    doNotTrackMoves?: boolean;
+    /** `w:allowSpaceOfSameStyleInTable`: keep spacing between same-style paragraphs in table cells. */
     allowSpaceOfSameStyleInTable?: boolean;
+    doNotExpandShiftReturn?: boolean;
+    /** Apply section line grids to eligible cell paragraphs. */
+    adjustLineHeightInTable?: boolean;
     /** `w:autoHyphenation`: automatically hyphenate words at line ends. */
     autoHyphenation?: boolean;
     /** `w:consecutiveHyphenLimit`: max consecutive lines ending with a hyphen (0 = unlimited). */
@@ -292,6 +314,8 @@ export interface EditorDocument {
     doNotHyphenateCaps?: boolean;
     /** `w:mirrorMargins`: even pages swap the left and right margins (the gutter moves inside). */
     mirrorMargins?: boolean;
+    /** Move the section's binding gutter from the inside edge to the top. */
+    gutterAtTop?: boolean;
     /**
      * `w:compatSetting[@w:name="compatibilityMode"]` (Word 2013+ = 15). Layout
      * only: from 15 on, justified lines may shrink their spaces to fit more text.

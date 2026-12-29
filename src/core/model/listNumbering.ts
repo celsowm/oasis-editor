@@ -3,6 +3,8 @@ import type { EditorDocument } from "./types/document.js";
 import type { EditorBlockNode, EditorParagraphNode } from "./types/nodes.js";
 import type { EditorParagraphListStyle } from "./types/primitives.js";
 import { getDocumentParagraphs } from "./documentIndex.js";
+import { getDocumentSections } from "./documentSections.js";
+import { collectSectionParagraphs } from "./paragraphWalker.js";
 import { assertNever } from "../assertNever.js";
 import { formatNumberValue } from "@/core/format/numberFormat.js";
 import { resolveNumberingLocale } from "@/core/format/resolveNumberingLocale.js";
@@ -39,6 +41,7 @@ function normalizeBulletGlyph(glyph: string): string {
 }
 
 interface ListCounterState {
+  section: number;
   counters: number[];
   /** Levels already counted in this instance; distinguishes "first" from 0. */
   initialized: Set<number>;
@@ -92,7 +95,7 @@ function resolveStyleList(
   const style =
     styles[styleId] ??
     Object.values(styles).find((candidate) => candidate.id === styleId);
-  if (!style) return undefined;
+  if (!style || style.paragraphStyle?.suppressNumbering) return undefined;
   return (
     style.paragraphStyle?.list ?? resolveStyleList(style.basedOn, styles, seen)
   );
@@ -103,7 +106,9 @@ export function resolveParagraphList(
   paragraph: EditorParagraphNode,
   styles?: Record<string, EditorNamedStyle>,
 ): EditorParagraphListStyle | undefined {
-  return paragraph.list ?? resolveStyleList(paragraph.style?.styleId, styles);
+  if (paragraph.list) return paragraph.list;
+  if (paragraph.style?.suppressNumbering) return undefined;
+  return resolveStyleList(paragraph.style?.styleId, styles);
 }
 
 export function buildListLabels(
@@ -113,8 +118,16 @@ export function buildListLabels(
   const labels = new Map<string, string>();
   const states = new Map<string, ListCounterState>();
   const effectiveLocale = locale ?? resolveNumberingLocale(document);
+  const sections = getDocumentSections(document);
+  const sectionStarts = new Set<EditorParagraphNode>();
+  for (const section of sections.slice(1)) {
+    const first = collectSectionParagraphs(section)[0];
+    if (first) sectionStarts.add(first);
+  }
+  let sectionIndex = 0;
 
   for (const paragraph of collectNumberingParagraphs(document)) {
+    if (sectionStarts.has(paragraph)) sectionIndex++;
     const list = resolveParagraphList(paragraph, document.styles);
     if (!list) continue;
     const level = Math.max(0, list.level ?? 0);
@@ -134,6 +147,7 @@ export function buildListLabels(
     // Lists created by the editor retain the historical document-wide counters.
     const key = list.instanceId ? `instance:${list.instanceId}` : "legacy";
     const state = states.get(key) ?? {
+      section: sectionIndex,
       counters: [],
       initialized: new Set<number>(),
       startValues: new Map<number, number>(),
@@ -142,6 +156,13 @@ export function buildListLabels(
     };
     states.set(key, state);
     const metadata = getEditorListOoxmlNumberingMetadata(list);
+    if (metadata?.restartAfterBreak && state.section !== sectionIndex) {
+      state.section = sectionIndex;
+      state.initialized.clear();
+      state.counters = state.counters.map(
+        (_, index) => state.startValues.get(index) ?? 1,
+      );
+    }
     if (metadata?.restartAfterLevel !== undefined) {
       state.restartAfter.set(level, metadata.restartAfterLevel);
     } else if (level > 0 && !state.restartAfter.has(level)) {
@@ -188,7 +209,7 @@ export function buildListLabels(
         ? list.startAt
         : state.initialized.has(level)
           ? state.counters[level]! + 1
-          : 1;
+          : (state.startValues.get(level) ?? 1);
     state.initialized.add(level);
     if (typeof list.startAt === "number")
       state.startValues.set(level, list.startAt);

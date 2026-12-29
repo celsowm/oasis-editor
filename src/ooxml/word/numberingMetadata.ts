@@ -12,6 +12,8 @@ export interface EditorListOoxmlNumberingMetadata {
   importedKind: EditorParagraphListStyle["kind"];
   /** `w:lvlRestart/@w:val`. Zero means never restart. */
   restartAfterLevel?: number;
+  /** Restart this list instance at a section boundary. */
+  restartAfterBreak?: boolean;
   /** `w:pStyle/@w:val` associated with this numbering level. */
   paragraphStyleId?: string;
   /** `w:abstractNum/w:numStyleLink/@w:val`. */

@@ -13,6 +13,9 @@ export interface MeasuredChar {
   char: string;
   offset: number;
   width: number;
+  /** Added between scripts. Omitted where a line breaks at this boundary. */
+  scriptGap?: number;
+  glyphOffset?: number;
   /**
    * Height (px) of the inline object (image/text box) this char stands in for,
    * so the line can grow to fit it. Undefined for normal text and floating
@@ -20,6 +23,7 @@ export interface MeasuredChar {
    */
   objectHeight?: number;
   isMath?: boolean;
+  rubyGroup?: string;
   /**
    * Effective text style of the run this char belongs to (shared reference).
    * Used by automatic hyphenation to measure the hyphen glyph and resolve the
@@ -47,4 +51,5 @@ export interface TextMeasureOptions {
    * by up to 20% to fit more text (never on lines with tabs).
    */
   justifySpaceShrink?: boolean;
+  expandSoftBreaks?: boolean;
 }

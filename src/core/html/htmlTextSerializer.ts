@@ -7,6 +7,7 @@ import { resolveImageSrc } from "@/core/model.js";
 import { escapeHtml } from "./htmlEscape.js";
 import { isAllowedHtmlHref } from "./safeHtmlHref.js";
 import { getPrimaryTextLanguage, textRunStylesToCss } from "./styleCss.js";
+import { encodeRubyClipboardSpans } from "./rubyClipboard.js";
 
 function textLanguageToHtmlAttributes(
   language: EditorTextStyle["language"],
@@ -87,6 +88,33 @@ export function serializeTextRunToHtml(
   }
   if (style?.link && isAllowedHtmlHref(style.link)) {
     html = `<a href="${escapeHtml(style.link)}">${html}</a>`;
+  }
+  if (run.kind === "ruby") {
+    const ruby = run.ruby;
+    const spans = encodeRubyClipboardSpans(ruby, run.text, run.styles);
+    const spanAttribute = spans
+      ? ` data-oasis-spans="${escapeHtml(spans)}"`
+      : "";
+    const renderSpans = (runs: NonNullable<typeof ruby.baseRuns>): string =>
+      runs
+        .map((span) =>
+          serializeTextRunToHtml(
+            { id: "", kind: "text", text: span.text, styles: span.styles },
+            document,
+          ),
+        )
+        .join("");
+    if (ruby.baseRuns && spans) html = renderSpans(ruby.baseRuns);
+    const readingCss = textRunStylesToCss(
+      ruby.readingRuns && spans ? undefined : ruby.styles,
+    );
+    const readingStyle = readingCss ? ` style="${escapeHtml(readingCss)}"` : "";
+    const lang = ruby.lang ? ` lang="${escapeHtml(ruby.lang)}"` : "";
+    const reading =
+      ruby.readingRuns && spans
+        ? renderSpans(ruby.readingRuns)
+        : escapeHtml(ruby.ruby);
+    html = `<ruby data-oasis-align="${escapeHtml(String(ruby.align))}" data-oasis-size="${escapeHtml(String(ruby.size))}" data-oasis-raise="${escapeHtml(String(ruby.raise))}" data-oasis-base-size="${escapeHtml(String(ruby.baseSize))}"${spanAttribute}><rb>${html}</rb><rt${readingStyle}${lang}>${reading}</rt></ruby>`;
   }
   return html;
 }

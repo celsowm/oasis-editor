@@ -1,5 +1,6 @@
 import {
   getDocumentPageSettings,
+  getLayoutPageSettings,
   getPageContentWidth,
   type EditorDocument,
 } from "@/core/model.js";
@@ -24,7 +25,9 @@ export function getMaxInlineImageWidth(
   paragraphId?: string,
   activeSectionIndex: number = 0,
 ): number {
-  const pageMax = getPageContentWidth(getDocumentPageSettings(document));
+  const pageMax = getPageContentWidth(
+    getLayoutPageSettings(getDocumentPageSettings(document), document.settings),
+  );
   if (!paragraphId) {
     return pageMax;
   }

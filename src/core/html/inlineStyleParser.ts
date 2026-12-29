@@ -54,22 +54,22 @@ function parseFontAndColor(
   style: CSSStyleDeclaration,
   result: EditorTextStyle,
 ): void {
-  const fontFamily = style.fontFamily.trim();
+  const fontFamily = (style.fontFamily ?? "").trim();
   if (fontFamily) {
     result.fontFamily = fontFamily;
   }
 
-  const fontSize = absoluteCssLengthToPx(style.fontSize);
+  const fontSize = absoluteCssLengthToPx(style.fontSize ?? "");
   if (fontSize !== undefined) {
     result.fontSize = fontSize;
   }
 
-  const color = style.color.trim();
+  const color = (style.color ?? "").trim();
   if (color) {
     result.color = color;
   }
 
-  const backgroundColor = style.backgroundColor.trim();
+  const backgroundColor = (style.backgroundColor ?? "").trim();
   if (backgroundColor) {
     result.highlight = backgroundColor;
   }
@@ -93,7 +93,7 @@ function parseTextDecoration(
   style: CSSStyleDeclaration,
   result: EditorTextStyle,
 ): void {
-  const textDecoration = style.textDecoration.toLowerCase();
+  const textDecoration = (style.textDecoration ?? "").toLowerCase();
   if (textDecoration.includes("underline")) {
     result.underline = true;
     const decorationStyle = style.textDecorationStyle?.toLowerCase();
@@ -126,26 +126,26 @@ function parseTextShape(
   style: CSSStyleDeclaration,
   result: EditorTextStyle,
 ): void {
-  const fontWeight = style.fontWeight.trim();
+  const fontWeight = (style.fontWeight ?? "").trim();
   if (fontWeight === "bold" || Number.parseInt(fontWeight, 10) >= 600) {
     result.bold = true;
   }
 
-  const fontStyle = style.fontStyle.trim();
+  const fontStyle = (style.fontStyle ?? "").trim();
   if (fontStyle === "italic") {
     result.italic = true;
   }
-  if (style.display.trim().toLowerCase() === "none") {
+  if ((style.display ?? "").trim().toLowerCase() === "none") {
     result.hidden = true;
   }
-  if (style.textTransform.trim().toLowerCase() === "uppercase") {
+  if ((style.textTransform ?? "").trim().toLowerCase() === "uppercase") {
     result.allCaps = true;
   }
-  if (style.fontVariant.trim().toLowerCase().includes("small-caps")) {
+  if ((style.fontVariant ?? "").trim().toLowerCase().includes("small-caps")) {
     result.smallCaps = true;
   }
 
-  const letterSpacing = style.letterSpacing.trim();
+  const letterSpacing = (style.letterSpacing ?? "").trim();
   if (letterSpacing.endsWith("pt")) {
     const parsed = Number.parseFloat(letterSpacing);
     if (Number.isFinite(parsed)) {
@@ -153,7 +153,7 @@ function parseTextShape(
     }
   }
 
-  const fontStretch = style.fontStretch.trim();
+  const fontStretch = (style.fontStretch ?? "").trim();
   if (fontStretch.endsWith("%")) {
     const parsed = Number.parseFloat(fontStretch);
     if (Number.isFinite(parsed) && parsed > 0) {
@@ -166,7 +166,7 @@ function parseOpenTypeVariants(
   style: CSSStyleDeclaration,
   result: EditorTextStyle,
 ): void {
-  const ligatures = style.fontVariantLigatures.trim().toLowerCase();
+  const ligatures = (style.fontVariantLigatures ?? "").trim().toLowerCase();
   if (ligatures === "none") {
     result.ligatures = "none";
   } else if (ligatures.includes("historical")) {
@@ -182,7 +182,7 @@ function parseOpenTypeVariants(
     result.ligatures = "contextual";
   }
 
-  const numeric = style.fontVariantNumeric.trim().toLowerCase();
+  const numeric = (style.fontVariantNumeric ?? "").trim().toLowerCase();
   if (numeric.includes("proportional-nums")) {
     result.numberSpacing = "proportional";
   } else if (numeric.includes("tabular-nums")) {
@@ -194,7 +194,9 @@ function parseOpenTypeVariants(
     result.numberForm = "oldStyle";
   }
 
-  const featureSettings = style.fontFeatureSettings.trim().toLowerCase();
+  const featureSettings = (style.fontFeatureSettings ?? "")
+    .trim()
+    .toLowerCase();
   const stylisticSet = featureSettings.match(
     /["']ss(0[1-9]|1[0-9]|20)["']\s+1/,
   );
@@ -218,7 +220,7 @@ function parseBaseline(
     result.subscript = true;
   }
 
-  const verticalAlign = style.verticalAlign.trim();
+  const verticalAlign = (style.verticalAlign ?? "").trim();
   if (verticalAlign.endsWith("pt")) {
     const parsed = Number.parseFloat(verticalAlign);
     if (Number.isFinite(parsed)) {

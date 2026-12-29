@@ -3525,11 +3525,17 @@
     {
       "id": "home.phoneticGuide",
       "wordcraftCommand": "format.phonetic",
-      "status": "missing",
-      "exposure": "missing",
-      "semantics": "missing",
-      "persistence": "unverified",
-      "notes": "Phonetic Guide: No phonetic-guide command or editor dialog is exposed in the default app. Font selection and text styling do not add ruby/phonetic annotations."
+      "oasisCommand": "setPhoneticGuide",
+      "status": "menu-only",
+      "exposure": "menu-only",
+      "semantics": "partial",
+      "persistence": "partial",
+      "uiPath": "Home > Font > Phonetic Guide panel",
+      "uiEvidence": {
+        "file": "src/ui/components/Toolbar/presets/defaultToolbar/homeItems.ts",
+        "token": "editor-toolbar-phonetic-guide"
+      },
+      "notes": "Creates, edits and removes horizontal guides over a compatible selection. DOCX tests cover multiple guides and preserved complex markup; a WordCraft/PDF visual smoke comparison was performed with available fonts. Browser interaction, vertical composition and controlled font-metrics comparison remain unverified."
     },
     {
       "id": "home.encloseCharacters",

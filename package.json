@@ -133,7 +133,9 @@
     "hyphenation.pt": "^0.2.1",
     "hypher": "^0.2.5",
     "jszip": "^3.10.2",
+    "linkedom": "^0.18.12",
     "lucide": "^1.47.0",
+    "postal-mime": "^4.1.4",
     "solid-js": "^1.9.15"
   }
 }

@@ -1,10 +1,15 @@
 import type {
+  EditorDrawingRelativeSize,
   EditorImageBorder,
   EditorImageFloatingLayout,
   EditorWrapPolygonPoint,
 } from "@/core/model.js";
 import type { DocContext } from "@/export/docx/docxTypes.js";
-import { escapeXml } from "@/export/docx/xmlUtils.js";
+import {
+  DECORATIVE_EXT_URI,
+  DECORATIVE_NS,
+  escapeXml,
+} from "@/export/docx/xmlUtils.js";
 import {
   EMU_PER_PT,
   OOXML_PERCENT_DENOMINATOR,
@@ -140,6 +145,39 @@ function buildAnchorWrapXml(
   }
 }
 
+function buildDocPrXml(options: {
+  docPrId: number;
+  docPrName: string;
+  altAttr: string;
+  hidden?: boolean;
+  decorative?: boolean;
+  linkRId?: string;
+}): string {
+  const name = escapeXml(options.docPrName);
+  const hiddenAttr = options.hidden ? ' hidden="1"' : "";
+  const open = `<wp:docPr id="${options.docPrId}" name="${name}"${options.altAttr}${hiddenAttr}`;
+  if (!options.linkRId && !options.decorative) {
+    return `${open}/>`;
+  }
+  const linkXml = options.linkRId
+    ? `<a:hlinkClick r:id="${escapeXml(options.linkRId)}"/>`
+    : "";
+  const decorativeXml = options.decorative
+    ? `<a:extLst><a:ext uri="${DECORATIVE_EXT_URI}"><adec:decorative xmlns:adec="${DECORATIVE_NS}" val="1"/></a:ext></a:extLst>`
+    : "";
+  return `${open}>${linkXml}${decorativeXml}</wp:docPr>`;
+}
+
+function buildRelativeSizeXml(
+  tag: "wp14:sizeRelH" | "wp14:sizeRelV",
+  shareTag: "wp14:pctWidth" | "wp14:pctHeight",
+  rel: EditorDrawingRelativeSize | undefined,
+): string {
+  if (!rel) return "";
+  const pct = Math.max(0, Math.min(1_000_000, Math.trunc(rel.pct)));
+  return `<${tag} relativeFrom="${escapeXml(rel.from)}"><${shareTag}>${pct}</${shareTag}></${tag}>`;
+}
+
 export function buildDrawingContainerXml(options: {
   cx: number;
   cy: number;
@@ -149,11 +187,23 @@ export function buildDrawingContainerXml(options: {
   altAttr: string;
   graphicXml: string;
   wrapPolygon?: EditorWrapPolygonPoint[];
+  hidden?: boolean;
+  decorative?: boolean;
+  linkRId?: string;
+  relativeWidth?: EditorDrawingRelativeSize;
+  relativeHeight?: EditorDrawingRelativeSize;
 }): string {
   const { cx, cy, floating, docPrId, docPrName, altAttr, graphicXml } = options;
-  const name = escapeXml(docPrName);
+  const docPrXml = buildDocPrXml({
+    docPrId,
+    docPrName,
+    altAttr,
+    hidden: options.hidden,
+    decorative: options.decorative,
+    linkRId: options.linkRId,
+  });
   if (!floating) {
-    return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${docPrId}" name="${name}"${altAttr}/>${graphicXml}</wp:inline></w:drawing>`;
+    return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${docPrXml}${graphicXml}</wp:inline></w:drawing>`;
   }
 
   const distT = floating.distT ?? 0;
@@ -175,7 +225,18 @@ export function buildDrawingContainerXml(options: {
     floating.wrapText,
     options.wrapPolygon,
   );
-  return `<w:drawing><wp:anchor distT="${distT}" distB="${distB}" distL="${distL}" distR="${distR}" simplePos="${buildAnchorBool(floating.simplePos, false)}" relativeHeight="${floating.relativeHeight ?? 0}" behindDoc="${buildAnchorBool(floating.behindDoc, false)}" locked="${buildAnchorBool(floating.locked, false)}" layoutInCell="${buildAnchorBool(floating.layoutInCell, true)}" allowOverlap="${buildAnchorBool(floating.allowOverlap, true)}"><wp:simplePos x="0" y="0"/>${positionH}${positionV}<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${wrap}<wp:docPr id="${docPrId}" name="${name}"${altAttr}/>${graphicXml}</wp:anchor></w:drawing>`;
+  const relativeSizeXml =
+    buildRelativeSizeXml(
+      "wp14:sizeRelH",
+      "wp14:pctWidth",
+      options.relativeWidth,
+    ) +
+    buildRelativeSizeXml(
+      "wp14:sizeRelV",
+      "wp14:pctHeight",
+      options.relativeHeight,
+    );
+  return `<w:drawing><wp:anchor distT="${distT}" distB="${distB}" distL="${distL}" distR="${distR}" simplePos="${buildAnchorBool(floating.simplePos, false)}" relativeHeight="${floating.relativeHeight ?? 0}" behindDoc="${buildAnchorBool(floating.behindDoc, false)}" locked="${buildAnchorBool(floating.locked, false)}" layoutInCell="${buildAnchorBool(floating.layoutInCell, true)}" allowOverlap="${buildAnchorBool(floating.allowOverlap, true)}"><wp:simplePos x="0" y="0"/>${positionH}${positionV}<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${wrap}${docPrXml}${graphicXml}${relativeSizeXml}</wp:anchor></w:drawing>`;
 }
 
 export function buildDrawingXml(
@@ -183,6 +244,7 @@ export function buildDrawingXml(
   docPrId: number,
   altAttr: string,
   picXml: string,
+  linkRId?: string,
 ): string {
   return buildDrawingContainerXml({
     cx: img.cx,
@@ -193,5 +255,10 @@ export function buildDrawingXml(
     altAttr,
     graphicXml: picXml,
     wrapPolygon: img.wrapPolygon,
+    hidden: img.hidden,
+    decorative: img.decorative,
+    linkRId,
+    relativeWidth: img.relativeWidth,
+    relativeHeight: img.relativeHeight,
   });
 }

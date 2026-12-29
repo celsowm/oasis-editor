@@ -11,6 +11,7 @@ import {
   updateMathRun,
 } from "@/core/commands/text.js";
 import { replaceAllInDocument } from "@/core/commands/findReplace.js";
+import { toggleProofingVisibility } from "@/core/commands/proofingVisibility.js";
 import { insertSpecialCharacter } from "@/core/commands/specialChar.js";
 import {
   getNoteOptions,
@@ -77,6 +78,10 @@ import type { TextCaseMode } from "@/core/commands/text.js";
 import { markupOptionsSnapshot } from "@/core/commands/reviewMarkup.js";
 import type { EssentialsFormattingCapability } from "@/plugins/internal/essentialsCapabilities.js";
 import type { EditorMathExpression } from "@/core/model.js";
+import {
+  getPhoneticGuideTarget,
+  setPhoneticGuide,
+} from "@/core/commands/phoneticGuide.js";
 import { togglePreciseFontMode } from "../localFontAccess.js";
 import type { CreateEditorEssentialsPluginOptions } from "./types.js";
 
@@ -103,6 +108,16 @@ export function buildEssentialsFormatting(
   };
 
   return {
+    phoneticGuideTarget: () => getPhoneticGuideTarget(options.state()),
+    setPhoneticGuide: (payload): boolean => {
+      if (options.isReadOnly()) return false;
+      const current = options.state();
+      const next = setPhoneticGuide(current, payload);
+      if (next === current) return false;
+      options.applyTransactionalState(() => next);
+      options.focusInput();
+      return true;
+    },
     formatPainterOnce: options.formatPainter.armOnce,
     formatPainterContinuous: options.formatPainter.armContinuous,
     cancelFormatPainter: (): boolean => {
@@ -452,6 +467,24 @@ export function buildEssentialsFormatting(
     },
     isTrackChangesEnabled: (): boolean =>
       Boolean(options.state().trackChangesEnabled),
+    areSpellingMarksVisible: (): boolean =>
+      !options.state().document.settings?.hideSpellingErrors,
+    areGrammarMarksVisible: (): boolean =>
+      !options.state().document.settings?.hideGrammaticalErrors,
+    toggleSpellingMarks: (): true => {
+      options.applyTransactionalState((state) =>
+        toggleProofingVisibility(state, "spelling"),
+      );
+      options.focusInput();
+      return true;
+    },
+    toggleGrammarMarks: (): true => {
+      options.applyTransactionalState((state) =>
+        toggleProofingVisibility(state, "grammar"),
+      );
+      options.focusInput();
+      return true;
+    },
     areMarginsVisible: (): boolean => Boolean(options.state().showMargins),
     areParagraphMarksVisible: (): boolean =>
       Boolean(options.state().showParagraphMarks),

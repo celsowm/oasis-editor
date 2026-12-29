@@ -6,6 +6,7 @@ import type {
 } from "@/core/model.js";
 import {
   WORD_NS,
+  WORD15_NS,
   getChildrenByTagNameNS,
   getFirstChildByTagNameNS,
   getAttributeValue,
@@ -56,6 +57,7 @@ export interface NumberingMaps {
    * `w:numPr`, so an abstract definition may borrow another abstract's levels.
    */
   abstractAliases: Map<string, string>;
+  restartAfterBreak: Set<string>;
   /**
    * Paragraph style → numbering reference. Filled from `w:lvl/w:pStyle` and
    * `w:abstractNum/w:styleLink`, so a paragraph that only names a style still
@@ -260,6 +262,7 @@ export function parseNumbering(
     numToAbstractId: new Map(),
     abstractStyleLinks: new Map(),
     abstractAliases: new Map(),
+    restartAfterBreak: new Set(),
     styleNumbering: new Map(),
     abstractMultiLevelType: new Map(),
     parsedPictureBullets: new Map(),
@@ -283,6 +286,14 @@ export function parseNumbering(
   )) {
     const abstractId = getAttributeValue(abstractNum, "abstractNumId");
     if (!abstractId) continue;
+    if (
+      ["1", "on", "true"].includes(
+        abstractNum.getAttributeNS(WORD15_NS, "restartNumberingAfterBreak") ??
+          "",
+      )
+    ) {
+      maps.restartAfterBreak.add(abstractId);
+    }
     const multiLevelType = getAttributeValue(
       getFirstChildByTagNameNS(abstractNum, WORD_NS, "multiLevelType"),
       "val",
@@ -477,6 +488,12 @@ function buildListForNumbering(
   const multiLevelType = resolvedAbstractId
     ? numberingMaps.abstractMultiLevelType.get(resolvedAbstractId)
     : undefined;
+  const restartAfterBreak = Boolean(
+    (originalAbstractId &&
+      numberingMaps.restartAfterBreak.has(originalAbstractId)) ||
+    (resolvedAbstractId &&
+      numberingMaps.restartAfterBreak.has(resolvedAbstractId)),
+  );
   // `singleLevel` definitions have one effective level; a stray deeper ilvl
   // still renders with level 0 instead of an empty definition.
   if (multiLevelType === "singleLevel") safeLevel = 0;
@@ -540,9 +557,11 @@ function buildListForNumbering(
     effective.restartAfterLevel !== undefined ||
     effective.paragraphStyleId ||
     styleLinks ||
+    restartAfterBreak ||
     multiLevelType
   ) {
     setEditorListOoxmlNumberingMetadata(list, {
+      ...(restartAfterBreak ? { restartAfterBreak } : {}),
       ...(sourceNumId !== undefined ? { sourceNumId } : {}),
       ...(sourceAbstractNumId !== undefined ? { sourceAbstractNumId } : {}),
       ...(effective.rawFormat ? { format: effective.rawFormat } : {}),
@@ -574,7 +593,7 @@ export function listForStyleNumbering(
   | { list: EditorParagraphListStyle; indent?: NumberingLevel["indent"] }
   | undefined {
   const reference = numberingMaps.styleNumbering.get(styleId);
-  if (!reference) return undefined;
+  if (!reference || reference.numId === "0") return undefined;
   return buildListForNumbering(reference.numId, reference.ilvl, numberingMaps, {
     trackInstance: false,
   });
@@ -615,7 +634,7 @@ export function parseParagraphList(
     numId = reference.numId;
     ilvlRaw = String(reference.ilvl);
   }
-  if (!numId) return undefined;
+  if (!numId || numId === "0") return undefined;
   const level = Number.parseInt(ilvlRaw, 10);
   const safeLevel = Number.isFinite(level) ? Math.max(0, level) : 0;
   return buildListForNumbering(numId, safeLevel, numberingMaps, options);

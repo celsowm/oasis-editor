@@ -54,6 +54,7 @@ export type ValueParagraphStyleKey =
   | "indentRight"
   | "indentFirstLine"
   | "indentHanging"
+  | "indentChars"
   | "mirrorIndents"
   | "lineRule"
   | "contextualSpacing"

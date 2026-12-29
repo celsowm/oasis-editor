@@ -1,4 +1,5 @@
 import { replaceInlineContentControlText } from "@/core/document/inlineContentControlEdit.js";
+import { snapRubyOffset } from "@/core/document/rubyBoundaries.js";
 import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
 import { validateContentControlLocks } from "@/core/document/contentControlTransactions.js";
 import {
@@ -52,7 +53,10 @@ export function getFocusParagraph(state: EditorState): {
   const paragraph = paragraphs[index];
   const focus = paragraphOffsetToPosition(
     paragraph,
-    positionToParagraphOffset(paragraph, state.selection.focus),
+    snapRubyOffset(
+      paragraph,
+      positionToParagraphOffset(paragraph, state.selection.focus),
+    ),
   );
   return {
     paragraph,

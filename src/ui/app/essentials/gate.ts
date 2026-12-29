@@ -82,6 +82,7 @@ const RUN_FORMATTING_COMMANDS: ReadonlySet<OasisBuiltinCommand> = new Set([
   "setFontFamily",
   "setProofingLanguage",
   "setFontSize",
+  "setPhoneticGuide",
   "increaseFontSize",
   "decreaseFontSize",
   "growFont1",

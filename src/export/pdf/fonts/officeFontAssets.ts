@@ -105,31 +105,49 @@ export function normalizeFamily(fontFamily: string | null | undefined): string {
   return firstFamily && firstFamily.length > 0 ? firstFamily : "Helvetica";
 }
 
+function findBundledFace(family: string): OfficeFontFamilyDef | undefined {
+  const normalized = family.toLowerCase();
+  return OFFICE_COMPAT_FONT_FAMILIES.find((definition) =>
+    [definition.family, ...definition.aliases].some(
+      (name) => name.toLowerCase() === normalized,
+    ),
+  );
+}
+
+/** Keep the real name first for DOCX serialization and isolate embedded faces by document. */
+export function resolveFontFamilyForRendering(
+  fontFamily: string | null | undefined,
+): string {
+  const alias = fontFamily?.split(",")[1]?.trim();
+  return alias && /^OasisDocx[a-f0-9]{32}$/.test(alias)
+    ? alias
+    : normalizeFamily(fontFamily);
+}
+
+export function isCourierFamily(
+  fontFamily: string | null | undefined,
+): boolean {
+  return /^courier(?: new)?$/i.test(resolveFontFamilyForRendering(fontFamily));
+}
+
 export function resolveMetricCompatibleFamily(
   fontFamily: string | null | undefined,
 ): string {
-  const normalized = normalizeFamily(fontFamily).toLowerCase();
-  for (const definition of OFFICE_COMPAT_FONT_FAMILIES) {
-    const names = [definition.family, ...definition.aliases].map(
-      (name): string => name.toLowerCase(),
-    );
-    if (names.includes(normalized)) {
-      return definition.family;
-    }
-  }
-  return "Roboto";
+  const requested = resolveFontFamilyForRendering(fontFamily);
+  if (requested.startsWith("OasisDocx")) return requested;
+  if (isCourierFamily(fontFamily)) return "Courier New";
+  return findBundledFace(requested)?.family ?? "Roboto";
 }
 
 /** True when a family already has an embedded browser/layout face. */
 export function isBundledMetricFontFamily(
   fontFamily: string | null | undefined,
 ): boolean {
-  const normalized = normalizeFamily(fontFamily).toLowerCase();
-  if (normalized === "roboto") return true;
-  return OFFICE_COMPAT_FONT_FAMILIES.some((definition): boolean =>
-    [definition.family, ...definition.aliases].some(
-      (name): boolean => name.toLowerCase() === normalized,
-    ),
+  const requested = resolveFontFamilyForRendering(fontFamily);
+  return (
+    requested.startsWith("OasisDocx") ||
+    requested.toLowerCase() === "roboto" ||
+    !!findBundledFace(requested)
   );
 }
 

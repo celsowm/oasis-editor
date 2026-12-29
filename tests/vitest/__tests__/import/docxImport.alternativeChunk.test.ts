@@ -1,0 +1,259 @@
+import JSZip from "jszip";
+import { describe, expect, it } from "vitest";
+import {
+  getDocumentParagraphs,
+  getParagraphText,
+  resolveEffectiveTextStyleForParagraph,
+  resolveImageSrc,
+} from "@/core/model.js";
+import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
+import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/exportEditorDocumentToDocxPreservingSource.js";
+import { attachDocxSourcePackage } from "@/import/docx/opc/sourcePackage.js";
+import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
+
+const word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const office =
+  "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const relationships =
+  "http://schemas.openxmlformats.org/package/2006/relationships";
+
+function documentXml(body: string): string {
+  return `<w:document xmlns:w="${word}" xmlns:r="${office}"><w:body>${body}</w:body></w:document>`;
+}
+
+async function importChunk(
+  content: string | ArrayBuffer,
+  type: string,
+  matchSrc?: boolean,
+) {
+  const zip = new JSZip();
+  const properties =
+    matchSrc === undefined
+      ? ""
+      : `<w:altChunkPr><w:matchSrc w:val="${Number(matchSrc)}"/></w:altChunkPr>`;
+  if (matchSrc !== undefined) {
+    zip.file(
+      "word/styles.xml",
+      `<w:styles xmlns:w="${word}"><w:style w:type="paragraph" w:styleId="Normal" w:default="1"><w:name w:val="Normal"/><w:rPr><w:i/></w:rPr></w:style></w:styles>`,
+    );
+  }
+  zip.file(
+    "word/document.xml",
+    documentXml(
+      `<w:altChunk r:id="part">${properties}</w:altChunk><w:p><w:r><w:t>end</w:t></w:r></w:p>`,
+    ),
+  );
+  zip.file(
+    "word/_rels/document.xml.rels",
+    `<Relationships xmlns="${relationships}"><Relationship Id="part" Type="${office}/aFChunk" Target="../chunks/item.bin"/></Relationships>`,
+  );
+  zip.file(
+    "[Content_Types].xml",
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/chunks/item.bin" ContentType="${type}"/></Types>`,
+  );
+  zip.file("chunks/item.bin", content);
+  return importDocxToEditorDocument(
+    await zip.generateAsync({ type: "arraybuffer" }),
+  );
+}
+
+describe("DOCX alternative format chunks", () => {
+  it("decodes RTF code pages and Unicode, restoring formatting after groups", async () => {
+    const doc = await importChunk(
+      String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl{\f0 Arial;}}{\colortbl;\red255\green0\blue0;}{\*\generator hidden;}\qc\f0 Caf\'e9 {\b\cf1 t\u237?tulo}\par\pard\i A\tab B\line C\par}`,
+      "application/rtf",
+    );
+    const paragraphs = getDocumentParagraphs(doc);
+    expect(paragraphs.map(getParagraphText)).toEqual([
+      "Café título",
+      "A\tB\nC",
+      "end",
+    ]);
+    expect(paragraphs[0]!.style?.align).toBe("center");
+    expect(paragraphs[0]!.runs[1]!.styles).toMatchObject({
+      bold: true,
+      color: "#ff0000",
+      fontFamily: "Arial",
+    });
+    expect(paragraphs[1]!.runs[0]!.styles?.bold).toBeUndefined();
+    expect(paragraphs[1]!.runs[0]!.styles?.italic).toBe(true);
+  });
+
+  it("decodes MHTML with quoted-printable HTML and local image references", async () => {
+    const archive = [
+      "MIME-Version: 1.0",
+      'Content-Type: multipart/related; boundary="part"',
+      "",
+      "--part",
+      "Content-Type: text/html; charset=utf-8",
+      "Content-Transfer-Encoding: quoted-printable",
+      "Content-Location: https://example.org/index.html",
+      "",
+      '<html><body><p><b>Ol=C3=A1</b><img src=3D"cid:logo"><img src=3D"photo.png"></p></body></html>',
+      "--part",
+      "Content-Type: image/png",
+      "Content-Transfer-Encoding: base64",
+      "Content-ID: <logo>",
+      "Content-Location: https://example.org/photo.png",
+      "",
+      "aW1hZ2U=",
+      "--part--",
+    ].join("\r\n");
+    const doc = await importChunk(archive, "message/rfc822");
+    const runs = getDocumentParagraphs(doc)[0]!.runs;
+    expect(runs[0]).toMatchObject({ text: "Olá", styles: { bold: true } });
+    expect(
+      runs.slice(1).map((run) => run.kind === "image" && run.image.src),
+    ).toEqual([
+      "data:image/png;base64,aW1hZ2U=",
+      "data:image/png;base64,aW1hZ2U=",
+    ]);
+  });
+
+  it("imports nested DOCX blocks and styles and retains them when reopened", async () => {
+    const nested = new JSZip();
+    nested.file(
+      "word/document.xml",
+      documentXml(
+        '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>nested</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>',
+      ),
+    );
+    nested.file(
+      "word/styles.xml",
+      `<w:styles xmlns:w="${word}"><w:style w:type="paragraph" w:styleId="Normal" w:default="1"><w:name w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style></w:styles>`,
+    );
+    const doc = await importChunk(
+      await nested.generateAsync({ type: "arraybuffer" }),
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    for (const current of [
+      doc,
+      await importDocxToEditorDocument(await exportEditorDocumentToDocx(doc)),
+    ]) {
+      const paragraphs = getDocumentParagraphs(current);
+      expect(paragraphs.map(getParagraphText)).toEqual([
+        "nested",
+        "cell",
+        "end",
+      ]);
+      expect(current.sections?.[0]?.blocks[1]?.type).toBe("table");
+      expect(
+        resolveEffectiveTextStyleForParagraph(
+          paragraphs[0]!.runs[0]!.styles,
+          paragraphs[0]!.style?.styleId,
+          current.styles,
+        ).bold,
+      ).toBe(true);
+      expect(
+        resolveEffectiveTextStyleForParagraph(
+          paragraphs[2]!.runs[0]!.styles,
+          paragraphs[2]!.style?.styleId,
+          current.styles,
+        ).bold,
+      ).toBe(false);
+    }
+  });
+  it.each([true, false])(
+    "resolves a conflicting parent style with matchSrc=%s after editing",
+    async (matchSrc) => {
+      const nested = new JSZip();
+      nested.file(
+        "word/document.xml",
+        documentXml(
+          '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>nested</w:t></w:r></w:p>',
+        ),
+      );
+      nested.file(
+        "word/styles.xml",
+        `<w:styles xmlns:w="${word}"><w:style w:type="paragraph" w:styleId="Normal" w:default="1"><w:name w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style></w:styles>`,
+      );
+      const doc = await importChunk(
+        await nested.generateAsync({ type: "arraybuffer" }),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        matchSrc,
+      );
+      getDocumentParagraphs(doc)[0]!.runs[0]!.text = "edited";
+      for (const current of [
+        doc,
+        await importDocxToEditorDocument(await exportEditorDocumentToDocx(doc)),
+      ]) {
+        const paragraph = getDocumentParagraphs(current)[0]!;
+        expect(getParagraphText(paragraph)).toBe("edited");
+        expect(
+          resolveEffectiveTextStyleForParagraph(
+            paragraph.runs[0]!.styles,
+            paragraph.style?.styleId,
+            current.styles,
+          ),
+        ).toMatchObject({ bold: matchSrc, italic: !matchSrc });
+      }
+    },
+  );
+  it("keeps the surrounding story when a nested package is invalid", async () => {
+    const doc = await importChunk(
+      "broken",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    expect(getDocumentParagraphs(doc).map(getParagraphText)).toEqual(["end"]);
+  });
+
+  it("resolves nested image assets in the parent document", async () => {
+    const nested = new JSZip();
+    const drawing = `<w:p><w:r><w:drawing>
+      <wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+        <wp:extent cx="19050" cy="28575"/>
+        <wp:docPr id="1" name="Logo"/>
+        <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+          <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+            <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+              <pic:blipFill><a:blip r:embed="image"/></pic:blipFill>
+            </pic:pic>
+          </a:graphicData>
+        </a:graphic>
+      </wp:inline>
+    </w:drawing></w:r></w:p>`;
+    nested.file("word/document.xml", documentXml(drawing));
+    nested.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="${relationships}"><Relationship Id="image" Type="${office}/image" Target="media/photo.png"/></Relationships>`,
+    );
+    nested.file("word/media/photo.png", "aW1hZ2U=", { base64: true });
+    const doc = await importChunk(
+      await nested.generateAsync({ type: "arraybuffer" }),
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    const run = getDocumentParagraphs(doc)[0]!.runs[0]!;
+    expect(run.kind === "image" && resolveImageSrc(doc, run.image.src)).toBe(
+      "data:image/png;base64,aW1hZ2U=",
+    );
+  });
+  it("retains adjacent chunks when editing the middle chunk in a source-backed document", async () => {
+    const zip = new JSZip();
+    const ids = ["first", "middle", "last"];
+    zip.file(
+      "word/document.xml",
+      documentXml(
+        ids.map((id) => `<w:altChunk r:id="${id}"/>`).join("") +
+          "<w:p><w:r><w:t>end</w:t></w:r></w:p>",
+      ),
+    );
+    zip.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="${relationships}">${ids.map((id) => `<Relationship Id="${id}" Type="${office}/aFChunk" Target="${id}.txt"/>`).join("")}</Relationships>`,
+    );
+    for (const id of ids) zip.file(`word/${id}.txt`, id);
+    const buffer = await zip.generateAsync({ type: "arraybuffer" });
+    const doc = await importDocxToEditorDocument(buffer);
+    await attachDocxSourcePackage(doc, buffer);
+    getDocumentParagraphs(doc)[1]!.runs[0]!.text = "edited";
+    const reopened = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocxPreservingSource(doc),
+    );
+    expect(getDocumentParagraphs(reopened).map(getParagraphText)).toEqual([
+      "first",
+      "edited",
+      "last",
+      "end",
+    ]);
+  });
+});

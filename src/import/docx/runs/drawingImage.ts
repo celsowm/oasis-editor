@@ -29,6 +29,7 @@ import {
   findDrawingContainer,
   parseFloatingLayout,
 } from "./drawingAnchorLayout.js";
+import { parseDrawingMetadata } from "./drawingMetadata.js";
 
 function parseSrcRect(picPic: XmlElement): EditorImageRunData["crop"] {
   const srcRect = findElementDeep(picPic, "srcRect");
@@ -259,6 +260,7 @@ export async function parseDrawingImage(
   const { embed, link } = parseBlipRels(blip);
   const container = findDrawingContainer(drawing);
   const drawingBox = container?.element ?? drawing;
+  const metadata = parseDrawingMetadata(drawingBox, relsMap);
   const extent = findElementDeep(drawingBox, "extent");
   const docPr = findElementDeep(drawingBox, "docPr");
 
@@ -304,6 +306,7 @@ export async function parseDrawingImage(
     ...(xfrm.flipV ? { flipV: true } : {}),
     ...(floating ? { floating } : {}),
     ...(wrapPolygon ? { wrapPolygon } : {}),
+    ...metadata,
   };
 
   const embedTarget = embed ? relsMap.get(embed) : undefined;

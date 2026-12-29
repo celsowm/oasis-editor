@@ -1,5 +1,11 @@
-import type { EditorEditingZone, EditorTextBoxData } from "@/core/model.js";
+import type {
+  EditorDrawingRelativeSize,
+  EditorEditingZone,
+  EditorPageSettings,
+  EditorTextBoxData,
+} from "@/core/model.js";
 import { EMU_PER_PX } from "@/core/units.js";
+import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import type {
   CanvasSnapshotFloatingImage,
   CanvasSnapshotFloatingTextBox,
@@ -80,6 +86,9 @@ export function collectFloatingImagesFromLines(options: {
         width: number;
         height: number;
         rotation?: number;
+        hidden?: boolean;
+        relativeWidth?: EditorDrawingRelativeSize;
+        relativeHeight?: EditorDrawingRelativeSize;
         floating?: FloatingPositionInfo;
       };
     }>;
@@ -96,13 +105,15 @@ export function collectFloatingImagesFromLines(options: {
   paragraphTop: number;
   lineTopOffset: number;
   lineLeftOffset: number;
+  pageSettings?: EditorPageSettings;
+  mirrorMargins?: boolean;
 }): CanvasSnapshotFloatingImage[] {
   const result: CanvasSnapshotFloatingImage[] = [];
 
   for (const line of options.lines) {
     for (const fragment of line.fragments) {
       const image = fragment.image;
-      if (!image?.floating) {
+      if (!image?.floating || image.hidden) {
         continue;
       }
 
@@ -123,6 +134,21 @@ export function collectFloatingImagesFromLines(options: {
         slotLeft: slot.left,
       });
 
+      const resolved = options.pageSettings
+        ? resolveDrawingDimensions(
+            {
+              width: image.width,
+              height: image.height,
+              relativeWidth: image.relativeWidth,
+              relativeHeight: image.relativeHeight,
+            },
+            {
+              pageSettings: options.pageSettings,
+              pageIndex: options.pageIndex,
+              mirrorMargins: options.mirrorMargins,
+            },
+          )
+        : { width: image.width, height: image.height };
       result.push({
         paragraphId: options.paragraphId,
         paragraphIndex: options.paragraphIndex,
@@ -136,8 +162,8 @@ export function collectFloatingImagesFromLines(options: {
         ),
         left,
         top,
-        width: image.width,
-        height: image.height,
+        width: resolved.width,
+        height: resolved.height,
         rotation: image.rotation,
         behindDoc: image.floating.behindDoc,
       });
@@ -159,6 +185,10 @@ export function collectFloatingTextBoxesFromLines(options: {
         width: number;
         height: number;
         rotation?: number;
+        hidden?: boolean;
+        body?: { autoFit?: boolean };
+        relativeWidth?: EditorDrawingRelativeSize;
+        relativeHeight?: EditorDrawingRelativeSize;
         floating?: FloatingPositionInfo;
       };
     }>;
@@ -176,6 +206,8 @@ export function collectFloatingTextBoxesFromLines(options: {
   paragraphTop: number;
   lineTopOffset: number;
   lineLeftOffset: number;
+  pageSettings?: EditorPageSettings;
+  mirrorMargins?: boolean;
   resolveHeight: ResolveTextBoxRenderHeight;
 }): CanvasSnapshotFloatingTextBox[] {
   const result: CanvasSnapshotFloatingTextBox[] = [];
@@ -184,7 +216,7 @@ export function collectFloatingTextBoxesFromLines(options: {
     for (const fragment of line.fragments) {
       const textBox = fragment.textBox;
 
-      if (!textBox?.floating) {
+      if (!textBox?.floating || textBox.hidden) {
         continue;
       }
 
@@ -206,6 +238,31 @@ export function collectFloatingTextBoxesFromLines(options: {
         slotLeft: slot.left,
       });
 
+      const relativeContext = options.pageSettings
+        ? {
+            pageSettings: options.pageSettings,
+            pageIndex: options.pageIndex,
+            mirrorMargins: options.mirrorMargins,
+          }
+        : undefined;
+      const baseResolved = relativeContext
+        ? resolveDrawingDimensions(
+            {
+              width: textBox.width,
+              height: textBox.height,
+              relativeWidth: textBox.relativeWidth,
+              relativeHeight: textBox.relativeHeight,
+            },
+            relativeContext,
+          )
+        : { width: textBox.width, height: textBox.height };
+      const measuredHeight = options.resolveHeight({
+        ...(textBox as unknown as EditorTextBoxData),
+        width: baseResolved.width,
+      });
+      const resolved = textBox.body?.autoFit
+        ? { width: baseResolved.width, height: measuredHeight }
+        : { width: baseResolved.width, height: baseResolved.height };
       result.push({
         paragraphId: options.paragraphId,
         paragraphIndex: options.paragraphIndex,
@@ -219,9 +276,8 @@ export function collectFloatingTextBoxesFromLines(options: {
         ),
         left,
         top,
-        width: textBox.width,
-        // Match the painter's auto-fit height so the overlay tracks the box.
-        height: options.resolveHeight(textBox as unknown as EditorTextBoxData),
+        width: resolved.width,
+        height: resolved.height,
         rotation: textBox.rotation,
         behindDoc: textBox.floating.behindDoc,
       });

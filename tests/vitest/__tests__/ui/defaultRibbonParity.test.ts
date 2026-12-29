@@ -33,6 +33,8 @@ const exposed = [
     "tableOfContents",
   ],
   ["editor-toolbar-track-changes", "toggleTrackChanges", "review", "tracking"],
+  ["editor-toolbar-spelling-marks", "toggleSpellingMarks", "review", "proofing"],
+  ["editor-toolbar-grammar-marks", "toggleGrammarMarks", "review", "proofing"],
   ["editor-toolbar-accept-revisions", "acceptRevisions", "review", "changes"],
   ["editor-toolbar-reject-revisions", "rejectRevisions", "review", "changes"],
   ["editor-toolbar-previous-revision", "previousRevision", "review", "changes"],

@@ -172,9 +172,10 @@ export function renderBlockList(
         state.document.styles,
       );
       const spacingBefore =
-        block.layout.startOffset === 0
+        block.appliedSpacingBefore ??
+        (block.layout.startOffset === 0
           ? (paragraphStyle.spacingBefore ?? 0)
-          : 0;
+          : 0);
       const boxTop = cursorY + spacingBefore;
       const textTop = boxTop + getParagraphBorderInsets(paragraphStyle).top;
       drawParagraphDecorations(
@@ -211,6 +212,8 @@ export function renderBlockList(
           contentTop: originY,
           contentWidth,
           paragraphTop: textTop,
+          pageIndex,
+          mirrorMargins: state.document.settings?.mirrorMargins,
           onUpdate,
           layer: "behind",
           dragPreviewStore,
@@ -265,6 +268,8 @@ export function renderBlockList(
           contentTop: originY,
           contentWidth,
           paragraphTop: textTop,
+          pageIndex,
+          mirrorMargins: state.document.settings?.mirrorMargins,
           onUpdate,
           layer: "front",
           dragPreviewStore,
@@ -417,9 +422,10 @@ export function renderFootnoteBlockList(
         state.document.styles,
       );
       const spacingBefore =
-        block.layout.startOffset === 0
+        block.appliedSpacingBefore ??
+        (block.layout.startOffset === 0
           ? (paragraphStyle.spacingBefore ?? 0)
-          : 0;
+          : 0);
       const boxTop = cursorY + spacingBefore;
       const textTop = boxTop + getParagraphBorderInsets(paragraphStyle).top;
       drawParagraphDecorations(

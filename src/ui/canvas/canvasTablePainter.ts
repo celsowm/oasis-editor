@@ -133,6 +133,12 @@ export function drawTable(
       );
       ctx.restore();
     }
+    if (cell.clipContent) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cell.left, cell.top, cell.width, cell.height);
+      ctx.clip();
+    }
     if (cell.verticalMode === "horizontal") {
       for (const paragraphLayout of cell.paragraphs) {
         drawParagraph(
@@ -150,6 +156,7 @@ export function drawTable(
     } else {
       drawVerticalCell(ctx, cell, state, pageIndex, onUpdate, painters);
     }
+    if (cell.clipContent) ctx.restore();
   }
   const viteEnv =
     (import.meta as { env?: Record<string, string | boolean | undefined> })

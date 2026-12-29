@@ -95,7 +95,11 @@ export async function parseRunElement(
           pushText(drawingResult.text);
           image = drawingResult.image;
         } else {
-          const parsedTextBox = await parseTextBox(element, parseNestedBlocks);
+          const parsedTextBox = await parseTextBox(
+            element,
+            parseNestedBlocks,
+            relsMap,
+          );
           if (parsedTextBox) {
             pushText("\uFFFC");
             textBox = parsedTextBox;
@@ -121,7 +125,11 @@ export async function parseRunElement(
     } else if (element.localName === "AlternateContent") {
       const drawing = resolveAlternateContentDrawing(element);
       if (drawing) {
-        const parsedTextBox = await parseTextBox(drawing, parseNestedBlocks);
+        const parsedTextBox = await parseTextBox(
+          drawing,
+          parseNestedBlocks,
+          relsMap,
+        );
         if (parsedTextBox) {
           pushText("\uFFFC");
           textBox = parsedTextBox;

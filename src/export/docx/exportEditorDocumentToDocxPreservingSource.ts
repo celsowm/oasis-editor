@@ -1,3 +1,4 @@
+import { prepareAlternativeChunks } from "./opc/alternativeChunks.js";
 import { validateSourceSmartArtTextIntent } from "@/core/commands/nativeSmartArtSourceText.js";
 import { projectSourceSmartArtTextPlan } from "@/ooxml/word/nativeSmartArtTextEdit.js";
 import { applySourceSmartArtText } from "./opc/applySourceSmartArtText.js";
@@ -129,8 +130,16 @@ export async function exportEditorDocumentToDocxPreservingSource(
   const plan = relocation
     ? planOpaqueStoryRelocation(source, relocation, relocation.destinationOwner)
     : undefined;
-  const rebuilt = await rebuildDocxForSourceOverlay(exportDocument, source);
-  let output = await patchRebuiltDocxPreservingSource(exportDocument, rebuilt);
+  const { projection, expandedIds } = prepareAlternativeChunks(
+    exportDocument,
+    source,
+  );
+  const rebuilt = await rebuildDocxForSourceOverlay(projection, source);
+  let output = await patchRebuiltDocxPreservingSource(
+    exportDocument,
+    rebuilt,
+    expandedIds,
+  );
   if (plan) {
     if (document.opaqueDeletionIntents?.length)
       throw new Error("Cannot combine opaque deletion and relocation");

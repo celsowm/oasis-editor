@@ -20,7 +20,6 @@ import { compileFieldInstruction } from "./fieldEvaluation.js";
 import { parseTocInstruction } from "./tocFields.js";
 import { createDocumentFieldContext } from "./fieldDocumentContext.js";
 import { collectBodyFieldParagraphs } from "./bodyFieldParagraphs.js";
-import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
 import { projectDocumentLayout } from "@/layoutProjection/documentLayout.js";
 import type { TocPaginate, TocConvergenceResult } from "./tocConvergence.js";
 
@@ -350,7 +349,6 @@ function labels(
   layout: EditorLayoutDocument,
   region: Region,
 ): (string | undefined)[] {
-  const sections = getDocumentSections(document);
   const body = collectBodyFieldParagraphs(document);
   const bodyIndex = new Map<string, number>();
   body.forEach(({ paragraph }, index) =>
@@ -410,10 +408,7 @@ function labels(
       facts.pageNumber === undefined
     )
       return undefined;
-    const value = formatSectionPageLabel(
-      facts.pageNumber,
-      sections[target.sectionIndex]!.pageNumbering?.format,
-    );
+    const value = context.pageLabel(page);
     return value === undefined ? undefined : String(value);
   });
 }

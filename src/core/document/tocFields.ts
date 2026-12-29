@@ -9,7 +9,6 @@ import { buildFieldStoryGraph } from "@/core/document/fieldStoryGraph.js";
 import { parseFieldInstruction } from "@/ooxml/word/fieldInstruction.js";
 import { createDocumentFieldContext } from "@/core/document/fieldDocumentContext.js";
 import { resolveTcPageLabel, type TcOccurrence } from "./tcEntries.js";
-import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
 
 export interface TocFieldSettings {
   startLevel: number;
@@ -392,16 +391,12 @@ export function createTocPageNumberResolver(
         : undefined;
     const owner = owners.get(headingId);
     if (owner === undefined || owner === null) return undefined;
-    const section = sections[owner]!;
     const page = context.pageIndexAt(headingId, 0);
     if (page === undefined) return undefined;
     const facts = context.forPage(page);
     // Ensure the measured heading really belongs to its source section.
     if (facts.sectionNumber !== owner + 1 || facts.pageNumber === undefined)
       return undefined;
-    return formatSectionPageLabel(
-      facts.pageNumber,
-      section.pageNumbering?.format,
-    );
+    return context.pageLabel(page);
   };
 }

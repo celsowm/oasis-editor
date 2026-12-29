@@ -1,6 +1,7 @@
 import type {
   EditorBlockNode,
   EditorNamedStyle,
+  EditorTableCellNode,
   EditorTableNode,
 } from "@/core/model.js";
 import type { ITextMeasurer } from "@/core/engine.js";
@@ -11,7 +12,12 @@ import {
   type TableCellLayoutEntry,
 } from "@/core/tableLayout.js";
 import { resolveEffectiveTableCellFormatting } from "@/core/model.js";
-import { estimateParagraphBlockHeight } from "./paragraphPagination.js";
+import {
+  estimateParagraphBlockHeight,
+  getEffectiveParagraphStyle,
+  shouldCollapseContextualSpacing,
+  type LayoutProjectionContext,
+} from "./paragraphPagination.js";
 import { resolveCachedTableCellParagraph } from "./tableCellParagraphCache.js";
 import {
   PX_PER_POINT as POINT_TO_PX,
@@ -140,6 +146,7 @@ function parseTableRowHeightToPx(
 }
 
 interface TableColumnGeometry {
+  styles?: Record<string, EditorNamedStyle>;
   cellColumnWidth: Map<string, number>;
 }
 
@@ -187,17 +194,22 @@ const tableColumnGeometryCache = new WeakMap<
 function getCachedTableColumnGeometry(
   table: EditorTableNode,
   contentWidthPx: number,
+  styles?: Record<string, EditorNamedStyle>,
 ): TableColumnGeometry {
   let perTable = tableColumnGeometryCache.get(table);
   if (!perTable) {
     perTable = new Map();
     tableColumnGeometryCache.set(table, perTable);
   }
-  const key = Math.round(contentWidthPx);
+  const key = contentWidthPx;
   let geometry = perTable.get(key);
-  if (geometry) return geometry;
+  if (geometry && geometry.styles === styles) return geometry;
 
-  const columnWidths = resolveTableColumnWidthsPx(table, contentWidthPx);
+  const columnWidths = resolveTableColumnWidthsPx(
+    table,
+    contentWidthPx,
+    styles,
+  );
   const entries = getCachedTableLayoutIndex(table).entries;
   const cellColumnWidth = new Map<string, number>();
   for (const entry of entries) {
@@ -210,10 +222,17 @@ function getCachedTableColumnGeometry(
     ) {
       total += columnWidths[index] ?? 0;
     }
-    cellColumnWidth.set(`${entry.rowIndex}:${entry.cellIndex}`, total);
+    const spacing =
+      typeof table.style?.cellSpacing === "number"
+        ? table.style.cellSpacing * POINT_TO_PX
+        : 0;
+    cellColumnWidth.set(
+      `${entry.rowIndex}:${entry.cellIndex}`,
+      total + (entry.colSpan - 1) * spacing,
+    );
   }
 
-  geometry = { cellColumnWidth };
+  geometry = { cellColumnWidth, styles };
   perTable.set(key, geometry);
   return geometry;
 }
@@ -224,6 +243,7 @@ function estimateCellBlockHeight(
   contentWidth: number | undefined,
   measurer: ITextMeasurer,
   defaultTabStop: number | undefined,
+  context?: LayoutProjectionContext,
 ): number {
   if (block.type === "table") {
     return estimateTableBlockHeight(
@@ -232,6 +252,7 @@ function estimateCellBlockHeight(
       contentWidth,
       measurer,
       defaultTabStop,
+      context,
     );
   }
   return estimateParagraphBlockHeight(
@@ -241,7 +262,68 @@ function estimateCellBlockHeight(
     measurer,
     {},
     defaultTabStop,
+    context,
   );
+}
+
+export function resolveCellMeasurement(
+  sourceCell: EditorTableCellNode,
+  cellIndex: number,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  contentWidth?: number,
+  table?: EditorTableNode,
+  rowIndex?: number,
+): {
+  cell: EditorTableCellNode;
+  paragraphContentWidth: number | undefined;
+  cellContentWidth: number | undefined;
+} {
+  const tableLayoutIndex = table ? getCachedTableLayoutIndex(table) : null;
+  const columnCount = tableLayoutIndex?.columnCount ?? 1;
+  const geometry =
+    table && typeof contentWidth === "number"
+      ? getCachedTableColumnGeometry(table, contentWidth, styles)
+      : null;
+
+  const entry =
+    rowIndex !== undefined
+      ? tableLayoutIndex?.entryByRowAndCell[rowIndex]?.[cellIndex]
+      : undefined;
+  const formatting =
+    table && rowIndex !== undefined && entry
+      ? resolveEffectiveTableCellFormatting({
+          table,
+          rowIndex,
+          cellIndex,
+          visualColumnIndex: entry.visualColumnIndex,
+          columnCount,
+          styles,
+        })
+      : undefined;
+  const cell = {
+    ...sourceCell,
+    style: formatting?.cellStyle ?? sourceCell.style,
+    blocks: sourceCell.blocks.map((block) =>
+      block.type === "paragraph"
+        ? resolveCachedTableCellParagraph(block, formatting, styles)
+        : block,
+    ),
+  };
+
+  let columnWidthPx: number | undefined;
+  if (geometry && typeof rowIndex === "number") {
+    const total = geometry.cellColumnWidth.get(`${rowIndex}:${cellIndex}`);
+    if (total !== undefined && total > 0) columnWidthPx = total;
+  }
+  const cellContentWidth = getTableCellContentWidth(
+    cell,
+    contentWidth,
+    columnWidthPx,
+  );
+  const paragraphContentWidth = cell.style?.noWrap
+    ? NO_WRAP_MEASURE_WIDTH_PX
+    : cellContentWidth;
+  return { cell, paragraphContentWidth, cellContentWidth };
 }
 
 export function estimateTableRowHeight(
@@ -252,6 +334,7 @@ export function estimateTableRowHeight(
   contentWidth?: number,
   table?: EditorTableNode,
   rowIndex?: number,
+  context?: LayoutProjectionContext,
 ): number {
   const tableLayoutIndex = table ? getCachedTableLayoutIndex(table) : null;
   const columnCount = tableLayoutIndex?.columnCount ?? 1;
@@ -271,61 +354,54 @@ export function estimateTableRowHeight(
             : undefined;
         })()
       : undefined;
-  if ((rowFormatting?.rowStyle ?? row.style)?.hidden) {
+  const rowStyle = rowFormatting?.rowStyle ?? row.style;
+  if (rowStyle?.hidden) {
     return 0;
   }
-  const geometry =
-    table && typeof contentWidth === "number"
-      ? getCachedTableColumnGeometry(table, contentWidth)
-      : null;
-
+  const explicitHeight =
+    rowStyle?.heightRule === "auto"
+      ? null
+      : parseTableRowHeightToPx(rowStyle?.height);
+  if (
+    rowStyle?.heightRule === "exact" &&
+    explicitHeight !== null &&
+    explicitHeight > 0
+  )
+    return explicitHeight;
   const cellHeights = row.cells.map((sourceCell, cellIndex): number => {
-    const entry =
-      rowIndex !== undefined
-        ? tableLayoutIndex?.entryByRowAndCell[rowIndex]?.[cellIndex]
-        : undefined;
-    const formatting =
-      table && rowIndex !== undefined && entry
-        ? resolveEffectiveTableCellFormatting({
-            table,
-            rowIndex,
-            cellIndex,
-            visualColumnIndex: entry.visualColumnIndex,
-            columnCount,
-            styles,
-          })
-        : undefined;
-    const cell = {
-      ...sourceCell,
-      style: formatting?.cellStyle ?? sourceCell.style,
-      blocks: sourceCell.blocks.map((block) =>
-        block.type === "paragraph"
-          ? resolveCachedTableCellParagraph(block, formatting, styles)
-          : block,
-      ),
-    };
-    if (cell.vMerge === "continue") return 0;
-    let columnWidthPx: number | undefined;
-    if (geometry && typeof rowIndex === "number") {
-      const total = geometry.cellColumnWidth.get(`${rowIndex}:${cellIndex}`);
-      if (total !== undefined && total > 0) columnWidthPx = total;
-    }
-    const cellContentWidth = getTableCellContentWidth(
-      cell,
-      contentWidth,
-      columnWidthPx,
-    );
-    const paragraphContentWidth = cell.style?.noWrap
-      ? NO_WRAP_MEASURE_WIDTH_PX
-      : cellContentWidth;
+    if (sourceCell.vMerge === "continue") return 0;
+    const { cell, paragraphContentWidth, cellContentWidth } =
+      resolveCellMeasurement(
+        sourceCell,
+        cellIndex,
+        styles,
+        contentWidth,
+        table,
+        rowIndex,
+      );
     let blockHeights = 0;
+    let previous: EditorBlockNode | undefined;
     for (const block of cell.blocks) {
+      // Adjacent paragraphs share a gap, just as in canvas table layout.
+      if (block.type === "paragraph" && previous?.type === "paragraph") {
+        const after =
+          getEffectiveParagraphStyle(previous, styles).spacingAfter ?? 0;
+        const before =
+          getEffectiveParagraphStyle(block, styles).spacingBefore ?? 0;
+        blockHeights -=
+          !context?.allowSpaceOfSameStyleInTable &&
+          shouldCollapseContextualSpacing(previous, block, styles)
+            ? after + before
+            : Math.min(after, before);
+      }
+      previous = block;
       blockHeights += estimateCellBlockHeight(
         block,
         styles,
         paragraphContentWidth,
         measurer,
         defaultTabStop,
+        context,
       );
     }
     let largestImageHeight = 0;
@@ -353,9 +429,6 @@ export function estimateTableRowHeight(
   const contentHeight = Math.max(
     ...cellHeights,
     DEFAULT_FONT_SIZE * DEFAULT_LINE_HEIGHT,
-  );
-  const explicitHeight = parseTableRowHeightToPx(
-    (rowFormatting?.rowStyle ?? row.style)?.height,
   );
   return (
     Math.max(contentHeight, explicitHeight ?? 0) +
@@ -453,6 +526,7 @@ export function getTableSegmentHeight(
   contentWidth?: number,
   measurer: ITextMeasurer = domTextMeasurer,
   defaultTabStop?: number,
+  context?: LayoutProjectionContext,
 ): number {
   const headerHeight =
     repeatedHeaderRowCount > 0
@@ -469,6 +543,7 @@ export function getTableSegmentHeight(
                 contentWidth,
                 table,
                 index,
+                context,
               ),
             0,
           )
@@ -486,6 +561,7 @@ export function getTableSegmentHeight(
           contentWidth,
           table,
           rowStartIndex + indexOffset,
+          context,
         ),
       0,
     );
@@ -498,6 +574,7 @@ export function estimateTableBlockHeight(
   contentWidth?: number,
   measurer: ITextMeasurer = domTextMeasurer,
   defaultTabStop?: number,
+  context?: LayoutProjectionContext,
 ): number {
   return getTableSegmentHeight(
     table,
@@ -508,5 +585,6 @@ export function estimateTableBlockHeight(
     contentWidth,
     measurer,
     defaultTabStop,
+    context,
   );
 }

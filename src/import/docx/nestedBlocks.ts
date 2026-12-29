@@ -2,12 +2,17 @@ import JSZip from "jszip";
 import { type Element as XmlElement, XMLSerializer } from "@xmldom/xmldom";
 import type { EditorBlockNode, EditorSdtBlockWrapper } from "@/core/model.js";
 import { createEditorNodeId } from "@/core/editorState.js";
-import { WORD_NS, getFirstChildByTagNameNS } from "./xmlHelpers.js";
+import {
+  WORD_NS,
+  getFirstChildByTagNameNS,
+  storyChildren,
+} from "./xmlHelpers.js";
 import { parseSdtPr } from "./contentControls.js";
 import { parseCustomXmlWrapper } from "./customXmlWrappers.js";
 import { type AssetRegistry } from "./assetRegistry.js";
 import { type DocxImportTheme } from "./theme.js";
 import { type NumberingMaps } from "./numbering.js";
+import { readAlternativeChunk } from "./alternativeChunk.js";
 import { parseParagraphNodes } from "./paragraphs.js";
 import { parseTableNode } from "./tables.js";
 import type { ParseNestedBlocks } from "./runs/types.js";
@@ -28,6 +33,9 @@ export async function parseBlockLevelChild(
 ): Promise<EditorBlockNode[]> {
   if (element.namespaceURI !== WORD_NS) {
     return [];
+  }
+  if (element.localName === "altChunk") {
+    return readAlternativeChunk(element, zip, relsMap, assets);
   }
   if (element.localName === "p") {
     const parsed = await parseParagraphNodes(
@@ -68,12 +76,10 @@ export async function parseBlockLevelChild(
   if (element.localName === "customXml") {
     const wrapper = parseCustomXmlWrapper(element);
     const blocks: EditorBlockNode[] = [];
-    for (let index = 0; index < element.childNodes.length; index += 1) {
-      const node = element.childNodes[index];
-      if (node?.nodeType !== node.ELEMENT_NODE) continue;
+    for (const child of storyChildren(element)) {
       blocks.push(
         ...(await parseBlockLevelChild(
-          node as XmlElement,
+          child,
           numberingMaps,
           zip,
           relsMap,
@@ -124,14 +130,10 @@ export async function parseSdtBlockNode(
   );
   const blocks: EditorBlockNode[] = [];
   if (sdtContent) {
-    for (let index = 0; index < sdtContent.childNodes.length; index += 1) {
-      const node = sdtContent.childNodes[index];
-      if (node?.nodeType !== node.ELEMENT_NODE) {
-        continue;
-      }
+    for (const child of storyChildren(sdtContent)) {
       blocks.push(
         ...(await parseBlockLevelChild(
-          node as XmlElement,
+          child,
           numberingMaps,
           zip,
           relsMap,
@@ -196,14 +198,10 @@ export async function parseTxbxContentBlocks(
     theme,
   );
   const blocks: EditorBlockNode[] = [];
-  for (let index = 0; index < container.childNodes.length; index += 1) {
-    const node = container.childNodes[index];
-    if (node?.nodeType !== node.ELEMENT_NODE) {
-      continue;
-    }
+  for (const child of storyChildren(container)) {
     blocks.push(
       ...(await parseBlockLevelChild(
-        node as XmlElement,
+        child,
         numberingMaps,
         zip,
         relsMap,

@@ -18,7 +18,9 @@ import {
   getDocumentParagraphs,
   getParagraphText,
   paragraphOffsetToPosition,
+  positionToParagraphOffset,
 } from "@/core/model.js";
+import { rubyRangeAtOffset } from "@/core/document/rubyBoundaries.js";
 import { setSelection } from "./selection.js";
 import { insertTextAtSelection } from "./textEditing.js";
 
@@ -33,6 +35,24 @@ export interface FindReplaceMatch {
 export interface FindOptions {
   matchCase?: boolean;
   wholeWord?: boolean;
+}
+
+export function matchCutsRuby(
+  doc: EditorDocument,
+  match: FindReplaceMatch,
+): boolean {
+  const paragraph = getDocumentParagraphs(doc)[match.paragraphIndex];
+  if (!paragraph) return true;
+  return Boolean(
+    rubyRangeAtOffset(
+      paragraph,
+      positionToParagraphOffset(paragraph, match.anchor),
+    ) ||
+    rubyRangeAtOffset(
+      paragraph,
+      positionToParagraphOffset(paragraph, match.focus),
+    ),
+  );
 }
 
 /**
@@ -107,6 +127,7 @@ export function replaceAllInDocument(
   let working = state;
   for (let i = currentMatches.length - 1; i >= 0; i -= 1) {
     const match = currentMatches[i]!;
+    if (matchCutsRuby(working.document, match)) continue;
     working = setSelection(working, {
       anchor: match.anchor,
       focus: match.focus,

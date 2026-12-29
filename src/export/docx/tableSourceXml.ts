@@ -9,7 +9,7 @@ import {
   type SerializeTableParagraphXml,
 } from "./tableXml.js";
 import { wrapTableStructuralSdts } from "./tableStructuralSdtXml.js";
-import { OFFICE_REL_NS, WORD_NS } from "./xmlUtils.js";
+import { DOCUMENT_XMLNS, OFFICE_REL_NS, WORD_NS } from "./xmlUtils.js";
 import { getEditorTableOoxmlSource } from "@/ooxml/word/sourceFragments.js";
 import {
   mergeTableCellPropertiesOoxmlSource,
@@ -52,7 +52,7 @@ function parseWordFragment(
   expectedLocalName: string,
 ): XmlElement | undefined {
   const wrapper = new DOMParser().parseFromString(
-    `<oasis:root xmlns:oasis="urn:oasis:docx" xmlns:w="${WORD_NS}">${xml}</oasis:root>`,
+    `<oasis:root xmlns:oasis="urn:oasis:docx" ${DOCUMENT_XMLNS}>${xml}</oasis:root>`,
     "application/xml",
   ).documentElement as XmlElement | undefined;
   if (!wrapper) {

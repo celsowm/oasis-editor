@@ -23,6 +23,7 @@ export function normalizeRuns(
     if (
       run.text.length === 0 &&
       !run.sdtWrappers?.length &&
+      run.kind !== "ruby" &&
       run.kind !== "fieldChar" &&
       run.kind !== "fieldInstruction"
     ) {

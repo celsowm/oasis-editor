@@ -7,6 +7,7 @@ import {
   OFFICE_REL_NS,
   getFirstChildByTagNameNS,
   getAttributeValue,
+  storyChildren,
 } from "./xmlHelpers.js";
 import { MATH_NS, parseMathExpression } from "./math.js";
 import type { AssetRegistry } from "./assetRegistry.js";
@@ -72,13 +73,7 @@ async function parseContainer(
   const runs: ImportedRun[] = [];
   const fields = new RunFields(runs);
 
-  for (let index = 0; index < container.childNodes.length; index += 1) {
-    const node = container.childNodes[index];
-    if (node?.nodeType !== node.ELEMENT_NODE) {
-      continue;
-    }
-
-    const element = node as XmlElement;
+  for (const element of storyChildren(container)) {
     if (
       element.namespaceURI === MATH_NS &&
       (element.localName === "oMath" || element.localName === "oMathPara")

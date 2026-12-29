@@ -21,6 +21,10 @@ import type { ImageBorderPatch } from "@/core/commands/image.js";
 import type { TextCaseMode } from "@/core/commands/text.js";
 import type { SpecialCharacterKind } from "@/core/commands/specialChar.js";
 import type {
+  PhoneticGuidePayload,
+  PhoneticGuideTarget,
+} from "@/core/commands/phoneticGuide.js";
+import type {
   ReplaceAllPayload,
   ReplaceCommentBodyPayload,
 } from "@/core/commands/publicCommandTypes.js";
@@ -179,6 +183,10 @@ export interface EssentialsFormattingCapability {
   toggleRevisionsPanel: () => boolean;
   areRevisionsPanelVisible: () => boolean;
   toggleProofingPanel: () => boolean;
+  toggleSpellingMarks: () => boolean;
+  toggleGrammarMarks: () => boolean;
+  areSpellingMarksVisible: () => boolean;
+  areGrammarMarksVisible: () => boolean;
   isProofingPanelVisible: () => boolean;
   hasProofingReview: () => boolean;
   navigateProofingNext: () => boolean;
@@ -212,6 +220,8 @@ export interface EssentialsFormattingCapability {
   setFontFamily: (value: string | null) => boolean;
   setProofingLanguage: (value: string | null) => boolean;
   setFontSize: (value: number | null) => boolean;
+  setPhoneticGuide: (payload: PhoneticGuidePayload) => boolean;
+  phoneticGuideTarget: () => PhoneticGuideTarget | undefined;
   increaseFontSize: () => boolean;
   decreaseFontSize: () => boolean;
   /** Nudge the selection font size up by exactly 1 point (format.growFont1). */

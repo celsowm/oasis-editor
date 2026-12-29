@@ -25,6 +25,7 @@ export interface CanvasTableParagraphLayoutEntry {
 }
 
 export interface CanvasTableCellLayoutEntry {
+  clipContent?: boolean;
   tableId: string;
   rowIndex: number;
   cellIndex: number;

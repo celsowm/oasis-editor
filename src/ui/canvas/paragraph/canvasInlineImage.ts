@@ -201,6 +201,8 @@ export function drawFloatingImagesForParagraph(options: {
   paragraphTop: number;
   onUpdate: () => void;
   layer: "behind" | "front";
+  pageIndex?: number;
+  mirrorMargins?: boolean;
   /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
   dragPreviewStore?: DragPreviewStore;
 }): void {
@@ -215,6 +217,8 @@ export function drawFloatingImagesForParagraph(options: {
     paragraphTop,
     onUpdate,
     layer,
+    pageIndex = 0,
+    mirrorMargins = false,
   } = options;
 
   for (const line of paragraphLines) {
@@ -226,7 +230,7 @@ export function drawFloatingImagesForParagraph(options: {
     );
     for (const fragment of line.fragments) {
       const image = fragment.image;
-      if (!image?.floating) continue;
+      if (!image?.floating || image.hidden) continue;
       const isBehind = Boolean(image.floating.behindDoc);
       if ((layer === "behind") !== isBehind) continue;
       const slot = slotByOffset.get(fragment.startOffset);
@@ -241,7 +245,13 @@ export function drawFloatingImagesForParagraph(options: {
         paragraphTop,
         lineTop,
         anchorLeft,
+        pageIndex,
+        mirrorMargins,
       });
+      const drawnImage =
+        rect.width !== image.width || rect.height !== image.height
+          ? { ...image, width: rect.width, height: rect.height }
+          : image;
       const src = resolveImageSrc(state.document, image.src);
       const img = getCachedCanvasImage(src, onUpdate);
       if (img.complete && img.naturalWidth > 0) {
@@ -259,7 +269,7 @@ export function drawFloatingImagesForParagraph(options: {
             ctx,
             img,
             {
-              ...image,
+              ...drawnImage,
               width: preview.frame.width,
               height: preview.frame.height,
               rotation: preview.rotation ?? image.rotation,
@@ -272,13 +282,13 @@ export function drawFloatingImagesForParagraph(options: {
             ctx,
             img,
             preview.rotation === undefined
-              ? image
-              : { ...image, rotation: preview.rotation },
+              ? drawnImage
+              : { ...drawnImage, rotation: preview.rotation },
             rect.x + preview.dx,
             rect.y + preview.dy,
           );
         } else {
-          drawImageFragment(ctx, img, image, rect.x, rect.y);
+          drawImageFragment(ctx, img, drawnImage, rect.x, rect.y);
         }
       }
     }
@@ -295,6 +305,7 @@ export function drawInlineImageFragment(
   onUpdate: () => void,
 ): boolean {
   if (!fragment.image || fragment.image.floating) return false;
+  if (fragment.image.hidden) return true;
   const slotByOffset = new Map(
     line.slots.map(
       (slot): readonly [number, EditorCaretSlot] =>

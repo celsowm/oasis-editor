@@ -15,6 +15,7 @@ import type {
 import {
   getDocumentSections,
   getPageContentWidth,
+  getLayoutSections,
   getPageColumnRects,
   getPageBodyTop,
   resolveEffectiveParagraphStyle,
@@ -517,7 +518,7 @@ export function collectBodyFloatingCharts(
 ): ReadonlyMap<string, ReadonlyMap<string, FloatingNativeChart>> {
   const result = new Map<string, ReadonlyMap<string, FloatingNativeChart>>();
   if (!hasFloatingNativeCharts(document)) return result;
-  const sections = getDocumentSections(document);
+  const sections = getLayoutSections(document);
   let authoredOrdinal = 1_000_000;
   for (const section of sections) {
     const settings = section.pageSettings;
@@ -732,7 +733,8 @@ export function collectBlockListChartPaint(
         document.styles,
       );
       const spacingBefore =
-        block.layout.startOffset === 0 ? (style.spacingBefore ?? 0) : 0;
+        block.appliedSpacingBefore ??
+        (block.layout.startOffset === 0 ? (style.spacingBefore ?? 0) : 0);
       const textTop =
         cursorY + spacingBefore + getParagraphBorderInsets(style).top;
       entries.push(

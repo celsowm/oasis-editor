@@ -682,6 +682,21 @@ describe("layoutPdfParagraph", () => {
 });
 
 describe("OasisPdfWriter", () => {
+  it("uses predefined CMaps for East Asian glyphs missing from the selected face", () => {
+    const writer = new OasisPdfWriter();
+    const page = writer.addPage({ width: 300, height: 200 });
+    writer.drawText(page, { x: 10, y: 30, text: "漢", eastAsianLanguage: "ja-JP" });
+    writer.drawText(page, { x: 30, y: 30, text: "字", eastAsianLanguage: "zh-TW" });
+    writer.drawText(page, { x: 50, y: 30, text: "A" });
+    const pdf = decodePdf(writer.toArrayBuffer());
+    expect(pdf).toContain("/Encoding /UniJIS-UTF16-H");
+    expect(pdf).toContain("/Encoding /UniCNS-UTF16-H");
+    expect(pdf).toContain("<6F22> Tj");
+    expect(pdf).toContain("<5B57> Tj");
+    expect(pdf).toContain("<41> Tj");
+    expect(pdf).not.toContain("<3F> Tj");
+  });
+
   it("writes a structurally valid PDF with basic drawing commands", () => {
     const writer = new OasisPdfWriter();
     const pageIndex = writer.addPage({ width: 612, height: 792 });
@@ -926,8 +941,9 @@ describe("OasisPdfWriter", () => {
     expect(pdf).toContain("1 1 0 rg");
     expect(pdf).toContain("285.319 659.147 Td");
     expect(pdf).toContain("481.847 637.705 Td");
-    expect(pdf).toContain("126 610.264 Td");
-    expect(pdf).toContain("90 582.822 Td");
+    // The preceding 8px margin already accounts for the 8px before the indent.
+    expect(pdf).toContain("126 616.264 Td");
+    expect(pdf).toContain("90 588.822 Td");
     expect((pdf.match(/\nS\nQ/g) ?? []).length).toBeGreaterThanOrEqual(2);
   });
 

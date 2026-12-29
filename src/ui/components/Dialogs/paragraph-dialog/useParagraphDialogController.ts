@@ -164,7 +164,14 @@ export function useParagraphDialogController(props: ParagraphDialogProps) {
           ? `${lineHeight}px`
           : String(lineHeight);
     return {
-      "text-align": align() || undefined,
+      "text-align":
+        align() === "distribute" || align() === "thaiDistribute"
+          ? "justify"
+          : align() || undefined,
+      "text-align-last":
+        align() === "distribute" || align() === "thaiDistribute"
+          ? "justify"
+          : undefined,
       "line-height": lineHeightCss,
       "padding-left": left !== null ? `${left + (hanging ?? 0)}pt` : undefined,
       "padding-right": right !== null ? `${right}pt` : undefined,

@@ -13,7 +13,10 @@ import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
 import { NO_WRAP_MEASURE_WIDTH_PX } from "@/core/layoutConstants.js";
 import { projectParagraphLayout } from "@/layoutProjection/index.js";
 import { resolveCachedTableCellParagraph } from "@/layoutProjection/tableCellParagraphCache.js";
-import { shouldCollapseContextualSpacing } from "@/layoutProjection/paragraphPagination.js";
+import {
+  createDocumentProjectionContext,
+  shouldCollapseContextualSpacing,
+} from "@/layoutProjection/paragraphPagination.js";
 import {
   estimateStackedParagraphHeight,
   resolveVerticalMode,
@@ -83,6 +86,7 @@ function lineNaturalWidth(
 }
 
 export interface PreparedCell {
+  clipContent: boolean;
   rowIndex: number;
   cellIndex: number;
   cell: EditorTableCellNode;
@@ -135,6 +139,9 @@ export function prepareCells(options: {
   } = options;
 
   const unsupported: CanvasUnsupportedReason[] = [];
+  const projectionContext = createDocumentProjectionContext(
+    state.document.settings,
+  );
   const cellEntriesByKey = new Map(
     tableEntries.map(
       (entry): readonly [`${number}:${number}`, TableCellLayoutEntry] =>
@@ -289,6 +296,7 @@ export function prepareCells(options: {
             NO_WRAP_MEASURE_WIDTH_PX,
             undefined,
             state.document.settings?.defaultTabStop,
+            projectionContext,
           );
           const naturalWidth =
             noWrapProjected.lines.length > 0
@@ -336,6 +344,7 @@ export function prepareCells(options: {
           wrapWidth,
           undefined,
           state.document.settings?.defaultTabStop,
+          projectionContext,
         );
         const linesBottom =
           projected.lines.length > 0
@@ -349,7 +358,7 @@ export function prepareCells(options: {
         if (!isRotated && projectedParagraphs.length > 0) {
           const previous = projectedParagraphs[projectedParagraphs.length - 1]!;
           if (
-            state.document.settings?.allowSpaceOfSameStyleInTable &&
+            !projectionContext.allowSpaceOfSameStyleInTable &&
             shouldCollapseContextualSpacing(
               previous.paragraph,
               paragraph,
@@ -429,6 +438,8 @@ export function prepareCells(options: {
       }
 
       prepared.push({
+        clipContent:
+          effectiveRow.heightRule === "exact" && hasExplicitRowHeight,
         rowIndex,
         cellIndex,
         cell,

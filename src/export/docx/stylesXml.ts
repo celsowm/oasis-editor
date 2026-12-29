@@ -226,8 +226,23 @@ export function buildStylesXml(
   styles: Record<string, EditorNamedStyle>,
   styleNumbering?: ReadonlyMap<string, { numId: number; level: number }>,
 ): string {
+  let docDefaults = "";
   const styleElements = Object.values(styles)
-    .map((style) => serializeNamedStyle(style, styleNumbering))
+    .map((style) => {
+      if (!style.docDefaultParagraphKeys?.length || !style.paragraphStyle) {
+        return serializeNamedStyle(style, styleNumbering);
+      }
+      const paragraphStyle = { ...style.paragraphStyle };
+      const defaults = Object.fromEntries(
+        style.docDefaultParagraphKeys.map((key) => [key, paragraphStyle[key]]),
+      );
+      for (const key of style.docDefaultParagraphKeys)
+        delete paragraphStyle[key];
+      const pPr = serializeParagraphStyleXml(defaults);
+      if (pPr)
+        docDefaults = `<w:docDefaults><w:pPrDefault>${pPr}</w:pPrDefault></w:docDefaults>`;
+      return serializeNamedStyle({ ...style, paragraphStyle }, styleNumbering);
+    })
     .join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}">${styleElements}</w:styles>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}">${docDefaults}${styleElements}</w:styles>`;
 }

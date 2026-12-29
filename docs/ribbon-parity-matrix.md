@@ -284,7 +284,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `file.autoSave` | `file.autosave` | — | — | missing | missing | missing | partial |
 | `titleBar.commandSearch` | `tools.search` | `openCommandSearch` | Ribbon tab bar > Tell Me; Tools > Command Search; Alt+Q | menu-only | menu-only | partial | not-applicable |
 | `home.clipboardPane` | `edit.clipboardPane` | — | — | missing | missing | missing | unverified |
-| `home.phoneticGuide` | `format.phonetic` | — | — | missing | missing | missing | unverified |
+| `home.phoneticGuide` | `format.phonetic` | `setPhoneticGuide` | Home > Font > Phonetic Guide panel | menu-only | menu-only | partial | partial |
 | `home.encloseCharacters` | `format.enclose` | — | — | missing | missing | missing | unverified |
 | `home.multilevelList` | `para.multilevel` | — | — | missing | missing | missing | unverified |
 | `home.defineMultilevelList` | `list.define` | — | — | missing | missing | missing | unverified |
@@ -838,7 +838,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 271. **file.autoSave:** Oasis has optional host-configured debounced persistence, but the default app does not enable it and exposes no AutoSave toggle or status control in the Quick Access Toolbar. This does not provide the user-facing Word AutoSave workflow.
 272. **titleBar.commandSearch:** Command search shipped in Delivery 124: Alt+Q (or the Tell Me launcher in the ribbon tab bar — or the chrome strip when the host keeps it — or Tools > Command Search) opens a fuzzy-matched palette over the Ribbon and menubar command surface (buildCommandSearchEntries), with label-first scoring and a command-id fallback so English command names still resolve in other locales. Disabled commands are announced but refuse to run. Verified end-to-end (verify-ribbon-quickaccess.mjs, which adapts to hosts that retire the QAT chrome strip and records exactly which checks ran). WordCraft's tools.search options, recents/pinned and per-command scoping remain open.
 273. **home.clipboardPane:** Clipboard Pane: No persistent clipboard task pane is exposed in the default app surfaces. Cut/copy/paste commands are direct editing actions and do not provide Word’s multi-item clipboard history.
-274. **home.phoneticGuide:** Phonetic Guide: No phonetic-guide command or editor dialog is exposed in the default app. Font selection and text styling do not add ruby/phonetic annotations.
+274. **home.phoneticGuide:** Creates, edits and removes horizontal guides over a compatible selection. DOCX tests cover multiple guides and preserved complex markup; a WordCraft/PDF visual smoke comparison was performed with available fonts. Browser interaction, vertical composition and controlled font-metrics comparison remain unverified.
 275. **home.encloseCharacters:** Enclose Characters: No enclosed-character formatting command or control is exposed in the default Ribbon or menus.
 276. **home.multilevelList:** Multilevel List: Oasis exposes basic list formatting, but no multilevel-list gallery or hierarchical list workflow is available in the default UI.
 277. **home.defineMultilevelList:** Define New Multilevel List: No multilevel-list definition dialog or command is exposed. Basic ordered/unordered list formatting does not define hierarchical numbering levels.

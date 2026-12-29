@@ -600,18 +600,10 @@ export function parseTableCellStyle(
   }
 
   const cellWidth = getFirstChildByTagNameNS(cellProperties, WORD_NS, "tcW");
-  const cellWidthType = getAttributeValue(cellWidth, "type");
-  const cellWidthValue = getAttributeValue(cellWidth, "w");
-  if (cellWidthType === "dxa") {
-    const width = twipsToPoints(cellWidthValue);
-    if (width !== undefined) {
-      style.width = width;
-    }
-  } else if (cellWidthType === "pct" && cellWidthValue) {
-    const pct = Number(cellWidthValue);
-    if (Number.isFinite(pct)) {
-      style.width = `${roundTo(pct / 50, 4)}%`;
-    }
+  const widthType = getAttributeValue(cellWidth, "type");
+  if (widthType === "dxa" || widthType === "pct") {
+    const width = parseDocxWidthValue(cellWidth);
+    if (width !== undefined) style.width = width;
   }
 
   const tcMar = parseCellMargins(

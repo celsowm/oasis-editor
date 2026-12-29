@@ -384,6 +384,20 @@ export function buildCoreFormattingCommands({
         isActive: formatting.isTrackChangesEnabled(),
       }),
     ),
+    toggleSpellingMarks: command(
+      "toggleSpellingMarks",
+      formatting.toggleSpellingMarks,
+      (): { isActive: boolean } => ({
+        isActive: formatting.areSpellingMarksVisible(),
+      }),
+    ),
+    toggleGrammarMarks: command(
+      "toggleGrammarMarks",
+      formatting.toggleGrammarMarks,
+      (): { isActive: boolean } => ({
+        isActive: formatting.areGrammarMarksVisible(),
+      }),
+    ),
     toggleRevisionMarkup: command(
       "toggleRevisionMarkup",
       formatting.toggleRevisionMarkup,
@@ -685,6 +699,17 @@ export function buildCoreFormattingCommands({
         return formatting.setFontSize(pixels);
       },
       (): string => formatFontSizePt(s().fontSize),
+    ),
+    setPhoneticGuide: valueCommand(
+      "setPhoneticGuide",
+      (payload): boolean => {
+        if (!payload || typeof payload !== "object" || !("ruby" in payload))
+          return false;
+        return formatting.setPhoneticGuide(
+          payload as import("@/core/commands/phoneticGuide.js").PhoneticGuidePayload,
+        );
+      },
+      formatting.phoneticGuideTarget,
     ),
     increaseFontSize: command("increaseFontSize", formatting.increaseFontSize),
     decreaseFontSize: command("decreaseFontSize", formatting.decreaseFontSize),

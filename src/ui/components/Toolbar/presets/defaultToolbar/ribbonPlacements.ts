@@ -89,6 +89,8 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
     group: "proofing",
     row: 2,
   },
+  "editor-toolbar-spelling-marks": { tab: "review", group: "proofing", row: 2 },
+  "editor-toolbar-grammar-marks": { tab: "review", group: "proofing", row: 3 },
   "editor-toolbar-proofing-language": {
     tab: "review",
     group: "language",
@@ -181,6 +183,7 @@ const RIBBON_PLACEMENTS: Record<string, RibbonPlacement> = {
   "editor-toolbar-font-size": { tab: "home", group: "font", row: 1 },
   "editor-toolbar-font-increase": { tab: "home", group: "font", row: 1 },
   "editor-toolbar-font-decrease": { tab: "home", group: "font", row: 1 },
+  "editor-toolbar-phonetic-guide": { tab: "home", group: "font", row: 1 },
   "editor-toolbar-change-case": { tab: "home", group: "font", row: 1 },
   "editor-toolbar-clear-formatting": { tab: "home", group: "font", row: 1 },
   "editor-toolbar-color": { tab: "home", group: "font", row: 2 },

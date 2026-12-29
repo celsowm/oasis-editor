@@ -88,7 +88,6 @@ function projectColumnTrackLayout(
     );
     for (let index = 0; index < blocks.length; index += 1) {
       const sourceBlock = blocks[index]!;
-      const nextBlock = blocks[index + 1];
 
       if (
         track.blocks.length > 0 &&
@@ -101,7 +100,7 @@ function projectColumnTrackLayout(
 
       switch (sourceBlock.type) {
         case "paragraph":
-          paginateParagraphBlock(track, params, sourceBlock, nextBlock, index);
+          paginateParagraphBlock(track, params, sourceBlock, blocks, index);
           break;
         case "table":
           paginateTableBlock(track, params, sourceBlock, index);
@@ -122,7 +121,9 @@ function projectColumnTrackLayout(
   // even if reflow shifts an anchor (deterministic fallback).
   const seeds = context.trackExclusionSeeds;
   const firstPass = runPass(
-    seeds ? (index) => seeds.get(index) ?? [] : undefined,
+    seeds
+      ? (index): FloatingExclusionRect[] => seeds.get(index) ?? []
+      : undefined,
   );
   if (seeds || !firstPass.track.hasUpwardExclusion) {
     return firstPass.pages;

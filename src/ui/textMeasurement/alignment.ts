@@ -7,6 +7,7 @@ import { resolveEffectiveParagraphStyle } from "@/core/model.js";
 import { getAvailableWidth } from "@/core/geometry/indentation.js";
 import { shiftLine } from "./layoutLine.js";
 import { JUSTIFY_MAX_SPACE_SHRINK } from "./constants.js";
+import { graphemeStarts } from "@/core/text/graphemeNavigation.js";
 
 /**
  * Offset of the last non-whitespace character on the line, or `null` when the
@@ -58,6 +59,46 @@ function getLineContentWidth(
   // right/center/justify alignment reserves room and the hyphen stays in-margin.
   const hyphenWidth = line.trailingHyphen ? (line.trailingHyphenWidth ?? 0) : 0;
   return Math.max(0, trailingSlot.left - firstSlot.left + hyphenWidth);
+}
+
+/** Distribute the last tab-separated span, keeping leading and trailing blanks intact. */
+function distributeLine(
+  line: EditorLayoutLine,
+  extraSpace: number,
+  charByOffset: Map<number, string>,
+): EditorLayoutLine {
+  const end = lastContentOffset(line, charByOffset);
+  if (end === null) return line;
+  let start = line.startOffset;
+  for (let i = start; i < end; i++) {
+    if (charByOffset.get(i) === "\t") start = i + 1;
+  }
+  while (start < end && charByOffset.get(start) === " ") start++;
+  let text = "";
+  const offsets = new Map<number, number>();
+  for (let i = start; i <= end; i++) {
+    const char = charByOffset.get(i);
+    if (!char) continue;
+    offsets.set(text.length, i);
+    text += char;
+  }
+  const gaps = graphemeStarts(text)
+    .slice(1)
+    .map((index) => offsets.get(index)!);
+  if (!gaps.length) return line;
+  let gapIndex = 0;
+  return {
+    ...line,
+    positionedText: true,
+    slots: line.slots.map((slot) => {
+      while (gapIndex < gaps.length && slot.offset >= gaps[gapIndex]!)
+        gapIndex++;
+      return {
+        ...slot,
+        left: slot.left + (extraSpace * gapIndex) / gaps.length,
+      };
+    }),
+  };
 }
 
 /**
@@ -160,6 +201,7 @@ export function applyParagraphAlignment(
   lineHardBreaks: boolean[],
   charByOffset: Map<number, string>,
   shrinkSpaces = false,
+  expandSoftBreaks = false,
 ): EditorLayoutLine[] {
   if (lines.length === 0) {
     return lines;
@@ -168,7 +210,9 @@ export function applyParagraphAlignment(
     paragraph.style,
     styles,
   );
-  const align = paragraphStyle.align ?? "left";
+  let align = paragraphStyle.align ?? "left";
+  if (align === "start") align = paragraphStyle.bidi ? "right" : "left";
+  if (align === "end") align = paragraphStyle.bidi ? "left" : "right";
   if (align === "left") {
     return lines;
   }
@@ -197,11 +241,17 @@ export function applyParagraphAlignment(
     if (align === "right") {
       return shiftLine(line, extraSpace);
     }
-    // Justify: the last line and lines terminated by a hard break keep their
-    // natural (left) spacing, matching Word's `w:jc="both"` behavior.
+    if (align === "distribute" || align === "thaiDistribute") {
+      return distributeLine(line, extraSpace, charByOffset);
+    }
+    // The final line stays natural. Word can also suppress expansion on Shift+Enter.
     const isLastLine = lineIndex === lines.length - 1;
     const endsWithHardBreak = lineHardBreaks[lineIndex] === true;
-    if (align === "justify" && !isLastLine && !endsWithHardBreak) {
+    if (
+      align === "justify" &&
+      !isLastLine &&
+      (!endsWithHardBreak || expandSoftBreaks)
+    ) {
       return justifyLineBySpaces(line, extraSpace, charByOffset);
     }
     return line;

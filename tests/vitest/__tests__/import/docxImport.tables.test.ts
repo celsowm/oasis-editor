@@ -15,6 +15,7 @@ import {
   projectDocumentLayout,
 } from "@/layoutProjection/index.js";
 import { buildCanvasTableLayout } from "@/ui/canvas/CanvasTableLayout.js";
+import { resolveTableColumnWidthsPx } from "@/ui/tableGeometry.js";
 import {
   decodePdf,
   getDocumentTables,
@@ -80,6 +81,40 @@ async function buildDocxWithPageBreakBeforeTable(): Promise<ArrayBuffer> {
 }
 
 describe("DOCX table import", () => {
+  it("fits a merged no-wrap cell and preserves preferred widths without promoting the grid to cell preferences", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "word/document.xml",
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body><w:tbl><w:tblPr><w:tblW w:type="auto" w:w="0"/><w:tblLayout w:type="autofit"/></w:tblPr>
+        <w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="2000"/><w:gridCol w:w="3000"/></w:tblGrid>
+        <w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/><w:noWrap/></w:tcPr>
+          <w:p><w:r><w:t>A merged cell with a very long unbreakable heading</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:type="pct" w:w="1000"/></w:tcPr><w:p/></w:tc></w:tr>
+        <w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1200"/></w:tcPr><w:p/></w:tc>
+          <w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr>
+      </w:tbl></w:body></w:document>`,
+    );
+    const doc = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const reopened = await importDocxToEditorDocument(
+      await exportEditorDocumentToDocx(doc),
+    );
+    const table = getDocumentTables(doc)[0]!;
+    const widths = resolveTableColumnWidthsPx(table, 800, doc.styles);
+    expect(widths[2]).toBeCloseTo(160);
+    expect(widths[0]).toBeGreaterThan(80);
+    expect(widths[1]).toBeGreaterThan(widths[0]!);
+    const narrow = resolveTableColumnWidthsPx(table, 100, doc.styles);
+    expect(narrow[0]! + narrow[1]!).toBeCloseTo(widths[0]! + widths[1]!);
+    const restored = getDocumentTables(reopened)[0]!;
+    expect(restored.rows[1]!.cells[1]!.style?.width).toBeUndefined();
+    expect(resolveTableColumnWidthsPx(restored, 800, reopened.styles)).toEqual(
+      widths,
+    );
+  });
+
   it("preserves a manual page break before a table", async () => {
     const document = await importDocxToEditorDocument(
       await buildDocxWithPageBreakBeforeTable(),

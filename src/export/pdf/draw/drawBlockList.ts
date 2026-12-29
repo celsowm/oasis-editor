@@ -82,11 +82,12 @@ export async function drawBlockList(
           document.styles,
         );
         const spacingBefore =
-          block.layout.startOffset === 0 &&
+          block.appliedSpacingBefore ??
+          (block.layout.startOffset === 0 &&
           (cursorY > originY ||
             block.layout.fragments.some((f) => f.floatingChart))
             ? (paragraphStyle.spacingBefore ?? 0)
-            : 0;
+            : 0);
         const boxTop = cursorY + spacingBefore;
         onParagraphDrawn?.(block.sourceBlock.id, boxTop);
         const textTop = boxTop + getParagraphBorderInsets(paragraphStyle).top;
@@ -239,9 +240,10 @@ export async function drawBlockList(
         );
         if (paragraphBetweenBorderMatches(curStyle, nextStyle)) {
           const spacingBefore =
-            block.layout.startOffset === 0 && cursorY > originY
+            block.appliedSpacingBefore ??
+            (block.layout.startOffset === 0 && cursorY > originY
               ? (curStyle.spacingBefore ?? 0)
-              : 0;
+              : 0);
           const textTop =
             cursorY + spacingBefore + getParagraphBorderInsets(curStyle).top;
           let linesHeight = 0;

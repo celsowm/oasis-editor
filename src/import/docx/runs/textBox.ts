@@ -20,6 +20,11 @@ import {
   findDrawingContainer,
   parseFloatingLayout,
 } from "./drawingAnchorLayout.js";
+import { parseDrawingMetadata, parseTextWarp } from "./drawingMetadata.js";
+import type {
+  EditorDrawingRelativeSize,
+  EditorTextWarp,
+} from "@/core/model.js";
 import { roundTo } from "@/utils/round.js";
 
 const EMU_DEFAULT_TEXTBOX_SIZE_PX = 300;
@@ -100,9 +105,15 @@ function parseTextBoxBody(wsp: XmlElement): EditorTextBoxBody | undefined {
   return Object.keys(body).length > 0 ? body : undefined;
 }
 
+function parseTextBoxWarp(wsp: XmlElement): EditorTextWarp | undefined {
+  const bodyPr = findElementDeep(wsp, "bodyPr");
+  return bodyPr ? parseTextWarp(bodyPr) : undefined;
+}
+
 export async function parseTextBox(
   drawing: XmlElement,
   parseNestedBlocks: ParseNestedBlocks | undefined,
+  relsMap: Map<string, string> = new Map(),
 ): Promise<EditorTextBoxData | undefined> {
   const wsp = findElementDeep(drawing, "wsp");
   if (!wsp) {
@@ -111,6 +122,13 @@ export async function parseTextBox(
 
   const container = findDrawingContainer(drawing);
   const drawingBox = container?.element ?? drawing;
+  const metadata = parseDrawingMetadata(drawingBox, relsMap) as {
+    hidden?: boolean;
+    decorative?: boolean;
+    hyperlink?: string;
+    relativeWidth?: EditorDrawingRelativeSize;
+    relativeHeight?: EditorDrawingRelativeSize;
+  };
   const extent = findElementDeep(drawingBox, "extent");
   const width =
     emuToPx(extent?.getAttribute("cx")) ?? EMU_DEFAULT_TEXTBOX_SIZE_PX;
@@ -136,6 +154,7 @@ export async function parseTextBox(
   const shape = parseTextBoxShape(wsp);
   const body = parseTextBoxBody(wsp);
   const rotation = parseTextBoxRotation(wsp);
+  const textWarp = parseTextBoxWarp(wsp);
 
   return {
     width,
@@ -147,6 +166,8 @@ export async function parseTextBox(
     ...(alt ? { alt } : {}),
     ...(shape ? { shape } : {}),
     ...(body ? { body } : {}),
+    ...(textWarp ? { textWarp } : {}),
+    ...metadata,
   };
 }
 

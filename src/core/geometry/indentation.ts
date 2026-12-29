@@ -3,8 +3,43 @@ import type {
   EditorParagraphNode,
   EditorParagraphStyle,
 } from "@/core/model.js";
-import { resolveEffectiveParagraphStyle } from "@/core/model.js";
+import {
+  resolveEffectiveParagraphStyle,
+  resolveEffectiveTextStyleForParagraph,
+} from "@/core/model.js";
 import { PX_PER_POINT } from "@/core/units.js";
+
+function resolveIndentation(
+  paragraph: EditorParagraphNode,
+  styles: Record<string, EditorNamedStyle> | undefined,
+): EditorParagraphStyle {
+  const style = resolveEffectiveParagraphStyle(paragraph.style, styles);
+  const chars = style.indentChars;
+  if (!chars) return style;
+  const em =
+    resolveEffectiveTextStyleForParagraph(
+      undefined,
+      paragraph.style?.styleId,
+      styles,
+    ).fontSize ?? 16;
+  const unit = em / 100;
+  return {
+    ...style,
+    indentLeft: chars.left === undefined ? style.indentLeft : chars.left * unit,
+    indentRight:
+      chars.right === undefined ? style.indentRight : chars.right * unit,
+    indentFirstLine:
+      chars.firstLine === undefined
+        ? style.indentFirstLine
+        : chars.firstLine * unit,
+    indentHanging:
+      chars.hanging === undefined
+        ? chars.firstLine === undefined
+          ? style.indentHanging
+          : 0
+        : chars.hanging * unit,
+  };
+}
 
 const DEFAULT_LIST_GUTTER = 24;
 // Extra horizontal indent added per nested list level, matching the
@@ -77,10 +112,7 @@ export function getListLabelInset(
   paragraph: EditorParagraphNode,
   styles: Record<string, EditorNamedStyle> | undefined,
 ): number {
-  const paragraphStyle = resolveEffectiveParagraphStyle(
-    paragraph.style,
-    styles,
-  );
+  const paragraphStyle = resolveIndentation(paragraph, styles);
   const baseInset =
     (paragraphStyle.indentLeft ?? 0) +
     resolveListGutterPx(paragraph, paragraphStyle);
@@ -106,19 +138,42 @@ export function getAlignedListLabelInset(
   }
 }
 
+export function getCharacterGrid(
+  style: EditorParagraphStyle,
+  styles: Record<string, EditorNamedStyle> | undefined,
+): { pitch: number; em: number } | undefined {
+  if (
+    style.snapToGrid === false ||
+    (style.lineGridType !== "linesAndChars" &&
+      style.lineGridType !== "snapToChars")
+  )
+    return undefined;
+  const em = Math.max(
+    PX_PER_POINT,
+    resolveEffectiveTextStyleForParagraph(undefined, undefined, styles)
+      .fontSize ?? 16,
+  );
+  const pitch = em + ((style.gridCharSpace ?? 0) / 4096) * PX_PER_POINT;
+  return {
+    pitch: Math.max(PX_PER_POINT, Math.min(1584 * PX_PER_POINT, pitch)),
+    em,
+  };
+}
+
 export function getAvailableWidth(
   paragraph: EditorParagraphNode,
   styles: Record<string, EditorNamedStyle> | undefined,
   contentWidth: number,
   isFirstLine: boolean,
 ): number {
-  const paragraphStyle = resolveEffectiveParagraphStyle(
-    paragraph.style,
-    styles,
-  );
+  const paragraphStyle = resolveIndentation(paragraph, styles);
   const startInset = getLineStartInset(paragraph, styles, isFirstLine);
   const rightInset = paragraphStyle.indentRight ?? 0;
-  return Math.max(1, contentWidth - rightInset - startInset);
+  const width = Math.max(1, contentWidth - rightInset - startInset);
+  const pitch = getCharacterGrid(paragraphStyle, styles)?.pitch;
+  if (!pitch || paragraphStyle.adjustRightInd === false || width < pitch)
+    return width;
+  return Math.min(width, Math.floor((width + 0.001) / pitch) * pitch);
 }
 
 export function getLineStartInset(
@@ -126,10 +181,7 @@ export function getLineStartInset(
   styles: Record<string, EditorNamedStyle> | undefined,
   isFirstLine: boolean,
 ): number {
-  const paragraphStyle = resolveEffectiveParagraphStyle(
-    paragraph.style,
-    styles,
-  );
+  const paragraphStyle = resolveIndentation(paragraph, styles);
   const baseInset =
     (paragraphStyle.indentLeft ?? 0) +
     resolveListGutterPx(paragraph, paragraphStyle);

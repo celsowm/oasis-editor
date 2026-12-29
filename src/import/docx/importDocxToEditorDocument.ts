@@ -1,4 +1,5 @@
-import JSZip from "jszip";
+import { loadDocxZip } from "@/ooxml/opc/flatOpc.js";
+import { normalizeStrictPackage } from "./opc/strictNamespaces.js";
 import { readPackageCoreTimestamps } from "@/ooxml/opc/coreProperties.js";
 import { readPackageDocumentProperties } from "@/ooxml/opc/documentProperties.js";
 import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
@@ -15,8 +16,10 @@ import {
 } from "@/core/editorState.js";
 import { normalizePageSettings } from "@/core/model.js";
 import {
+  OFFICE_REL_NS,
   WORD_NS,
   getFirstChildByTagNameNS,
+  storyChildren,
   yieldToEventLoop,
 } from "./xmlHelpers.js";
 import { createAssetRegistry } from "./assetRegistry.js";
@@ -31,7 +34,11 @@ import { parseSettings } from "./settings.js";
 import { readDocumentVariables } from "@/ooxml/word/documentVariables.js";
 import { parseNumbering } from "./numbering.js";
 import { parseImportedStyles } from "./stylesXml.js";
-import { parseFontTable } from "./fontTable.js";
+import {
+  importedBodyChunks,
+  readAlternativeChunk,
+} from "./alternativeChunk.js";
+import { parseFontTable, loadEmbeddedFonts } from "./fontTable.js";
 import {
   type SectionProperties,
   parseSectionProperties,
@@ -68,9 +75,11 @@ export interface ImportDocxToEditorDocumentOptions {
 export async function importDocxToEditorDocument(
   buffer: ArrayBuffer,
   options: ImportDocxToEditorDocumentOptions = {},
+  chunkDepth = 0,
 ): Promise<EditorDocument> {
   options.onProgress?.("opening-docx");
-  const zip = await JSZip.loadAsync(buffer);
+  const zip = await loadDocxZip(buffer);
+  await normalizeStrictPackage(zip);
   const coreTimestamps = await readPackageCoreTimestamps(zip);
   const documentProperties = await readPackageDocumentProperties(zip);
   const documentXml = await zip.file("word/document.xml")?.async("string");
@@ -97,13 +106,16 @@ export async function importDocxToEditorDocument(
     (await zip.file("word/settings.xml")?.async("string")) ?? null;
   const docSettings = parseSettings(settingsXml);
   const documentVariables = readDocumentVariables(settingsXml);
-  const fontTable = parseFontTable(
-    (await zip.file("word/fontTable.xml")?.async("string")) ?? null,
-  );
+  const fontTableXml =
+    (await zip.file("word/fontTable.xml")?.async("string")) ?? null;
+  const fontTable = parseFontTable(fontTableXml);
+  const embeddedFontAliases = fontTable
+    ? await loadEmbeddedFonts(zip, fontTableXml, fontTable)
+    : undefined;
   const themeXml =
     (await zip.file("word/theme/theme1.xml")?.async("string")) ?? null;
   const importedThemePresent = themeXml !== null;
-  const theme = parseDocxTheme(themeXml);
+  const theme = { ...parseDocxTheme(themeXml), embeddedFontAliases };
   const importedStyles = parseImportedStyles(stylesXml, theme, numberingMaps);
   options.onProgress?.("parsing-document");
   const document = new DOMParser().parseFromString(
@@ -135,7 +147,13 @@ export async function importDocxToEditorDocument(
 
   // Single registry shared across body, headers and footers so identical
   // images referenced from multiple places dedupe to one stored payload.
-  const assets = createAssetRegistry();
+  const assets = createAssetRegistry(
+    chunkDepth < 5
+      ? (bytes): Promise<EditorDocument> =>
+          importDocxToEditorDocument(bytes, {}, chunkDepth + 1)
+      : undefined,
+  );
+  assets.parentStyles = importedStyles;
 
   // Picture bullets live in numbering.xml and use that part's own rels.
   // Resolve them into the shared asset registry before parsing paragraphs.
@@ -178,13 +196,9 @@ export async function importDocxToEditorDocument(
 
   // Count total body work items for progress tracking
   let totalBodyWorkItems = 0;
-  for (let index = 0; index < body.childNodes.length; index += 1) {
-    const node = body.childNodes[index];
-    if (node?.nodeType === node.ELEMENT_NODE) {
-      const element = node as XmlElement;
-      if (element.namespaceURI === WORD_NS && element.localName !== "sectPr") {
-        totalBodyWorkItems += 1;
-      }
+  for (const element of storyChildren(body)) {
+    if (element.namespaceURI === WORD_NS && element.localName !== "sectPr") {
+      totalBodyWorkItems += 1;
     }
   }
   let completedBodyWorkItems = 0;
@@ -207,13 +221,7 @@ export async function importDocxToEditorDocument(
     theme,
   );
 
-  for (let index = 0; index < body.childNodes.length; index += 1) {
-    const node = body.childNodes[index];
-    if (node?.nodeType !== node.ELEMENT_NODE) {
-      continue;
-    }
-
-    const element = node as XmlElement;
+  for (const element of storyChildren(body)) {
     if (element.namespaceURI !== WORD_NS) {
       continue;
     }
@@ -261,6 +269,17 @@ export async function importDocxToEditorDocument(
         pendingPageBreakBefore = false;
       }
       reportBodyProgress();
+    } else if (element.localName === "altChunk") {
+      const relationshipId = element.getAttributeNS(OFFICE_REL_NS, "id");
+      for (const block of await readAlternativeChunk(
+        element,
+        zip,
+        relsMap,
+        assets,
+      )) {
+        if (relationshipId) importedBodyChunks.set(block, relationshipId);
+        appendBodyBlock(block);
+      }
     } else if (element.localName === "tbl") {
       appendBodyBlock(
         await parseTableNode(
@@ -292,11 +311,9 @@ export async function importDocxToEditorDocument(
       reportBodyProgress();
     } else if (element.localName === "customXml") {
       const wrapper = parseCustomXmlWrapper(element);
-      for (let index = 0; index < element.childNodes.length; index += 1) {
-        const node = element.childNodes[index];
-        if (node?.nodeType !== node.ELEMENT_NODE) continue;
+      for (const child of storyChildren(element)) {
         for (const block of await parseBlockLevelChild(
-          node as XmlElement,
+          child,
           numberingMaps,
           zip,
           relsMap,
@@ -360,13 +377,7 @@ export async function importDocxToEditorDocument(
   for (let i = 0; i < sectionProps.length; i += 1) {
     const props = sectionProps[i]!;
     const blocks = sectionBlocks[i] ?? [];
-    applyDocGridLinePitch(
-      blocks,
-      props.docGridLinePitchPx,
-      props.docGridMode,
-      props.docGridType,
-      docSettings,
-    );
+    applyDocGridLinePitch(blocks, props, docSettings);
 
     const loadHeaderFooterBlocks = async (
       rId: string | undefined,
@@ -438,13 +449,7 @@ export async function importDocxToEditorDocument(
         theme,
         importedStyles,
       );
-      applyDocGridLinePitch(
-        partBlocks,
-        props.docGridLinePitchPx,
-        props.docGridMode,
-        props.docGridType,
-        docSettings,
-      );
+      applyDocGridLinePitch(partBlocks, props, docSettings);
       return partBlocks;
     };
 
@@ -492,7 +497,11 @@ export async function importDocxToEditorDocument(
     const endnotePosition = props.endnotePosition;
     const lineGrid =
       props.docGridMode && props.docGridLinePitchPx
-        ? { pitch: props.docGridLinePitchPx, type: props.docGridType }
+        ? {
+            pitch: props.docGridLinePitchPx,
+            type: props.docGridType,
+            charSpace: props.docGridCharSpace,
+          }
         : undefined;
     const verticalAlignment = props.verticalAlignment;
     const bidi = props.bidi;
@@ -665,15 +674,29 @@ export async function importDocxToEditorDocument(
       doc.design = { ...(doc.design ?? {}), watermark: importedWatermark };
     }
     const settingsPatch: NonNullable<EditorDocument["settings"]> = {};
+    if (docSettings.hideSpellingErrors !== undefined)
+      settingsPatch.hideSpellingErrors = docSettings.hideSpellingErrors;
+    if (docSettings.hideGrammaticalErrors !== undefined)
+      settingsPatch.hideGrammaticalErrors = docSettings.hideGrammaticalErrors;
+    if (docSettings.trackRevisions !== undefined)
+      settingsPatch.trackRevisions = docSettings.trackRevisions;
+    if (docSettings.doNotTrackMoves !== undefined)
+      settingsPatch.doNotTrackMoves = docSettings.doNotTrackMoves;
     if (docSettings.documentProtection)
       settingsPatch.documentProtection = docSettings.documentProtection;
     if (docSettings.defaultTabStop !== undefined)
       settingsPatch.defaultTabStop = docSettings.defaultTabStop;
+    if (!docSettings.adjustLineHeightInTable)
+      settingsPatch.adjustLineHeightInTable = false;
+    if (docSettings.doNotExpandShiftReturn !== undefined)
+      settingsPatch.doNotExpandShiftReturn = docSettings.doNotExpandShiftReturn;
     if (docSettings.allowSpaceOfSameStyleInTable)
       settingsPatch.allowSpaceOfSameStyleInTable = true;
     if (docSettings.autoHyphenation) settingsPatch.autoHyphenation = true;
     if (docSettings.doNotHyphenateCaps) settingsPatch.doNotHyphenateCaps = true;
     if (docSettings.mirrorMargins) settingsPatch.mirrorMargins = true;
+    if (docSettings.gutterAtTop !== undefined)
+      settingsPatch.gutterAtTop = docSettings.gutterAtTop;
     if (docSettings.compatibilityMode !== undefined)
       settingsPatch.compatibilityMode = docSettings.compatibilityMode;
     if (docSettings.consecutiveHyphenLimit !== undefined)
@@ -689,6 +712,9 @@ export async function importDocxToEditorDocument(
     if (coreTimestamps) doc.coreTimestamps = coreTimestamps;
     if (documentProperties) doc.documentProperties = documentProperties;
     if (documentVariables) doc.documentVariables = documentVariables;
+    if (Object.keys(assets.chunkStyles).length) {
+      doc.styles = { ...doc.styles, ...assets.chunkStyles };
+    }
     let result = doc;
     if (editorFootnotes) {
       result.footnotes = editorFootnotes;

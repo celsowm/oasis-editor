@@ -15,6 +15,7 @@ import type {
 } from "@/ooxml/word/nativeChartModel.js";
 import type { SmartArtModel } from "@/ooxml/word/smartArtModel.js";
 import { visitRun } from "@/core/model.js";
+import { cloneRubyData } from "./cloneRuby.js";
 import {
   cloneParagraphStyle,
   cloneStyle,
@@ -38,6 +39,20 @@ export function cloneTextBox(textBox: EditorTextBoxData): EditorTextBoxData {
       : undefined,
     shape: textBox.shape ? { ...textBox.shape } : undefined,
     body: textBox.body ? { ...textBox.body } : undefined,
+    relativeWidth: textBox.relativeWidth
+      ? { ...textBox.relativeWidth }
+      : undefined,
+    relativeHeight: textBox.relativeHeight
+      ? { ...textBox.relativeHeight }
+      : undefined,
+    textWarp: textBox.textWarp
+      ? {
+          ...textBox.textWarp,
+          adjustments: textBox.textWarp.adjustments
+            ? { ...textBox.textWarp.adjustments }
+            : undefined,
+        }
+      : undefined,
     blocks: cloneBlocks(textBox.blocks),
   };
 }
@@ -145,7 +160,19 @@ export function cloneRun(run: EditorTextRun): EditorTextRun {
       kind: "opaque",
       opaque: { ...r.opaque, relationshipIds: [...r.opaque.relationshipIds] },
     }),
-    image: (r) => ({ ...base, kind: "image", image: { ...r.image } }),
+    image: (r) => ({
+      ...base,
+      kind: "image",
+      image: {
+        ...r.image,
+        relativeWidth: r.image.relativeWidth
+          ? { ...r.image.relativeWidth }
+          : undefined,
+        relativeHeight: r.image.relativeHeight
+          ? { ...r.image.relativeHeight }
+          : undefined,
+      },
+    }),
     textBox: (r) => ({
       ...base,
       kind: "textBox",
@@ -183,6 +210,7 @@ export function cloneRun(run: EditorTextRun): EditorTextRun {
       endnoteReference: { ...r.endnoteReference },
     }),
     sym: (r) => ({ ...base, kind: "sym", sym: { ...r.sym } }),
+    ruby: (r) => ({ ...base, kind: "ruby", ruby: cloneRubyData(r.ruby) }),
     math: (r) => ({
       ...base,
       kind: "math",

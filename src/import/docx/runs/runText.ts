@@ -9,6 +9,7 @@ export function readRunText(element: XmlElement): string | undefined {
     case "t":
     case "delText":
       return element.textContent ?? "";
+    case "ptab":
     case "tab":
       return "\t";
     case "noBreakHyphen":

@@ -69,6 +69,22 @@ export function mergeParagraphStyles(
   local: EditorParagraphStyle | undefined,
 ): EditorParagraphStyle {
   const merged = paragraphStyleMerger.merge(resolved, local);
+  if (resolved.indentChars || local?.indentChars) {
+    const chars = { ...resolved.indentChars };
+    if (local?.indentLeft !== undefined) delete chars.left;
+    if (local?.indentRight !== undefined) delete chars.right;
+    if (
+      local?.indentFirstLine !== undefined ||
+      local?.indentHanging !== undefined ||
+      local?.indentChars?.firstLine !== undefined ||
+      local?.indentChars?.hanging !== undefined
+    ) {
+      delete chars.firstLine;
+      delete chars.hanging;
+    }
+    merged.indentChars =
+      local?.indentChars === null ? null : { ...chars, ...local?.indentChars };
+  }
   // Tab stops are positional exceptions, not a replacement array. Retain
   // clear tombstones through the cascade for DOCX export; layout ignores them.
   if (Array.isArray(local?.tabs)) {

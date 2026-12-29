@@ -6,6 +6,7 @@ import {
 } from "@/core/model.js";
 import type { EditorClipboardParagraphSpec } from "@/core/commands/clipboard.js";
 import { cloneStyle } from "@/core/textStyle/textStyleMutations.js";
+import { cloneRubyData } from "@/core/document/cloneRuby.js";
 import { parseParagraphStyle } from "@/core/html/htmlStyleParser.js";
 import {
   collectInlineRuns,
@@ -39,6 +40,7 @@ export function parseEditorClipboardHtmlWithDom(
           text: run.text,
           styles: cloneStyle(run.styles),
           image: image ? { ...image } : undefined,
+          ruby: run.kind === "ruby" ? cloneRubyData(run.ruby) : undefined,
         };
       }),
       style: element ? parseParagraphStyle(element) : undefined,

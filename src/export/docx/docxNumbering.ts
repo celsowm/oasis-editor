@@ -178,6 +178,7 @@ export function buildNumberingContext(
         sourceMetadata?.sourceNumId !== undefined &&
         list.instanceId === String(sourceMetadata.sourceNumId);
       definition = {
+        restartAfterBreak: sourceMetadata?.restartAfterBreak,
         abstractNumId: claimAbstractNumId(
           canReuseSourceIdentity
             ? sourceMetadata.sourceAbstractNumId
@@ -276,68 +277,78 @@ export function buildNumberingContext(
 
 export function buildNumberingXml(definitions: NumberingDefinition[]): string {
   const abstractNums = definitions
-    .map(({ abstractNumId, levels, multiLevelType }): string => {
-      const levelsXml = levels
-        .sort((a, b): number => a.level - b.level)
-        .map(
-          ({
-            kind,
-            level,
-            format,
-            startAt,
-            levelText,
-            nullText,
-            suffix,
-            alignment,
-            legal,
-            bulletGlyph,
-            bulletFont,
-            ooxml,
-          }): string => {
-            const numFmtVal =
-              kind === "bullet"
-                ? "bullet"
-                : (ooxml?.format ?? format ?? "decimal");
-            const effectiveLevelText =
-              levelText ??
-              (kind === "bullet" ? (bulletGlyph ?? "") : `%${level + 1}.`);
-            const levelTextXml = nullText
-              ? '<w:lvlText w:null="1"/>'
-              : `<w:lvlText w:val="${escapeXml(effectiveLevelText)}"/>`;
-            const startVal = startAt ?? 1;
-            const fontName =
-              kind === "bullet" ? (bulletFont ?? "Symbol") : undefined;
-            const runFonts = fontName
-              ? `<w:rPr><w:rFonts w:ascii="${escapeXml(fontName)}" w:hAnsi="${escapeXml(fontName)}" w:hint="default"/></w:rPr>`
-              : "";
-
-            const suffixXml =
-              suffix && suffix !== "tab" ? `<w:suff w:val="${suffix}"/>` : "";
-            const legalXml = legal ? "<w:isLgl/>" : "";
-            const restartXml =
-              ooxml?.restartAfterLevel !== undefined
-                ? `<w:lvlRestart w:val="${ooxml.restartAfterLevel}"/>`
+    .map(
+      ({
+        abstractNumId,
+        levels,
+        multiLevelType,
+        restartAfterBreak,
+      }): string => {
+        const levelsXml = levels
+          .sort((a, b): number => a.level - b.level)
+          .map(
+            ({
+              kind,
+              level,
+              format,
+              startAt,
+              levelText,
+              nullText,
+              suffix,
+              alignment,
+              legal,
+              bulletGlyph,
+              bulletFont,
+              ooxml,
+            }): string => {
+              const numFmtVal =
+                kind === "bullet"
+                  ? "bullet"
+                  : (ooxml?.format ?? format ?? "decimal");
+              const effectiveLevelText =
+                levelText ??
+                (kind === "bullet" ? (bulletGlyph ?? "") : `%${level + 1}.`);
+              const levelTextXml = nullText
+                ? '<w:lvlText w:null="1"/>'
+                : `<w:lvlText w:val="${escapeXml(effectiveLevelText)}"/>`;
+              const startVal = startAt ?? 1;
+              const fontName =
+                kind === "bullet" ? (bulletFont ?? "Symbol") : undefined;
+              const runFonts = fontName
+                ? `<w:rPr><w:rFonts w:ascii="${escapeXml(fontName)}" w:hAnsi="${escapeXml(fontName)}" w:hint="default"/></w:rPr>`
                 : "";
-            const paragraphStyleXml = ooxml?.paragraphStyleId
-              ? `<w:pStyle w:val="${escapeXml(ooxml.paragraphStyleId)}"/>`
-              : "";
-            return `<w:lvl w:ilvl="${level}"><w:start w:val="${startVal}"/><w:numFmt w:val="${escapeXml(numFmtVal)}"/>${restartXml}${paragraphStyleXml}${levelTextXml}<w:lvlJc w:val="${alignment ?? "left"}"/>${suffixXml}${legalXml}${runFonts}</w:lvl>`;
-          },
-        )
-        .join("");
-      const firstLevelMetadata = levels[0]?.ooxml;
-      // w:styleLink / w:numStyleLink belong to w:abstractNum, not to a level;
-      // take them from the first level that carried the parsed metadata.
-      const linksXml = [
-        firstLevelMetadata?.styleLink
-          ? `<w:styleLink w:val="${escapeXml(firstLevelMetadata.styleLink)}"/>`
-          : "",
-        firstLevelMetadata?.numStyleLink
-          ? `<w:numStyleLink w:val="${escapeXml(firstLevelMetadata.numStyleLink)}"/>`
-          : "",
-      ].join("");
-      return `<w:abstractNum w:abstractNumId="${abstractNumId}"${multiLevelType ? ` w:multiLevelType="${multiLevelType}"` : ""}>${linksXml}${levelsXml}</w:abstractNum>`;
-    })
+
+              const suffixXml =
+                suffix && suffix !== "tab" ? `<w:suff w:val="${suffix}"/>` : "";
+              const legalXml = legal ? "<w:isLgl/>" : "";
+              const restartXml =
+                ooxml?.restartAfterLevel !== undefined
+                  ? `<w:lvlRestart w:val="${ooxml.restartAfterLevel}"/>`
+                  : "";
+              const paragraphStyleXml = ooxml?.paragraphStyleId
+                ? `<w:pStyle w:val="${escapeXml(ooxml.paragraphStyleId)}"/>`
+                : "";
+              return `<w:lvl w:ilvl="${level}"><w:start w:val="${startVal}"/><w:numFmt w:val="${escapeXml(numFmtVal)}"/>${restartXml}${paragraphStyleXml}${levelTextXml}<w:lvlJc w:val="${alignment ?? "left"}"/>${suffixXml}${legalXml}${runFonts}</w:lvl>`;
+            },
+          )
+          .join("");
+        const firstLevelMetadata = levels[0]?.ooxml;
+        // w:styleLink / w:numStyleLink belong to w:abstractNum, not to a level;
+        // take them from the first level that carried the parsed metadata.
+        const linksXml = [
+          firstLevelMetadata?.styleLink
+            ? `<w:styleLink w:val="${escapeXml(firstLevelMetadata.styleLink)}"/>`
+            : "",
+          firstLevelMetadata?.numStyleLink
+            ? `<w:numStyleLink w:val="${escapeXml(firstLevelMetadata.numStyleLink)}"/>`
+            : "",
+        ].join("");
+        const restart = restartAfterBreak
+          ? ' w15:restartNumberingAfterBreak="1"'
+          : "";
+        return `<w:abstractNum w:abstractNumId="${abstractNumId}"${restart}${multiLevelType ? ` w:multiLevelType="${multiLevelType}"` : ""}>${linksXml}${levelsXml}</w:abstractNum>`;
+      },
+    )
     .join("");
 
   const nums = definitions
@@ -347,5 +358,10 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
     )
     .join("");
 
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="${WORD_NS}">${abstractNums}${nums}</w:numbering>`;
+  const extension = definitions.some(
+    (definition) => definition.restartAfterBreak,
+  )
+    ? ' xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="w15"'
+    : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="${WORD_NS}"${extension}>${abstractNums}${nums}</w:numbering>`;
 }

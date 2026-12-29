@@ -1,10 +1,15 @@
+import { registerEmbeddedFonts } from "@/text/fonts/FontMetricsProvider.js";
 import type {
   EditorBlockNode,
   EditorDocument,
   EditorLayoutDocument,
   EditorLayoutParagraph,
 } from "@/core/model.js";
-import { getDocumentSections, getRunField } from "@/core/model.js";
+import {
+  getDocumentSections,
+  getLayoutSections,
+  getRunField,
+} from "@/core/model.js";
 import type { ITextMeasurer } from "@/core/engine.js";
 import { domTextMeasurer } from "@/ui/textMeasurement.js";
 import {
@@ -16,7 +21,7 @@ import {
 import { projectBlocksLayout } from "./blocksPagination.js";
 import { applyLineNumbers } from "./lineNumbering.js";
 import { collectBodyFloatingCharts } from "./floatingNativeCharts.js";
-import { createProjectionContext } from "./paragraphPagination.js";
+import { createDocumentProjectionContext } from "./paragraphPagination.js";
 import { projectHeaderFooterBlocks } from "./headerFooterFootnotes.js";
 import { projectDocumentSections } from "./sectionPagination.js";
 import { injectEndnotesIntoDocument } from "./endnotePagination.js";
@@ -117,23 +122,15 @@ function projectUnmirroredDocumentLayout(
     cachedBodyPageFields?: boolean;
   } = {},
 ): EditorLayoutDocument {
+  if (document.fontTable?.some((font) => font.embedded))
+    void registerEmbeddedFonts(document.fontTable);
   const measurer = options.measurer ?? domTextMeasurer;
-  const projectionContext = createProjectionContext(
-    document.settings?.autoHyphenation
-      ? {
-          enabled: true,
-          zone: document.settings.hyphenationZone,
-          consecutiveLimit: document.settings.consecutiveHyphenLimit,
-          doNotHyphenateCaps: document.settings.doNotHyphenateCaps,
-        }
-      : undefined,
-    (document.settings?.compatibilityMode ?? 0) >= 15,
-  );
+  const projectionContext = createDocumentProjectionContext(document.settings);
   // Endnotes render at the end of the document: append their bodies to the last
   // section's flow so normal pagination lays them out. This derived document is
   // used only for layout; the persisted model is untouched.
   const layoutDocument = injectEndnotesIntoDocument(document);
-  const sections = getDocumentSections(layoutDocument);
+  const sections = getLayoutSections(layoutDocument);
   const needsTotalPages = documentContainsNumPagesField(layoutDocument);
 
   const floatingCharts = collectBodyFloatingCharts(document);

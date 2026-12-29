@@ -70,6 +70,7 @@ export function halfPointsToPx(
 
 export function normalizeImportedFontFamily(
   value: string | null | undefined,
+  embeddedFontAliases?: ReadonlyMap<string, string>,
 ): string | undefined {
   const family = value?.trim();
   if (!family) {
@@ -78,7 +79,14 @@ export function normalizeImportedFontFamily(
   const quoted = /[\s,]/.test(family)
     ? `"${family.replace(/"/g, '\\"')}"`
     : family;
-  const fallback = /times/i.test(family) ? "serif" : "sans-serif";
+  const alias = embeddedFontAliases?.get(family.toLowerCase());
+  const fallback = alias
+    ? `${alias}, sans-serif`
+    : /times/i.test(family)
+      ? "serif"
+      : /^courier(?: new)?$/i.test(family)
+        ? "monospace"
+        : "sans-serif";
   return `${quoted}, ${fallback}`;
 }
 

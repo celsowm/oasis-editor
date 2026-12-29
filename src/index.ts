@@ -40,6 +40,10 @@ export { createEditorCommandBus } from "./core/commands/CommandBus.js";
 export { OASIS_BUILTIN_COMMANDS } from "./core/commands/builtinCommands.js";
 export type { OasisBuiltinCommand } from "./core/commands/builtinCommands.js";
 export type {
+  PhoneticGuidePayload,
+  PhoneticGuideTarget,
+} from "./core/commands/phoneticGuide.js";
+export type {
   CommandPayloadArgs,
   InsertTablePayload,
   OasisCommandName,
@@ -146,6 +150,19 @@ export type {
   Unsubscribe,
 } from "./core/plugin.js";
 export type { EditorDocument, EditorState } from "./core/model.js";
+export { importDocxToEditorDocument } from "./import/docx/importDocxToEditorDocument.js";
+export {
+  exportEditorDocumentToDocx,
+  exportEditorDocumentToDocxBlob,
+} from "./export/docx/exportEditorDocumentToDocx.js";
+export {
+  exportEditorDocumentToDocxPreservingSource,
+  exportEditorDocumentToDocxBlobPreservingSource,
+} from "./export/docx/exportEditorDocumentToDocxPreservingSource.js";
+export {
+  exportEditorDocumentToFlatOpc,
+  exportEditorDocumentToFlatOpcBlob,
+} from "./export/docx/exportEditorDocumentToFlatOpc.js";
 export { importHtmlToEditorDocument } from "./import/html/importHtmlToEditorDocument.js";
 export { exportEditorDocumentToHtml } from "./export/html/exportEditorDocumentToHtml.js";
 export type { HtmlExportOptions } from "./export/html/exportEditorDocumentToHtml.js";

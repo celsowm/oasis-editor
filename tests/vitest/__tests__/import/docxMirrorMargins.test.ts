@@ -27,6 +27,22 @@ async function settingsXml(
 }
 
 describe("DOCX w:mirrorMargins", () => {
+  it("reserves the gutter at the top of both mirrored pages and exports the original margins", async () => {
+    const document = await importFixture("mirror_margins_on");
+    const margins = document.sections![0]!.pageSettings.margins;
+    margins.gutter = 24;
+    document.settings = { ...document.settings, gutterAtTop: true };
+    const saved = await exportEditorDocumentToDocx(document);
+    const reopened = await importDocxToEditorDocument(saved);
+    expect(reopened.settings?.gutterAtTop).toBe(true);
+    expect(reopened.sections![0]!.pageSettings.margins).toEqual(margins);
+    const [odd, even] = projectDocumentLayout(reopened).pages.map(
+      (page) => page.pageSettings.margins,
+    );
+    expect(odd).toEqual({ ...margins, top: margins.top + 24, gutter: 0 });
+    expect(even).toEqual({ ...odd, left: margins.right, right: margins.left });
+  });
+
   it("imports the flag and round-trips it through export", async () => {
     const document = await importFixture("mirror_margins_on");
     expect(document.settings?.mirrorMargins).toBe(true);

@@ -1,4 +1,8 @@
-import type { EditorAsset } from "@/core/model.js";
+import type {
+  EditorAsset,
+  EditorDocument,
+  EditorNamedStyle,
+} from "@/core/model.js";
 import { EDITOR_ASSET_REF_PREFIX } from "@/core/model.js";
 
 /**
@@ -14,10 +18,21 @@ export interface AssetRegistry {
   byPath: Map<string, string>;
   /** monotonically increasing counter used to mint new asset ids. */
   nextId: number;
+  importNestedDocument?: (bytes: ArrayBuffer) => Promise<EditorDocument>;
+  chunkStyles: Record<string, EditorNamedStyle>;
+  parentStyles?: Record<string, EditorNamedStyle>;
 }
 
-export function createAssetRegistry(): AssetRegistry {
-  return { assets: {}, byPath: new Map(), nextId: 1 };
+export function createAssetRegistry(
+  importNestedDocument?: AssetRegistry["importNestedDocument"],
+): AssetRegistry {
+  return {
+    assets: {},
+    byPath: new Map(),
+    nextId: 1,
+    importNestedDocument,
+    chunkStyles: {},
+  };
 }
 
 export function registerImageAsset(

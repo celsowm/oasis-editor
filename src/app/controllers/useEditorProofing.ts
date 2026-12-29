@@ -80,6 +80,12 @@ export function useEditorProofing(props: UseEditorProofingProps) {
     }
     const issues = controller.listIssues();
     setIssueCount(issues.length);
+    const settings = props.state.document.settings;
+    const visibleIssues = issues.filter((issue) =>
+      issue.kind === "spelling"
+        ? !settings?.hideSpellingErrors
+        : !settings?.hideGrammaticalErrors,
+    );
     // The snapshot only contains pages that actually exist in the DOM, so the
     // renderer's page virtualization already bounds painting to visible pages.
     const snapshot = lastSnapshot;
@@ -92,12 +98,14 @@ export function useEditorProofing(props: UseEditorProofingProps) {
     // once here — otherwise marks drift by the editor's viewport page offset.
     const { left: surfaceLeft, top: surfaceTop } = snapshot.surfaceRect;
     setAnnotations(
-      computeProofingAnnotations(snapshot, issues).segments.map((segment) => ({
-        ...segment,
-        left: segment.left - surfaceLeft,
-        top: segment.top - surfaceTop,
-        baseline: segment.baseline - surfaceTop,
-      })),
+      computeProofingAnnotations(snapshot, visibleIssues).segments.map(
+        (segment) => ({
+          ...segment,
+          left: segment.left - surfaceLeft,
+          top: segment.top - surfaceTop,
+          baseline: segment.baseline - surfaceTop,
+        }),
+      ),
     );
   };
 
@@ -156,6 +164,7 @@ export function useEditorProofing(props: UseEditorProofingProps) {
       (document): void => {
         if (!enabled()) return;
         ensureController().updateDocument(document);
+        recompute();
       },
     ),
   );

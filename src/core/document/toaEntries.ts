@@ -7,7 +7,6 @@ import { getDocumentSections } from "@/core/model.js";
 import { parseFieldInstruction } from "@/ooxml/word/fieldInstruction.js";
 import { buildFieldStoryGraph } from "./fieldStoryGraph.js";
 import { createDocumentFieldContext } from "./fieldDocumentContext.js";
-import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
 
 /** Bounded TA (table-of-authorities entry) compiler. TA is hidden marker text:
  * no separator, no result and no nested field are accepted. */
@@ -187,10 +186,7 @@ export function resolveTaPointPage(
     return undefined;
   const section = getDocumentSections(document)[entry.sectionIndex];
   if (!section) return undefined;
-  const label = formatSectionPageLabel(
-    facts.pageNumber,
-    section.pageNumbering?.format,
-  );
+  const label = context.pageLabel(physicalPageIndex);
   return label === undefined
     ? undefined
     : { physicalPageIndex, label: String(label) };

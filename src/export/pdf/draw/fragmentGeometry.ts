@@ -31,7 +31,7 @@ export function resolveFragmentSlots(
     }
     result.push({
       char: char.char,
-      left: slot.left,
+      left: slot.left + (slot.glyphOffset ?? 0),
       offset: char.paragraphOffset,
     });
   }
@@ -56,7 +56,7 @@ export function resolveFragmentBounds(
   );
   const first = slots[0]!;
   const last = slots[slots.length - 1]!;
-  const nextSlot = slotByOffset.get(last.offset + 1);
+  const nextSlot = slotByOffset.get(last.offset + last.char.length);
   return {
     left: first.left,
     right: nextSlot?.left ?? last.left + fontSizePx * 0.55,

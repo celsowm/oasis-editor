@@ -41,6 +41,8 @@ function commands(gateEnabled: () => boolean, hasToc: () => boolean, hasRevision
     acceptRevisions: vi.fn(() => true),
     rejectRevisions: vi.fn(() => true),
     isTrackChangesEnabled: () => true,
+    toggleSpellingMarks: vi.fn(() => true),
+    toggleGrammarMarks: vi.fn(() => true),
     areMarginsVisible: () => false,
     areParagraphMarksVisible: () => true,
     formatPainterOnce: vi.fn(() => true),
@@ -71,6 +73,20 @@ function commands(gateEnabled: () => boolean, hasToc: () => boolean, hasRevision
 }
 
 describe("Essentials Ribbon command registrations", () => {
+  it("exposes proofing visibility toggles with active state and edit gating", () => {
+    let enabled = true;
+    const { result, formatting } = commands(() => enabled, () => true, () => true);
+    formatting.areSpellingMarksVisible = () => true;
+    formatting.areGrammarMarksVisible = () => false;
+    expect(result.toggleSpellingMarks?.refresh?.().isActive).toBe(true);
+    expect(result.toggleGrammarMarks?.refresh?.().isActive).toBe(false);
+    expect(result.toggleSpellingMarks?.execute()).toBe(true);
+    expect(formatting.toggleSpellingMarks).toHaveBeenCalledOnce();
+    expect(result.toggleGrammarMarks?.execute()).toBe(true);
+    expect(formatting.toggleGrammarMarks).toHaveBeenCalledOnce();
+    enabled = false;
+    expect(result.toggleSpellingMarks?.refresh?.().isEnabled).toBe(false);
+  });
   it("gates New Comment and Reply by selection, thread presence and edit permission", () => {
     let canCreate = true;
     let canReply = false;

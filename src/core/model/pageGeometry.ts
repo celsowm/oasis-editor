@@ -90,6 +90,19 @@ export function getDocumentPageSettings(
   });
 }
 
+/** Apply document-wide binding settings to a layout copy of the section margins. */
+export function getLayoutPageSettings(
+  pageSettings: EditorPageSettings,
+  settings: EditorDocument["settings"],
+): EditorPageSettings {
+  const { margins } = pageSettings;
+  if (!settings?.gutterAtTop || !margins.gutter) return pageSettings;
+  return {
+    ...pageSettings,
+    margins: { ...margins, top: margins.top + margins.gutter, gutter: 0 },
+  };
+}
+
 export function getPageContentWidth(pageSettings: EditorPageSettings): number {
   return Math.max(
     24,

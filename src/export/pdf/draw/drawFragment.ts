@@ -18,6 +18,12 @@ import {
   resolveTextAlignmentBaselineOffset,
 } from "@/core/layoutConstants.js";
 import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
+import { isCjkCharacter } from "@/export/pdf/writer/cjkFonts.js";
+import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
+import {
+  placeRubyReading,
+  placeStyledRubyReading,
+} from "@/ui/textMeasurement/rubyPlacement.js";
 import { paintTextBox } from "./drawTextBoxShape.js";
 import type { BlockDrawers } from "./blockDrawers.js";
 import { drawImageObject } from "./drawImageObject.js";
@@ -99,7 +105,7 @@ export async function drawFloatingImagesForParagraph(options: {
     );
     for (const fragment of line.fragments) {
       const image = fragment.image;
-      if (!image?.floating) continue;
+      if (!image?.floating || image.hidden) continue;
       const isBehind = Boolean(image.floating.behindDoc);
       if ((options.layer === "behind") !== isBehind) continue;
       const slot = slots.get(fragment.startOffset);
@@ -112,6 +118,8 @@ export async function drawFloatingImagesForParagraph(options: {
         paragraphTop: options.paragraphTop,
         lineTop: options.paragraphTop + line.top,
         anchorLeft: options.contentLeft + (slot?.left ?? 0),
+        pageIndex: options.pageIndex,
+        mirrorMargins: options.document.settings?.mirrorMargins,
       });
       await drawImageObject(
         options.writer,
@@ -230,9 +238,11 @@ function emitFragmentGlyphs(
   paragraphAlign: string,
 ): void {
   const chunks =
-    paragraphAlign === "justify"
-      ? groupSlotChunksByWhitespace(chars)
-      : groupSlotChunksByOffsetGaps(chars);
+    line.positionedText || chars.some(({ char }) => isCjkCharacter(char))
+      ? chars.map((char) => [char])
+      : paragraphAlign === "justify"
+        ? groupSlotChunksByWhitespace(chars)
+        : groupSlotChunksByOffsetGaps(chars);
   for (const chunk of chunks) {
     let segment: typeof chunk = [];
     let segmentReduced = false;
@@ -399,7 +409,7 @@ export async function drawFragmentText(
     return;
   }
   if (fragment.image) {
-    if (fragment.image.floating) return;
+    if (fragment.image.floating || fragment.image.hidden) return;
     const slot =
       line.slots.find((c): boolean => c.offset === fragment.startOffset) ??
       line.slots.find((c): boolean => c.offset >= fragment.startOffset);
@@ -418,7 +428,7 @@ export async function drawFragmentText(
   }
 
   if (fragment.textBox) {
-    if (fragment.textBox.floating) return;
+    if (fragment.textBox.floating || fragment.textBox.hidden) return;
     const slot =
       line.slots.find((c): boolean => c.offset === fragment.startOffset) ??
       line.slots.find((c): boolean => c.offset >= fragment.startOffset);
@@ -566,6 +576,8 @@ export async function drawFragmentText(
     bold: styles.bold,
     italic: styles.italic,
     fontResourceName: fontFace.writerResourceName,
+    eastAsianLanguage:
+      styles.language?.eastAsia ?? styles.language?.value ?? undefined,
     characterSpacing: styles.characterSpacing ?? 0,
     horizontalScale: styles.characterScale ?? 100,
     fontFeatures,
@@ -596,51 +608,249 @@ export async function drawFragmentText(
     baseTextOptions,
   };
 
-  emitFragmentGlyphs(
-    chunkCtx,
-    chars,
-    originX,
-    styles,
-    line,
-    fragment,
-    paragraphAlign,
-  );
+  if (fragment.ruby?.baseRuns) {
+    let offset = 0;
+    for (const span of fragment.ruby.baseRuns) {
+      const start = fragment.startOffset + offset;
+      offset += span.text.length;
+      const end = fragment.startOffset + offset;
+      const partChars = chars.filter(
+        (char) => char.offset >= start && char.offset < end,
+      );
+      if (!partChars.length) continue;
+      const partStyles = resolveEffectiveTextStyleForParagraph(
+        span.styles,
+        paragraph.style?.styleId,
+        document.styles,
+      );
+      const partFontSize = textStyleToFontSizePt(partStyles);
+      const partFace = fontRegistry.resolveFontFace({
+        fontFamily: partStyles.fontFamily,
+        bold: partStyles.bold,
+        italic: partStyles.italic,
+      });
+      emitFragmentGlyphs(
+        {
+          ...chunkCtx,
+          fontSizePt: partFontSize,
+          mainColor: partStyles.color ?? "#000000",
+          styles: partStyles,
+          baseTextOptions: {
+            ...baseTextOptions,
+            fontSize: partFontSize,
+            bold: partStyles.bold,
+            italic: partStyles.italic,
+            fontResourceName: partFace.writerResourceName,
+            eastAsianLanguage:
+              partStyles.language?.eastAsia ??
+              partStyles.language?.value ??
+              undefined,
+            characterSpacing: partStyles.characterSpacing ?? 0,
+            horizontalScale: partStyles.characterScale ?? 100,
+            fontFeatures: resolveOpenTypeFeatureTags(partStyles, partFontSize),
+          },
+        },
+        partChars,
+        originX,
+        partStyles,
+        line,
+        { ...fragment, endOffset: end },
+        paragraphAlign,
+      );
+    }
+  } else {
+    emitFragmentGlyphs(
+      chunkCtx,
+      chars,
+      originX,
+      styles,
+      line,
+      fragment,
+      paragraphAlign,
+    );
+  }
 
-  if (styles.underline) {
-    drawFragmentDecoration(
-      writer,
-      pageIndex,
-      line,
-      fragment,
-      originX,
-      originY,
-      styles,
-      "underline",
+  if (fragment.ruby) {
+    const start = line.slots.find(
+      (slot) => slot.offset === fragment.startOffset,
     );
+    const end = line.slots.find((slot) => slot.offset === fragment.endOffset);
+    if (start && end) {
+      const ruby = fragment.ruby;
+      const readingStyle = {
+        ...styles,
+        ...ruby.styles,
+        fontSize: ruby.size * PX_PER_POINT,
+      };
+      const face = fontRegistry.resolveFontFace({
+        fontFamily: readingStyle.fontFamily,
+        bold: readingStyle.bold,
+        italic: readingStyle.italic,
+      });
+      const measure = (text: string): number =>
+        Array.from(text).reduce(
+          (sum, char) =>
+            sum +
+            measureCharacterWidth(char, readingStyle, ruby.size * PX_PER_POINT),
+          0,
+        );
+      const pieces = ruby.readingRuns
+        ? placeStyledRubyReading(
+            ruby.readingRuns,
+            end.left - start.left,
+            ruby.align,
+            (text, spanStyle) => {
+              const style = {
+                ...resolveEffectiveTextStyleForParagraph(
+                  spanStyle,
+                  paragraph.style?.styleId,
+                  document.styles,
+                ),
+                fontSize: ruby.size * PX_PER_POINT,
+              };
+              return Array.from(text).reduce(
+                (sum, char) =>
+                  sum +
+                  measureCharacterWidth(char, style, ruby.size * PX_PER_POINT),
+                0,
+              );
+            },
+          )
+        : placeRubyReading(
+            ruby.ruby,
+            end.left - start.left,
+            ruby.align,
+            measure,
+          ).map((piece) => ({ ...piece, styles: undefined }));
+      for (const piece of pieces) {
+        const pieceStyle = ruby.readingRuns
+          ? {
+              ...resolveEffectiveTextStyleForParagraph(
+                piece.styles,
+                paragraph.style?.styleId,
+                document.styles,
+              ),
+              fontSize: ruby.size * PX_PER_POINT,
+            }
+          : readingStyle;
+        const pieceFace = ruby.readingRuns
+          ? fontRegistry.resolveFontFace({
+              fontFamily: pieceStyle.fontFamily,
+              bold: pieceStyle.bold,
+              italic: pieceStyle.italic,
+            })
+          : face;
+        let left = piece.x;
+        for (const char of Array.from(piece.text)) {
+          writer.drawText(pageIndex, {
+            x: pxToPt(originX + start.left + left),
+            y: pxToPt(baselineY - ruby.raise * PX_PER_POINT),
+            text: char,
+            fontSize: ruby.size,
+            fontResourceName: pieceFace.writerResourceName,
+            bold: pieceStyle.bold,
+            italic: pieceStyle.italic,
+            color: pieceStyle.color ?? "#000000",
+            eastAsianLanguage:
+              ruby.lang ?? pieceStyle.language?.eastAsia ?? undefined,
+          });
+          left += measureCharacterWidth(
+            char,
+            pieceStyle,
+            ruby.size * PX_PER_POINT,
+          );
+        }
+        const x1 = originX + start.left + piece.x;
+        const x2 = originX + start.left + left;
+        const readingBaseline = baselineY - ruby.raise * PX_PER_POINT;
+        const stroke = pieceStyle.color ?? "#000000";
+        if (pieceStyle.underline)
+          drawUnderlineWithStyle(
+            writer,
+            pageIndex,
+            x1,
+            x2,
+            readingBaseline + 1,
+            pieceStyle.underlineColor ?? stroke,
+            pieceStyle.underlineStyle,
+          );
+        const strikeY = readingBaseline - ruby.size * PX_PER_POINT * 0.3;
+        if (pieceStyle.strike || pieceStyle.doubleStrike) {
+          const offsets = pieceStyle.doubleStrike
+            ? [-DOUBLE_STRIKE_OFFSET_PX, DOUBLE_STRIKE_OFFSET_PX]
+            : [0];
+          for (const offset of offsets)
+            writer.drawLine(pageIndex, {
+              x1: pxToPt(x1),
+              x2: pxToPt(x2),
+              y1: pxToPt(strikeY + offset),
+              y2: pxToPt(strikeY + offset),
+              stroke,
+              lineWidth: pxToPt(1),
+            });
+        }
+      }
+    }
   }
-  if (styles.strike) {
-    drawFragmentDecoration(
-      writer,
-      pageIndex,
-      line,
-      fragment,
-      originX,
-      originY,
-      styles,
-      "strike",
-    );
-  }
-  if (styles.doubleStrike) {
-    drawFragmentDecoration(
-      writer,
-      pageIndex,
-      line,
-      fragment,
-      originX,
-      originY,
-      styles,
-      "doubleStrike",
-    );
+
+  let decorationOffset = 0;
+  for (const span of fragment.ruby?.baseRuns ?? [
+    { text: fragment.text, styles: fragment.styles },
+  ]) {
+    const start = decorationOffset;
+    decorationOffset += span.text.length;
+    const part = fragment.ruby?.baseRuns
+      ? {
+          ...fragment,
+          chars: fragment.chars.filter(
+            (char) =>
+              char.runOffset >= start && char.runOffset < decorationOffset,
+          ),
+        }
+      : fragment;
+    const partStyles = fragment.ruby?.baseRuns
+      ? resolveEffectiveTextStyleForParagraph(
+          span.styles,
+          paragraph.style?.styleId,
+          document.styles,
+        )
+      : styles;
+    if (partStyles.underline) {
+      drawFragmentDecoration(
+        writer,
+        pageIndex,
+        line,
+        part,
+        originX,
+        originY,
+        partStyles,
+        "underline",
+      );
+    }
+    if (partStyles.strike) {
+      drawFragmentDecoration(
+        writer,
+        pageIndex,
+        line,
+        part,
+        originX,
+        originY,
+        partStyles,
+        "strike",
+      );
+    }
+    if (partStyles.doubleStrike) {
+      drawFragmentDecoration(
+        writer,
+        pageIndex,
+        line,
+        part,
+        originX,
+        originY,
+        partStyles,
+        "doubleStrike",
+      );
+    }
   }
   if (styles.emphasisMark) {
     drawFragmentEmphasis(

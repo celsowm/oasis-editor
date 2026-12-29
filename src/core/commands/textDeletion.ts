@@ -10,6 +10,7 @@ import {
   mapFieldAdjacentRuns,
 } from "@/core/document/fieldMutation.js";
 import { tryDeleteOpaqueObject } from "./opaqueDeletion.js";
+import { rubyRangeAtOffset } from "@/core/document/rubyBoundaries.js";
 import type {
   EditorState,
   EditorTextRun,
@@ -59,6 +60,11 @@ export function deleteCharsBackwardRaw(
 
   const paragraphs = getParagraphs(state);
   const start = offset - count;
+  if (
+    rubyRangeAtOffset(paragraph, start) ||
+    rubyRangeAtOffset(paragraph, offset, "right")
+  )
+    return state;
   if (fieldInlineRangeProtected(state, paragraph, start, offset)) return state;
   const controlEdit = replaceInlineContentControlText(state, "", {
     range: [start, offset],
@@ -100,6 +106,17 @@ function deleteBackwardImpl(state: EditorState): EditorState {
 
   const { paragraph, index, offset } = getFocusParagraph(state);
   const paragraphs = getParagraphs(state);
+
+  const rubyBefore = rubyRangeAtOffset(paragraph, offset, "right");
+  if (rubyBefore) {
+    return deleteSelectionRange({
+      ...state,
+      selection: {
+        anchor: paragraphOffsetToPosition(paragraph, rubyBefore.start),
+        focus: paragraphOffsetToPosition(paragraph, rubyBefore.end),
+      },
+    });
+  }
 
   if (offset > 0) {
     if (
@@ -255,6 +272,17 @@ function deleteForwardImpl(state: EditorState): EditorState {
 
   const { paragraph, index, offset } = getFocusParagraph(state);
   const paragraphs = getParagraphs(state);
+
+  const rubyAfter = rubyRangeAtOffset(paragraph, offset, "left");
+  if (rubyAfter) {
+    return deleteSelectionRange({
+      ...state,
+      selection: {
+        anchor: paragraphOffsetToPosition(paragraph, rubyAfter.start),
+        focus: paragraphOffsetToPosition(paragraph, rubyAfter.end),
+      },
+    });
+  }
 
   if (offset < getParagraphLength(paragraph)) {
     if (

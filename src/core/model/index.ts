@@ -23,6 +23,8 @@ export type {
   EditorNumberSpacing,
   EditorNumberForm,
   EditorTextLanguage,
+  EditorRubyAlign,
+  EditorRubyData,
   EditorBorderStyle,
   EditorEmphasisMark,
   EditorTabStop,
@@ -38,6 +40,8 @@ export type {
   EditorImageFloatingLayout,
   EditorImageRunData,
   EditorWrapPolygonPoint,
+  EditorDrawingRelativeSize,
+  EditorTextWarp,
   EditorFieldData,
   EditorFieldChar,
   EditorLegacyFormFieldData,
@@ -134,6 +138,7 @@ export {
   getRunEndnoteReference,
   getRunSym,
   getRunMath,
+  getRunRuby,
   getRunNativeChart,
   getRunNativeSmartArt,
   getRunOpaque,
@@ -257,6 +262,7 @@ export {
   normalizePageSettings,
   getDocumentPageSettings,
   getPageContentWidth,
+  getLayoutPageSettings,
   getPageColumnRects,
   getPageHeaderZoneTop,
   getPageBodyTop,
@@ -272,6 +278,7 @@ export {
 export {
   getDocumentSections,
   getDocumentSectionsCanonical,
+  getLayoutSections,
 } from "./documentSections.js";
 
 // ---- Document paragraph index (OCP via DocumentIndexBuilder) ----

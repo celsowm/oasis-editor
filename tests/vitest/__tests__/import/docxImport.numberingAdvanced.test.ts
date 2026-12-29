@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
+import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import { getDocumentParagraphs } from "@/core/model.js";
 import { resolveListPrefix } from "@/ui/canvas/listNumbering.js";
+import { projectDocumentLayout } from "@/layoutProjection/index.js";
+import { createDocumentFieldContext } from "@/core/document/fieldDocumentContext.js";
+import { createTocPageNumberResolver } from "@/core/document/tocFields.js";
+import { evaluateFieldInstruction } from "@/core/document/fieldEvaluation.js";
+import { createEditorParagraph } from "@/core/editorState.js";
 
 async function buildAdvancedNumberingDocx(): Promise<ArrayBuffer> {
   const zip = new JSZip();
@@ -27,6 +33,91 @@ async function buildAdvancedNumberingDocx(): Promise<ArrayBuffer> {
 }
 
 describe("advanced DOCX numbering import", () => {
+  it.each([true, false])(
+    "restarts numbering at a section break only when enabled (%s) and resolves chapter labels",
+    async (restart) => {
+      const zip = new JSZip();
+      const word =
+        "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+      zip.file(
+        "word/numbering.xml",
+        `<w:numbering xmlns:w="${word}" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">
+      <w:abstractNum w:abstractNumId="1" w15:restartNumberingAfterBreak="${Number(restart)}">
+        <w:lvl w:ilvl="0"><w:start w:val="3"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>
+      </w:abstractNum><w:num w:numId="5"><w:abstractNumId w:val="1"/></w:num></w:numbering>`,
+      );
+      const heading = (
+        name: string,
+        end: boolean,
+      ) => `<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:numPr><w:numId w:val="5"/></w:numPr>${end ? "<w:sectPr/>" : ""}</w:pPr>
+      <w:bookmarkStart w:id="1" w:name="${name}"/><w:r><w:t>${name}</w:t></w:r><w:bookmarkEnd w:id="1"/></w:p>`;
+      zip.file(
+        "word/document.xml",
+        `<w:document xmlns:w="${word}"><w:body>${heading("First", true)}${heading("Second", false)}
+      <w:sectPr><w:pgNumType w:fmt="upperRoman" w:start="7" w:chapStyle="1" w:chapSep="period"/></w:sectPr></w:body></w:document>`,
+      );
+      const doc = await importDocxToEditorDocument(
+        await zip.generateAsync({ type: "arraybuffer" }),
+      );
+      const footer = createEditorParagraph("1");
+      footer.runs[0] = {
+        ...footer.runs[0]!,
+        kind: "field",
+        field: { type: "PAGE" },
+      };
+      doc.sections![1]!.footer = [footer];
+      for (const current of [
+        doc,
+        await importDocxToEditorDocument(await exportEditorDocumentToDocx(doc)),
+      ]) {
+        const [first, second] = getDocumentParagraphs(current);
+        expect(resolveListPrefix(first!, current)).toBe("3.");
+        expect(resolveListPrefix(second!, current)).toBe(restart ? "3." : "4.");
+        const layout = projectDocumentLayout(current);
+        const context = createDocumentFieldContext(current, layout);
+        const label = restart ? "3.VII" : "4.VII";
+        expect(layout.pages[1]!.footerBlocks?.[0]?.layout?.text).toBe(label);
+        expect(
+          evaluateFieldInstruction("PAGE", context.forPage(1), "old").text,
+        ).toBe(label);
+        expect(
+          evaluateFieldInstruction("PAGEREF Second", context.forPage(0), "old")
+            .text,
+        ).toBe(label);
+        expect(createTocPageNumberResolver(current, layout)(second!.id)).toBe(
+          label,
+        );
+      }
+    },
+  );
+  it("cancels inherited numbering for numId 0 without advancing the list, including after export", async () => {
+    const word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const zip = await JSZip.loadAsync(await buildAdvancedNumberingDocx());
+    zip.file(
+      "word/styles.xml",
+      `<w:styles xmlns:w="${word}"><w:style w:type="paragraph" w:styleId="Numbered"><w:name w:val="Numbered"/><w:pPr><w:numPr><w:numId w:val="7"/></w:numPr></w:pPr></w:style></w:styles>`,
+    );
+    const paragraphs = ["One", "Off", "Two"].map(
+      (text, index) =>
+        `<w:p><w:pPr><w:pStyle w:val="Numbered"/>${index === 1 ? '<w:numPr><w:numId w:val="0"/></w:numPr>' : ""}</w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`,
+    );
+    zip.file(
+      "word/document.xml",
+      `<w:document xmlns:w="${word}"><w:body>${paragraphs.join("")}</w:body></w:document>`,
+    );
+    const doc = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    for (const current of [
+      doc,
+      await importDocxToEditorDocument(await exportEditorDocumentToDocx(doc)),
+    ]) {
+      const [first, off, second] = getDocumentParagraphs(current);
+      expect(resolveListPrefix(first!, current)).toBe("I.");
+      expect(resolveListPrefix(off!, current)).toBe("");
+      expect(resolveListPrefix(second!, current)).toBe("II.");
+    }
+  });
   it("imports instances, composite patterns, alignment, legal mode and level overrides", async () => {
     const document = await importDocxToEditorDocument(
       await buildAdvancedNumberingDocx(),

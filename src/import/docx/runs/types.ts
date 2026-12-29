@@ -14,6 +14,7 @@ import type {
   EditorCustomXmlWrapper,
   EditorSdtBlockWrapper,
   PageNumberFormat,
+  EditorRubyData,
 } from "@/core/model.js";
 
 export type ParseNestedBlocks = (
@@ -86,6 +87,8 @@ export interface ImportedRun {
   comment?: ImportedCommentMarker;
   sym?: { font: string; char: string };
   math?: EditorMathExpression;
+  ruby?: EditorRubyData;
+  rubySourceXml?: string;
 }
 
 export interface RunImportContext {

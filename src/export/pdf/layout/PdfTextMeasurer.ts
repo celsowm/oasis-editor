@@ -1,3 +1,4 @@
+import { isCourierFamily } from "../fonts/officeFontAssets.js";
 export interface PdfTextMeasureOptions {
   text: string;
   fontFamily?: string | null;
@@ -179,11 +180,13 @@ export class PdfTextMeasurer {
       return cached;
     }
 
+    const courier = isCourierFamily(options.fontFamily);
     let x = 0;
     const glyphs: PdfGlyphMeasurement[] = [];
     for (const char of options.text) {
       const width =
-        (glyphWidthUnits(char) / WIDTH_UNITS_PER_EM) * options.fontSize;
+        (courier ? 0.6 : glyphWidthUnits(char) / WIDTH_UNITS_PER_EM) *
+        options.fontSize;
       const glyph: PdfGlyphMeasurement = {
         char,
         codePoint: char.codePointAt(0) ?? 0,

@@ -1,5 +1,6 @@
 import { type EditorState, type EditorTextBoxData } from "@/core/model.js";
 import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
+import { MAX_OWN_DRAWING_SIZE_PX } from "@/layoutProjection/drawingGeometry.js";
 
 const TEXT_BOX_AUTOFIT_MEASURE_HEIGHT = 100_000;
 const TEXT_BOX_AUTOFIT_SAFETY_PX = 2;
@@ -22,10 +23,12 @@ function measureTextBoxNaturalHeight(
   textBox: EditorTextBoxData,
   state: EditorState,
   pageIndex: number,
+  widthOverride?: number,
 ): number {
   const padding = getTextBoxPadding(textBox);
 
-  const innerWidth = Math.max(1, textBox.width - padding.left - padding.right);
+  const width = widthOverride ?? textBox.width;
+  const innerWidth = Math.max(1, width - padding.left - padding.right);
 
   const fakePageSettings = {
     width: innerWidth,
@@ -79,10 +82,14 @@ export function resolveTextBoxRenderHeight(
   textBox: EditorTextBoxData,
   state: EditorState,
   pageIndex: number,
+  widthOverride?: number,
 ): number {
   if (!textBox.body?.autoFit) {
     return textBox.height;
   }
 
-  return measureTextBoxNaturalHeight(textBox, state, pageIndex);
+  return Math.min(
+    MAX_OWN_DRAWING_SIZE_PX,
+    measureTextBoxNaturalHeight(textBox, state, pageIndex, widthOverride),
+  );
 }

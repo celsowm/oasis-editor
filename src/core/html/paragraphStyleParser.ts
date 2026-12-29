@@ -9,7 +9,7 @@ export function parseParagraphStyle(
   const tabs = parseHtmlTabStops(element.getAttribute("data-oasis-tab-stops"));
   if (tabs !== undefined) result.tabs = tabs;
 
-  const align = style.textAlign.trim();
+  const align = (style.textAlign ?? "").trim();
   if (
     align === "left" ||
     align === "center" ||
@@ -19,7 +19,7 @@ export function parseParagraphStyle(
     result.align = align;
   }
 
-  const lineHeight = style.lineHeight.trim();
+  const lineHeight = (style.lineHeight ?? "").trim();
   if (lineHeight) {
     const parsed = Number.parseFloat(lineHeight);
     if (Number.isFinite(parsed)) {
@@ -32,7 +32,7 @@ export function parseParagraphStyle(
     }
   }
 
-  const paddingTop = style.paddingTop.trim();
+  const paddingTop = (style.paddingTop ?? "").trim();
   if (paddingTop.endsWith("px")) {
     const parsed = Number.parseFloat(paddingTop);
     if (Number.isFinite(parsed)) {
@@ -40,7 +40,7 @@ export function parseParagraphStyle(
     }
   }
 
-  const paddingBottom = style.paddingBottom.trim();
+  const paddingBottom = (style.paddingBottom ?? "").trim();
   if (paddingBottom.endsWith("px")) {
     const parsed = Number.parseFloat(paddingBottom);
     if (Number.isFinite(parsed)) {
@@ -48,7 +48,7 @@ export function parseParagraphStyle(
     }
   }
 
-  const paddingLeft = style.paddingLeft.trim();
+  const paddingLeft = (style.paddingLeft ?? "").trim();
   if (paddingLeft.endsWith("px")) {
     const parsed = Number.parseFloat(paddingLeft);
     if (Number.isFinite(parsed)) {
@@ -56,7 +56,7 @@ export function parseParagraphStyle(
     }
   }
 
-  const paddingRight = style.paddingRight.trim();
+  const paddingRight = (style.paddingRight ?? "").trim();
   if (paddingRight.endsWith("px")) {
     const parsed = Number.parseFloat(paddingRight);
     if (Number.isFinite(parsed)) {
@@ -64,7 +64,7 @@ export function parseParagraphStyle(
     }
   }
 
-  const textIndent = style.textIndent.trim();
+  const textIndent = (style.textIndent ?? "").trim();
   if (textIndent.endsWith("px")) {
     const parsed = Number.parseFloat(textIndent);
     if (Number.isFinite(parsed)) {

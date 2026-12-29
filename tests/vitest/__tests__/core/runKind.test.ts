@@ -95,6 +95,7 @@ describe("visitRun", () => {
       footnoteReference: () => "footnoteReference",
       endnoteReference: () => "endnoteReference",
       sym: () => "sym",
+      ruby: () => "ruby",
     };
     expect(visitRun(run({ text: "x" }), visitor)).toBe("text");
     expect(visitRun(run({ image: {} as never }), visitor)).toBe("image");
@@ -121,6 +122,7 @@ describe("visitRun", () => {
       footnoteReference: () => 0,
       endnoteReference: () => 0,
       sym: () => 0,
+      ruby: () => 0,
     });
     expect(width).toBe(5);
   });

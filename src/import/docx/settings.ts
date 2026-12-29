@@ -7,6 +7,7 @@ import {
   WORD_NS,
   getFirstChildByTagNameNS,
   getAttributeValue,
+  parseOnOffProperty,
 } from "./xmlHelpers.js";
 import { twipsToPoints } from "./units.js";
 import type {
@@ -17,6 +18,10 @@ import type {
 } from "@/core/model.js";
 
 export interface DocxSettings {
+  hideSpellingErrors?: boolean;
+  hideGrammaticalErrors?: boolean;
+  trackRevisions?: boolean;
+  doNotTrackMoves?: boolean;
   documentProtection?: {
     edit?: string;
     enforcement: boolean;
@@ -24,12 +29,14 @@ export interface DocxSettings {
   };
   adjustLineHeightInTable: boolean;
   allowSpaceOfSameStyleInTable?: boolean;
+  doNotExpandShiftReturn?: boolean;
   defaultTabStop?: number;
   autoHyphenation?: boolean;
   consecutiveHyphenLimit?: number;
   hyphenationZone?: number;
   doNotHyphenateCaps?: boolean;
   mirrorMargins?: boolean;
+  gutterAtTop?: boolean;
   compatibilityMode?: number;
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
@@ -94,6 +101,24 @@ export function parseSettings(xml: string | null): DocxSettings {
   }
 
   const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.documentElement) {
+    settings.hideSpellingErrors = parseOnOffProperty(
+      doc.documentElement,
+      "hideSpellingErrors",
+    );
+    settings.hideGrammaticalErrors = parseOnOffProperty(
+      doc.documentElement,
+      "hideGrammaticalErrors",
+    );
+    settings.trackRevisions = parseOnOffProperty(
+      doc.documentElement,
+      "trackRevisions",
+    );
+    settings.doNotTrackMoves = parseOnOffProperty(
+      doc.documentElement,
+      "doNotTrackMoves",
+    );
+  }
   const protection = getFirstChildByTagNameNS(
     doc.documentElement,
     WORD_NS,
@@ -131,6 +156,11 @@ export function parseSettings(xml: string | null): DocxSettings {
     const val = getAttributeValue(autoHyphenation, "val");
     settings.autoHyphenation = val !== "0" && val !== "false";
   }
+  if (doc.documentElement)
+    settings.gutterAtTop = parseOnOffProperty(
+      doc.documentElement,
+      "gutterAtTop",
+    );
   const mirrorMargins = getFirstChildByTagNameNS(
     doc.documentElement,
     WORD_NS,
@@ -184,6 +214,8 @@ export function parseSettings(xml: string | null): DocxSettings {
     "compat",
   );
   if (compat) {
+    settings.doNotExpandShiftReturn =
+      parseOnOffProperty(compat, "doNotExpandShiftReturn") ?? false;
     const adjustLineHeightInTable = getFirstChildByTagNameNS(
       compat,
       WORD_NS,

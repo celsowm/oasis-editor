@@ -103,6 +103,10 @@ export function ParagraphDialog(props: ParagraphDialogProps): JSX.Element {
         { value: "center", label: t("paragraph.alignCenter") },
         { value: "right", label: t("paragraph.alignRight") },
         { value: "justify", label: t("paragraph.alignJustify") },
+        { value: "distribute", label: t("paragraph.alignDistribute") },
+        { value: "thaiDistribute", label: t("paragraph.alignThaiDistribute") },
+        { value: "start", label: t("paragraph.alignStart") },
+        { value: "end", label: t("paragraph.alignEnd") },
       ]}
     />
   );

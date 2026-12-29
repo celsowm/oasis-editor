@@ -4,14 +4,24 @@ import {
   getActiveSectionIndex,
   getBlockParagraphs,
   getDocumentPageSettings,
+  getLayoutPageSettings,
   getDocumentSections,
   getPageContentWidth,
+  resolveEffectiveTableCellFormatting,
+  resolveEffectiveTableStyle,
+  type EditorNamedStyle,
   type EditorBlockNode,
   type EditorDocument,
   type EditorState,
   type EditorTableCellNode,
   type EditorTableNode,
 } from "@/core/model.js";
+import { resolveCachedTableCellParagraph } from "@/layoutProjection/tableCellParagraphCache.js";
+import { resolveAutoFitContentWidths } from "@/core/tableAutoFit.js";
+import {
+  measureParagraphMinContentWidthPx,
+  measureParagraphMaxContentWidthPx,
+} from "./textMeasurement.js";
 import { buildTableCellLayout } from "@/core/tableLayout.js";
 import { PX_PER_POINT as POINT_TO_PX } from "@/core/units.js";
 import { NO_WRAP_MEASURE_WIDTH_PX } from "@/core/layoutConstants.js";
@@ -69,31 +79,89 @@ function resolveHorizontalCellBordersPx(cell: EditorTableCellNode): number {
   return leftPx + rightPx;
 }
 
-/**
- * Computes the visual column widths (in CSS pixels) for a table, taking
- * into account `table.gridCols`, the resolved table width, and the number
- * of visual columns derived from colSpan.
- */
+/** Shared width budget for pagination, painting and editing. */
 export function resolveTableColumnWidthsPx(
   table: EditorTableNode,
   pageContentWidthPx: number,
+  styles?: Record<string, EditorNamedStyle>,
 ): number[] {
-  const tableWidth = resolveTableWidthPx(table, pageContentWidthPx);
-  const cellEntries = buildTableCellLayout(table);
-  const visualColumnCount = Math.max(
-    1,
-    ...cellEntries.map(
-      (entry): number => entry.visualColumnIndex + Math.max(1, entry.colSpan),
-    ),
+  const source = table.segmentRows?.sourceTable ?? table;
+  const effective = resolveEffectiveTableStyle(source, styles);
+  const tableWidth = resolveTableWidthPx(
+    { ...source, style: effective },
+    pageContentWidthPx,
   );
-
-  if (table.gridCols && table.gridCols.length >= visualColumnCount) {
-    const gridTotal = table.gridCols.reduce((a, b): number => a + b, 0);
-    const scale = gridTotal > 0 ? tableWidth / gridTotal : 1;
-    return table.gridCols.map((w): number => w * scale);
+  const entries = buildTableCellLayout(source);
+  const count = Math.max(
+    1,
+    ...entries.map((entry) => entry.visualColumnIndex + entry.colSpan),
+  );
+  const spacing =
+    typeof effective.cellSpacing === "number"
+      ? Math.max(0, toPx(effective.cellSpacing))
+      : 0;
+  const budget = Math.max(count, tableWidth - (count + 1) * spacing);
+  const grid = source.gridCols;
+  if (
+    effective.layout === "autofit" &&
+    (effective.width === undefined || effective.width === "auto")
+  ) {
+    return resolveAutoFitContentWidths(
+      entries,
+      count,
+      budget,
+      grid,
+      spacing,
+      (entry) => {
+        const { rowIndex, cellIndex, visualColumnIndex } = entry;
+        const cell = source.rows[rowIndex]!.cells[cellIndex]!;
+        const formatting = resolveEffectiveTableCellFormatting({
+          table: source,
+          rowIndex,
+          cellIndex,
+          visualColumnIndex,
+          columnCount: count,
+          styles,
+        });
+        const styledCell = { ...cell, style: formatting.cellStyle };
+        const chrome =
+          resolveHorizontalCellPaddingPx(styledCell) +
+          resolveHorizontalCellBordersPx(styledCell);
+        const preferred = formatting.cellStyle.width;
+        const preferredPx =
+          typeof preferred === "number"
+            ? toPx(preferred)
+            : preferred?.endsWith("%")
+              ? (tableWidth * Number.parseFloat(preferred)) / 100
+              : 0;
+        let min = chrome;
+        let max = Number.isFinite(preferredPx)
+          ? Math.max(chrome, preferredPx)
+          : chrome;
+        for (const block of cell.blocks) {
+          if (block.type !== "paragraph") continue;
+          const paragraph = resolveCachedTableCellParagraph(
+            block,
+            formatting,
+            styles,
+          );
+          const natural = measureParagraphMaxContentWidthPx(paragraph, styles);
+          const minimum = formatting.cellStyle.noWrap
+            ? natural
+            : measureParagraphMinContentWidthPx(paragraph, styles);
+          min = Math.max(min, minimum + chrome);
+          max = Math.max(max, natural + chrome);
+        }
+        return { min, max };
+      },
+    );
   }
-  const baseCellWidth = tableWidth / visualColumnCount;
-  return Array(visualColumnCount).fill(baseCellWidth);
+  if (grid && grid.length >= count) {
+    const total = grid.reduce((a, b) => a + b, 0);
+    const scale = total > 0 ? budget / total : 1;
+    return grid.map((w) => w * scale);
+  }
+  return Array(count).fill(budget / count);
 }
 
 function storyContainsParagraph(
@@ -146,21 +214,34 @@ function resolveCellContentWidthPx(
   rowIndex: number,
   cellIndex: number,
   parentContentWidthPx: number,
+  styles?: Record<string, EditorNamedStyle>,
 ): { cell: EditorTableCellNode; width: number } | null {
   const row = table.rows[rowIndex];
   const cell = row?.cells[cellIndex];
   if (!cell) return null;
-  if (cell.style?.noWrap) {
-    return { cell, width: NO_WRAP_MEASURE_WIDTH_PX };
-  }
 
-  const columnWidths = resolveTableColumnWidthsPx(table, parentContentWidthPx);
+  const columnWidths = resolveTableColumnWidthsPx(
+    table,
+    parentContentWidthPx,
+    styles,
+  );
   const matched = buildTableCellLayout(table).find(
     (entry): boolean =>
       entry.rowIndex === rowIndex && entry.cellIndex === cellIndex,
   );
   const visualCol = matched?.visualColumnIndex ?? 0;
   const colSpan = Math.max(1, matched?.colSpan ?? cell.colSpan ?? 1);
+  const formatting = resolveEffectiveTableCellFormatting({
+    table,
+    rowIndex,
+    cellIndex,
+    visualColumnIndex: visualCol,
+    columnCount: columnWidths.length,
+    styles,
+  });
+  if (formatting.cellStyle.noWrap)
+    return { cell, width: NO_WRAP_MEASURE_WIDTH_PX };
+  const styledCell = { ...cell, style: formatting.cellStyle };
 
   let cellWidth = 0;
   for (
@@ -172,8 +253,14 @@ function resolveCellContentWidthPx(
   }
   if (cellWidth <= 0) return null;
 
+  const spacing =
+    typeof formatting.tableStyle.cellSpacing === "number"
+      ? toPx(formatting.tableStyle.cellSpacing)
+      : 0;
   const horizontalChrome =
-    resolveHorizontalCellBordersPx(cell) + resolveHorizontalCellPaddingPx(cell);
+    resolveHorizontalCellBordersPx(styledCell) +
+    resolveHorizontalCellPaddingPx(styledCell) -
+    (colSpan - 1) * spacing;
   return {
     cell,
     width: Math.max(
@@ -203,7 +290,9 @@ export function getTableCellContentWidthForParagraph(
   let blocks = resolveParagraphStory(document, paragraphId, activeSectionIndex);
   if (!blocks) return null;
 
-  let availableWidth = getPageContentWidth(getDocumentPageSettings(document));
+  let availableWidth = getPageContentWidth(
+    getLayoutPageSettings(getDocumentPageSettings(document), document.settings),
+  );
   for (const segment of tableLocation.tablePath) {
     const table = blocks[segment.tableBlockIndex];
     if (!table || table.type !== "table") return null;
@@ -212,6 +301,7 @@ export function getTableCellContentWidthForParagraph(
       segment.rowIndex,
       segment.cellIndex,
       availableWidth,
+      document.styles,
     );
     if (!resolved) return null;
     availableWidth = resolved.width;

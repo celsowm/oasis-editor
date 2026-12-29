@@ -56,9 +56,14 @@ export function setReviewDisplayMode(
 }
 
 export function toggleTrackChanges(state: EditorState): EditorState {
+  const enabled = !state.trackChangesEnabled;
   return {
     ...state,
-    trackChangesEnabled: !state.trackChangesEnabled,
+    trackChangesEnabled: enabled,
+    document: {
+      ...state.document,
+      settings: { ...state.document.settings, trackRevisions: enabled },
+    },
   };
 }
 

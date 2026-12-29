@@ -213,7 +213,12 @@ export function paragraphStyleToCssText(style?: EditorParagraphStyle): string {
 
   const parts: string[] = [];
   if (style.align) {
-    parts.push(`text-align:${style.align}`);
+    const distributed =
+      style.align === "distribute" || style.align === "thaiDistribute";
+    parts.push(`text-align:${distributed ? "justify" : style.align}`);
+    if (distributed)
+      parts.push("text-align-last:justify", "text-justify:inter-character");
+    if (style.bidi) parts.push("direction:rtl");
   }
   if (style.lineHeight !== undefined && style.lineHeight !== null) {
     // exact/atLeast store an absolute px height; auto stores a unitless multiplier.

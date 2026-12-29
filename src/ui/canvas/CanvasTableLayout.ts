@@ -5,10 +5,10 @@ import {
   type EditorTableNode,
   EditorTableRowStyle,
 } from "@/core/model.js";
+import { resolveTableColumnWidthsPx } from "@/ui/tableGeometry.js";
 import { buildTableCellLayout } from "@/core/tableLayout.js";
 import { estimateStackedColumnWidth } from "./verticalText.js";
 import {
-  resolveCanvasTableWidth,
   resolveTableLeftOffset,
   resolveTableCellSpacingPx,
   resolveBorder,
@@ -55,34 +55,20 @@ export function buildCanvasTableLayout(options: {
     ...sourceTable,
     style: resolveEffectiveTableStyle(sourceTable, state.document.styles),
   };
-  const tableWidth = resolveCanvasTableWidth(table, contentWidth);
-  const tableLeft =
-    originX + resolveTableLeftOffset(table, tableWidth, contentWidth);
   const cellSpacingPx = resolveTableCellSpacingPx(table);
   const tableEntries = buildTableCellLayout(table);
-
-  const visualColumnCount = Math.max(
-    1,
-    ...tableEntries.map(
-      (entry): number => entry.visualColumnIndex + Math.max(1, entry.colSpan),
-    ),
+  const resolvedColumnWidths = resolveTableColumnWidthsPx(
+    sourceTable,
+    contentWidth,
+    state.document.styles,
   );
-
-  const columnsWidthBudget = Math.max(
-    visualColumnCount,
-    tableWidth - (visualColumnCount + 1) * cellSpacingPx,
-  );
-
-  // Resolve column widths from grid or uniform distribution, then grow stacked
-  // columns to fit the widest upright-glyph column.
-  let resolvedColumnWidths: number[] = [];
-  if (table.gridCols && table.gridCols.length >= visualColumnCount) {
-    const gridTotalWidth = table.gridCols.reduce((a, b): number => a + b, 0);
-    const scale = gridTotalWidth > 0 ? columnsWidthBudget / gridTotalWidth : 1;
-    resolvedColumnWidths = table.gridCols.map((w): number => w * scale);
-  } else {
-    const baseCellWidth = columnsWidthBudget / visualColumnCount;
-    resolvedColumnWidths = Array(visualColumnCount).fill(baseCellWidth);
+  const visualColumnCount = resolvedColumnWidths.length;
+  const tableWidth =
+    resolvedColumnWidths.reduce((total, width) => total + width, 0) +
+    (visualColumnCount + 1) * cellSpacingPx;
+  const tableLeft =
+    originX + resolveTableLeftOffset(table, tableWidth, contentWidth);
+  if (!table.gridCols || table.gridCols.length < visualColumnCount) {
     for (const entry of tableEntries) {
       if (Math.max(1, entry.colSpan) !== 1) continue;
       const cell = table.rows[entry.rowIndex]?.cells[entry.cellIndex];

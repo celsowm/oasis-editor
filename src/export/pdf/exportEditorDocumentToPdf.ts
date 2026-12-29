@@ -131,6 +131,7 @@ export async function exportEditorDocumentToPdf(
   await fontRegistry.loadRemoteWebFontFaces({
     families: fontFamilies,
   });
+  fontRegistry.registerEmbeddedFonts(document.fontTable);
   const writer = new OasisPdfWriter(fontRegistry.getPdfFontResources());
   writer.setDocumentInfo(resolveDocumentInfo(document));
   const layout = projectDocumentLayout(document);

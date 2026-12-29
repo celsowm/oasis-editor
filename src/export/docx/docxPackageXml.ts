@@ -1,3 +1,5 @@
+import { embeddedFontTags } from "@/ooxml/word/embeddedFonts.js";
+import type JSZip from "jszip";
 import { serializeDocumentVariables } from "@/ooxml/word/documentVariables.js";
 import {
   COMMENT_METADATA_PARTS,
@@ -38,6 +40,7 @@ export function buildContentTypesXml(
   commentMetadataParts?: CommentMetadataParts,
   chartPaths: Iterable<string> = [],
   diagramParts: DocSmartArtPart[] = [],
+  hasEmbeddedFonts = false,
 ): string {
   const commentMetadataOverrides = commentMetadataParts
     ? (Object.keys(COMMENT_METADATA_PARTS) as CommentMetadataKind[])
@@ -69,9 +72,12 @@ export function buildContentTypesXml(
       return `<Override PartName="/word/${part.path}" ContentType="${contentType}"/>`;
     })
     .join("");
+  const fontTypes = hasEmbeddedFonts
+    ? '<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/><Default Extension="ttf" ContentType="application/x-font-ttf"/>'
+    : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${imageContentTypeDefaults(
     imageExtensions,
-  )}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>${
+  )}${fontTypes}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>${
     hasStyles
       ? '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
       : ""
@@ -179,12 +185,12 @@ export function buildDocumentRelationshipsXml(
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}">${rels}</Relationships>`;
 }
 
-/**
- * Serialize the document's font declarations to `word/fontTable.xml`. Mirrors the
- * structured {@link EditorFontInfo} back to `<w:font>` entries (substitution
- * metadata only; embedded font references are not emitted).
- */
-export function buildFontTableXml(fonts: EditorFontInfo[]): string {
+/** Write the original font parts and their relationships next to the font table. */
+export function buildFontTableXml(
+  fonts: EditorFontInfo[],
+  zip?: JSZip,
+): string {
+  const relationships: string[] = [];
   const fontXml = fonts
     .map((font): string => {
       const children: string[] = [];
@@ -204,10 +210,34 @@ export function buildFontTableXml(fonts: EditorFontInfo[]): string {
           .join(" ");
         if (attrs) children.push(`<w:sig ${attrs}/>`);
       }
+      for (const [style, tag] of embeddedFontTags) {
+        const face = font.embedded?.faces[style];
+        if (!face || !zip) continue;
+        const id = `rId${relationships.length + 1}`;
+        const path = `fonts/font${relationships.length + 1}.${face.fontKey ? "odttf" : "ttf"}`;
+        zip.file("word/" + path, face.data, { base64: true });
+        relationships.push(
+          `<Relationship Id="${id}" Type="${OFFICE_REL_NS}/font" Target="${path}"/>`,
+        );
+        const key = face.fontKey
+          ? ` w:fontKey="${escapeXml(face.fontKey)}"`
+          : "";
+        const subset = face.subsetted
+          ? ` w:subsetted="${escapeXml(face.subsetted)}"`
+          : "";
+        children.push(`<w:${tag} r:id="${id}"${key}${subset}/>`);
+      }
       return `<w:font w:name="${escapeXml(font.name)}">${children.join("")}</w:font>`;
     })
     .join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:fonts xmlns:w="${WORD_NS}">${fontXml}</w:fonts>`;
+  if (relationships.length) {
+    zip?.file(
+      "word/_rels/fontTable.xml.rels",
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}">${relationships.join("")}</Relationships>`,
+    );
+  }
+  const ns = relationships.length ? ` xmlns:r="${OFFICE_REL_NS}"` : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:fonts xmlns:w="${WORD_NS}"${ns}>${fontXml}</w:fonts>`;
 }
 
 const NOTE_NUMBER_FORMATS: Record<
@@ -269,10 +299,28 @@ export function buildSettingsXml(
   documentVariables?: Readonly<Record<string, string>>,
   documentProtectionXml?: string,
   mirrorMargins?: boolean,
+  adjustLineHeightInTable?: boolean,
+  compatibilityMode?: number,
+  doNotExpandShiftReturn?: boolean,
+  gutterAtTop?: boolean,
+  trackRevisions?: boolean,
+  doNotTrackMoves?: boolean,
+  hideSpellingErrors?: boolean,
+  hideGrammaticalErrors?: boolean,
 ): string {
   const parts: string[] = [];
   // CT_Settings order: mirrorMargins precedes documentProtection.
   if (mirrorMargins) parts.push("<w:mirrorMargins/>");
+  if (hideSpellingErrors !== undefined)
+    parts.push(`<w:hideSpellingErrors w:val="${Number(hideSpellingErrors)}"/>`);
+  if (hideGrammaticalErrors !== undefined)
+    parts.push(
+      `<w:hideGrammaticalErrors w:val="${Number(hideGrammaticalErrors)}"/>`,
+    );
+  if (trackRevisions !== undefined)
+    parts.push(`<w:trackRevisions w:val="${Number(trackRevisions)}"/>`);
+  if (doNotTrackMoves !== undefined)
+    parts.push(`<w:doNotTrackMoves w:val="${Number(doNotTrackMoves)}"/>`);
   if (documentProtectionXml) parts.push(documentProtectionXml);
   const defaultTabStopTwips = pointsToTwips(defaultTabStop);
   if (
@@ -311,9 +359,24 @@ export function buildSettingsXml(
   if (hasEvenAndOddHeaders) {
     parts.push("<w:evenAndOddHeaders/>");
   }
-  if (allowSpaceOfSameStyleInTable) {
-    parts.push(`<w:compat><w:allowSpaceOfSameStyleInTable/></w:compat>`);
+  if (gutterAtTop !== undefined) {
+    parts.push(`<w:gutterAtTop w:val="${Number(gutterAtTop)}"/>`);
   }
+  const compat = [
+    doNotExpandShiftReturn === undefined
+      ? ""
+      : `<w:doNotExpandShiftReturn w:val="${Number(doNotExpandShiftReturn)}"/>`,
+    allowSpaceOfSameStyleInTable ? "<w:allowSpaceOfSameStyleInTable/>" : "",
+    adjustLineHeightInTable === false
+      ? '<w:adjustLineHeightInTable w:val="0"/>'
+      : "",
+    compatibilityMode &&
+    Number.isSafeInteger(compatibilityMode) &&
+    compatibilityMode > 0
+      ? `<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="${compatibilityMode}"/>`
+      : "",
+  ].join("");
+  if (compat) parts.push(`<w:compat>${compat}</w:compat>`);
   parts.push(serializeDocumentVariables(documentVariables));
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${WORD_NS}">${parts.join("")}</w:settings>`;
 }

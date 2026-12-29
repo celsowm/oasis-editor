@@ -22,7 +22,10 @@ export function resolveFragmentPaintBounds(
 
   const first = slots[0]!;
   const last = slots[slots.length - 1]!;
-  const nextSlot = slotByOffset.get(last.offset + 1);
+  const lastChar = fragment.chars.find(
+    (char) => char.paragraphOffset === last.offset,
+  );
+  const nextSlot = slotByOffset.get(last.offset + (lastChar?.char.length ?? 1));
   if (nextSlot) {
     return { left: first.left, right: nextSlot.left };
   }

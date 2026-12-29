@@ -5,6 +5,10 @@ import type {
   EditorState,
 } from "./model.js";
 import {
+  rubyRangeAtOffset,
+  snapRubyOffset,
+} from "./document/rubyBoundaries.js";
+import {
   getParagraphLength,
   getParagraphs,
   paragraphOffsetToFieldPosition,
@@ -136,18 +140,33 @@ export function normalizeSelection(
       ? anchorIndex - focusIndex
       : positionToParagraphOffset(paragraphs[anchorIndex], anchor) -
         positionToParagraphOffset(paragraphs[focusIndex], focus);
-  const start = comparison <= 0 ? anchor : focus;
-  const end = comparison <= 0 ? focus : anchor;
+  let start = comparison <= 0 ? anchor : focus;
+  let end = comparison <= 0 ? focus : anchor;
   const startParagraph = paragraphs[comparison <= 0 ? anchorIndex : focusIndex];
   const endParagraph = paragraphs[comparison <= 0 ? focusIndex : anchorIndex];
+
+  const rawStart = positionToParagraphOffset(startParagraph, start);
+  const rawEnd = positionToParagraphOffset(endParagraph, end);
+  const startOffset =
+    comparison === 0
+      ? snapRubyOffset(startParagraph, rawStart)
+      : (rubyRangeAtOffset(startParagraph, rawStart)?.start ?? rawStart);
+  const endOffset =
+    comparison === 0
+      ? startOffset
+      : (rubyRangeAtOffset(endParagraph, rawEnd)?.end ?? rawEnd);
+  if (startOffset !== rawStart)
+    start = paragraphOffsetToFieldPosition(startParagraph, startOffset);
+  if (endOffset !== rawEnd)
+    end = paragraphOffsetToFieldPosition(endParagraph, endOffset);
 
   return {
     start,
     end,
     startIndex: comparison <= 0 ? anchorIndex : focusIndex,
     endIndex: comparison <= 0 ? focusIndex : anchorIndex,
-    startParagraphOffset: positionToParagraphOffset(startParagraph, start),
-    endParagraphOffset: positionToParagraphOffset(endParagraph, end),
+    startParagraphOffset: startOffset,
+    endParagraphOffset: endOffset,
     isCollapsed: comparison === 0,
   };
 }

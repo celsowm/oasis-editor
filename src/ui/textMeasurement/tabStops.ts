@@ -1,6 +1,7 @@
 import type {
   EditorNamedStyle,
   EditorParagraphNode,
+  EditorParagraphStyle,
   EditorResolvedTab,
   EditorTabStop,
 } from "@/core/model.js";
@@ -78,6 +79,8 @@ export function prepareTabLayout(
   tabs: readonly EditorTabStop[],
   defaultTabStop: number | undefined,
   chars: readonly MeasuredChar[],
+  columnWidth?: number,
+  paragraphStyle?: EditorParagraphStyle,
 ): PreparedTabLayout {
   const explicit: AdvancingStop[] = [];
   const bars = new Set<number>();
@@ -102,15 +105,39 @@ export function prepareTabLayout(
       ? configured
       : DEFAULT_TAB_STOP_POINTS * PX_PER_POINT;
   const fields = measureFields(chars);
+  const positional = new Map<number, EditorResolvedTab>();
+  if (columnWidth !== undefined) {
+    for (const char of chars) {
+      const tab = char.style?.positionalTab;
+      if (!tab || char.char !== "\t") continue;
+      const left =
+        tab.relativeTo === "indent" ? (paragraphStyle?.indentLeft ?? 0) : 0;
+      const right =
+        columnWidth -
+        (tab.relativeTo === "indent" ? (paragraphStyle?.indentRight ?? 0) : 0);
+      positional.set(char.offset, {
+        type: tab.alignment,
+        stopPositionPx:
+          tab.alignment === "left"
+            ? left
+            : tab.alignment === "center"
+              ? (left + right) / 2
+              : right,
+        ...(tab.leader && tab.leader !== "none" ? { leader: tab.leader } : {}),
+      });
+    }
+  }
   return {
     barPositionsPx: [...bars].sort((a, b) => a - b),
     resolve(
       currentLeftPx,
       offset,
     ): { stop: EditorResolvedTab; advancePx: number } {
-      const chosen = explicit.find(
-        (stop) => stop.stopPositionPx > currentLeftPx + STOP_EPS_PX,
-      );
+      const chosen =
+        positional.get(offset) ??
+        explicit.find(
+          (stop) => stop.stopPositionPx > currentLeftPx + STOP_EPS_PX,
+        );
       const stop: EditorResolvedTab = chosen ?? {
         type: "left",
         stopPositionPx:

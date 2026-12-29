@@ -109,6 +109,36 @@ function getProjectedBlocksHeight(
   return blocks.reduce((sum, block): number => sum + block.estimatedHeight, 0);
 }
 
+/** Vertical section justification is applied after fitting the body and reserving footnotes. */
+function alignPageBody(
+  page: EditorLayoutPage,
+  alignment: EditorSection["verticalAlignment"],
+): void {
+  if (!alignment || alignment === "top" || page.height <= 0) return;
+  const free = Math.max(0, page.maxHeight - page.height);
+  if (alignment === "center" || alignment === "bottom") {
+    page.bodyTop =
+      (page.bodyTop ?? 0) + (alignment === "center" ? free / 2 : free);
+    return;
+  }
+  const columns = new Map<number, EditorLayoutBlock[]>();
+  for (const block of page.blocks) {
+    if (block.estimatedHeight <= 0) continue;
+    const column = block.columnIndex ?? 0;
+    const blocks = columns.get(column) ?? [];
+    blocks.push(block);
+    columns.set(column, blocks);
+  }
+  for (const blocks of columns.values()) {
+    if (blocks.length < 2) continue;
+    const gap =
+      Math.max(0, page.maxHeight - getProjectedBlocksHeight(blocks)) /
+      (blocks.length - 1);
+    for (const block of blocks.slice(0, -1)) block.estimatedHeight += gap;
+    page.height = page.maxHeight;
+  }
+}
+
 function selectSectionHeaderBlocks(
   section: EditorSection,
   pageIndexInSection: number,
@@ -287,7 +317,10 @@ function calculateTotalPages(
     const isContinuous = startIndex < currentTotal;
 
     const sectionPages = context.projectBlocks({
-      blocks: applySectionLineGrid(section),
+      blocks: applySectionLineGrid(
+        section,
+        context.projectionContext?.adjustLineHeightInTable,
+      ),
       pageSettings: section.pageSettings,
       maxPageHeight: pageHeight,
       measuredHeights: context.measuredHeights,
@@ -379,7 +412,10 @@ function projectAllPages(
       : allPages.length;
 
     const sectionPages = context.projectBlocks({
-      blocks: applySectionLineGrid(section),
+      blocks: applySectionLineGrid(
+        section,
+        context.projectionContext?.adjustLineHeightInTable,
+      ),
       pageSettings: section.pageSettings,
       maxPageHeight: pageHeight,
       measuredHeights: context.measuredHeights,
@@ -454,6 +490,10 @@ function projectAllPages(
         24,
         (context.maxPageHeightOverride ?? pageMetrics.contentHeight) -
           reservedHeight,
+      );
+      alignPageBody(
+        page,
+        context.sections[page.sectionIndex ?? sectionIndex]?.verticalAlignment,
       );
       allPages.push(page);
     }

@@ -56,10 +56,18 @@ const MODELED_SETTINGS_ROOT_NAMES = new Set([
   "doNotHyphenateCaps",
   "evenAndOddHeaders",
   "mirrorMargins",
+  "gutterAtTop",
 ]);
 
 const PARTIAL_SETTINGS_CONTAINERS = new Map<string, ReadonlySet<string>>([
-  ["compat", new Set(["allowSpaceOfSameStyleInTable"])],
+  [
+    "compat",
+    new Set([
+      "allowSpaceOfSameStyleInTable",
+      "adjustLineHeightInTable",
+      "doNotExpandShiftReturn",
+    ]),
+  ],
   ["footnotePr", new Set(["numFmt", "numStart", "numRestart"])],
   ["endnotePr", new Set(["numFmt", "numStart", "numRestart"])],
 ]);

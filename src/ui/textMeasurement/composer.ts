@@ -48,8 +48,17 @@ export function measureParagraphMinContentWidthPx(
   styles?: Record<string, EditorNamedStyle>,
 ): number {
   const fragments = buildParagraphFragments(paragraph);
-  const measuredChars = buildMeasuredChars(paragraph, fragments, styles);
-  const tokens = tokenizeMeasuredChars(measuredChars);
+  const paragraphStyle = resolveEffectiveParagraphStyle(
+    paragraph.style,
+    styles,
+  );
+  const measuredChars = buildMeasuredChars(
+    paragraph,
+    fragments,
+    styles,
+    paragraphStyle,
+  );
+  const tokens = tokenizeMeasuredChars(measuredChars, paragraphStyle);
   const firstLineInset = Math.max(
     0,
     getLineStartInset(paragraph, styles, true),
@@ -61,7 +70,10 @@ export function measureParagraphMinContentWidthPx(
   const inset = Math.max(firstLineInset, otherLineInset);
   const largestUnbreakableToken = tokens.reduce((largest, token): number => {
     if (token.kind !== "text") return largest;
-    return Math.max(largest, token.width);
+    return Math.max(
+      largest,
+      token.width - (token.chars.at(-1)?.scriptGap ?? 0),
+    );
   }, 0);
   const largestInlineObject = paragraph.runs.reduce((largest, run): number => {
     const image = getRunImage(run);
@@ -94,8 +106,13 @@ export function measureParagraphMaxContentWidthPx(
   styles?: Record<string, EditorNamedStyle>,
 ): number {
   const fragments = buildParagraphFragments(paragraph);
+  const paragraphStyle = resolveEffectiveParagraphStyle(
+    paragraph.style,
+    styles,
+  );
   const tokens = tokenizeMeasuredChars(
-    buildMeasuredChars(paragraph, fragments, styles),
+    buildMeasuredChars(paragraph, fragments, styles, paragraphStyle),
+    paragraphStyle,
   );
   const inset = Math.max(
     getLineStartInset(paragraph, styles, true),
@@ -148,13 +165,25 @@ export function composeMeasuredParagraphLines(
   const shrinkSpaces =
     options.justifySpaceShrink === true &&
     effectiveParagraphStyle.align === "justify";
-  const measuredChars = buildMeasuredChars(paragraph, fragments, styles);
+  const measuredChars = buildMeasuredChars(
+    paragraph,
+    fragments,
+    styles,
+    effectiveParagraphStyle,
+  );
+  const width =
+    contentWidth === undefined
+      ? Math.max(MIN_CONTENT_WIDTH, DEFAULT_CONTENT_WIDTH)
+      : Math.max(1, contentWidth);
+
   const tabLayout = prepareTabLayout(
     effectiveParagraphStyle.tabs ?? [],
     defaultTabStop,
     measuredChars,
+    width,
+    effectiveParagraphStyle,
   );
-  const tokens = tokenizeMeasuredChars(measuredChars);
+  const tokens = tokenizeMeasuredChars(measuredChars, effectiveParagraphStyle);
   const charByOffset = new Map<number, string>(
     measuredChars.map(
       (char): readonly [number, string] => [char.offset, char.char] as const,
@@ -222,17 +251,12 @@ export function composeMeasuredParagraphLines(
     verticalMetricsCache.set(offset, metrics);
     return metrics;
   };
-  const { lineHeight, drawingHeight } = resolveParagraphLineMetrics(
+  const { lineHeight, textHeight, drawingHeight } = resolveParagraphLineMetrics(
     paragraph,
     styles,
     fallbackFontSize,
     effectiveParagraphStyle,
   );
-  const width =
-    contentWidth === undefined
-      ? Math.max(MIN_CONTENT_WIDTH, DEFAULT_CONTENT_WIDTH)
-      : Math.max(1, contentWidth);
-
   // A full-width exclusion may reveal another exclusion at its lower edge.
   // Advance monotonically, recomputing horizontal gaps at the final band.
   const resolveWritableBand = (
@@ -311,6 +335,7 @@ export function composeMeasuredParagraphLines(
   let lineWidth = 0;
   let lineEndOffset = lineStartOffset;
   let lineMaxObjectHeight = 0;
+  let lineTextHeight = 0;
   let top = 0;
   let isFirstLine = true;
 
@@ -334,6 +359,8 @@ export function composeMeasuredParagraphLines(
   // Word 2013+ lets a justified line without tabs shrink those spaces.
   let lineSpaceWidth = 0;
   let lineHasTab = false;
+  let trailingScriptGap = 0;
+  const customAdvances = new Map<number, number>();
   const shrinkAllowance = (): number =>
     shrinkSpaces && !lineHasTab ? lineSpaceWidth * JUSTIFY_MAX_SPACE_SHRINK : 0;
 
@@ -342,6 +369,7 @@ export function composeMeasuredParagraphLines(
     lineEndOffset = nextOffset;
     lineWidth = 0;
     lineMaxObjectHeight = 0;
+    lineTextHeight = 0;
     const segment =
       currentFlow.segments[segmentIndex] ?? currentFlow.segments[0]!;
     lineStartInset = segment.left;
@@ -350,6 +378,7 @@ export function composeMeasuredParagraphLines(
     lineTabs = undefined;
     lineSpaceWidth = 0;
     lineHasTab = false;
+    trailingScriptGap = 0;
   };
 
   // Count of consecutive lines ending with an automatic hyphen, for
@@ -362,7 +391,13 @@ export function composeMeasuredParagraphLines(
   const flushLine = (hardBreak = false, trailingHyphenWidth?: number): void => {
     // An inline image/text box grows the line so it does not overlap adjacent
     // lines; normal text lines keep their font-derived height.
-    const effectiveHeight = Math.max(lineHeight, lineMaxObjectHeight);
+    const effectiveHeight = Math.max(
+      lineTextHeight || lineHeight,
+      lineMaxObjectHeight,
+    );
+    if (trailingScriptGap) {
+      lineSlotLefts[lineSlotLefts.length - 1]! -= trailingScriptGap;
+    }
     commitLine(
       lines,
       paragraph.id,
@@ -375,6 +410,12 @@ export function composeMeasuredParagraphLines(
       verticalMetricsAt,
     );
     const committedLine = lines[lines.length - 1]!;
+    for (const slot of committedLine.slots) {
+      const offset = customAdvances.get(slot.offset);
+      if (offset === undefined) continue;
+      committedLine.positionedText = true;
+      if (offset) slot.glyphOffset = offset;
+    }
     if (lineTabs) committedLine.resolvedTabs = lineTabs;
     if (tabLayout.barPositionsPx.length)
       committedLine.barTabPositionsPx = tabLayout.barPositionsPx;
@@ -428,6 +469,9 @@ export function composeMeasuredParagraphLines(
 
   const appendChars = (chars: MeasuredChar[]): void => {
     for (const char of chars) {
+      trailingScriptGap = char.scriptGap ?? 0;
+      if (char.scriptGap || char.glyphOffset !== undefined)
+        customAdvances.set(char.offset, char.glyphOffset ?? 0);
       if (char.char === "\t") {
         const resolved = tabLayout.resolve(
           lineStartInset + lineWidth,
@@ -440,14 +484,19 @@ export function composeMeasuredParagraphLines(
         lineWidth += char.width;
         if (char.char === " ") lineSpaceWidth += char.width;
       }
+      if (char.style)
+        lineTextHeight = Math.max(lineTextHeight, textHeight(char.style));
       if (char.objectHeight !== undefined) {
         const height = char.isMath
           ? char.objectHeight
           : drawingHeight(char.objectHeight);
         lineMaxObjectHeight = Math.max(lineMaxObjectHeight, height);
       }
-      lineEndOffset = char.offset + 1;
+      lineEndOffset = char.offset + char.char.length;
       lineSlotLefts.push(lineStartInset + lineWidth);
+      for (let index = 1; index < char.char.length; index += 1) {
+        lineSlotLefts.push(lineStartInset + lineWidth);
+      }
     }
   };
 
@@ -465,7 +514,8 @@ export function composeMeasuredParagraphLines(
           : char.width;
       if (
         currentChunk.length > 0 &&
-        currentChunkWidth + charWidth > lineAvailableWidth
+        currentChunkWidth + charWidth - (char.scriptGap ?? 0) >
+          lineAvailableWidth
       ) {
         appendChars(currentChunk);
         flushLine();
@@ -535,6 +585,10 @@ export function composeMeasuredParagraphLines(
   // hyphenates an oversized word and recurses on the remainder; falls back to
   // character breaking only when nothing else fits.
   const layoutFreshWord = (chars: MeasuredChar[]): void => {
+    if (chars[0]?.rubyGroup) {
+      appendChars(chars);
+      return;
+    }
     if (measureCharsAt(chars, 0) <= lineAvailableWidth) {
       appendChars(chars);
       return;
@@ -552,12 +606,16 @@ export function composeMeasuredParagraphLines(
 
   for (const token of tokens) {
     if (token.kind === "newline") {
+      const breakStyle = token.chars[0]?.style;
+      if (breakStyle)
+        lineTextHeight = Math.max(lineTextHeight, textHeight(breakStyle));
       flushLine(true);
       resetLine(token.chars[0]!.offset + 1, false);
       continue;
     }
 
-    const tokenWidth = measureTokenAt(token);
+    const tokenWidth =
+      measureTokenAt(token) - (token.chars.at(-1)?.scriptGap ?? 0);
     const isEmptyLine = lineStartOffset === lineEndOffset;
     const isTab = token.chars.some((char): boolean => char.char === "\t");
     // A shrinkable justified line keeps its spaces (they hang or shrink) and
@@ -593,7 +651,7 @@ export function composeMeasuredParagraphLines(
     if (!isEmptyLine) {
       const remaining = lineAvailableWidth - lineWidth;
       const zonePx = (hyphenation?.zone ?? 0) * PX_PER_POINT;
-      if (remaining > zonePx) {
+      if (remaining > zonePx && !token.chars[0]?.rubyGroup) {
         const hy = tryHyphenate(token.chars, remaining);
         if (hy) {
           appendChars(token.chars.slice(0, hy.breakIndex));
@@ -613,7 +671,8 @@ export function composeMeasuredParagraphLines(
   // empty final line in Word. The newline branch leaves an empty working line,
   // so flush it here to match Word's paragraph/header height.
   const endsWithTrailingLineBreak =
-    tokens[tokens.length - 1]?.kind === "newline";
+    tokens[tokens.length - 1]?.kind === "newline" &&
+    !paragraph.continuesInNextSegment;
 
   if (
     lines.length === 0 ||
@@ -632,5 +691,6 @@ export function composeMeasuredParagraphLines(
     lineHardBreaks,
     charByOffset,
     shrinkSpaces,
+    options.expandSoftBreaks,
   );
 }

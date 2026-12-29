@@ -13,7 +13,9 @@ import type {
   EditorImageRunData,
   EditorNativeChartData,
   EditorNativeSmartArtData,
+  EditorRubyData,
 } from "../model.js";
+import { cloneRubyData } from "@/core/document/cloneRuby.js";
 
 export type EditorNodeKind =
   | "document"
@@ -101,6 +103,7 @@ export function createEditorParagraphFromRuns(
     textBox?: EditorTextBoxData;
     nativeChart?: EditorNativeChartData;
     nativeSmartArt?: EditorNativeSmartArtData;
+    ruby?: EditorRubyData;
   }>,
 ): EditorParagraphNode {
   const paragraph: EditorParagraphNode = {
@@ -109,14 +112,22 @@ export function createEditorParagraphFromRuns(
     runs:
       runs.length > 0
         ? runs.map((run): EditorTextRun =>
-            createEditorStyledRun(
-              run.text,
-              run.styles,
-              run.image,
-              run.textBox,
-              run.nativeChart,
-              run.nativeSmartArt,
-            ),
+            run.ruby
+              ? {
+                  id: createEditorNodeId("run"),
+                  kind: "ruby",
+                  text: run.text,
+                  styles: run.styles ? { ...run.styles } : undefined,
+                  ruby: cloneRubyData(run.ruby),
+                }
+              : createEditorStyledRun(
+                  run.text,
+                  run.styles,
+                  run.image,
+                  run.textBox,
+                  run.nativeChart,
+                  run.nativeSmartArt,
+                ),
           )
         : [createEditorRun("")],
   };

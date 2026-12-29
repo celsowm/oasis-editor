@@ -47,7 +47,7 @@ export type EvaluatableField =
   | { type: TemporalFieldCommand; temporal: true; picture?: string }
   | { type: NumericFieldCommand; format?: PageNumberFormat }
   | { type: ReferenceFieldCommand; bookmark: string; hyperlink?: boolean }
-  | { type: "DOCPROPERTY"; name: string }
+  | { type: "DOCPROPERTY"; name: string; coreOnly?: true }
   | { type: "DOCVARIABLE"; name: string }
   | {
       type: "STYLEREF";
@@ -86,6 +86,8 @@ export interface FieldEvaluationContext {
   /** Precomputed value for this exact SEQ occurrence, never a mutable counter. */
   sequenceValue?: number;
   pageNumber?: number;
+  pageLabel?: number | string;
+  bookmarkPageLabel?: (name: string) => number | string | null | undefined;
   totalPages?: number;
   sectionNumber?: number;
   sectionPages?: number;
@@ -146,6 +148,13 @@ const numericCommands = new Set<string>([
   "SECTIONPAGES",
 ]);
 const referenceCommands = new Set<string>(["REF", "PAGEREF"]);
+const summaryProperties = new Set([
+  "TITLE",
+  "SUBJECT",
+  "AUTHOR",
+  "KEYWORDS",
+  "COMMENTS",
+]);
 const numericRegistry: Record<
   NumericFieldCommand,
   {
@@ -167,26 +176,34 @@ export function compileFieldInstruction(
   const parsed = parseFieldInstruction(raw);
   if (parsed.error || !parsed.command) return undefined;
   const args = parsed.tokens.slice(1);
-  if (parsed.command === "DOCPROPERTY") {
-    if (args.length !== 1 && args.length !== 3) return undefined;
-    const name = args[0];
+  if (
+    parsed.command === "DOCPROPERTY" ||
+    summaryProperties.has(parsed.command)
+  ) {
+    const summary = parsed.command !== "DOCPROPERTY";
+    const switches = summary ? args : args.slice(1);
+    const name = summary ? parsed.command : args[0]?.value;
     if (
       !name ||
-      (name.kind !== "word" && name.kind !== "quoted") ||
-      name.value.length < 1 ||
-      name.value.length > 128 ||
-      !/^[\p{L}][\p{L}\p{N}_ .-]*$/u.test(name.value)
+      (!summary && args[0]?.kind !== "word" && args[0]?.kind !== "quoted") ||
+      name.length > 128 ||
+      !/^[\p{L}][\p{L}\p{N}_ .-]*$/u.test(name)
     )
       return undefined;
     if (
-      args.length === 3 &&
-      (args[1]?.kind !== "switch" ||
-        args[1].value !== "*" ||
-        args[2]?.kind !== "word" ||
-        args[2].value !== "MERGEFORMAT")
+      switches.length !== 0 &&
+      (switches.length !== 2 ||
+        switches[0]?.kind !== "switch" ||
+        switches[0].value !== "*" ||
+        switches[1]?.kind !== "word" ||
+        switches[1].value !== "MERGEFORMAT")
     )
       return undefined;
-    return { type: "DOCPROPERTY", name: name.value };
+    return {
+      type: "DOCPROPERTY",
+      name,
+      ...(summary ? { coreOnly: true } : {}),
+    };
   }
   if (parsed.command === "DOCVARIABLE") {
     if (
@@ -468,7 +485,9 @@ export function evaluateField(
       { kind: "document-property", name: field.name.toLowerCase() },
     ];
     const value = resolveDocumentProperty(
-      context.documentProperties,
+      field.coreOnly
+        ? { core: context.documentProperties?.core }
+        : context.documentProperties,
       field.name,
     );
     return value === undefined
@@ -573,7 +592,7 @@ export function evaluateField(
     const value =
       field.type === "REF"
         ? context.bookmarkText?.(field.bookmark)
-        : context.bookmarkPage?.(field.bookmark);
+        : (context.bookmarkPageLabel ?? context.bookmarkPage)?.(field.bookmark);
     if (value === null)
       return {
         status: "error",
@@ -581,7 +600,7 @@ export function evaluateField(
         text: "Error! Bookmark not defined.",
         dependencies,
       };
-    if (field.type === "REF" && typeof value === "string") {
+    if (typeof value === "string") {
       return { status: "resolved", text: value, dependencies };
     }
     if (typeof value === "number" && validNumber(value)) {
@@ -593,6 +612,11 @@ export function evaluateField(
   const dependencies: FieldDependency[] = [
     { kind: entry.dependency } as FieldDependency,
   ];
+  if (field.type === "PAGE" && !field.format && "pageLabel" in context) {
+    return context.pageLabel === undefined
+      ? preserved(cachedText, "unresolved", dependencies)
+      : { status: "resolved", text: String(context.pageLabel), dependencies };
+  }
   const value = context[entry.key];
   if (!validNumber(value))
     return preserved(cachedText, "unresolved", dependencies);

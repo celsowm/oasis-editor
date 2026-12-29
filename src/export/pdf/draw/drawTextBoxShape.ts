@@ -8,14 +8,16 @@ import type {
 import { buildListLabels } from "@/core/model.js";
 import { assertNever } from "@/core/assertNever.js";
 import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
-import {
-  getTextBoxFloatingGeometry,
-  resolveFloatingObjectRect,
-} from "@/layoutProjection/floatingObjects.js";
+import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
+import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import { getPresetPathSegments } from "@/layoutProjection/presetGeometry.js";
 import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { pxToPt } from "@/export/pdf/units.js";
+import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
+import { layoutStackedGlyphs } from "@/ui/canvas/verticalText.js";
+import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
+import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 import type { BlockDrawers } from "./blockDrawers.js";
 
 interface TextBoxPaintContext {
@@ -72,7 +74,7 @@ function drawShapeGeometry(
 /**
  * Lays out and draws the text box's inner block content (paragraphs/tables),
  * clipped to the padded inner box. Mirrors the canvas `renderTextBoxContent`
- * (horizontal flow only; vertical/stacked text directions are not handled).
+ * (horizontal, rotated and upright stacked text).
  */
 async function drawTextBoxContent(
   writer: OasisPdfWriter,
@@ -93,11 +95,98 @@ async function drawTextBoxContent(
   const innerWidth = Math.max(1, widthPx - padding.left - padding.right);
   const innerHeight = Math.max(1, heightPx - padding.top - padding.bottom);
 
+  if (textBox.body?.vert === "wordArtVert") {
+    writer.saveGraphicsState(ctx.pageIndex);
+    writer.clipRect(
+      ctx.pageIndex,
+      pxToPt(innerX),
+      pxToPt(innerY),
+      pxToPt(innerWidth),
+      pxToPt(innerHeight),
+    );
+    let column = innerX;
+    for (const block of textBox.blocks) {
+      if (block.type !== "paragraph") continue;
+      const layout = layoutStackedGlyphs(
+        block,
+        { document: ctx.document },
+        { x: innerX, y: innerY, width: innerWidth, height: innerHeight },
+        column,
+        false,
+      );
+      for (const item of [...layout.glyphs, ...layout.readings]) {
+        const size = item.styles.fontSize ?? DEFAULT_FONT_SIZE_PX;
+        const face = ctx.fontRegistry.resolveFontFace({
+          fontFamily: item.styles.fontFamily,
+          bold: item.styles.bold,
+          italic: item.styles.italic,
+        });
+        const chars = Array.from(item.char);
+        const widths = chars.map((char) =>
+          measureCharacterWidth(char, item.styles, size),
+        );
+        let x =
+          item.centerX - widths.reduce((sum, width) => sum + width, 0) / 2;
+        for (const [index, char] of chars.entries()) {
+          writer.drawText(ctx.pageIndex, {
+            x: pxToPt(x),
+            y: pxToPt(item.top + size * 0.8),
+            text: char,
+            fontSize: pxToPt(size),
+            fontResourceName: face.writerResourceName,
+            bold: item.styles.bold,
+            italic: item.styles.italic,
+            color: item.styles.color ?? "#000000",
+            eastAsianLanguage:
+              ("language" in item ? item.language : undefined) ??
+              item.styles.language?.eastAsia ??
+              undefined,
+          });
+          x += widths[index]!;
+        }
+        const height = "height" in item ? item.height : size * 1.25;
+        for (const decoration of stackedTextDecorations(
+          item.styles,
+          item.centerX,
+          item.top,
+          height,
+        )) {
+          for (let i = 1; i < decoration.points.length; i++) {
+            const start = decoration.points[i - 1]!;
+            const end = decoration.points[i]!;
+            writer.drawLine(ctx.pageIndex, {
+              x1: pxToPt(start.x),
+              y1: pxToPt(start.y),
+              x2: pxToPt(end.x),
+              y2: pxToPt(end.y),
+              stroke: decoration.color,
+              lineWidth: pxToPt(decoration.width),
+              dashArray: decoration.dash?.map(pxToPt),
+            });
+          }
+        }
+      }
+      column = layout.endColumnRight;
+    }
+    writer.restoreGraphicsState(ctx.pageIndex);
+    return;
+  }
+
+  const rotation =
+    textBox.body?.vert === "vert"
+      ? 90
+      : textBox.body?.vert === "vert270"
+        ? -90
+        : 0;
+  const flowWidth = rotation ? innerHeight : innerWidth;
+  const flowHeight = rotation ? innerWidth : innerHeight;
+  const flowX = rotation ? innerX + (innerWidth - innerHeight) / 2 : innerX;
+  const flowY = rotation ? innerY + (innerHeight - innerWidth) / 2 : innerY;
   const pages = projectBlocksLayout({
     blocks: textBox.blocks,
     pageSettings: {
-      width: innerWidth,
-      height: innerHeight,
+      width: flowWidth,
+      height: flowHeight,
       orientation: "portrait",
       margins: {
         top: 0,
@@ -109,7 +198,7 @@ async function drawTextBoxContent(
         gutter: 0,
       },
     },
-    maxPageHeight: innerHeight,
+    maxPageHeight: flowHeight,
     styles: ctx.document.styles,
     pageOffset: ctx.pageIndex,
   });
@@ -127,7 +216,14 @@ async function drawTextBoxContent(
     pxToPt(innerWidth),
     pxToPt(innerHeight),
   );
-  let cursorY = innerY;
+  if (rotation)
+    writer.rotateAbout(
+      ctx.pageIndex,
+      pxToPt(innerX + innerWidth / 2),
+      pxToPt(innerY + innerHeight / 2),
+      rotation,
+    );
+  let cursorY = flowY;
   for (const block of blocks) {
     switch (block.sourceBlock.type) {
       case "paragraph":
@@ -138,7 +234,7 @@ async function drawTextBoxContent(
             block.sourceBlock,
             block.layout.lines,
             ctx.document,
-            innerX,
+            flowX,
             cursorY,
             ctx.fontRegistry,
             listOrdinals,
@@ -152,9 +248,9 @@ async function drawTextBoxContent(
           ctx.pageIndex,
           block,
           ctx.document,
-          innerX,
+          flowX,
           cursorY,
-          innerWidth,
+          flowWidth,
           ctx.fontRegistry,
           listOrdinals,
           drawers,
@@ -262,7 +358,7 @@ export async function drawFloatingTextBoxesForParagraph(options: {
     );
     for (const fragment of line.fragments) {
       const textBox = fragment.textBox;
-      if (!textBox?.floating) {
+      if (!textBox?.floating || textBox.hidden) {
         continue;
       }
       const isBehind = Boolean(textBox.floating.behindDoc);
@@ -273,8 +369,22 @@ export async function drawFloatingTextBoxesForParagraph(options: {
       const anchorLeft = contentLeft + (slot?.left ?? 0);
       const lineTop = paragraphTop + line.top;
 
+      const mirrorMargins = document.settings?.mirrorMargins;
+      const resolved = resolveDrawingDimensions(
+        {
+          width: textBox.width,
+          height: textBox.height,
+          relativeWidth: textBox.relativeWidth,
+          relativeHeight: textBox.relativeHeight,
+        },
+        { pageSettings, pageIndex, mirrorMargins },
+      );
       const rect = resolveFloatingObjectRect({
-        object: getTextBoxFloatingGeometry(textBox),
+        object: {
+          width: resolved.width,
+          height: textBox.body?.autoFit ? textBox.height : resolved.height,
+          floating: textBox.floating,
+        },
         pageSettings,
         contentLeft,
         contentTop,
@@ -282,6 +392,8 @@ export async function drawFloatingTextBoxesForParagraph(options: {
         paragraphTop,
         lineTop,
         anchorLeft,
+        pageIndex,
+        mirrorMargins,
       });
 
       await paintTextBox(

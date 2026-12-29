@@ -58,6 +58,9 @@ export function serializeImageRun(
       : "";
   const geometry = buildImageGeometryXml(img.cropShape);
   const picXml = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Picture"${altAttr}/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip ${blipRelAttr} xmlns:r="${OFFICE_REL_NS}">${alphaMod}</a:blip>${srcRect}${fill}</pic:blipFill><pic:spPr><a:xfrm${xfrmAttrs}><a:off x="0" y="0"/><a:ext cx="${img.cx}" cy="${img.cy}"/></a:xfrm>${geometry}${lnXml}</pic:spPr></pic:pic></a:graphicData></a:graphic>`;
-  const drawing = buildDrawingXml(img, docPrId, altAttr, picXml);
+  const linkRId = img.hyperlink
+    ? context.hyperlinkMap.get(img.hyperlink)
+    : undefined;
+  const drawing = buildDrawingXml(img, docPrId, altAttr, picXml, linkRId);
   return `<w:r>${rPrXml}${drawing}</w:r>`;
 }

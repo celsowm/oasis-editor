@@ -3,6 +3,8 @@ import type { EditorDocument } from "@/core/model.js";
 import {
   EFFECTIVE_TEXT_STYLE_DEFAULTS,
   getDocumentParagraphs,
+  getBlockParagraphs,
+  getRunTextBox,
   resolveEffectiveTextStyleForParagraph,
 } from "@/core/model.js";
 
@@ -12,7 +14,12 @@ export function collectPdfFontFamilies(
   const families = new Set<string | null | undefined>([
     EFFECTIVE_TEXT_STYLE_DEFAULTS.fontFamily,
   ]);
-  for (const paragraph of getDocumentParagraphs(document)) {
+  const pending = [...getDocumentParagraphs(document)];
+  const seen = new Set<(typeof pending)[number]>();
+  while (pending.length > 0) {
+    const paragraph = pending.pop()!;
+    if (seen.has(paragraph)) continue;
+    seen.add(paragraph);
     families.add(
       resolveEffectiveTextStyleForParagraph(
         undefined,
@@ -21,6 +28,8 @@ export function collectPdfFontFamilies(
       ).fontFamily,
     );
     for (const run of paragraph.runs) {
+      const textBox = getRunTextBox(run);
+      if (textBox) pending.push(...textBox.blocks.flatMap(getBlockParagraphs));
       if (
         run.kind === "nativeChart" ||
         run.kind === "nativeSmartArt" ||
@@ -40,6 +49,14 @@ export function collectPdfFontFamilies(
           for (const p of shape.text?.paragraphs ?? []) families.add(p.family);
       }
       families.add(run.styles?.fontFamily);
+      if (run.kind === "ruby") {
+        families.add(run.ruby.styles?.fontFamily);
+        for (const span of [
+          ...(run.ruby.baseRuns ?? []),
+          ...(run.ruby.readingRuns ?? []),
+        ])
+          families.add(span.styles?.fontFamily);
+      }
     }
   }
   return families;

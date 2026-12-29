@@ -28,6 +28,10 @@ import {
 import { wrapRunWithHyperlink } from "./hyperlinkXml.js";
 import { serializeMathExpression } from "./mathXml.js";
 import {
+  createEditorRunSemanticSignature,
+  getEditorRunOoxmlSource,
+} from "@/ooxml/word/sourceFragments.js";
+import {
   mergeRunOoxmlSourceIntoGeneratedXml,
   serializeRunFromOoxmlSource,
 } from "./sourceRunXml.js";
@@ -44,6 +48,20 @@ export function serializeRun(
   styles: Record<string, EditorNamedStyle> | undefined,
   serializeBlocksXml: SerializeBlocksXml,
 ): string {
+  if (run.kind === "ruby") {
+    const source = getEditorRunOoxmlSource(run);
+    if (
+      source &&
+      source.semanticSignature === createEditorRunSemanticSignature(run)
+    ) {
+      return source.xml;
+    }
+    if (run.ruby.restricted) {
+      throw new Error(
+        "Cannot export an edited ruby guide with unsupported formatting.",
+      );
+    }
+  }
   if (run.revisionRangeMarker) {
     return serializeMoveRangeMarker(run.revisionRangeMarker);
   }
@@ -85,7 +103,7 @@ export function serializeRun(
   );
   const runProps = (): string => serializeRunProperties(materializedRunStyle);
   const asText = (): string =>
-    `<w:r>${runProps()}${serializeRunText(run.text)}</w:r>`;
+    `<w:r>${runProps()}${serializeRunText(run.text, run.styles?.positionalTab)}</w:r>`;
 
   // Dispatch by run kind, exhaustively: adding a `RunKind` variant forces a
   // branch here (compile error otherwise), so DOCX export can never silently
@@ -134,6 +152,40 @@ export function serializeRun(
     },
     sym: (r): string =>
       `<w:r>${runProps()}<w:sym w:font="${escapeXml(r.sym!.font)}" w:char="${r.sym!.char}"/></w:r>`,
+    ruby: (r): string => {
+      const ruby = r.ruby;
+      const halfPoints = (points: number): number =>
+        Math.max(2, Math.min(3168, Math.round(points * 2)));
+      const align =
+        ruby.align === "distributeLetter"
+          ? "distributeLetter"
+          : ruby.align === "distributeSpace"
+            ? "distributeSpace"
+            : ruby.align === "left" ||
+                ruby.align === "right" ||
+                ruby.align === "rightVertical"
+              ? ruby.align
+              : "center";
+      const raise = Math.max(0, Math.min(3168, Math.round(ruby.raise * 2)));
+      const rubyProps = `<w:rubyPr><w:rubyAlign w:val="${align}"/><w:hps w:val="${halfPoints(ruby.size)}"/><w:hpsRaise w:val="${raise}"/><w:hpsBaseText w:val="${halfPoints(ruby.baseSize)}"/>${ruby.lang ? `<w:lid w:val="${escapeXml(ruby.lang)}"/>` : ""}</w:rubyPr>`;
+      const reading = ruby.readingRuns
+        ? ruby.readingRuns
+            .map(
+              (span) =>
+                `<w:r>${serializeRunProperties(span.styles)}${serializeRunText(span.text)}</w:r>`,
+            )
+            .join("")
+        : `<w:r>${serializeRunProperties(ruby.styles)}${serializeRunText(ruby.ruby)}</w:r>`;
+      const base = ruby.baseRuns
+        ? ruby.baseRuns
+            .map(
+              (span) =>
+                `<w:r>${serializeRunProperties(span.styles)}${serializeRunText(span.text)}</w:r>`,
+            )
+            .join("")
+        : `<w:r>${runProps()}${serializeRunText(r.text)}</w:r>`;
+      return `<w:r><w:ruby>${rubyProps}<w:rt>${reading}</w:rt><w:rubyBase>${base}</w:rubyBase></w:ruby></w:r>`;
+    },
     math: (r): string => serializeMathExpression(r.math!),
     opaque: (): string => {
       throw new Error("Unexpected opaque serializer dispatch");

@@ -13,6 +13,7 @@ import {
   resolveEffectiveParagraphStyle,
   type EditorTabStop,
   getDocumentPageSettings,
+  getLayoutPageSettings,
   normalizePageSettings,
   type EditorPageSettings,
   type EditorState,
@@ -101,10 +102,10 @@ interface TabDrag {
 function getActivePageSettings(state: EditorState): EditorPageSettings {
   const idx = getActiveSectionIndex(state);
   const section = state.document.sections?.[idx];
-  if (section?.pageSettings) {
-    return normalizePageSettings(section.pageSettings);
-  }
-  return getDocumentPageSettings(state.document);
+  const settings = section?.pageSettings
+    ? normalizePageSettings(section.pageSettings)
+    : getDocumentPageSettings(state.document);
+  return getLayoutPageSettings(settings, state.document.settings);
 }
 
 function numFromStyle(value: string | undefined): number {
