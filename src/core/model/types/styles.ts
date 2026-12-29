@@ -5,107 +5,14 @@
 import type {
   EditorBorderStyle,
   EditorDocxWidthValue,
-  EditorEmphasisMark,
-  EditorGlow,
-  EditorLigatures,
-  EditorNumberForm,
-  EditorNumberSpacing,
   EditorParagraphListStyle,
   EditorPropertyRevision,
-  EditorReflection,
   EditorStructuralRevision,
   EditorTabStop,
-  EditorTextFill,
-  EditorTextLanguage,
-  EditorTextOutline,
-  EditorTextShadow,
-  EditorUnderlineStyle,
+  EditorTextStyle,
 } from "./primitives.js";
 
-export interface EditorTextStyle {
-  styleId?: string;
-  bold?: boolean;
-  italic?: boolean;
-  underline?: boolean;
-  underlineStyle?: EditorUnderlineStyle | null;
-  underlineColor?: string | null;
-  strike?: boolean;
-  doubleStrike?: boolean;
-  superscript?: boolean;
-  subscript?: boolean;
-  smallCaps?: boolean;
-  allCaps?: boolean;
-  hidden?: boolean;
-  noProof?: boolean;
-  webHidden?: boolean;
-  specVanish?: boolean;
-  /** `w:rtl`: run flows right-to-left. */
-  rtl?: boolean;
-  /** `w:cs`: run is complex-script text. */
-  complexScript?: boolean;
-  /** `w:snapToGrid` (run): snap characters to the document grid. Defaults on. */
-  snapToGrid?: boolean;
-  /** `w:fitText`: compress/expand the run to this target width (in pt). */
-  fitText?: number | null;
-  /** `w:em`: emphasis mark drawn above (or below for `underDot`) each glyph. */
-  emphasisMark?: EditorEmphasisMark | null;
-  /** `w:bdr`: border box drawn around the run's text. */
-  textBorder?: EditorBorderStyle | null;
-  /** `w:outline`: hollow/outlined glyphs. */
-  outline?: boolean;
-  /** `w:shadow`: drop shadow behind glyphs. */
-  shadow?: boolean;
-  /** `w:emboss`: raised (embossed) glyphs. */
-  emboss?: boolean;
-  /** `w:imprint`: engraved glyphs. */
-  imprint?: boolean;
-  textEffect?: string | null;
-  characterScale?: number | null;
-  characterSpacing?: number | null;
-  baselineShift?: number | null;
-  kerningThreshold?: number | null;
-  ligatures?: EditorLigatures | null;
-  numberSpacing?: EditorNumberSpacing | null;
-  numberForm?: EditorNumberForm | null;
-  stylisticSet?: number | null;
-  contextualAlternates?: boolean;
-  /** Word alignment tab, relative to the column margins or paragraph indents. */
-  positionalTab?: {
-    alignment: "left" | "center" | "right";
-    relativeTo: "margin" | "indent";
-    leader?: EditorTabStop["leader"];
-  };
-  fontFamily?: string | null;
-  fontSize?: number | null;
-  color?: string | null;
-  /** `w14:textFill` — supersedes `color` when present (solid or gradient glyph fill). */
-  textFill?: EditorTextFill | null;
-  /** `w14:textOutline` — real stroke on glyphs, supersedes the boolean `outline` when present. */
-  textOutline?: EditorTextOutline | null;
-  /** `w14:shadow` — text shadow with blur, distance, direction, and color. */
-  textShadow?: EditorTextShadow | null;
-  /** `w14:glow` — glow halo radiating from glyphs. */
-  glow?: EditorGlow | null;
-  /** `w14:reflection` — mirrored copy of glyphs fading below the baseline. */
-  reflection?: EditorReflection | null;
-  /**
-   * `w14:scene3d` — opaque serialized XML preserved verbatim for round-trip.
-   * 3D scene/camera is not rendered on any surface; the blob is re-emitted so
-   * the property is never silently dropped.
-   */
-  scene3dXml?: string | null;
-  /**
-   * `w14:props3d` — opaque serialized XML preserved verbatim for round-trip.
-   * 3D extrusion/bevel material is not rendered; re-emitted to avoid data loss.
-   */
-  props3dXml?: string | null;
-  highlight?: string | null;
-  shading?: string | null;
-  language?: EditorTextLanguage | null;
-  link?: string | null;
-  /** Previous direct run properties from `w:rPrChange`. */
-  propertyRevision?: EditorPropertyRevision<EditorTextStyle>;
-}
+export type { EditorTextStyle };
 
 export interface EditorParagraphStyle {
   styleId?: string;
