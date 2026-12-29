@@ -90,6 +90,15 @@ export function assembleCellEntries(options: {
             cellEntry.contentNaturalHeightPx,
           )
         : 0;
+    const rotatedAcrossOffset =
+      cellEntry.verticalMode === "rotate-cw" ||
+      cellEntry.verticalMode === "rotate-ccw"
+        ? resolveVerticalContentOffset(
+            cell,
+            contentWidthPx,
+            cellEntry.rotatedAcrossHeightPx ?? 0,
+          )
+        : undefined;
 
     const paragraphs: CanvasTableParagraphLayoutEntry[] = [];
     for (const projected of cellEntry.projectedParagraphs) {
@@ -127,6 +136,7 @@ export function assembleCellEntries(options: {
       borders,
       paragraphs,
       verticalMode: cellEntry.verticalMode,
+      ...(rotatedAcrossOffset !== undefined ? { rotatedAcrossOffset } : {}),
       revision:
         cell.style?.revision ??
         (cell.style?.propertyRevision

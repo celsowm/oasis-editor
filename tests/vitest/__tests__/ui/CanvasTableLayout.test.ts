@@ -545,3 +545,274 @@ describe("buildCanvasTableLayout", () => {
     }
   });
 });
+
+describe("w:hideMark cell layout", () => {
+  function layoutFor(table: ReturnType<typeof createEditorTable>) {
+    const state = createEditorStateFromDocument(createEditorDocument([table]));
+    return buildCanvasTableLayout({
+      table,
+      state,
+      pageIndex: 0,
+      originX: 0,
+      originY: 0,
+      contentWidth: 624,
+      estimatedHeight: 20,
+    });
+  }
+
+  function emptyMarkParagraph() {
+    const mark = createEditorParagraph("");
+    mark.style = { spacingBefore: 10, spacingAfter: 10 };
+    return mark;
+  }
+
+  it("collapses a row of hidden empty cells to its borders", () => {
+    const rowHeight = (hide: [boolean, boolean]) => {
+      const makeCell = (hidden: boolean) => {
+        const cell = createEditorTableCell([emptyMarkParagraph()]);
+        cell.style = { hideMark: hidden };
+        return cell;
+      };
+      const table = createEditorTable(
+        [createEditorTableRow([makeCell(hide[0]), makeCell(hide[1])])],
+        [100, 100],
+      );
+      return layoutFor(table).rowHeights[0]!;
+    };
+    const plain = rowHeight([false, false]);
+    const mixed = rowHeight([true, false]);
+    const hidden = rowHeight([true, true]);
+    expect(plain).toBeGreaterThan(15);
+    expect(hidden).toBeLessThan(5);
+    expect(hidden).toBeCloseTo(2, 4);
+    expect(mixed).toBeCloseTo(plain, 4);
+  });
+
+  it("hides only the cell's last empty paragraph", () => {
+    const text = createEditorParagraph("Tx");
+    text.style = {
+      spacingBefore: 0,
+      spacingAfter: 0,
+      lineHeight: 20,
+      lineRule: "exact",
+    };
+    const withMark = createEditorTableCell([
+      { ...text },
+      emptyMarkParagraph(),
+    ]);
+    withMark.style = { hideMark: true };
+    const withTwoEmpty = createEditorTableCell([
+      (() => {
+        const first = createEditorParagraph("");
+        first.style = {
+          spacingBefore: 0,
+          spacingAfter: 0,
+          lineHeight: 20,
+          lineRule: "exact",
+        };
+        return first;
+      })(),
+      emptyMarkParagraph(),
+    ]);
+    withTwoEmpty.style = { hideMark: true };
+    const baseline = layoutFor(
+      createEditorTable([createEditorTableRow([createEditorTableCell([text])])], [100]),
+    ).rowHeights[0]!;
+    const textAndMark = layoutFor(
+      createEditorTable([createEditorTableRow([withMark])], [100]),
+    ).rowHeights[0]!;
+    const twoEmpty = layoutFor(
+      createEditorTable([createEditorTableRow([withTwoEmpty])], [100]),
+    ).rowHeights[0]!;
+    expect(textAndMark).toBeCloseTo(baseline, 4);
+    expect(twoEmpty).toBeCloseTo(baseline, 4);
+  });
+
+  it("hides the mark line after a closing line break and its space after", () => {
+    const rowHeight = (
+      hide: boolean,
+      text: string,
+      spacingAfter: number,
+      next?: string,
+    ) => {
+      const paragraph = createEditorParagraph(text);
+      paragraph.style = {
+        spacingBefore: 0,
+        spacingAfter,
+        lineHeight: 20,
+        lineRule: "exact",
+      };
+      const cell = createEditorTableCell([paragraph]);
+      if (next !== undefined) {
+        const following = createEditorParagraph(next);
+        following.style = {
+          spacingBefore: 0,
+          spacingAfter: 0,
+          lineHeight: 20,
+          lineRule: "exact",
+        };
+        cell.blocks.push(following);
+      }
+      cell.style = { hideMark: hide };
+      return layoutFor(
+        createEditorTable([createEditorTableRow([cell])], [100]),
+      ).rowHeights[0]!;
+    };
+    const line = 20;
+    const base = rowHeight(false, "Tx", 0);
+    const one = rowHeight(true, "Tx\n", 12);
+    const shown = rowHeight(false, "Tx\n", 12);
+    const two = rowHeight(true, "Tx\n\n", 12);
+    const next = rowHeight(true, "Tx\n", 0, "Ty");
+    expect(base).toBeCloseTo(line + 2, 4);
+    expect(one).toBeCloseTo(base, 4);
+    expect(shown).toBeGreaterThan(2 * line + 10);
+    expect(two).toBeGreaterThan(one + line - 1);
+    expect(two).toBeLessThan(2 * line + 5);
+    expect(next).toBeGreaterThan(2.5 * line);
+  });
+
+  it("centres a middle-aligned cell without the hidden mark after a closing break", () => {
+    const originFor = (text: string) => {
+      const label = createEditorParagraph("Label");
+      label.style = {
+        spacingBefore: 0,
+        spacingAfter: 0,
+        lineHeight: 20,
+        lineRule: "exact",
+      };
+      const labelCell = createEditorTableCell([label]);
+      labelCell.style = { verticalAlign: "middle" };
+      const paragraph = createEditorParagraph(text);
+      paragraph.style = {
+        spacingBefore: 0,
+        spacingAfter: 12,
+        lineHeight: 20,
+        lineRule: "exact",
+      };
+      const contentCell = createEditorTableCell([paragraph]);
+      contentCell.style = { hideMark: true };
+      const row = createEditorTableRow([labelCell, contentCell]);
+      row.style = { height: 80 };
+      const table = createEditorTable([row], [100, 100]);
+      table.style = { width: 200 };
+      return layoutFor(table).cells[0]!.paragraphs[0]!.originY;
+    };
+    const plain = originFor("Tx");
+    const hidden = originFor("Tx\n");
+    expect(hidden).toBeCloseTo(plain, 4);
+  });
+
+  it("honours hideMark across rotated cells for closing breaks and empty last paragraphs", () => {
+    const rotatedOffset = (
+      direction: "tbRl" | "btLr",
+      verticalAlign: "middle" | "bottom",
+      hide: boolean,
+      text: string,
+      spacingAfter: number,
+      emptyTail: boolean,
+    ) => {
+      const paragraph = createEditorParagraph(text);
+      paragraph.style = {
+        spacingBefore: 0,
+        spacingAfter,
+        lineHeight: 20,
+        lineRule: "exact",
+      };
+      const cell = createEditorTableCell([paragraph]);
+      if (emptyTail) cell.blocks.push(createEditorParagraph(""));
+      cell.style = {
+        padding: 0,
+        textDirection: direction,
+        verticalAlign,
+        hideMark: hide,
+      };
+      const row = createEditorTableRow([cell]);
+      row.style = { height: 80, heightRule: "exact" };
+      const table = createEditorTable([row], [120]);
+      table.style = { width: 120, layout: "fixed" };
+      return layoutFor(table).cells[0]!;
+    };
+    for (const direction of ["tbRl", "btLr"] as const) {
+      for (const verticalAlign of ["middle", "bottom"] as const) {
+        const base = rotatedOffset(
+          direction,
+          verticalAlign,
+          false,
+          "Tx",
+          0,
+          false,
+        );
+        const hiddenBreak = rotatedOffset(
+          direction,
+          verticalAlign,
+          true,
+          "Tx\n",
+          12,
+          false,
+        );
+        const hiddenEmpty = rotatedOffset(
+          direction,
+          verticalAlign,
+          true,
+          "Tx",
+          0,
+          true,
+        );
+        const shownBreak = rotatedOffset(
+          direction,
+          verticalAlign,
+          false,
+          "Tx\n",
+          12,
+          false,
+        );
+        expect(hiddenBreak.rotatedAcrossOffset).toBeCloseTo(
+          base.rotatedAcrossOffset!,
+          4,
+        );
+        expect(hiddenBreak.paragraphs[0]!.height).toBeCloseTo(
+          base.paragraphs[0]!.height,
+          4,
+        );
+        expect(hiddenEmpty.rotatedAcrossOffset).toBeCloseTo(
+          base.rotatedAcrossOffset!,
+          4,
+        );
+        expect(hiddenEmpty.paragraphs[1]!.height).toBe(0);
+        expect(
+          Math.abs(
+            shownBreak.rotatedAcrossOffset! - base.rotatedAcrossOffset!,
+          ),
+        ).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  it("lets rotated atLeast rows fit wrapped lines when hideMark hides the closing mark", () => {
+    const rowHeight = (hide: boolean) => {
+      const paragraph = createEditorParagraph("Hello world\n");
+      paragraph.style = {
+        spacingBefore: 0,
+        spacingAfter: 0,
+        lineHeight: 16,
+        lineRule: "exact",
+      };
+      const cell = createEditorTableCell([paragraph]);
+      cell.style = { padding: 0, textDirection: "tbRl", hideMark: hide };
+      const row = createEditorTableRow([cell]);
+      row.style = { height: 40, heightRule: "atLeast" };
+      const nextRow = createEditorTableRow([
+        createEditorTableCell([createEditorParagraph("R2")]),
+      ]);
+      const table = createEditorTable([row, nextRow], [30]);
+      table.style = { width: 30, layout: "fixed" };
+      return layoutFor(table).rowHeights[0]!;
+    };
+    const hidden = rowHeight(true);
+    const shown = rowHeight(false);
+    expect(hidden).toBeCloseTo((40 * 4) / 3, 4);
+    expect(shown).toBeGreaterThan((45 * 4) / 3);
+    expect(shown).toBeGreaterThan(hidden + 10);
+  });
+});

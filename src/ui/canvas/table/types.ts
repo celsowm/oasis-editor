@@ -51,6 +51,8 @@ export interface CanvasTableCellLayoutEntry {
   paragraphs: CanvasTableParagraphLayoutEntry[];
   /** Vertical text flow inside this cell (`horizontal` when not rotated). */
   verticalMode: VerticalRenderMode;
+  /** Across-cell vertical alignment offset for rotated cells. */
+  rotatedAcrossOffset?: number;
   revision?: EditorRevisionMetadata & {
     type: "insert" | "delete" | "merge" | "property";
   };

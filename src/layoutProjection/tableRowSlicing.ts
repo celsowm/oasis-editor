@@ -17,6 +17,10 @@ import {
   estimateTableRowHeight,
   resolveCellMeasurement,
 } from "./tablePagination.js";
+import {
+  findClosingMarkLine,
+  getHideMarkLastParagraph,
+} from "./tableHideMark.js";
 
 // Table-row slicing for pagination: splitting a table row's cell content at a
 // page boundary and estimating slice heights. Extracted from blocksPagination
@@ -193,9 +197,21 @@ export function findCellSplitEndPosition(
     projectionContext,
   );
   const splitBlockIndex = best.blockIndex;
+  const hideMarkTail = getHideMarkLastParagraph(measurement.cell);
+  const closingMarkLine =
+    hideMarkTail &&
+    !hideMarkTail.empty &&
+    splitBlockIndex === hideMarkTail.blockIndex
+      ? findClosingMarkLine(layout)
+      : null;
+  // A hidden end-of-cell mark line after a closing break takes no room above
+  // a split, and is not a trailing line for widow control.
+  const controlLines = closingMarkLine
+    ? layout.lines.slice(0, -1)
+    : layout.lines;
   // A hard break belongs to the preceding line. Leaving it in the
   // continuation would create a spurious blank line on the next page.
-  const offsets = layout.lines.map(
+  const offsets = controlLines.map(
     (line) => line.endOffset + (layout.text[line.endOffset] === "\n" ? 1 : 0),
   );
   const firstLine = offsets.findIndex((offset) => offset > startOffset);
@@ -224,7 +240,7 @@ export function findCellSplitEndPosition(
   if (endLine <= firstLine) return best;
   const adjusted = applyWidowOrphanControl(
     paragraph,
-    layout.lines,
+    controlLines,
     firstLine,
     endLine,
     styles,

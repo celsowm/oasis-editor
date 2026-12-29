@@ -26,7 +26,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 4 | 6 | 1 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 11 | 14 | 0 | 0 | 0 | 25 |
+| [Tables and cell layout](#tables-and-cell-layout) | 12 | 13 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 83 | 188 | 29 | 1 | 7 | **308** |
+| **Total** | 84 | 187 | 29 | 1 | 7 | **308** |
 
 ## Package, formats and relationships
 
@@ -269,7 +269,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Cell text direction | `w:textDirection` in `w:tcPr` | Partial | Supports selected rotated and stacked modes. This does not cover vertical section layout. |
 | Right-to-left tables | `w:bidiVisual` | Partial | Handles logical edges and selected visual ordering. Mixed-direction tables require review. |
 | No-wrap cells | `w:noWrap` | Partial | Uses the unwrapped width as the AutoFit minimum across all columns covered by the cell. Long unbreakable content can extend past the available width. |
-| End-of-cell marks | `w:hideMark` | Partial | Imports and exports the property. The full effect on empty-cell height is unverified. |
+| End-of-cell marks | `w:hideMark` | Yes | Imports and exports the property. Hides the cell's empty last paragraph or closing line-break mark with its spacing, including rotated cells, row splitting and widow control. |
 | Table accessibility | `w:tblCaption` and `w:tblDescription` | Yes | Retains table caption and description metadata. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/blocks.rs) · [tables.ts](../src/import/docx/tables.ts) · [CanvasTableLayout.test.ts](../tests/vitest/__tests__/ui/CanvasTableLayout.test.ts)

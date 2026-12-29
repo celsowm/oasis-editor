@@ -1,6 +1,7 @@
 import type {
   EditorBlockNode,
   EditorNamedStyle,
+  EditorParagraphNode,
   EditorTableCellNode,
   EditorTableNode,
 } from "@/core/model.js";
@@ -15,10 +16,17 @@ import { resolveEffectiveTableCellFormatting } from "@/core/model.js";
 import {
   estimateParagraphBlockHeight,
   getEffectiveParagraphStyle,
+  projectParagraphLayout,
   shouldCollapseContextualSpacing,
   type LayoutProjectionContext,
 } from "./paragraphPagination.js";
+import { getParagraphBorderInsets } from "./paragraphBorders.js";
 import { resolveCachedTableCellParagraph } from "./tableCellParagraphCache.js";
+import {
+  findClosingMarkLine,
+  getHideMarkLastParagraph,
+  isRotatedCellTextDirection,
+} from "./tableHideMark.js";
 import {
   PX_PER_POINT as POINT_TO_PX,
   DEFAULT_FONT_SIZE_PX as DEFAULT_FONT_SIZE,
@@ -266,6 +274,207 @@ function estimateCellBlockHeight(
   );
 }
 
+/**
+ * A cell's last paragraph with `w:hideMark` hides its closing mark line after
+ * a hard line break, with the paragraph's space after, but keeps the text
+ * lines and space before.
+ */
+function estimateParagraphBlockHeightWithHideMark(
+  paragraph: EditorParagraphNode,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  contentWidth: number | undefined,
+  measurer: ITextMeasurer,
+  defaultTabStop: number | undefined,
+  context?: LayoutProjectionContext,
+): number {
+  const layout = projectParagraphLayout(
+    paragraph,
+    undefined,
+    undefined,
+    styles,
+    contentWidth,
+    measurer,
+    defaultTabStop,
+    context,
+  );
+  if (!findClosingMarkLine(layout)) {
+    return estimateParagraphBlockHeight(
+      paragraph,
+      styles,
+      contentWidth,
+      measurer,
+      {},
+      defaultTabStop,
+      context,
+    );
+  }
+  const paragraphStyle = getEffectiveParagraphStyle(paragraph, styles);
+  const spacingBefore = paragraphStyle.spacingBefore ?? 0;
+  const insets = getParagraphBorderInsets(paragraphStyle);
+  const visibleLinesHeight = layout.lines
+    .slice(0, -1)
+    .reduce((sum, line): number => sum + line.height, 0);
+  return spacingBefore + visibleLinesHeight + insets.top;
+}
+
+interface RotatedCellMetrics {
+  acrossHeightPx: number;
+  flowLengthPx: number;
+  lineThicknessPx: number;
+  nestedHeightPx: number;
+}
+
+function measureRotatedCellMetrics(options: {
+  cell: EditorTableCellNode;
+  wrapWidth: number;
+  cellContentWidth: number | undefined;
+  styles: Record<string, EditorNamedStyle> | undefined;
+  measurer: ITextMeasurer;
+  defaultTabStop: number | undefined;
+  context?: LayoutProjectionContext;
+}): RotatedCellMetrics {
+  const {
+    cell,
+    wrapWidth,
+    cellContentWidth,
+    styles,
+    measurer,
+    defaultTabStop,
+    context,
+  } = options;
+  const hideMarkTail = getHideMarkLastParagraph(cell);
+  let acrossHeightPx = 0;
+  let flowLengthPx = 0;
+  let lineThicknessPx = 0;
+  let nestedHeightPx = 0;
+
+  for (let blockIndex = 0; blockIndex < cell.blocks.length; blockIndex += 1) {
+    const block = cell.blocks[blockIndex]!;
+    if (block.type === "table") {
+      nestedHeightPx += estimateTableBlockHeight(
+        block,
+        styles,
+        cellContentWidth,
+        measurer,
+        defaultTabStop,
+        context,
+      );
+      continue;
+    }
+    const isLastBlock = blockIndex === cell.blocks.length - 1;
+    if (hideMarkTail?.empty === true && isLastBlock) {
+      continue;
+    }
+    const paragraphStyle = getEffectiveParagraphStyle(block, styles);
+    const spacingBefore = paragraphStyle.spacingBefore ?? 0;
+    const spacingAfter = paragraphStyle.spacingAfter ?? 0;
+    const layout = projectParagraphLayout(
+      block,
+      undefined,
+      undefined,
+      styles,
+      wrapWidth,
+      measurer,
+      defaultTabStop,
+      context,
+    );
+    const closingMark =
+      hideMarkTail && !hideMarkTail.empty && isLastBlock
+        ? findClosingMarkLine(layout)
+        : null;
+    const linesBottom =
+      layout.lines.length > 0
+        ? Math.max(
+            ...layout.lines.map((line): number => line.top + line.height),
+          )
+        : 1;
+    const visibleLinesBottom = closingMark ? closingMark.top : linesBottom;
+    const effectiveSpacingAfter = closingMark ? 0 : spacingAfter;
+    const paragraphHeight = Math.max(
+      1,
+      spacingBefore + visibleLinesBottom + effectiveSpacingAfter,
+    );
+    acrossHeightPx += paragraphHeight;
+    const visibleLines = closingMark ? layout.lines.slice(0, -1) : layout.lines;
+    if (visibleLines.length > 0) {
+      lineThicknessPx = Math.max(
+        lineThicknessPx,
+        ...visibleLines.map((line): number => line.height),
+      );
+      flowLengthPx = Math.max(
+        flowLengthPx,
+        ...visibleLines.map((line): number => {
+          const last = line.slots[line.slots.length - 1];
+          return last ? last.left : 0;
+        }),
+      );
+    } else {
+      lineThicknessPx = Math.max(lineThicknessPx, paragraphHeight);
+      flowLengthPx = Math.max(flowLengthPx, paragraphHeight);
+    }
+  }
+
+  return { acrossHeightPx, flowLengthPx, lineThicknessPx, nestedHeightPx };
+}
+
+function estimateRotatedCellRowHeight(options: {
+  cell: EditorTableCellNode;
+  cellContentWidth: number | undefined;
+  explicitHeight: number | null;
+  rowHeightRule: string | undefined;
+  styles: Record<string, EditorNamedStyle> | undefined;
+  measurer: ITextMeasurer;
+  defaultTabStop: number | undefined;
+  context?: LayoutProjectionContext;
+}): number {
+  const {
+    cell,
+    cellContentWidth,
+    explicitHeight,
+    rowHeightRule,
+    styles,
+    measurer,
+    defaultTabStop,
+    context,
+  } = options;
+  const verticalChromePx = getCellVerticalChromePx(cell);
+  const hasExplicitHeight = explicitHeight !== null && explicitHeight > 0;
+  const measure = (wrapWidth: number): RotatedCellMetrics =>
+    measureRotatedCellMetrics({
+      cell,
+      wrapWidth,
+      cellContentWidth,
+      styles,
+      measurer,
+      defaultTabStop,
+      context,
+    });
+
+  if (!hasExplicitHeight) {
+    const metrics = measure(NO_WRAP_MEASURE_WIDTH_PX);
+    return (
+      Math.max(metrics.lineThicknessPx, metrics.flowLengthPx) +
+      metrics.nestedHeightPx +
+      verticalChromePx
+    );
+  }
+  const wrapWidth = Math.max(
+    MIN_TABLE_CELL_CONTENT_WIDTH_PX,
+    explicitHeight - verticalChromePx,
+  );
+  if (rowHeightRule === "exact") {
+    const metrics = measure(wrapWidth);
+    return metrics.lineThicknessPx + metrics.nestedHeightPx + verticalChromePx;
+  }
+  const probe = measure(wrapWidth);
+  const acrossWidth = cellContentWidth ?? Number.POSITIVE_INFINITY;
+  if (probe.acrossHeightPx <= acrossWidth + 0.01) {
+    return probe.lineThicknessPx + probe.nestedHeightPx + verticalChromePx;
+  }
+  const unwrapped = measure(NO_WRAP_MEASURE_WIDTH_PX);
+  return unwrapped.flowLengthPx + unwrapped.nestedHeightPx + verticalChromePx;
+}
+
 export function resolveCellMeasurement(
   sourceCell: EditorTableCellNode,
   cellIndex: number,
@@ -368,8 +577,11 @@ export function estimateTableRowHeight(
     explicitHeight > 0
   )
     return explicitHeight;
+  const cellHiddenEmpty: boolean[] = [];
   const cellHeights = row.cells.map((sourceCell, cellIndex): number => {
-    if (sourceCell.vMerge === "continue") return 0;
+    if (sourceCell.vMerge === "continue") {
+      return 0;
+    }
     const { cell, paragraphContentWidth, cellContentWidth } =
       resolveCellMeasurement(
         sourceCell,
@@ -379,9 +591,36 @@ export function estimateTableRowHeight(
         table,
         rowIndex,
       );
+    const hideMarkTail = getHideMarkLastParagraph(cell);
+    cellHiddenEmpty.push(
+      hideMarkTail?.empty === true && cell.blocks.length === 1,
+    );
+    const direction =
+      cell.style?.textDirection ??
+      cell.blocks.find((block) => block.type === "paragraph")?.style
+        ?.textDirection ??
+      null;
+    if (isRotatedCellTextDirection(direction)) {
+      return estimateRotatedCellRowHeight({
+        cell,
+        cellContentWidth,
+        explicitHeight,
+        rowHeightRule: rowStyle?.heightRule,
+        styles,
+        measurer,
+        defaultTabStop,
+        context,
+      });
+    }
     let blockHeights = 0;
     let previous: EditorBlockNode | undefined;
-    for (const block of cell.blocks) {
+    for (let blockIndex = 0; blockIndex < cell.blocks.length; blockIndex += 1) {
+      const block = cell.blocks[blockIndex]!;
+      const isLastBlock = blockIndex === cell.blocks.length - 1;
+      if (hideMarkTail?.empty === true && isLastBlock) {
+        previous = block;
+        continue;
+      }
       // Adjacent paragraphs share a gap, just as in canvas table layout.
       if (block.type === "paragraph" && previous?.type === "paragraph") {
         const after =
@@ -397,14 +636,28 @@ export function estimateTableRowHeight(
               : Math.min(after, before);
       }
       previous = block;
-      blockHeights += estimateCellBlockHeight(
-        block,
-        styles,
-        paragraphContentWidth,
-        measurer,
-        defaultTabStop,
-        context,
-      );
+      const hideMarkClosingCandidate =
+        hideMarkTail !== null &&
+        !hideMarkTail.empty &&
+        isLastBlock &&
+        block.type === "paragraph";
+      blockHeights += hideMarkClosingCandidate
+        ? estimateParagraphBlockHeightWithHideMark(
+            block,
+            styles,
+            paragraphContentWidth,
+            measurer,
+            defaultTabStop,
+            context,
+          )
+        : estimateCellBlockHeight(
+            block,
+            styles,
+            paragraphContentWidth,
+            measurer,
+            defaultTabStop,
+            context,
+          );
     }
     let largestImageHeight = 0;
     for (const block of cell.blocks) {
@@ -428,10 +681,11 @@ export function estimateTableRowHeight(
     );
   });
 
-  const contentHeight = Math.max(
-    ...cellHeights,
-    DEFAULT_FONT_SIZE * DEFAULT_LINE_HEIGHT,
-  );
+  const allCellsHiddenEmpty =
+    cellHiddenEmpty.length > 0 && cellHiddenEmpty.every(Boolean);
+  const contentHeight = allCellsHiddenEmpty
+    ? Math.max(...cellHeights)
+    : Math.max(...cellHeights, DEFAULT_FONT_SIZE * DEFAULT_LINE_HEIGHT);
   return (
     Math.max(contentHeight, explicitHeight ?? 0) +
     DEFAULT_TABLE_ROW_VERTICAL_SPACING

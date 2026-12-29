@@ -16,7 +16,12 @@ import { resolveCachedTableCellParagraph } from "@/layoutProjection/tableCellPar
 import {
   createDocumentProjectionContext,
   shouldCollapseContextualSpacing,
+  type LayoutProjectionContext,
 } from "@/layoutProjection/paragraphPagination.js";
+import {
+  findClosingMarkLine,
+  getHideMarkLastParagraph,
+} from "@/layoutProjection/tableHideMark.js";
 import {
   estimateStackedParagraphHeight,
   resolveVerticalMode,
@@ -112,7 +117,159 @@ export interface PreparedCell {
     spacingAfter: number;
   }>;
   contentNaturalHeightPx: number;
+  /** Across-cell content height for rotated cells (`tbRl`/`btLr`). */
+  rotatedAcrossHeightPx?: number;
   verticalMode: VerticalRenderMode;
+}
+
+interface RotatedCellProjection {
+  projectedParagraphs: PreparedCell["projectedParagraphs"];
+  acrossHeightPx: number;
+  flowLengthPx: number;
+  lineThicknessPx: number;
+  nestedHeightPx: number;
+}
+
+function projectRotatedCellParagraphs(options: {
+  cell: EditorTableCellNode;
+  wrapWidth: number;
+  contentWidthPx: number;
+  state: EditorState;
+  pageIndex: number;
+  projectionContext: LayoutProjectionContext;
+}): RotatedCellProjection {
+  const {
+    cell,
+    wrapWidth,
+    contentWidthPx,
+    state,
+    pageIndex,
+    projectionContext,
+  } = options;
+  const hideMarkTail = getHideMarkLastParagraph(cell);
+  const projectedParagraphs: PreparedCell["projectedParagraphs"] = [];
+  let acrossHeightPx = 0;
+  let flowLengthPx = 0;
+  let lineThicknessPx = 0;
+  let nestedHeightPx = 0;
+
+  for (let blockIndex = 0; blockIndex < cell.blocks.length; blockIndex += 1) {
+    const original = cell.blocks[blockIndex]!;
+    if (original.type === "table") {
+      nestedHeightPx += estimateNestedTableHeight(original);
+      continue;
+    }
+    let paragraph = fitImagesToCellWidth(original, contentWidthPx);
+    if (cell.style?.horizontalAlign) {
+      const paragraphAlignment =
+        paragraph.style?.align ??
+        resolveNamedParagraphStyle(
+          paragraph.style?.styleId,
+          state.document.styles,
+        ).align;
+      if (!paragraphAlignment) {
+        paragraph = {
+          ...paragraph,
+          style: {
+            ...(paragraph.style ?? {}),
+            align: cell.style.horizontalAlign,
+          },
+        };
+      }
+    }
+
+    const paragraphStyle = resolveEffectiveParagraphStyle(
+      paragraph.style,
+      state.document.styles,
+    );
+    const spacingBefore = paragraphStyle.spacingBefore ?? 0;
+    const spacingAfter = paragraphStyle.spacingAfter ?? 0;
+    const isLastBlock = blockIndex === cell.blocks.length - 1;
+    if (hideMarkTail?.empty === true && isLastBlock) {
+      const projected = projectParagraphLayout(
+        paragraph,
+        pageIndex,
+        undefined,
+        state.document.styles,
+        wrapWidth,
+        undefined,
+        state.document.settings?.defaultTabStop,
+        projectionContext,
+      );
+      projectedParagraphs.push({
+        paragraph,
+        lines: projected.lines,
+        height: 0,
+        spacingBefore: 0,
+        spacingAfter: 0,
+      });
+      continue;
+    }
+
+    const projected = projectParagraphLayout(
+      paragraph,
+      pageIndex,
+      undefined,
+      state.document.styles,
+      wrapWidth,
+      undefined,
+      state.document.settings?.defaultTabStop,
+      projectionContext,
+    );
+    const closingMarkLine =
+      hideMarkTail && !hideMarkTail.empty && isLastBlock
+        ? findClosingMarkLine(projected)
+        : null;
+    const linesBottom =
+      projected.lines.length > 0
+        ? Math.max(
+            ...projected.lines.map((line): number => line.top + line.height),
+          )
+        : 1;
+    const visibleLinesBottom = closingMarkLine
+      ? closingMarkLine.top
+      : linesBottom;
+    const effectiveSpacingAfter = closingMarkLine ? 0 : spacingAfter;
+    const paragraphHeight = Math.max(
+      1,
+      spacingBefore + visibleLinesBottom + effectiveSpacingAfter,
+    );
+    projectedParagraphs.push({
+      paragraph,
+      lines: projected.lines,
+      height: paragraphHeight,
+      spacingBefore,
+      spacingAfter: effectiveSpacingAfter,
+    });
+    acrossHeightPx += paragraphHeight;
+    const visibleLines = closingMarkLine
+      ? projected.lines.slice(0, -1)
+      : projected.lines;
+    if (visibleLines.length > 0) {
+      lineThicknessPx = Math.max(
+        lineThicknessPx,
+        ...visibleLines.map((line): number => line.height),
+      );
+      flowLengthPx = Math.max(
+        flowLengthPx,
+        ...visibleLines.map((line): number => {
+          const last = line.slots[line.slots.length - 1];
+          return last ? last.left : 0;
+        }),
+      );
+    } else {
+      lineThicknessPx = Math.max(lineThicknessPx, paragraphHeight);
+      flowLengthPx = Math.max(flowLengthPx, paragraphHeight);
+    }
+  }
+
+  return {
+    projectedParagraphs,
+    acrossHeightPx,
+    flowLengthPx,
+    lineThicknessPx,
+    nestedHeightPx,
+  };
 }
 
 export function prepareCells(options: {
@@ -243,198 +400,242 @@ export function prepareCells(options: {
       const explicitRowHeightPx = parseDimensionToPx(effectiveRow.height);
       const hasExplicitRowHeight =
         explicitRowHeightPx !== null && explicitRowHeightPx > 0;
-      const wrapWidth =
-        isRotated || cell.style?.noWrap
-          ? isRotated && hasExplicitRowHeight
-            ? Math.max(
-                MIN_TABLE_CELL_CONTENT_WIDTH_PX,
-                explicitRowHeightPx -
-                  borders.top.width -
-                  borders.bottom.width -
-                  padding.top -
-                  padding.bottom,
-              )
-            : NO_WRAP_MEASURE_WIDTH_PX
-          : contentWidthPx;
+      const hideMarkTail = getHideMarkLastParagraph(cell);
+      const wrapWidth = cell.style?.noWrap
+        ? NO_WRAP_MEASURE_WIDTH_PX
+        : contentWidthPx;
 
-      const projectedParagraphs: PreparedCell["projectedParagraphs"] = [];
+      let projectedParagraphs: PreparedCell["projectedParagraphs"];
       let contentNaturalHeightPx = 0;
+      let rotatedAcrossHeightPx: number | undefined;
 
-      for (const original of cell.blocks) {
-        if (original.type === "table") {
-          contentNaturalHeightPx += estimateNestedTableHeight(original);
-          continue;
+      if (isRotated) {
+        const explicitContentHeight = hasExplicitRowHeight
+          ? Math.max(
+              MIN_TABLE_CELL_CONTENT_WIDTH_PX,
+              explicitRowHeightPx -
+                borders.top.width -
+                borders.bottom.width -
+                padding.top -
+                padding.bottom,
+            )
+          : NO_WRAP_MEASURE_WIDTH_PX;
+        const first = projectRotatedCellParagraphs({
+          cell,
+          wrapWidth: explicitContentHeight,
+          contentWidthPx,
+          state,
+          pageIndex,
+          projectionContext,
+        });
+        const isExactRowHeight =
+          effectiveRow.heightRule === "exact" && hasExplicitRowHeight;
+        let chosen = first;
+        if (!hasExplicitRowHeight) {
+          contentNaturalHeightPx =
+            Math.max(first.lineThicknessPx, first.flowLengthPx) +
+            first.nestedHeightPx;
+        } else if (isExactRowHeight) {
+          contentNaturalHeightPx = first.lineThicknessPx + first.nestedHeightPx;
+        } else if (first.acrossHeightPx <= contentWidthPx + 0.01) {
+          contentNaturalHeightPx = first.lineThicknessPx + first.nestedHeightPx;
+        } else {
+          chosen = projectRotatedCellParagraphs({
+            cell,
+            wrapWidth: NO_WRAP_MEASURE_WIDTH_PX,
+            contentWidthPx,
+            state,
+            pageIndex,
+            projectionContext,
+          });
+          contentNaturalHeightPx = chosen.flowLengthPx + chosen.nestedHeightPx;
         }
-        let paragraph = fitImagesToCellWidth(original, contentWidthPx);
-
-        // Cell alignment is a fallback for every paragraph in the cell. An
-        // explicit paragraph or named paragraph style alignment keeps priority.
-        if (cell.style?.horizontalAlign) {
-          const paragraphAlignment =
-            paragraph.style?.align ??
-            resolveNamedParagraphStyle(
-              paragraph.style?.styleId,
-              state.document.styles,
-            ).align;
-          if (!paragraphAlignment) {
-            paragraph = {
-              ...paragraph,
-              style: {
-                ...(paragraph.style ?? {}),
-                align: cell.style.horizontalAlign,
-              },
-            };
+        projectedParagraphs = chosen.projectedParagraphs;
+        rotatedAcrossHeightPx = chosen.acrossHeightPx;
+      } else {
+        projectedParagraphs = [];
+        for (
+          let blockIndex = 0;
+          blockIndex < cell.blocks.length;
+          blockIndex += 1
+        ) {
+          const original = cell.blocks[blockIndex]!;
+          if (original.type === "table") {
+            contentNaturalHeightPx += estimateNestedTableHeight(original);
+            continue;
           }
-        }
+          let paragraph = fitImagesToCellWidth(original, contentWidthPx);
 
-        if (isFitText) {
-          const noWrapProjected = projectParagraphLayout(
+          // Cell alignment is a fallback for every paragraph in the cell. An
+          // explicit paragraph or named paragraph style alignment keeps priority.
+          if (cell.style?.horizontalAlign) {
+            const paragraphAlignment =
+              paragraph.style?.align ??
+              resolveNamedParagraphStyle(
+                paragraph.style?.styleId,
+                state.document.styles,
+              ).align;
+            if (!paragraphAlignment) {
+              paragraph = {
+                ...paragraph,
+                style: {
+                  ...(paragraph.style ?? {}),
+                  align: cell.style.horizontalAlign,
+                },
+              };
+            }
+          }
+
+          if (isFitText) {
+            const noWrapProjected = projectParagraphLayout(
+              paragraph,
+              pageIndex,
+              undefined,
+              state.document.styles,
+              NO_WRAP_MEASURE_WIDTH_PX,
+              undefined,
+              state.document.settings?.defaultTabStop,
+              projectionContext,
+            );
+            const naturalWidth =
+              noWrapProjected.lines.length > 0
+                ? lineNaturalWidth(noWrapProjected.lines[0]!)
+                : 0;
+            if (naturalWidth > 0 && contentWidthPx > 0) {
+              const scalePercent = Math.max(
+                1,
+                Math.min(600, (contentWidthPx / naturalWidth) * 100),
+              );
+              paragraph = applyFitTextScale(paragraph, scalePercent);
+            }
+          }
+
+          const paragraphStyle = resolveEffectiveParagraphStyle(
+            paragraph.style,
+            state.document.styles,
+          );
+          const spacingBefore = paragraphStyle.spacingBefore ?? 0;
+          const spacingAfter = paragraphStyle.spacingAfter ?? 0;
+          const isLastBlock = blockIndex === cell.blocks.length - 1;
+          const hiddenEmptyLastParagraph =
+            hideMarkTail?.empty === true && isLastBlock;
+
+          if (isStacked) {
+            if (hiddenEmptyLastParagraph) {
+              projectedParagraphs.push({
+                paragraph,
+                lines: [],
+                height: 0,
+                spacingBefore: 0,
+                spacingAfter: 0,
+              });
+              continue;
+            }
+            const stackLength = estimateStackedParagraphHeight(
+              paragraph,
+              state,
+            );
+            projectedParagraphs.push({
+              paragraph,
+              lines: [],
+              height: stackLength,
+              spacingBefore,
+              spacingAfter,
+            });
+            const paragraphStyleSize =
+              paragraph.runs[0]?.styles?.fontSize ?? DEFAULT_FONT_SIZE_PX;
+            contentNaturalHeightPx = Math.max(
+              contentNaturalHeightPx,
+              hasExplicitRowHeight ? paragraphStyleSize * 1.25 : stackLength,
+            );
+            continue;
+          }
+
+          const projected = projectParagraphLayout(
             paragraph,
             pageIndex,
             undefined,
             state.document.styles,
-            NO_WRAP_MEASURE_WIDTH_PX,
+            wrapWidth,
             undefined,
             state.document.settings?.defaultTabStop,
             projectionContext,
           );
-          const naturalWidth =
-            noWrapProjected.lines.length > 0
-              ? lineNaturalWidth(noWrapProjected.lines[0]!)
-              : 0;
-          if (naturalWidth > 0 && contentWidthPx > 0) {
-            const scalePercent = Math.max(
-              1,
-              Math.min(600, (contentWidthPx / naturalWidth) * 100),
-            );
-            paragraph = applyFitTextScale(paragraph, scalePercent);
-          }
-        }
-
-        const paragraphStyle = resolveEffectiveParagraphStyle(
-          paragraph.style,
-          state.document.styles,
-        );
-        const spacingBefore = paragraphStyle.spacingBefore ?? 0;
-        const spacingAfter = paragraphStyle.spacingAfter ?? 0;
-
-        if (isStacked) {
-          const stackLength = estimateStackedParagraphHeight(paragraph, state);
-          projectedParagraphs.push({
-            paragraph,
-            lines: [],
-            height: stackLength,
-            spacingBefore,
-            spacingAfter,
-          });
-          const paragraphStyleSize =
-            paragraph.runs[0]?.styles?.fontSize ?? DEFAULT_FONT_SIZE_PX;
-          contentNaturalHeightPx = Math.max(
-            contentNaturalHeightPx,
-            hasExplicitRowHeight ? paragraphStyleSize * 1.25 : stackLength,
-          );
-          continue;
-        }
-
-        const projected = projectParagraphLayout(
-          paragraph,
-          pageIndex,
-          undefined,
-          state.document.styles,
-          wrapWidth,
-          undefined,
-          state.document.settings?.defaultTabStop,
-          projectionContext,
-        );
-        const linesBottom =
-          projected.lines.length > 0
-            ? Math.max(
-                ...projected.lines.map(
-                  (line): number => line.top + line.height,
-                ),
-              )
-            : 1;
-        let effectiveSpacingBefore = spacingBefore;
-        if (!isRotated && projectedParagraphs.length > 0) {
-          const previous = projectedParagraphs[projectedParagraphs.length - 1]!;
-          if (
-            !projectionContext.allowSpaceOfSameStyleInTable &&
-            shouldCollapseContextualSpacing(
-              previous.paragraph,
+          if (hiddenEmptyLastParagraph) {
+            projectedParagraphs.push({
               paragraph,
-              state.document.styles,
-            )
-          ) {
-            const removedAfter = previous.spacingAfter;
-            previous.height = Math.max(1, previous.height - removedAfter);
-            previous.spacingAfter = 0;
-            contentNaturalHeightPx = Math.max(
-              0,
-              contentNaturalHeightPx - removedAfter,
-            );
-            effectiveSpacingBefore = 0;
-          } else if (!projectionContext.sumParagraphSpacing) {
-            const collapsed = Math.min(previous.spacingAfter, spacingBefore);
-            if (collapsed > 0) {
-              if (previous.spacingAfter >= spacingBefore) {
-                effectiveSpacingBefore = 0;
-              } else {
-                const previousHeight = previous.height;
-                previous.height = Math.max(1, previous.height - collapsed);
-                contentNaturalHeightPx = Math.max(
-                  0,
-                  contentNaturalHeightPx - (previousHeight - previous.height),
-                );
+              lines: projected.lines,
+              height: 0,
+              spacingBefore: 0,
+              spacingAfter: 0,
+            });
+            continue;
+          }
+          const closingMarkLine =
+            hideMarkTail && !hideMarkTail.empty && isLastBlock
+              ? findClosingMarkLine(projected)
+              : null;
+          const linesBottom =
+            projected.lines.length > 0
+              ? Math.max(
+                  ...projected.lines.map(
+                    (line): number => line.top + line.height,
+                  ),
+                )
+              : 1;
+          const visibleLinesBottom = closingMarkLine
+            ? closingMarkLine.top
+            : linesBottom;
+          const effectiveSpacingAfter = closingMarkLine ? 0 : spacingAfter;
+          let effectiveSpacingBefore = spacingBefore;
+          if (projectedParagraphs.length > 0) {
+            const previous =
+              projectedParagraphs[projectedParagraphs.length - 1]!;
+            if (
+              !projectionContext.allowSpaceOfSameStyleInTable &&
+              shouldCollapseContextualSpacing(
+                previous.paragraph,
+                paragraph,
+                state.document.styles,
+              )
+            ) {
+              const removedAfter = previous.spacingAfter;
+              previous.height = Math.max(1, previous.height - removedAfter);
+              previous.spacingAfter = 0;
+              contentNaturalHeightPx = Math.max(
+                0,
+                contentNaturalHeightPx - removedAfter,
+              );
+              effectiveSpacingBefore = 0;
+            } else if (!projectionContext.sumParagraphSpacing) {
+              const collapsed = Math.min(previous.spacingAfter, spacingBefore);
+              if (collapsed > 0) {
+                if (previous.spacingAfter >= spacingBefore) {
+                  effectiveSpacingBefore = 0;
+                } else {
+                  const previousHeight = previous.height;
+                  previous.height = Math.max(1, previous.height - collapsed);
+                  contentNaturalHeightPx = Math.max(
+                    0,
+                    contentNaturalHeightPx - (previousHeight - previous.height),
+                  );
+                }
               }
             }
           }
-        }
-        const paragraphHeight = Math.max(
-          1,
-          effectiveSpacingBefore + linesBottom + spacingAfter,
-        );
-        projectedParagraphs.push({
-          paragraph,
-          lines: projected.lines,
-          height: paragraphHeight,
-          spacingBefore: effectiveSpacingBefore,
-          spacingAfter,
-        });
-        if (isRotated) {
-          const lineThickness =
-            projected.lines.length > 0
-              ? Math.max(...projected.lines.map((line): number => line.height))
-              : paragraphHeight;
-          const flowLength = projected.lines.length
-            ? Math.max(
-                ...projected.lines.map((line): number => {
-                  const last = line.slots[line.slots.length - 1];
-                  return last ? last.left : 0;
-                }),
-              )
-            : paragraphHeight;
-          contentNaturalHeightPx = Math.max(
-            contentNaturalHeightPx,
-            hasExplicitRowHeight
-              ? lineThickness
-              : Math.max(lineThickness, flowLength),
+          const paragraphHeight = Math.max(
+            1,
+            effectiveSpacingBefore + visibleLinesBottom + effectiveSpacingAfter,
           );
-        } else {
+          projectedParagraphs.push({
+            paragraph,
+            lines: projected.lines,
+            height: paragraphHeight,
+            spacingBefore: effectiveSpacingBefore,
+            spacingAfter: effectiveSpacingAfter,
+          });
           contentNaturalHeightPx += paragraphHeight;
         }
-      }
-
-      if (cell.style?.hideMark) {
-        const allEmpty = cell.blocks.every(
-          (block): boolean =>
-            block.type === "paragraph" &&
-            block.runs.every(
-              (run): boolean =>
-                (run.kind === "text" || run.kind === undefined) &&
-                (!run.text || run.text.length === 0),
-            ),
-        );
-        if (allEmpty) contentNaturalHeightPx = 0;
       }
 
       prepared.push({
@@ -452,6 +653,9 @@ export function prepareCells(options: {
         contentWidthPx,
         projectedParagraphs,
         contentNaturalHeightPx,
+        ...(rotatedAcrossHeightPx !== undefined
+          ? { rotatedAcrossHeightPx }
+          : {}),
         verticalMode,
       });
     }

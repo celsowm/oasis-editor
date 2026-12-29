@@ -460,7 +460,7 @@ export function collectSnapshotTable(
     // rotated paragraphs both advance along the cell's long axis.
     const verticalCarry = {
       stackColumnRight: cell.contentLeft + cell.contentWidth,
-      rotatedCursorY: 0,
+      rotatedCursorY: cell.rotatedAcrossOffset ?? 0,
     };
     for (const paragraphLayout of cell.paragraphs) {
       const paragraphId = paragraphLayout.paragraph.id;

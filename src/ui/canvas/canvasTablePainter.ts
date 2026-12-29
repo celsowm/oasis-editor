@@ -57,7 +57,7 @@ function drawVerticalCell(
     box,
     cell.verticalMode as "rotate-cw" | "rotate-ccw",
     (): void => {
-      let cursorY = 0;
+      let cursorY = cell.rotatedAcrossOffset ?? 0;
       for (const paragraphLayout of cell.paragraphs) {
         drawParagraph(
           ctx,
