@@ -9,6 +9,7 @@ import type {
   EditorParagraphListStyle,
   EditorWrapPolygonPoint,
   EditorDrawingRelativeSize,
+  EditorTextStyle,
   EditorTextWarp,
 } from "@/core/model.js";
 import type { EditorListOoxmlNumberingMetadata } from "@/ooxml/word/numberingMetadata.js";
@@ -39,6 +40,7 @@ export interface NumberingLevelDefinition {
   legal?: boolean;
   bulletGlyph?: string;
   bulletFont?: string;
+  labelStyle?: EditorTextStyle;
   ooxml?: EditorListOoxmlNumberingMetadata;
 }
 

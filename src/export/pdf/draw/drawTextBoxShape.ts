@@ -23,6 +23,7 @@ import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
 import { layoutStackedGlyphs } from "@/ui/canvas/verticalText.js";
 import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
+import { resolveTextBoxVerticalOffset } from "@/ui/canvas/textBoxRenderHeight.js";
 import type { BlockDrawers } from "./blockDrawers.js";
 import { addDrawingLinkAnnotation } from "./drawingLinkAnnotation.js";
 
@@ -214,6 +215,13 @@ async function drawTextBoxContent(
   }
 
   const listOrdinals = buildListLabels(ctx.document);
+  const contentHeight = blocks.reduce(
+    (sum, block) => sum + Math.max(0, block.estimatedHeight),
+    0,
+  );
+  const verticalOffset = rotation
+    ? 0
+    : resolveTextBoxVerticalOffset(textBox, contentHeight, innerHeight);
   writer.saveGraphicsState(ctx.pageIndex);
   writer.clipRect(
     ctx.pageIndex,
@@ -233,7 +241,7 @@ async function drawTextBoxContent(
       width: innerWidth,
       height: innerHeight,
     };
-    let cursorY = flowY;
+    let cursorY = flowY + verticalOffset;
     for (const block of blocks) {
       if (block.sourceBlock.type === "paragraph" && block.layout) {
         const paragraph = block.sourceBlock;
@@ -333,7 +341,7 @@ async function drawTextBoxContent(
       pxToPt(innerY + innerHeight / 2),
       rotation,
     );
-  let cursorY = flowY;
+  let cursorY = flowY + verticalOffset;
   for (const block of blocks) {
     switch (block.sourceBlock.type) {
       case "paragraph":

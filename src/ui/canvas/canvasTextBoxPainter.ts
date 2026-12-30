@@ -23,6 +23,7 @@ import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import {
   getTextBoxPadding as getPadding,
   resolveTextBoxRenderHeight,
+  resolveTextBoxVerticalOffset,
 } from "./textBoxRenderHeight.js";
 import {
   drawStackedParagraph,
@@ -140,6 +141,15 @@ export function renderTextBoxContent(
   });
 
   const blocks = pages[0]?.blocks ?? [];
+  const contentHeight = blocks.reduce(
+    (sum, block) => sum + Math.max(0, block.estimatedHeight),
+    0,
+  );
+  const verticalOffset = resolveTextBoxVerticalOffset(
+    textBox,
+    contentHeight,
+    innerHeight,
+  );
 
   const paintBlocks = (
     originX: number,
@@ -194,7 +204,7 @@ export function renderTextBoxContent(
       width: innerWidth,
       height: innerHeight,
     };
-    let cursorY = innerY;
+    let cursorY = innerY + verticalOffset;
     for (const block of blocks) {
       if (block.sourceBlock.type === "paragraph" && block.layout) {
         const paragraph = block.sourceBlock;
@@ -282,7 +292,7 @@ export function renderTextBoxContent(
   ctx.beginPath();
   ctx.rect(innerX, innerY, innerWidth, innerHeight);
   ctx.clip();
-  paintBlocks(innerX, innerY, innerWidth);
+  paintBlocks(innerX, innerY + verticalOffset, innerWidth);
   ctx.restore();
 }
 

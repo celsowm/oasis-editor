@@ -2,7 +2,12 @@ import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import type { EditorDocument, EditorParagraphNode } from "@/core/model.js";
 import { getDocumentSections } from "@/core/model.js";
 import type { NumberingContext, NumberingDefinition } from "./docxTypes.js";
-import { escapeXml, WORD_NS } from "./xmlUtils.js";
+import {
+  escapeXml,
+  normalizeDocxColor,
+  toHalfPoints,
+  WORD_NS,
+} from "./xmlUtils.js";
 import { visitBlocks } from "./docxBlockVisitor.js";
 import {
   getEditorListOoxmlNumberingMetadata,
@@ -212,6 +217,7 @@ export function buildNumberingContext(
         legal: list.legal,
         bulletGlyph: list.bulletGlyph,
         bulletFont: list.bulletFont,
+        labelStyle: list.labelStyle ? { ...list.labelStyle } : undefined,
         ...(sourceMetadata
           ? {
               ooxml: {
@@ -299,6 +305,7 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
               legal,
               bulletGlyph,
               bulletFont,
+              labelStyle,
               ooxml,
             }): string => {
               const numFmtVal =
@@ -313,10 +320,41 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
                 : `<w:lvlText w:val="${escapeXml(effectiveLevelText)}"/>`;
               const startVal = startAt ?? 1;
               const fontName =
-                kind === "bullet" ? (bulletFont ?? "Symbol") : undefined;
-              const runFonts = fontName
-                ? `<w:rPr><w:rFonts w:ascii="${escapeXml(fontName)}" w:hAnsi="${escapeXml(fontName)}" w:hint="default"/></w:rPr>`
-                : "";
+                labelStyle?.fontFamily ??
+                (kind === "bullet" ? (bulletFont ?? "Symbol") : undefined);
+              const rPrParts: string[] = [];
+              if (fontName) {
+                rPrParts.push(
+                  `<w:rFonts w:ascii="${escapeXml(fontName)}" w:hAnsi="${escapeXml(fontName)}" w:hint="default"/>`,
+                );
+              }
+              if (labelStyle?.bold === true) rPrParts.push("<w:b/>");
+              else if (labelStyle?.bold === false)
+                rPrParts.push('<w:b w:val="0"/>');
+              if (labelStyle?.italic === true) rPrParts.push("<w:i/>");
+              else if (labelStyle?.italic === false)
+                rPrParts.push('<w:i w:val="0"/>');
+              if (labelStyle?.underline === true)
+                rPrParts.push('<w:u w:val="single"/>');
+              else if (labelStyle?.underline === false)
+                rPrParts.push('<w:u w:val="none"/>');
+              if (labelStyle?.color) {
+                rPrParts.push(
+                  `<w:color w:val="${normalizeDocxColor(labelStyle.color)}"/>`,
+                );
+              }
+              if (labelStyle?.fontSize !== undefined) {
+                const halfPoints = toHalfPoints(labelStyle.fontSize);
+                if (halfPoints !== null) {
+                  rPrParts.push(
+                    `<w:sz w:val="${halfPoints}"/><w:szCs w:val="${halfPoints}"/>`,
+                  );
+                }
+              }
+              const runFonts =
+                rPrParts.length > 0
+                  ? `<w:rPr>${rPrParts.join("")}</w:rPr>`
+                  : "";
 
               const suffixXml =
                 suffix && suffix !== "tab" ? `<w:suff w:val="${suffix}"/>` : "";

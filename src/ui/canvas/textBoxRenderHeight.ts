@@ -74,6 +74,29 @@ function measureTextBoxNaturalHeight(
 }
 
 /**
+ * Vertical content offset for `wps:bodyPr/@anchor` (`t`, `ctr`, `b`). Content
+ * that is taller than the inner box stays top-anchored so its first line is
+ * never pushed above the shape.
+ */
+export function resolveTextBoxVerticalOffset(
+  textBox: EditorTextBoxData,
+  contentHeight: number,
+  innerHeight: number,
+): number {
+  const free = Math.max(0, innerHeight - Math.max(0, contentHeight));
+  switch (textBox.body?.anchor) {
+    case "ctr":
+    case "middle":
+      return free / 2;
+    case "b":
+    case "bottom":
+      return free;
+    default:
+      return 0;
+  }
+}
+
+/**
  * The height the text box is actually painted at: its stored height, or the
  * content-measured height when auto-fit is on. Selection overlays must use this
  * so the resize handles match the rendered box rather than the stored height.

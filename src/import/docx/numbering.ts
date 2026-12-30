@@ -3,6 +3,7 @@ import type {
   EditorNumberingRevision,
   EditorParagraphListStyle,
   EditorPictureBullet,
+  EditorTextStyle,
 } from "@/core/model.js";
 import {
   WORD_NS,
@@ -11,7 +12,11 @@ import {
   getFirstChildByTagNameNS,
   getAttributeValue,
 } from "./xmlHelpers.js";
-import { twipsToPx } from "./units.js";
+import {
+  halfPointsToPx,
+  normalizeImportedHexColor,
+  twipsToPx,
+} from "./units.js";
 import { setEditorListOoxmlNumberingMetadata } from "@/ooxml/word/numberingMetadata.js";
 import {
   isDeterministicNumberFormat,
@@ -37,6 +42,7 @@ interface NumberingLevel {
   legal?: boolean;
   bulletGlyph?: string;
   bulletFont?: string;
+  labelStyle?: EditorTextStyle;
   restartAfterLevel?: number;
   paragraphStyleId?: string;
   levelPictureId?: string;
@@ -178,6 +184,31 @@ function parseLevel(level: XmlElement): NumberingLevel {
     getAttributeValue(rFonts, "ascii") ??
     getAttributeValue(rFonts, "hAnsi") ??
     undefined;
+  const labelStyle: EditorTextStyle = {};
+  if (result.bulletFont) labelStyle.fontFamily = result.bulletFont;
+  const readToggle = (localName: string): boolean | undefined => {
+    const el = getFirstChildByTagNameNS(rPr, WORD_NS, localName);
+    if (!el) return undefined;
+    return isXmlTrue(getAttributeValue(el, "val"));
+  };
+  const bold = readToggle("b");
+  if (bold !== undefined) labelStyle.bold = bold;
+  const italic = readToggle("i");
+  if (italic !== undefined) labelStyle.italic = italic;
+  const underlineEl = getFirstChildByTagNameNS(rPr, WORD_NS, "u");
+  if (underlineEl) {
+    const val = getAttributeValue(underlineEl, "val");
+    labelStyle.underline = val !== "none";
+  }
+  const color = normalizeImportedHexColor(
+    getAttributeValue(getFirstChildByTagNameNS(rPr, WORD_NS, "color"), "val"),
+  );
+  if (color) labelStyle.color = color;
+  const fontSize = halfPointsToPx(
+    getAttributeValue(getFirstChildByTagNameNS(rPr, WORD_NS, "sz"), "val"),
+  );
+  if (fontSize !== null) labelStyle.fontSize = fontSize;
+  if (Object.keys(labelStyle).length > 0) result.labelStyle = labelStyle;
 
   const pPr = getFirstChildByTagNameNS(level, WORD_NS, "pPr");
   const ind = getFirstChildByTagNameNS(pPr, WORD_NS, "ind");
@@ -572,6 +603,9 @@ function buildListForNumbering(
     ...(startAt !== undefined && startAt !== 1 ? { startAt } : {}),
     ...(effective.bulletGlyph ? { bulletGlyph: effective.bulletGlyph } : {}),
     ...(effective.bulletFont ? { bulletFont: effective.bulletFont } : {}),
+    ...(effective.labelStyle
+      ? { labelStyle: { ...effective.labelStyle } }
+      : {}),
     ...(pictureBullet ? { bulletPicture: pictureBullet } : {}),
   };
 

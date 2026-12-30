@@ -79,13 +79,17 @@ export async function drawListPrefix(
   if (!prefix) {
     return;
   }
-  const styles = resolveEffectiveTextStyleForParagraph(
+  const baseStyles = resolveEffectiveTextStyleForParagraph(
     undefined,
     paragraph.style?.styleId,
     document.styles,
   );
+  const labelStyle = effectiveList?.labelStyle;
+  const styles = { ...baseStyles, ...(labelStyle ?? {}) };
+  const fontFamily =
+    labelStyle?.fontFamily ?? bulletFontFamily ?? styles.fontFamily;
   const fontFace = fontRegistry.resolveFontFace({
-    fontFamily: bulletFontFamily ?? styles.fontFamily,
+    fontFamily,
     bold: styles.bold,
     italic: styles.italic,
   });
@@ -93,9 +97,7 @@ export async function drawListPrefix(
   // indent (advanced to the suffix tab stop), leaving the gap.
   const labelInset = getListLabelInset(paragraph, document.styles);
   const fontSizePt = textStyleToFontSizePt(styles);
-  const measureStyles = bulletFontFamily
-    ? { ...styles, fontFamily: bulletFontFamily }
-    : styles;
+  const measureStyles = { ...styles, fontFamily };
   const labelWidthPx = Array.from(prefix).reduce(
     (total, char) =>
       total + measureCharacterWidth(char, measureStyles, styles.fontSize ?? 16),

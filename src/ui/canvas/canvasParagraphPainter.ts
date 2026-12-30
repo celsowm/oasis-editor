@@ -338,10 +338,14 @@ export function drawParagraph(
       );
       const isBullet = effectiveList?.kind === "bullet";
       const bulletFontFamily = isBullet ? effectiveList?.bulletFont : undefined;
+      const labelStyle = effectiveList?.labelStyle;
       const { font: prefixFont, fillStyle: prefixFillStyle } =
         resolveCanvasRunPaintStyle({
           ...prefixStyles,
-          ...(bulletFontFamily ? { fontFamily: bulletFontFamily } : {}),
+          ...(labelStyle ?? {}),
+          ...(!labelStyle?.fontFamily && bulletFontFamily
+            ? { fontFamily: bulletFontFamily }
+            : {}),
         });
       ctx.save();
       ctx.font = prefixFont;

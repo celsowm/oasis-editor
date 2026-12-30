@@ -243,6 +243,8 @@ export interface EditorParagraphListStyle {
   bulletGlyph?: string;
   /** Font family used to render the bullet glyph (e.g. "Symbol", "Wingdings"). */
   bulletFont?: string;
+  /** Numbering-level `w:rPr` overrides for the rendered label. */
+  labelStyle?: EditorTextStyle;
   /** `w:lvl/w:lvlPicBulletId` resolved through `w:numPicBullet` relationships. */
   bulletPicture?: EditorPictureBullet;
 }

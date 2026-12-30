@@ -25,16 +25,16 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
-| [Numbering and lists](#numbering-and-lists) | 6 | 4 | 1 | 0 | 0 | 11 |
+| [Numbering and lists](#numbering-and-lists) | 7 | 3 | 1 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 12 | 13 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 6 | 19 | 2 | 0 | 1 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 8 | 18 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 89 | 186 | 29 | 1 | 3 | **308** |
+| **Total** | 92 | 184 | 29 | 1 | 2 | **308** |
 
 ## Package, formats and relationships
 
@@ -237,7 +237,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Restart after breaks | `w15:restartNumberingAfterBreak` | Yes | Restarts flagged list instances at section boundaries using the original level starts and preserves the flag in numbering.xml. |
 | Style-linked lists | `w:numPr` in paragraph styles, `w:styleLink` and `w:numStyleLink` | Partial | Imports style-based lists and follows links. Complex chains and overrides have limits. |
 | Number format vocabulary | `w:numFmt`, decimal, letters, Roman numerals, bullets and localized formats | Partial | Supports common formats and selected localized labels. Some counting systems fall back to decimal. |
-| List formatting | Numbering-level rPr, paragraph indents and tab stops | Partial | Handles common indentation and label formatting. Label font and alignment parity are incomplete. |
+| List formatting | Numbering-level rPr, paragraph indents and tab stops | Yes | Applies numbering-level run properties, paragraph indents, tab stops, suffix spacing and label alignment in canvas and PDF export. |
 | Definition metadata | `w:multiLevelType`, `w:nsid` and `w:tmpl` | Preserve only | Source-backed export retains these values. They are not fully editable. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/write/styles.rs) · [numbering.ts](../src/import/docx/numbering.ts) · [docxImport.numberingAdvanced.test.ts](../tests/vitest/__tests__/import/docxImport.numberingAdvanced.test.ts)
@@ -365,7 +365,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
 | Drawing containers | `w:drawing`, `wp:inline`, `wp:anchor` and `wp:extent` | Yes | Models inline and floating pictures with size and placement metadata. |
-| Drawing visibility | Hidden drawing flags and document properties | Unverified | No equivalent visibility behavior across canvas, PDF and DOCX was established. |
+| Drawing visibility | Hidden drawing flags and document properties | Yes | Imports and exports `wp:docPr/@hidden`, excludes hidden drawings from canvas snapshots, hit-testing and painting, and omits them from PDF output. |
 | Picture relationships | `pic:pic`, `a:blip`, `r:embed` and `r:link` | Partial | Loads embedded assets and retains selected links. External and missing-image behavior varies. |
 | Anchor coordinates | `wp:positionH`, `wp:positionV`, align and posOffset | Partial | Supports common reference origins and positions. Complex layout contexts have narrower coverage. |
 | Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Yes | Imports and exports relative dimensions and resolves page, margin and mirrored margin shares in canvas layout and PDF export with bounded clamps. |
@@ -387,7 +387,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Text-effect colors | `w14:solidFill`, `w14:gradFill`, alpha and luminance transforms | Partial | Handles selected color and gradient forms. Full transform precedence and rendering are incomplete. |
 | Warped text | `a:prstTxWarp` | Partial | Imports and exports presets and renders common arch, wave, slant, cascade and inflate shapes in canvas and PDF. Fade and complex pour presets fall back to unwarped text. |
 | Text boxes | `wps:txbx`, `w:txbxContent` and nested stories | Yes | Imports and exports editable text-box content, including nested blocks. |
-| Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Partial | Supports selected text-body properties. Autofit and vertical flow have limits. |
+| Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Yes | Applies insets, vertical anchor, autofit and vertical text flow in canvas and PDF export. |
 | Linked text boxes | `wps:linkedTxbx` | Preserve only | Source markup can survive. Chained text flow and link editing are missing. |
 | Freeform paths | `a:custGeom`, `a:pathLst`, points and curves | Partial | SmartArt uses selected custom paths. General freeform import and path editing are incomplete. |
 | Grouped objects | `wpg:wgp` and `wpg:grpSpPr` | Partial | Supports selected grouping and transforms. Arbitrary imported group hierarchies have limited semantic coverage. |
