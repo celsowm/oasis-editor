@@ -25,7 +25,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
-| [Numbering and lists](#numbering-and-lists) | 7 | 3 | 1 | 0 | 0 | 11 |
+| [Numbering and lists](#numbering-and-lists) | 8 | 2 | 1 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 12 | 13 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 93 | 183 | 29 | 1 | 2 | **308** |
+| **Total** | 94 | 182 | 29 | 1 | 2 | **308** |
 
 ## Package, formats and relationships
 
@@ -233,7 +233,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Level-only numbering | `w:ilvl` without an explicit numId | Yes | A level-only `w:numPr` inherits the list instance from the paragraph style, including `w:basedOn` chains, and applies the overridden level. |
 | Multilevel labels | `w:lvl`, `w:lvlText`, `w:lvlJc` and `w:suff` | Yes | Supports composite labels, level formatting, suffix spacing and label alignment consistently in canvas and PDF export. |
 | Legal numbering | `w:isLgl` | Yes | Formats referenced levels using legal numbering rules. |
-| Start and restart | `w:start`, `w:lvlRestart`, `w:startOverride` and `w:lvlOverride` | Partial | Supports starts, level restarts and overrides. Unusual combinations require review. |
+| Start and restart | `w:start`, `w:lvlRestart`, `w:startOverride` and `w:lvlOverride` | Yes | Imports and evaluates starts, level overrides and explicit start overrides with shared abstract counters, implicit parent counting and per-level `w:lvlRestart`; preserves source numbering markup and serializes starts/restarts on export. |
 | Restart after breaks | `w15:restartNumberingAfterBreak` | Yes | Restarts flagged list instances at section boundaries using the original level starts and preserves the flag in numbering.xml. |
 | Style-linked lists | `w:numPr` in paragraph styles, `w:styleLink` and `w:numStyleLink` | Partial | Imports style-based lists and follows links. Complex chains and overrides have limits. |
 | Number format vocabulary | `w:numFmt`, decimal, letters, Roman numerals, bullets and localized formats | Partial | Supports common formats and selected localized labels. Some counting systems fall back to decimal. |

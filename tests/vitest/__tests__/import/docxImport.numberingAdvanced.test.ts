@@ -222,7 +222,8 @@ describe("advanced DOCX numbering import", () => {
     });
     expect(resolveListPrefix(first!, document)).toBe("I.");
     expect(resolveListPrefix(overridden!, document)).toBe("(I-C)");
-    expect(resolveListPrefix(restarted!, document)).toBe("I.");
-    expect(resolveListPrefix(legal!, document)).toBe("1.1)");
+    // Word shares counters between w:num instances of the same abstract list.
+    expect(resolveListPrefix(restarted!, document)).toBe("II.");
+    expect(resolveListPrefix(legal!, document)).toBe("2.1)");
   });
 });

@@ -10,8 +10,24 @@ export interface EditorListOoxmlNumberingMetadata {
   /** Modelled format/kind at import time, used to detect an explicit edit. */
   importedFormat?: EditorParagraphListStyle["format"];
   importedKind: EditorParagraphListStyle["kind"];
+  /** `w:startAt` at import time, used to detect an explicit edit. */
+  importedStartAt?: number;
   /** `w:lvlRestart/@w:val`. Zero means never restart. */
   restartAfterLevel?: number;
+  /** Effective `w:start` per level of the referenced abstract definition. */
+  abstractLevelStarts?: number[];
+  /** Start value used when a higher level restarts each level of this num. */
+  levelRestartStarts?: number[];
+  /** Effective explicit `w:startOverride` per level of this num (0..8). */
+  levelStartOverrides?: Array<number | undefined>;
+  /** Per-level `w:lvlRestart` for this num's effective levels. */
+  levelRestartAfter?: Array<number | undefined>;
+  /**
+   * Shared counter identity for imported lists. Different `w:num` instances
+   * that reference the same abstract definition share counters in Word unless
+   * a level carries an explicit start override.
+   */
+  counterKey?: string;
   /** Restart this list instance at a section boundary. */
   restartAfterBreak?: boolean;
   /** `w:pStyle/@w:val` associated with this numbering level. */
@@ -32,13 +48,14 @@ export function setEditorListOoxmlNumberingMetadata(
   list: EditorParagraphListStyle,
   metadata: Omit<
     EditorListOoxmlNumberingMetadata,
-    "importedFormat" | "importedKind"
+    "importedFormat" | "importedKind" | "importedStartAt"
   >,
 ): void {
   (list as EditorListWithOoxmlMetadata).ooxmlNumbering = {
     ...metadata,
     importedFormat: list.format,
     importedKind: list.kind,
+    importedStartAt: list.startAt,
   };
 }
 

@@ -36,6 +36,7 @@ interface NumberingLevel {
   rawFormat?: string;
   suffix?: EditorParagraphListStyle["suffix"];
   startAt?: number;
+  hasExplicitStart?: boolean;
   levelText?: string;
   nullText?: boolean;
   alignment?: EditorParagraphListStyle["alignment"];
@@ -136,9 +137,11 @@ function parseLevel(level: XmlElement): NumberingLevel {
   if (suffix === "tab" || suffix === "space" || suffix === "nothing") {
     result.suffix = suffix;
   }
-  const startAt = parseOptionalInteger(
-    getFirstChildByTagNameNS(level, WORD_NS, "start"),
-  );
+  const startElement = getFirstChildByTagNameNS(level, WORD_NS, "start");
+  const startAt = parseOptionalInteger(startElement);
+  if (startElement) {
+    result.hasExplicitStart = true;
+  }
   if (startAt !== undefined) {
     result.startAt = startAt;
   }
@@ -575,8 +578,37 @@ function buildListForNumbering(
   if (options.trackInstance !== false) {
     numberingMaps.seenInstances.add(instanceKey);
   }
+  const abstractLevelStarts: number[] = [];
+  const levelRestartStarts: number[] = [];
+  const levelStartOverrides: Array<number | undefined> = [];
+  const levelRestartAfter: Array<number | undefined> = [];
+  for (let index = 0; index <= 8; index += 1) {
+    const baseLevel = resolvedAbstractId
+      ? numberingMaps.abstractLevels.get(`${resolvedAbstractId}:${index}`)
+      : undefined;
+    const overrideLevel = numberingMaps.numOverrideLevels.get(
+      `${numId}:${index}`,
+    );
+    const startOverride = numberingMaps.numStartOverrides.get(
+      `${numId}:${index}`,
+    );
+    const overrideOwnStart = overrideLevel?.hasExplicitStart
+      ? overrideLevel.startAt
+      : undefined;
+    const effectiveStartOverride =
+      startOverride !== undefined
+        ? (overrideOwnStart ?? startOverride)
+        : undefined;
+    abstractLevelStarts[index] = baseLevel?.startAt ?? 1;
+    levelRestartStarts[index] =
+      effectiveStartOverride ??
+      (overrideLevel ? (overrideOwnStart ?? 1) : (baseLevel?.startAt ?? 1));
+    levelStartOverrides[index] = effectiveStartOverride;
+    levelRestartAfter[index] = (overrideLevel ?? baseLevel)?.restartAfterLevel;
+  }
+  const effectiveStartOverride = levelStartOverrides[safeLevel];
   const startAt = isFirstInInstance
-    ? (numberingMaps.numStartOverrides.get(instanceKey) ?? effective.startAt)
+    ? (effectiveStartOverride ?? abstractLevelStarts[safeLevel])
     : undefined;
 
   const abstractPictureId = resolvedAbstractId
@@ -617,34 +649,31 @@ function buildListForNumbering(
   const styleLinks = originalAbstractId
     ? numberingMaps.abstractStyleLinks.get(originalAbstractId)
     : undefined;
-  if (
-    sourceNumId !== undefined ||
-    sourceAbstractNumId !== undefined ||
-    effective.rawFormat ||
-    effective.restartAfterLevel !== undefined ||
-    effective.paragraphStyleId ||
-    styleLinks ||
-    restartAfterBreak ||
-    multiLevelType
-  ) {
-    setEditorListOoxmlNumberingMetadata(list, {
-      ...(restartAfterBreak ? { restartAfterBreak } : {}),
-      ...(sourceNumId !== undefined ? { sourceNumId } : {}),
-      ...(sourceAbstractNumId !== undefined ? { sourceAbstractNumId } : {}),
-      ...(effective.rawFormat ? { format: effective.rawFormat } : {}),
-      ...(effective.restartAfterLevel !== undefined
-        ? { restartAfterLevel: effective.restartAfterLevel }
-        : {}),
-      ...(effective.paragraphStyleId
-        ? { paragraphStyleId: effective.paragraphStyleId }
-        : {}),
-      ...(styleLinks?.numStyleLink
-        ? { numStyleLink: styleLinks.numStyleLink }
-        : {}),
-      ...(styleLinks?.styleLink ? { styleLink: styleLinks.styleLink } : {}),
-      ...(multiLevelType ? { multiLevelType } : {}),
-    });
-  }
+  const counterKey = `abstract:${
+    resolvedAbstractId ?? originalAbstractId ?? numId
+  }`;
+  setEditorListOoxmlNumberingMetadata(list, {
+    ...(restartAfterBreak ? { restartAfterBreak } : {}),
+    ...(sourceNumId !== undefined ? { sourceNumId } : {}),
+    ...(sourceAbstractNumId !== undefined ? { sourceAbstractNumId } : {}),
+    ...(effective.rawFormat ? { format: effective.rawFormat } : {}),
+    ...(effective.restartAfterLevel !== undefined
+      ? { restartAfterLevel: effective.restartAfterLevel }
+      : {}),
+    ...(effective.paragraphStyleId
+      ? { paragraphStyleId: effective.paragraphStyleId }
+      : {}),
+    ...(styleLinks?.numStyleLink
+      ? { numStyleLink: styleLinks.numStyleLink }
+      : {}),
+    ...(styleLinks?.styleLink ? { styleLink: styleLinks.styleLink } : {}),
+    ...(multiLevelType ? { multiLevelType } : {}),
+    abstractLevelStarts,
+    levelRestartStarts,
+    levelStartOverrides,
+    levelRestartAfter,
+    counterKey,
+  });
 
   return {
     list,

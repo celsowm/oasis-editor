@@ -43,14 +43,19 @@ function normalizeBulletGlyph(glyph: string): string {
 interface ListCounterState {
   section: number;
   counters: number[];
-  /** Levels already counted in this instance; distinguishes "first" from 0. */
-  initialized: Set<number>;
-  /** First `startAt` seen per level, reused on restart. */
+  started: boolean[];
+  /** Pending first value for a level reset by a parent or start override. */
+  first: Array<number | undefined>;
+  /** Which levels each num instance has already used (startOverride fires once). */
+  seenByInstance: Map<string, Set<number>>;
+  /** First start values seen per level for editor-created lists. */
   startValues: Map<number, number>;
   formats: Array<EditorParagraphListStyle["format"]>;
-  /** `w:lvlRestart/@w:val` per level; zero means never restart. */
+  /** `w:lvlRestart/@w:val` per level for lists without a source level table. */
   restartAfter: Map<number, number>;
 }
+
+const MAX_LIST_LEVEL = 8;
 
 function collectNumberingParagraphs(
   document: EditorDocument,
@@ -144,82 +149,143 @@ export function buildListLabels(
       continue;
     }
 
-    // Lists created by the editor retain the historical document-wide counters.
-    const key = list.instanceId ? `instance:${list.instanceId}` : "legacy";
+    const metadata = getEditorListOoxmlNumberingMetadata(list);
+    // Imported lists pointing at the same abstract definition share counters,
+    // matching Word; editor-created lists keep instance-based counters.
+    const key =
+      metadata?.counterKey ??
+      (metadata?.sourceAbstractNumId !== undefined
+        ? `abstract:${metadata.sourceAbstractNumId}`
+        : list.instanceId
+          ? `instance:${list.instanceId}`
+          : "legacy");
     const state = states.get(key) ?? {
       section: sectionIndex,
       counters: [],
-      initialized: new Set<number>(),
+      started: [],
+      first: [],
+      seenByInstance: new Map<string, Set<number>>(),
       startValues: new Map<number, number>(),
       formats: [],
       restartAfter: new Map<number, number>(),
     };
     states.set(key, state);
-    const metadata = getEditorListOoxmlNumberingMetadata(list);
+
     if (metadata?.restartAfterBreak && state.section !== sectionIndex) {
       state.section = sectionIndex;
-      state.initialized.clear();
-      state.counters = state.counters.map(
-        (_, index) => state.startValues.get(index) ?? 1,
-      );
+      state.counters = [];
+      state.started = [];
+      state.first = [];
     }
+
     if (metadata?.restartAfterLevel !== undefined) {
       state.restartAfter.set(level, metadata.restartAfterLevel);
     } else if (level > 0 && !state.restartAfter.has(level)) {
       // OOXML default: a level restarts whenever a higher level is used.
       state.restartAfter.set(level, level);
     }
-    // Unseen parent levels start at 1, matching Word when a list begins at a
-    // deeper level; they are not "zero" counters waiting to be incremented.
-    while (state.counters.length <= level) state.counters.push(1);
 
-    // Deeper counters are deliberately kept alive (not truncated) so a
-    // restart can reset them when their trigger level is encountered again.
+    const instanceKey = list.instanceId ?? "legacy";
+    let seenLevels = state.seenByInstance.get(instanceKey);
+    if (!seenLevels) {
+      seenLevels = new Set<number>();
+      state.seenByInstance.set(instanceKey, seenLevels);
+    }
 
-    // A level configured to restart after this one resets its counter (and all
-    // deeper counters) before this paragraph is counted. `w:val="0"` means
-    // never restart.
-    for (const [configuredLevel, afterLevel] of state.restartAfter) {
-      if (afterLevel > 0 && level < afterLevel && configuredLevel > level) {
-        for (
-          let index = configuredLevel;
-          index < state.counters.length;
-          index += 1
-        ) {
-          state.counters[index] = state.startValues.get(index) ?? 1;
-          state.initialized.delete(index);
-        }
+    const initialStartFor = (index: number): number => {
+      const abstractStart = metadata?.abstractLevelStarts?.[index];
+      if (abstractStart !== undefined) return abstractStart;
+      return state.startValues.get(index) ?? 1;
+    };
+    const restartStartFor = (index: number): number => {
+      const restartStart = metadata?.levelRestartStarts?.[index];
+      if (restartStart !== undefined) return restartStart;
+      return state.startValues.get(index) ?? 1;
+    };
+
+    const editedStartAt = metadata
+      ? list.startAt !== metadata.importedStartAt
+      : false;
+    const sourceStartOverride = metadata?.levelStartOverrides?.[level];
+    const explicitStartOverride = metadata
+      ? editedStartAt
+        ? list.startAt
+        : sourceStartOverride
+      : list.startAt;
+    const isSourceStartOverride =
+      metadata !== undefined &&
+      !editedStartAt &&
+      sourceStartOverride !== undefined;
+    if (explicitStartOverride !== undefined) {
+      state.startValues.set(level, explicitStartOverride);
+    }
+
+    // A deeper first item counts its unstarted parent levels once, so the
+    // next parent item continues from the following number.
+    for (let parent = 0; parent < level; parent += 1) {
+      if (state.started[parent]) continue;
+      let implicitStart: number | undefined;
+      if (!seenLevels.has(parent)) {
+        seenLevels.add(parent);
+        implicitStart = metadata?.levelStartOverrides?.[parent];
       }
+      state.counters[parent] =
+        implicitStart ?? state.first[parent] ?? initialStartFor(parent);
+      state.started[parent] = true;
+      state.first[parent] = undefined;
+    }
+
+    const firstUseOfLevel = !seenLevels.has(level);
+    seenLevels.add(level);
+    // A source `w:startOverride` applies once when this num/level is first
+    // used; an editor edit to `startAt` restarts whenever it is present.
+    if (
+      explicitStartOverride !== undefined &&
+      (!isSourceStartOverride || firstUseOfLevel)
+    ) {
+      state.counters[level] = 0;
+      state.started[level] = false;
+      state.first[level] = explicitStartOverride;
+    }
+
+    state.counters[level] = state.started[level]
+      ? (state.counters[level] ?? 0) + 1
+      : (state.first[level] ?? initialStartFor(level));
+    state.started[level] = true;
+    state.first[level] = undefined;
+
+    // Each deeper level restarts according to its own `w:lvlRestart`: zero
+    // means never, otherwise only after a level above that trigger.
+    for (let deeper = level + 1; deeper <= MAX_LIST_LEVEL; deeper += 1) {
+      const configured = metadata?.levelRestartAfter
+        ? metadata.levelRestartAfter[deeper]
+        : state.restartAfter.get(deeper);
+      const restarts =
+        configured === undefined ? true : configured > 0 && level < configured;
+      if (!restarts) continue;
+      state.counters[deeper] = 0;
+      state.started[deeper] = false;
+      state.first[deeper] = restartStartFor(deeper);
     }
 
     if (list.levelFormats) {
       list.levelFormats.forEach((format, index): void => {
-        state.formats[index] = format;
+        if (format) state.formats[index] = format;
       });
     }
-    // An explicit edit of this level's format wins; an imported format for a
-    // referenced level is otherwise preserved instead of being replaced by a
-    // default when the paragraph itself has no `format`.
     state.formats[level] =
       list.format ??
       state.formats[level] ??
       ORDERED_DEFAULT_FORMATS[level % ORDERED_DEFAULT_FORMATS.length];
-    state.counters[level] =
-      typeof list.startAt === "number"
-        ? list.startAt
-        : state.initialized.has(level)
-          ? state.counters[level]! + 1
-          : (state.startValues.get(level) ?? 1);
-    state.initialized.add(level);
-    if (typeof list.startAt === "number")
-      state.startValues.set(level, list.startAt);
 
     const pattern = list.levelText ?? `%${level + 1}.`;
     const label = pattern.replace(
       /%([1-9])/g,
       (token, rawLevel: string): string => {
         const referencedLevel = Number(rawLevel) - 1;
-        const value = state.counters[referencedLevel];
+        const value = state.started[referencedLevel]
+          ? state.counters[referencedLevel]
+          : (state.first[referencedLevel] ?? initialStartFor(referencedLevel));
         if (value === undefined) return token;
         const format = list.legal
           ? "decimal"
