@@ -6,6 +6,7 @@ import type {
   EditorTextRun,
 } from "@/core/model.js";
 import { PX_PER_POINT as POINT_TO_PX } from "@/core/units.js";
+import { parseTableCellSpacingPx } from "@/core/tableCellSpacing.js";
 import { CANVAS_DEFAULT_TABLE_BORDER_COLOR } from "@/ui/canvas/canvasTheme.js";
 import type { CanvasTableBorderSpec } from "./types.js";
 
@@ -211,9 +212,11 @@ export function resolveTableIndentLeft(table: EditorTableNode): number {
 /**
  * `w:tblCellSpacing` resolved to pixels.
  */
-export function resolveTableCellSpacingPx(table: EditorTableNode): number {
-  const px = parseDimensionToPx(table.style?.cellSpacing);
-  return px !== null && px > 0 ? px : 0;
+export function resolveTableCellSpacingPx(
+  table: EditorTableNode,
+  referenceWidthPx = 0,
+): number {
+  return parseTableCellSpacingPx(table.style?.cellSpacing, referenceWidthPx);
 }
 
 /**

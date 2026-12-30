@@ -277,6 +277,8 @@ export function prepareCells(options: {
   sourceTable: EditorTableNode;
   tableEntries: ReturnType<typeof buildTableCellLayout>;
   columnOffsets: number[];
+  rowColumnOffsets?: number[][];
+  rowSpacingsPx?: number[];
   cellSpacingPx: number;
   visualColumnCount: number;
   effectiveRowStyles: EditorTableNode["rows"][number]["style"][];
@@ -288,6 +290,8 @@ export function prepareCells(options: {
     sourceTable,
     tableEntries,
     columnOffsets,
+    rowColumnOffsets,
+    rowSpacingsPx,
     cellSpacingPx,
     visualColumnCount,
     effectiveRowStyles,
@@ -347,11 +351,14 @@ export function prepareCells(options: {
 
       const visualCol = entry.visualColumnIndex;
       const colSpan = Math.max(1, entry.colSpan);
+      const rowColumnOffsetsForRow =
+        rowColumnOffsets?.[rowIndex] ?? columnOffsets;
+      const rowSpacing = rowSpacingsPx?.[rowIndex] ?? cellSpacingPx;
       const width = Math.max(
         1,
-        (columnOffsets[visualCol + colSpan] ?? 0) -
-          (columnOffsets[visualCol] ?? 0) -
-          cellSpacingPx,
+        (rowColumnOffsetsForRow[visualCol + colSpan] ?? 0) -
+          (rowColumnOffsetsForRow[visualCol] ?? 0) -
+          rowSpacing,
       );
 
       const padding = resolveCellPadding(cell);

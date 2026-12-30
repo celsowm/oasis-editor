@@ -12,7 +12,18 @@ import {
   buildTableCellLayout,
   type TableCellLayoutEntry,
 } from "@/core/tableLayout.js";
-import { resolveEffectiveTableCellFormatting } from "@/core/model.js";
+import {
+  resolveEffectiveTableCellFormatting,
+  resolveEffectiveTableStyle,
+} from "@/core/model.js";
+import {
+  buildRowColumnGeometry,
+  buildTableRowOffsets,
+  parseTableCellSpacingPx,
+  resolveTableHeightFromRowOffsets,
+  resolveTableRowCellSpacingsPx,
+  resolveTableWidthFromStylePx,
+} from "@/core/tableCellSpacing.js";
 import {
   estimateParagraphBlockHeight,
   getEffectiveParagraphStyle,
@@ -218,25 +229,46 @@ function getCachedTableColumnGeometry(
     contentWidthPx,
     styles,
   );
+  const effectiveTable = resolveEffectiveTableStyle(table, styles);
+  const nominalTableWidth = resolveTableWidthFromStylePx(
+    effectiveTable,
+    contentWidthPx,
+  );
+  const tableSpacing = parseTableCellSpacingPx(
+    effectiveTable.cellSpacing,
+    nominalTableWidth,
+  );
+  const tableWidth =
+    columnWidths.reduce((sum, width): number => sum + width, 0) +
+    (columnWidths.length + 1) * tableSpacing;
+  const rowSpacings = resolveTableRowCellSpacingsPx({
+    table,
+    tableStyle: effectiveTable,
+    tableWidthPx: nominalTableWidth,
+  });
+  const rowGeometry = buildRowColumnGeometry({
+    baseColumnWidths: columnWidths,
+    tableWidthPx: tableWidth,
+    rowSpacingsPx: rowSpacings,
+  });
   const entries = getCachedTableLayoutIndex(table).entries;
   const cellColumnWidth = new Map<string, number>();
   for (const entry of entries) {
+    const geometry = rowGeometry[entry.rowIndex] ?? rowGeometry[0];
+    const rowColumns = geometry?.columnWidths ?? columnWidths;
+    const spacing = rowSpacings[entry.rowIndex] ?? 0;
     let total = 0;
     for (
       let index = entry.visualColumnIndex;
       index <
-      Math.min(entry.visualColumnIndex + entry.colSpan, columnWidths.length);
+      Math.min(entry.visualColumnIndex + entry.colSpan, rowColumns.length);
       index += 1
     ) {
-      total += columnWidths[index] ?? 0;
+      total += rowColumns[index] ?? 0;
     }
-    const spacing =
-      typeof table.style?.cellSpacing === "number"
-        ? table.style.cellSpacing * POINT_TO_PX
-        : 0;
     cellColumnWidth.set(
       `${entry.rowIndex}:${entry.cellIndex}`,
-      total + (entry.colSpan - 1) * spacing,
+      total + Math.max(0, entry.colSpan - 1) * spacing,
     );
   }
 
@@ -784,44 +816,46 @@ export function getTableSegmentHeight(
   defaultTabStop?: number,
   context?: LayoutProjectionContext,
 ): number {
-  const headerHeight =
-    repeatedHeaderRowCount > 0
-      ? table.rows
-          .slice(0, repeatedHeaderRowCount)
-          .reduce(
-            (sum, row, index): number =>
-              sum +
-              estimateTableRowHeight(
-                row,
-                styles,
-                measurer,
-                defaultTabStop,
-                contentWidth,
-                table,
-                index,
-                context,
-              ),
-            0,
-          )
+  const rowIndices = [
+    ...Array.from({ length: repeatedHeaderRowCount }, (_, index) => index),
+    ...Array.from(
+      { length: rowEndIndexExclusive - rowStartIndex },
+      (_, index) => rowStartIndex + index,
+    ),
+  ];
+  const rowHeights = rowIndices.map((rowIndex) =>
+    estimateTableRowHeight(
+      table.rows[rowIndex]!,
+      styles,
+      measurer,
+      defaultTabStop,
+      contentWidth,
+      table,
+      rowIndex,
+      context,
+    ),
+  );
+  if (rowHeights.length === 0) {
+    return DEFAULT_TABLE_SEGMENT_VERTICAL_SPACING;
+  }
+  const effectiveTable = resolveEffectiveTableStyle(table, styles);
+  const nominalTableWidth =
+    contentWidth !== undefined
+      ? resolveTableWidthFromStylePx(effectiveTable, contentWidth)
       : 0;
-  const bodyHeight = table.rows
-    .slice(rowStartIndex, rowEndIndexExclusive)
-    .reduce(
-      (sum, row, indexOffset): number =>
-        sum +
-        estimateTableRowHeight(
-          row,
-          styles,
-          measurer,
-          defaultTabStop,
-          contentWidth,
-          table,
-          rowStartIndex + indexOffset,
-          context,
-        ),
-      0,
-    );
-  return headerHeight + bodyHeight + DEFAULT_TABLE_SEGMENT_VERTICAL_SPACING;
+  const rowSpacings = resolveTableRowCellSpacingsPx({
+    table,
+    tableStyle: effectiveTable,
+    tableWidthPx: nominalTableWidth,
+  });
+  const segmentSpacings = rowIndices.map(
+    (rowIndex) => rowSpacings[rowIndex] ?? 0,
+  );
+  const rowOffsets = buildTableRowOffsets(rowHeights, segmentSpacings);
+  return (
+    resolveTableHeightFromRowOffsets(rowHeights, rowOffsets, segmentSpacings) +
+    DEFAULT_TABLE_SEGMENT_VERTICAL_SPACING
+  );
 }
 
 export function estimateTableBlockHeight(

@@ -15,9 +15,9 @@ export function assembleCellEntries(options: {
   rowHeights: number[];
   rowOffsets: number[];
   columnOffsets: number[];
+  rowColumnOffsets?: number[][];
   tableLeft: number;
   originY: number;
-  cellSpacingPx: number;
   table: EditorTableNode;
 }): CanvasTableCellLayoutEntry[] {
   const {
@@ -25,9 +25,9 @@ export function assembleCellEntries(options: {
     rowHeights,
     rowOffsets,
     columnOffsets,
+    rowColumnOffsets,
     tableLeft,
     originY,
-    cellSpacingPx,
     table,
   } = options;
 
@@ -46,14 +46,18 @@ export function assembleCellEntries(options: {
       contentWidthPx,
     } = cellEntry;
 
-    const left = tableLeft + (columnOffsets[visualCol] ?? 0);
+    const rowOffsetsForRow = rowColumnOffsets?.[rowIndex] ?? columnOffsets;
+    const left = tableLeft + (rowOffsetsForRow[visualCol] ?? 0);
     const top = originY + (rowOffsets[rowIndex] ?? 0);
+    const lastSpannedRow = Math.min(
+      rowHeights.length - 1,
+      rowIndex + Math.max(1, rowSpan) - 1,
+    );
     const height = Math.max(
       1,
-      rowHeights
-        .slice(rowIndex, rowIndex + rowSpan)
-        .reduce((sum, current): number => sum + current, 0) +
-        (rowSpan - 1) * cellSpacingPx,
+      (rowOffsets[lastSpannedRow] ?? 0) +
+        (rowHeights[lastSpannedRow] ?? DEFAULT_TABLE_ROW_HEIGHT) -
+        (rowOffsets[rowIndex] ?? 0),
     );
 
     const contentLeft = left + borders.left.width + padding.left;

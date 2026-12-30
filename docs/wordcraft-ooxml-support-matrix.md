@@ -26,7 +26,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 9 | 1 | 1 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 12 | 13 | 0 | 0 | 0 | 25 |
+| [Tables and cell layout](#tables-and-cell-layout) | 13 | 12 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 95 | 181 | 29 | 1 | 2 | **308** |
+| **Total** | 96 | 180 | 29 | 1 | 2 | **308** |
 
 ## Package, formats and relationships
 
@@ -257,7 +257,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Table and cell borders | `w:tblBorders` and `w:tcBorders` | Partial | Resolves common inside and outside edges. Conflict resolution and artistic styles are incomplete. |
 | Diagonal borders | `w:tl2br` and `w:tr2bl` | Yes | Reads and draws both diagonals in canvas and PDF. |
 | Margins | `w:tblCellMar` and `w:tcMar` | Yes | Resolves default and cell-specific padding, including logical start and end. |
-| Cell spacing | `w:tblCellSpacing` | Partial | Pagination and painting share the column width budget for table-level spacing. Row-level spacing overrides remain limited. |
+| Cell spacing | `w:tblCellSpacing` | Yes | Applies table-level spacing across layout, pagination, editing and painting, and honors row-level `w:trPr` and `w:tblPrEx` overrides with matching per-row column geometry, content widths and vertical gaps. |
 | Row property exceptions | `w:tblPrEx` | Partial | Models row-specific table properties. Some exception combinations depend on source preservation. |
 | Repeated headings | `w:tblHeader` | Yes | Repeats eligible leading rows on subsequent pages. |
 | Row height | `w:trHeight` and `w:hRule` | Yes | Uses measured content for automatic and minimum heights. Exact heights fix the row size and clip overflowing cell content in canvas and PDF. |

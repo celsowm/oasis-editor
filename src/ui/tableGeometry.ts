@@ -25,28 +25,17 @@ import {
 import { buildTableCellLayout } from "@/core/tableLayout.js";
 import { PX_PER_POINT as POINT_TO_PX } from "@/core/units.js";
 import { NO_WRAP_MEASURE_WIDTH_PX } from "@/core/layoutConstants.js";
+import {
+  buildRowColumnGeometry,
+  parseTableCellSpacingPx,
+  resolveTableRowCellSpacingsPx,
+  resolveTableWidthFromStylePx,
+} from "@/core/tableCellSpacing.js";
 const MIN_TABLE_CELL_CONTENT_WIDTH_PX = 24;
 const DEFAULT_CELL_PADDING_LEFT_RIGHT_PX = 7.2;
 
 function toPx(valuePt: number): number {
   return valuePt * POINT_TO_PX;
-}
-
-function resolveTableWidthPx(
-  table: EditorTableNode,
-  pageContentWidthPx: number,
-): number {
-  const raw = table.style?.width;
-  if (typeof raw === "number" && Number.isFinite(raw)) {
-    return Math.max(24, toPx(raw));
-  }
-  if (typeof raw === "string" && raw.trim().endsWith("%")) {
-    const value = Number.parseFloat(raw.trim().slice(0, -1));
-    if (Number.isFinite(value)) {
-      return Math.max(24, pageContentWidthPx * (value / 100));
-    }
-  }
-  return pageContentWidthPx;
 }
 
 function resolveHorizontalCellPaddingPx(cell: EditorTableCellNode): number {
@@ -87,8 +76,8 @@ export function resolveTableColumnWidthsPx(
 ): number[] {
   const source = table.segmentRows?.sourceTable ?? table;
   const effective = resolveEffectiveTableStyle(source, styles);
-  const tableWidth = resolveTableWidthPx(
-    { ...source, style: effective },
+  const tableWidth = resolveTableWidthFromStylePx(
+    effective,
     pageContentWidthPx,
   );
   const entries = buildTableCellLayout(source);
@@ -96,10 +85,7 @@ export function resolveTableColumnWidthsPx(
     1,
     ...entries.map((entry) => entry.visualColumnIndex + entry.colSpan),
   );
-  const spacing =
-    typeof effective.cellSpacing === "number"
-      ? Math.max(0, toPx(effective.cellSpacing))
-      : 0;
+  const spacing = parseTableCellSpacingPx(effective.cellSpacing, tableWidth);
   const budget = Math.max(count, tableWidth - (count + 1) * spacing);
   const grid = source.gridCols;
   if (
@@ -243,24 +229,45 @@ function resolveCellContentWidthPx(
     return { cell, width: NO_WRAP_MEASURE_WIDTH_PX };
   const styledCell = { ...cell, style: formatting.cellStyle };
 
+  const effectiveTable = resolveEffectiveTableStyle(table, styles);
+  const nominalTableWidth = resolveTableWidthFromStylePx(
+    effectiveTable,
+    parentContentWidthPx,
+  );
+  const tableSpacing = parseTableCellSpacingPx(
+    effectiveTable.cellSpacing,
+    nominalTableWidth,
+  );
+  const tableWidth =
+    columnWidths.reduce((total, width): number => total + width, 0) +
+    (columnWidths.length + 1) * tableSpacing;
+  const rowSpacings = resolveTableRowCellSpacingsPx({
+    table,
+    tableStyle: effectiveTable,
+    tableWidthPx: nominalTableWidth,
+  });
+  const rowSpacing = rowSpacings[rowIndex] ?? 0;
+  const rowGeometry = buildRowColumnGeometry({
+    baseColumnWidths: columnWidths,
+    tableWidthPx: tableWidth,
+    rowSpacingsPx: [rowSpacing],
+  })[0];
+  if (!rowGeometry) return null;
+
   let cellWidth = 0;
   for (
     let index = visualCol;
-    index < Math.min(visualCol + colSpan, columnWidths.length);
+    index < Math.min(visualCol + colSpan, rowGeometry.columnWidths.length);
     index += 1
   ) {
-    cellWidth += columnWidths[index] ?? 0;
+    cellWidth += rowGeometry.columnWidths[index] ?? 0;
   }
+  cellWidth += Math.max(0, colSpan - 1) * rowSpacing;
   if (cellWidth <= 0) return null;
 
-  const spacing =
-    typeof formatting.tableStyle.cellSpacing === "number"
-      ? toPx(formatting.tableStyle.cellSpacing)
-      : 0;
   const horizontalChrome =
     resolveHorizontalCellBordersPx(styledCell) +
-    resolveHorizontalCellPaddingPx(styledCell) -
-    (colSpan - 1) * spacing;
+    resolveHorizontalCellPaddingPx(styledCell);
   return {
     cell,
     width: Math.max(

@@ -10,16 +10,20 @@ import { buildTableCellLayout } from "@/core/tableLayout.js";
 import { estimateStackedColumnWidth } from "./verticalText.js";
 import {
   resolveTableLeftOffset,
-  resolveTableCellSpacingPx,
   resolveBorder,
   resolveCellPadding,
 } from "./table/tableCellGeometry.js";
 import { prepareCells } from "./table/prepareCells.js";
 import { resolveRowHeights } from "./table/resolveRowHeights.js";
+import { assembleCellEntries } from "./table/assembleCellEntries.js";
 import {
-  assembleCellEntries,
-  buildRowOffsets,
-} from "./table/assembleCellEntries.js";
+  buildRowColumnGeometry,
+  buildTableRowOffsets,
+  parseTableCellSpacingPx,
+  resolveTableHeightFromRowOffsets,
+  resolveTableRowCellSpacingsPx,
+  resolveTableWidthFromStylePx,
+} from "@/core/tableCellSpacing.js";
 import type { CanvasTableLayoutResult } from "./table/types.js";
 
 // Re-export public types so existing importers keep working without path changes.
@@ -55,7 +59,14 @@ export function buildCanvasTableLayout(options: {
     ...sourceTable,
     style: resolveEffectiveTableStyle(sourceTable, state.document.styles),
   };
-  const cellSpacingPx = resolveTableCellSpacingPx(table);
+  const nominalTableWidth = resolveTableWidthFromStylePx(
+    table.style,
+    contentWidth,
+  );
+  const tableCellSpacingPx = parseTableCellSpacingPx(
+    table.style?.cellSpacing,
+    nominalTableWidth,
+  );
   const tableEntries = buildTableCellLayout(table);
   const resolvedColumnWidths = resolveTableColumnWidthsPx(
     sourceTable,
@@ -65,7 +76,7 @@ export function buildCanvasTableLayout(options: {
   const visualColumnCount = resolvedColumnWidths.length;
   const tableWidth =
     resolvedColumnWidths.reduce((total, width) => total + width, 0) +
-    (visualColumnCount + 1) * cellSpacingPx;
+    (visualColumnCount + 1) * tableCellSpacingPx;
   const tableLeft =
     originX + resolveTableLeftOffset(table, tableWidth, contentWidth);
   if (!table.gridCols || table.gridCols.length < visualColumnCount) {
@@ -110,11 +121,20 @@ export function buildCanvasTableLayout(options: {
     }
   }
 
-  const columnOffsets: number[] = [cellSpacingPx];
-  for (let i = 0; i < resolvedColumnWidths.length; i++) {
-    columnOffsets[i + 1] =
-      columnOffsets[i]! + resolvedColumnWidths[i]! + cellSpacingPx;
-  }
+  const rowSpacingsPx = resolveTableRowCellSpacingsPx({
+    table,
+    tableStyle: table.style,
+    tableWidthPx: nominalTableWidth,
+  });
+  const rowColumnGeometry = buildRowColumnGeometry({
+    baseColumnWidths: resolvedColumnWidths,
+    tableWidthPx: tableWidth,
+    rowSpacingsPx,
+  });
+  const rowColumnOffsets = rowColumnGeometry.map(
+    (geometry) => geometry.columnOffsets,
+  );
+  const columnOffsets = rowColumnOffsets[0] ?? [0];
 
   // Effective row styles used in all three passes.
   const effectiveRowStyles = table.rows.map(
@@ -141,7 +161,9 @@ export function buildCanvasTableLayout(options: {
     sourceTable,
     tableEntries,
     columnOffsets,
-    cellSpacingPx,
+    rowColumnOffsets,
+    rowSpacingsPx,
+    cellSpacingPx: tableCellSpacingPx,
     visualColumnCount,
     effectiveRowStyles,
     state,
@@ -156,7 +178,7 @@ export function buildCanvasTableLayout(options: {
     estimatedHeight,
   });
 
-  const rowOffsets = buildRowOffsets(rowHeights, cellSpacingPx);
+  const rowOffsets = buildTableRowOffsets(rowHeights, rowSpacingsPx);
 
   // Pass 3: assemble final positioned cell entries.
   const cells = assembleCellEntries({
@@ -164,9 +186,9 @@ export function buildCanvasTableLayout(options: {
     rowHeights,
     rowOffsets,
     columnOffsets,
+    rowColumnOffsets,
     tableLeft,
     originY,
-    cellSpacingPx,
     table,
   });
 
@@ -175,9 +197,11 @@ export function buildCanvasTableLayout(options: {
     left: tableLeft,
     top: originY,
     width: tableWidth,
-    height:
-      rowHeights.reduce((sum, current): number => sum + current, 0) +
-      (rowHeights.length + 1) * cellSpacingPx,
+    height: resolveTableHeightFromRowOffsets(
+      rowHeights,
+      rowOffsets,
+      rowSpacingsPx,
+    ),
     rowHeights,
     cells,
     unsupported: Array.from(new Set(unsupported)),

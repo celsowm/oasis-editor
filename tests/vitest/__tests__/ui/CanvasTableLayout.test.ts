@@ -14,7 +14,10 @@ import {
 import { projectDocumentLayout } from "@/layoutProjection/index.js";
 import { resolveBorder } from "@/ui/canvas/table/tableCellGeometry.js";
 import { NO_TABLE_BORDER } from "@/core/commands/table.js";
-import { resolveCellMeasurement } from "@/layoutProjection/tablePagination.js";
+import {
+  estimateTableBlockHeight,
+  resolveCellMeasurement,
+} from "@/layoutProjection/tablePagination.js";
 
 function lineWidth(line: { slots: Array<{ left: number }> }): number {
   const first = line.slots[0]?.left ?? 0;
@@ -302,6 +305,96 @@ describe("buildCanvasTableLayout", () => {
     expect(a.width + b.width + 3 * spacingPx).toBeCloseTo(300, 3);
     // Total height carries the leading + trailing vertical gaps.
     expect(layout.height).toBeCloseTo(layout.rowHeights[0]! + 2 * spacingPx, 4);
+  });
+
+  it("applies row-level cell spacing overrides to geometry and measurement", () => {
+    const POINT_TO_PX = 96 / 72;
+    const tableSpacingPt = 6;
+    const firstRowSpacingPt = 2;
+    const secondRowSpacingPt = 4;
+    const firstRow = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("A")]),
+      createEditorTableCell([createEditorParagraph("B")]),
+    ]);
+    firstRow.style = { cellSpacing: firstRowSpacingPt };
+    // `w:tblPrEx` is a row table-property exception; `w:trPr` wins if both exist.
+    firstRow.propertyExceptions = { cellSpacing: 5 };
+    const secondRow = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("C")]),
+      createEditorTableCell([createEditorParagraph("D")]),
+    ]);
+    secondRow.propertyExceptions = { cellSpacing: secondRowSpacingPt };
+    const table = createEditorTable([firstRow, secondRow], [100, 100]);
+    table.style = { cellSpacing: tableSpacingPt };
+    const state = createEditorStateFromDocument(createEditorDocument([table]));
+    const layout = buildCanvasTableLayout({
+      table,
+      state,
+      pageIndex: 0,
+      originX: 0,
+      originY: 0,
+      contentWidth: 300,
+      estimatedHeight: 40,
+    });
+
+    const [firstA, firstB, secondA, secondB] = layout.cells;
+    const firstSpacingPx = firstRowSpacingPt * POINT_TO_PX;
+    const secondSpacingPx = secondRowSpacingPt * POINT_TO_PX;
+
+    // Row 0 uses w:trPr spacing and still spans the table width.
+    expect(firstA!.left).toBeCloseTo(firstSpacingPx, 4);
+    expect(firstB!.left).toBeCloseTo(
+      firstA!.left + firstA!.width + firstSpacingPx,
+      4,
+    );
+    expect(
+      firstA!.width + firstB!.width + 3 * firstSpacingPx,
+    ).toBeCloseTo(300, 3);
+
+    // Row 1 uses its w:tblPrEx spacing override and spans the same table width.
+    expect(secondA!.left).toBeCloseTo(secondSpacingPx, 4);
+    expect(
+      secondA!.width + secondB!.width + 3 * secondSpacingPx,
+    ).toBeCloseTo(300, 3);
+
+    // Vertical gaps use the larger spacing of adjacent rows.
+    expect(firstA!.top).toBeCloseTo(firstSpacingPx, 4);
+    expect(secondA!.top).toBeCloseTo(
+      firstSpacingPx +
+        layout.rowHeights[0]! +
+        Math.max(firstSpacingPx, secondSpacingPx),
+      4,
+    );
+    expect(layout.height).toBeCloseTo(
+      secondA!.top + layout.rowHeights[1]! + secondSpacingPx,
+      4,
+    );
+
+    expect(
+      estimateTableBlockHeight(table, state.document.styles, 300),
+    ).toBeCloseTo(layout.height, 3);
+
+    for (const [rowIndex, row] of table.rows.entries()) {
+      for (const [cellIndex, cell] of row.cells.entries()) {
+        const measure = resolveCellMeasurement(
+          cell,
+          cellIndex,
+          state.document.styles,
+          300,
+          table,
+          rowIndex,
+        );
+        const cellLayout = layout.cells.find(
+          (candidate) =>
+            candidate.rowIndex === rowIndex &&
+            candidate.cellIndex === cellIndex,
+        );
+        expect(measure.cellContentWidth).toBeCloseTo(
+          cellLayout!.contentWidth,
+          5,
+        );
+      }
+    }
   });
 
   it("keeps the gap-free layout when w:tblCellSpacing is absent", () => {
