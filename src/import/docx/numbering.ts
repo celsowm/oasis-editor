@@ -239,18 +239,19 @@ function parseLevel(level: XmlElement): NumberingLevel {
   return result;
 }
 
-function parseStyleNumberingReferences(
-  stylesXml: string | null | undefined,
-): Map<string, { numId: string; ilvl: number }> {
+function parseStyleNumberingReferences(stylesXml: string | null | undefined): {
+  references: Map<string, { numId: string; ilvl: number }>;
+  basedOnById: Map<string, string>;
+} {
   const references = new Map<string, { numId: string; ilvl: number }>();
   const basedOnById = new Map<string, string>();
-  if (!stylesXml) return references;
+  if (!stylesXml) return { references, basedOnById };
   const document = new DOMParser().parseFromString(
     stylesXml,
     "application/xml",
   );
   const root = document.documentElement;
-  if (!root) return references;
+  if (!root) return { references, basedOnById };
   for (const style of getChildrenByTagNameNS(root, WORD_NS, "style")) {
     const styleId = getAttributeValue(style, "styleId");
     if (!styleId) continue;
@@ -295,7 +296,7 @@ function parseStyleNumberingReferences(
       baseId = basedOnById.get(baseId);
     }
   }
-  return references;
+  return { references, basedOnById };
 }
 
 function smallestNumId(values: readonly string[]): string | undefined {
@@ -419,7 +420,8 @@ export function parseNumbering(
     }
   }
 
-  const styleReferences = parseStyleNumberingReferences(stylesXml);
+  const { references: styleReferences, basedOnById } =
+    parseStyleNumberingReferences(stylesXml);
   for (const [styleId, reference] of styleReferences) {
     maps.styleNumPrReferences.set(styleId, reference);
   }
@@ -430,62 +432,150 @@ export function parseNumbering(
     numIdsByAbstract.set(abstractId, list);
   }
 
-  // `w:numStyleLink` borrows the linked numbering style's `w:numPr`; follow the
-  // chain so `effectiveLevel` can read the real abstract definition.
-  for (const [abstractId, links] of maps.abstractStyleLinks) {
-    if (!links.numStyleLink) continue;
-    const reference = styleReferences.get(links.numStyleLink);
-    const targetAbstract = reference
-      ? maps.numToAbstractId.get(reference.numId)
-      : undefined;
-    if (targetAbstract && targetAbstract !== abstractId) {
-      maps.abstractAliases.set(abstractId, targetAbstract);
+  const resolveAbstract = (abstractId: string): string => {
+    let current = abstractId;
+    const seen = new Set<string>([current]);
+    while (maps.abstractAliases.has(current)) {
+      const next = maps.abstractAliases.get(current);
+      if (!next || seen.has(next)) break;
+      seen.add(next);
+      current = next;
     }
-  }
-  // Collapse alias chains and break cycles.
-  for (const start of maps.abstractAliases.keys()) {
-    let current = maps.abstractAliases.get(start);
-    const seen = new Set<string>([start]);
-    while (current && maps.abstractAliases.has(current) && !seen.has(current)) {
+    return current;
+  };
+
+  const wouldCreateAliasCycle = (
+    abstractId: string,
+    targetAbstractId: string,
+  ): boolean => {
+    let current: string | undefined = targetAbstractId;
+    const seen = new Set<string>([abstractId]);
+    while (current) {
+      if (seen.has(current)) return true;
       seen.add(current);
       current = maps.abstractAliases.get(current);
     }
-    if (current && !seen.has(current)) {
-      maps.abstractAliases.set(start, current);
+    return false;
+  };
+
+  // `w:numStyleLink` borrows the linked numbering style's list definition.
+  // The target style may declare `w:numPr` itself, inherit it through
+  // `w:basedOn`, or receive it from `w:styleLink`/`w:lvl/w:pStyle`. Resolve
+  // these links together to a fixed point so chains and cycles stay stable.
+  const styleReferenceFor = (
+    styleId: string,
+  ): { numId: string; ilvl: number } | undefined => {
+    const direct = styleReferences.get(styleId);
+    if (direct) return direct;
+    const linked = maps.styleNumbering.get(styleId);
+    if (linked) return linked;
+    let baseId = basedOnById.get(styleId);
+    const seen = new Set<string>([styleId]);
+    while (baseId && !seen.has(baseId)) {
+      seen.add(baseId);
+      const inherited =
+        styleReferences.get(baseId) ?? maps.styleNumbering.get(baseId);
+      if (inherited) return inherited;
+      baseId = basedOnById.get(baseId);
     }
+    return undefined;
+  };
+
+  const numberStyleIds = new Set<string>(basedOnById.keys());
+  for (const styleId of styleReferences.keys()) numberStyleIds.add(styleId);
+  for (const links of maps.abstractStyleLinks.values()) {
+    if (links.styleLink) numberStyleIds.add(links.styleLink);
+    if (links.numStyleLink) numberStyleIds.add(links.numStyleLink);
+  }
+  for (const level of maps.abstractLevels.values()) {
+    if (level.paragraphStyleId) numberStyleIds.add(level.paragraphStyleId);
   }
 
-  const resolveAbstract = (abstractId: string): string =>
-    maps.abstractAliases.get(abstractId) ?? abstractId;
+  for (let pass = 0; pass < 16; pass += 1) {
+    let changed = false;
+    for (const [abstractId, links] of maps.abstractStyleLinks) {
+      if (!links.numStyleLink) continue;
+      const reference = styleReferenceFor(links.numStyleLink);
+      const targetAbstract =
+        reference && reference.numId !== "0"
+          ? maps.numToAbstractId.get(reference.numId)
+          : undefined;
+      if (
+        !targetAbstract ||
+        targetAbstract === abstractId ||
+        maps.abstractAliases.get(abstractId) === targetAbstract ||
+        wouldCreateAliasCycle(abstractId, targetAbstract)
+      ) {
+        continue;
+      }
+      maps.abstractAliases.set(abstractId, targetAbstract);
+      changed = true;
+    }
 
-  // A level's `w:pStyle` makes that paragraph style a list item implicitly.
-  for (const [levelKey, level] of maps.abstractLevels) {
-    const separator = levelKey.lastIndexOf(":");
-    if (separator <= 0) continue;
-    const abstractId = levelKey.slice(0, separator);
-    const levelText = levelKey.slice(separator + 1);
-    const paragraphStyleId = level.paragraphStyleId;
-    if (!paragraphStyleId || maps.styleNumbering.has(paragraphStyleId))
-      continue;
-    const numId = smallestNumId(
-      numIdsByAbstract.get(resolveAbstract(abstractId)) ?? [],
-    );
-    if (!numId) continue;
-    const parsedLevel = Number.parseInt(levelText, 10);
-    maps.styleNumbering.set(paragraphStyleId, {
-      numId,
-      ilvl: Number.isFinite(parsedLevel) ? Math.max(0, parsedLevel) : 0,
-    });
-  }
+    const nextStyleNumbering = new Map<
+      string,
+      { numId: string; ilvl: number }
+    >();
+    // A level's `w:pStyle` makes that paragraph style a list item implicitly.
+    for (const [levelKey, level] of maps.abstractLevels) {
+      const separator = levelKey.lastIndexOf(":");
+      if (separator <= 0) continue;
+      const abstractId = levelKey.slice(0, separator);
+      const levelText = levelKey.slice(separator + 1);
+      const paragraphStyleId = level.paragraphStyleId;
+      if (!paragraphStyleId || nextStyleNumbering.has(paragraphStyleId))
+        continue;
+      const numId = smallestNumId(
+        numIdsByAbstract.get(resolveAbstract(abstractId)) ?? [],
+      );
+      if (!numId) continue;
+      const parsedLevel = Number.parseInt(levelText, 10);
+      nextStyleNumbering.set(paragraphStyleId, {
+        numId,
+        ilvl: Number.isFinite(parsedLevel) ? Math.max(0, parsedLevel) : 0,
+      });
+    }
+    // `w:styleLink` says this abstract definition is the numbering style X.
+    for (const [abstractId, links] of maps.abstractStyleLinks) {
+      if (!links.styleLink || nextStyleNumbering.has(links.styleLink)) continue;
+      const numId = smallestNumId(
+        numIdsByAbstract.get(resolveAbstract(abstractId)) ?? [],
+      );
+      if (!numId) continue;
+      nextStyleNumbering.set(links.styleLink, { numId, ilvl: 0 });
+    }
+    // Derived styles inherit an implicitly linked list through `w:basedOn`
+    // unless they declare their own `w:numPr` (including `w:numId="0"`).
+    for (const styleId of numberStyleIds) {
+      if (nextStyleNumbering.has(styleId) || styleReferences.has(styleId)) {
+        continue;
+      }
+      let baseId = basedOnById.get(styleId);
+      const seen = new Set<string>([styleId]);
+      while (baseId && !seen.has(baseId)) {
+        seen.add(baseId);
+        if (styleReferences.has(baseId)) break;
+        const inherited = nextStyleNumbering.get(baseId);
+        if (inherited) {
+          nextStyleNumbering.set(styleId, { ...inherited });
+          break;
+        }
+        baseId = basedOnById.get(baseId);
+      }
+    }
 
-  // `w:styleLink` says this abstract definition is the numbering style X.
-  for (const [abstractId, links] of maps.abstractStyleLinks) {
-    if (!links.styleLink || maps.styleNumbering.has(links.styleLink)) continue;
-    const numId = smallestNumId(
-      numIdsByAbstract.get(resolveAbstract(abstractId)) ?? [],
-    );
-    if (!numId) continue;
-    maps.styleNumbering.set(links.styleLink, { numId, ilvl: 0 });
+    const sameStyleNumbering =
+      nextStyleNumbering.size === maps.styleNumbering.size &&
+      Array.from(nextStyleNumbering.entries()).every(
+        ([styleId, reference]) =>
+          maps.styleNumbering.get(styleId)?.numId === reference.numId &&
+          maps.styleNumbering.get(styleId)?.ilvl === reference.ilvl,
+      );
+    if (!sameStyleNumbering) {
+      maps.styleNumbering = nextStyleNumbering;
+      changed = true;
+    }
+    if (!changed) break;
   }
 
   return maps;
