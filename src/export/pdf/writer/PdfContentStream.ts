@@ -33,6 +33,31 @@ function buildDashCommand(dashArray: number[] | undefined): string | null {
   return `[${dashArray.map((value): string => formatNumber(value)).join(" ")}] 0 d`;
 }
 
+function buildStrokeStyleCommands(options: {
+  dashArray?: number[];
+  lineCap?: "flat" | "round" | "square";
+  lineJoin?: "miter" | "round" | "bevel";
+  miterLimit?: number;
+}): string[] {
+  const commands: string[] = [];
+  if (options.lineCap) {
+    const code =
+      options.lineCap === "round" ? 1 : options.lineCap === "square" ? 2 : 0;
+    commands.push(`${code} J`);
+  }
+  if (options.lineJoin) {
+    const code =
+      options.lineJoin === "round" ? 1 : options.lineJoin === "bevel" ? 2 : 0;
+    commands.push(`${code} j`);
+  }
+  if (options.miterLimit !== undefined && Number.isFinite(options.miterLimit)) {
+    commands.push(`${formatNumber(options.miterLimit)} M`);
+  }
+  const dashCommand = buildDashCommand(options.dashArray);
+  if (dashCommand) commands.push(dashCommand);
+  return commands;
+}
+
 export class PdfContentStream {
   constructor(
     readonly page: OasisPdfPage,
@@ -71,10 +96,7 @@ export class PdfContentStream {
     if (options.stroke) {
       commands.push(colorCommand(options.stroke, "RG", [0, 0, 0]));
       commands.push(`${formatNumber(options.lineWidth ?? 1)} w`);
-      const dashCommand = buildDashCommand(options.dashArray);
-      if (dashCommand) {
-        commands.push(dashCommand);
-      }
+      commands.push(...buildStrokeStyleCommands(options));
     }
 
     commands.push(
@@ -139,6 +161,7 @@ export class PdfContentStream {
     if (options.stroke) {
       commands.push(colorCommand(options.stroke, "RG", [0, 0, 0]));
       commands.push(`${formatNumber(options.lineWidth ?? 1)} w`);
+      commands.push(...buildStrokeStyleCommands(options));
     }
 
     for (const segment of options.segments) {

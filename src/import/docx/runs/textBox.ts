@@ -21,6 +21,7 @@ import {
   parseFloatingLayout,
 } from "./drawingAnchorLayout.js";
 import { parseDrawingMetadata, parseTextWarp } from "./drawingMetadata.js";
+import { parseOutlineLineStyle } from "../outlineLine.js";
 import type {
   EditorDrawingRelativeSize,
   EditorTextWarp,
@@ -58,6 +59,16 @@ function parseTextBoxShape(wsp: XmlElement): EditorTextBoxShape | undefined {
         findElementDeep(el, "srgbClr")?.getAttribute("val"),
       );
       if (color) shape.borderColor = color;
+      const lineStyle = parseOutlineLineStyle(el);
+      if (lineStyle.cap) shape.borderCap = lineStyle.cap;
+      if (lineStyle.join) shape.borderJoin = lineStyle.join;
+      if (lineStyle.miterLimit !== undefined) {
+        shape.borderMiterLimit = lineStyle.miterLimit;
+      }
+      if (lineStyle.dash) shape.borderDash = lineStyle.dash;
+      if (lineStyle.customDash) {
+        shape.borderCustomDash = lineStyle.customDash;
+      }
     }
   }
   return Object.keys(shape).length > 0 ? shape : undefined;

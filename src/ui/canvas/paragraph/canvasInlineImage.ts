@@ -7,7 +7,6 @@ import type {
   EditorCaretSlot,
 } from "@/core/model.js";
 import { resolveImageSrc } from "@/core/model.js";
-import { lineDashPatternPt } from "@/core/lineDash.js";
 import { PX_PER_POINT } from "@/core/units.js";
 import {
   getImageFloatingGeometry,
@@ -17,6 +16,7 @@ import { DEG_TO_RAD } from "../canvasBorders.js";
 import { getCachedCanvasImage } from "../canvasImageCache.js";
 import { resolveInlineObjectRect } from "../canvasInlineReaders.js";
 import { buildPresetPath } from "../presetGeometry.js";
+import { applyCanvasOutlineStyle } from "../canvasOutlineStyle.js";
 import {
   defaultDragPreviewStore,
   type DragPreviewStore,
@@ -50,10 +50,9 @@ function strokeImageBorder(
   ctx.translate(x + width / 2, y + height / 2);
   if (rotation) ctx.rotate(rotation * DEG_TO_RAD);
   ctx.strokeStyle = border.color;
-  ctx.lineWidth = Math.max(1, (border.widthPt ?? 1) * PX_PER_POINT);
-  ctx.setLineDash(
-    lineDashPatternPt(border.dash).map((value): number => value * PX_PER_POINT),
-  );
+  const lineWidthPt = border.widthPt ?? 1;
+  ctx.lineWidth = Math.max(1, lineWidthPt * PX_PER_POINT);
+  applyCanvasOutlineStyle(ctx, border, lineWidthPt);
   if (borderShape) {
     ctx.stroke(
       buildPresetPath(borderShape, -width / 2, -height / 2, width, height),

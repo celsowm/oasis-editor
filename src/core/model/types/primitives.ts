@@ -301,18 +301,45 @@ export type EditorLineDash =
   | "lgDashDot"
   | "lgDashDotDot";
 
+/** DrawingML `a:ln/@cap`, normalized from `flat`/`rnd`/`sq`. */
+export type EditorLineCap = "flat" | "round" | "square";
+
+/** DrawingML line join from `a:round`, `a:bevel` or `a:miter`. */
+export type EditorLineJoin = "miter" | "round" | "bevel";
+
+/**
+ * One `a:custDash/a:ds` stop. `dash` and `space` are multiples of the outline
+ * width (OOXML stores them as 1000ths of a percent; 1 = 100% = one line width).
+ */
+export interface EditorLineDashStop {
+  dash: number;
+  space: number;
+}
+
+/** Outline styling shared by picture borders and editable shape outlines. */
+export interface EditorOutlineLineStyle {
+  /** `a:ln/@cap`. Absent ⇒ flat. */
+  cap?: EditorLineCap;
+  /** Join element (`a:round`/`a:bevel`/`a:miter`). Absent ⇒ renderer default. */
+  join?: EditorLineJoin;
+  /** `a:miter/@lim` as a multiple of the line width (8 = 800%). */
+  miterLimit?: number;
+  /** `a:ln/a:prstDash/@val`. Absent ⇒ solid. */
+  dash?: EditorLineDash;
+  /** `a:ln/a:custDash`; overrides `dash` when non-empty. */
+  customDash?: EditorLineDashStop[];
+}
+
 /**
  * An image outline, mapped from `pic:spPr/a:ln`. Word centers the stroke on the
  * displayed box edge and reserves no layout space for it. An absent `border`
  * means no outline.
  */
-export interface EditorImageBorder {
+export interface EditorImageBorder extends EditorOutlineLineStyle {
   /** `a:ln/a:solidFill/a:srgbClr` as `#RRGGBB`. */
   color: string;
   /** `a:ln/@w`, in points. Absent ⇒ 1pt. */
   widthPt?: number;
-  /** `a:ln/a:prstDash/@val`. Absent ⇒ solid. */
-  dash?: EditorLineDash;
 }
 
 export interface EditorImageFloatingPosition {

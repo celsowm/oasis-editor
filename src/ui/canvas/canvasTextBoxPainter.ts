@@ -15,6 +15,7 @@ import {
   type DragPreviewStore,
 } from "./dragPreview.js";
 import { DEG_TO_RAD } from "./canvasBorders.js";
+import { applyCanvasOutlineStyle } from "./canvasOutlineStyle.js";
 import { resolveCanvasRunPaintStyle } from "./canvasFontResolution.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
@@ -56,6 +57,17 @@ export function drawTextBoxShape(
   if (borderColor && borderWidth > 0) {
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = Math.max(1, borderWidth * PX_PER_POINT);
+    applyCanvasOutlineStyle(
+      ctx,
+      {
+        cap: textBox.shape?.borderCap,
+        join: textBox.shape?.borderJoin,
+        miterLimit: textBox.shape?.borderMiterLimit,
+        dash: textBox.shape?.borderDash,
+        customDash: textBox.shape?.borderCustomDash,
+      },
+      borderWidth,
+    );
     ctx.stroke(path);
   }
 

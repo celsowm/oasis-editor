@@ -11,6 +11,10 @@ import type {
   EditorFootnoteReferenceData,
   EditorImageFloatingLayout,
   EditorImageRunData,
+  EditorLineCap,
+  EditorLineDash,
+  EditorLineDashStop,
+  EditorLineJoin,
   EditorRubyData,
   EditorMoveRangeMarker,
   EditorParagraphListStyle,
@@ -48,6 +52,16 @@ export interface EditorTextBoxShape {
   borderColor?: string;
   /** Outline width in points (`a:ln/@w`, originally EMU). */
   borderWidthPt?: number;
+  /** `a:ln/@cap`, normalized from `flat`/`rnd`/`sq`. */
+  borderCap?: EditorLineCap;
+  /** Outline join (`a:round`/`a:bevel`/`a:miter`). */
+  borderJoin?: EditorLineJoin;
+  /** `a:miter/@lim` as a multiple of the line width. */
+  borderMiterLimit?: number;
+  /** `a:ln/a:prstDash/@val`. */
+  borderDash?: EditorLineDash;
+  /** `a:ln/a:custDash`; overrides `borderDash` when non-empty. */
+  borderCustomDash?: EditorLineDashStop[];
 }
 
 /**

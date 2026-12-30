@@ -36,6 +36,15 @@ function createRecordingContext(): {
     set lineWidth(value: number) {
       calls.push(["lineWidth", value]);
     },
+    set lineCap(value: string) {
+      calls.push(["lineCap", value]);
+    },
+    set lineJoin(value: string) {
+      calls.push(["lineJoin", value]);
+    },
+    set miterLimit(value: number) {
+      calls.push(["miterLimit", value]);
+    },
     set fillStyle(_value: unknown) {},
   } as unknown as CanvasRenderingContext2D;
   return { ctx, calls };
@@ -102,6 +111,38 @@ describe("canvas picture border", () => {
       "setLineDash",
       [3.75 * PX_PER_POINT, 2.25 * PX_PER_POINT],
     ]);
+  });
+
+  it("applies outline cap, join, miter limit and custom dash styling", () => {
+    const calls = paint({
+      ...baseImage,
+      border: {
+        color: "#000000",
+        widthPt: 2,
+        cap: "round",
+        join: "miter",
+        miterLimit: 5,
+        dash: "dash",
+        customDash: [{ dash: 2, space: 1 }],
+      },
+    });
+    expect(calls).toContainEqual(["lineCap", "round"]);
+    expect(calls).toContainEqual(["lineJoin", "miter"]);
+    expect(calls).toContainEqual(["miterLimit", 5]);
+    // Custom dash stops are multiples of the 2pt line width: 4pt dash, 2pt gap.
+    expect(calls).toContainEqual([
+      "setLineDash",
+      [4 * PX_PER_POINT, 2 * PX_PER_POINT],
+    ]);
+  });
+
+  it("defaults the miter limit when a miter join omits it", () => {
+    const calls = paint({
+      ...baseImage,
+      border: { color: "#000000", join: "miter" },
+    });
+    expect(calls).toContainEqual(["lineJoin", "miter"]);
+    expect(calls).toContainEqual(["miterLimit", 8]);
   });
 
   it("passes an empty dash array for a solid border", () => {

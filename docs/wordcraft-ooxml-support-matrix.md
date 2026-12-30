@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 8 | 18 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 9 | 17 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 92 | 184 | 29 | 1 | 2 | **308** |
+| **Total** | 93 | 183 | 29 | 1 | 2 | **308** |
 
 ## Package, formats and relationships
 
@@ -380,7 +380,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Shape presets | `wps:wsp`, `a:prstGeom` and adjustment values | Partial | Supports a preset subset and shape editing. Unsupported geometries can become opaque. |
 | Shape style references | `wps:style`, `a:fillRef`, `a:lnRef` and `a:fontRef` | Partial | Supports selected theme and SmartArt references. General inherited shape styles are less complete. |
 | Shape fills | Solid, gradient, picture and pattern fills | Partial | Supports selected fills. Complex gradients, patterns and inherited theme styles have limited coverage. |
-| Shape outlines | `a:ln`, width, joins, caps and dash patterns | Partial | Supports common outlines. Line caps and custom dash patterns have narrower coverage. |
+| Shape outlines | `a:ln`, width, joins, caps and dash patterns | Yes | Imports, exports and renders outline color, width, caps, joins, miter limits and preset or custom dash patterns for shapes and picture borders in canvas and PDF. |
 | Arrowheads and connectors | `a:headEnd`, `a:tailEnd`, `a:stCxn` and `a:endCxn` | Partial | Supports selected line and arrow styles. Connection points and routing are incomplete. |
 | Drawing effects | `a:effectLst`, outer shadow, glow and soft edges | Partial | Selected effects have model or rendering support. Complete effect stacks are unverified. |
 | Modern text effects | `w14:textFill`, textOutline, shadow, glow and reflection | Partial | Models selected WordArt effects. Color transforms and PDF appearance vary. |

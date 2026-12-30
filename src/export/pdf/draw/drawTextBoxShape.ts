@@ -19,6 +19,7 @@ import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { pxToPt, textStyleToFontSizePt } from "@/export/pdf/units.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
+import { resolveOutlineDashPatternPt } from "@/core/lineDash.js";
 import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
 import { layoutStackedGlyphs } from "@/ui/canvas/verticalText.js";
 import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
@@ -69,12 +70,23 @@ function drawShapeGeometry(
   const borderColor = textBox.shape?.borderColor;
   const borderWidthPt =
     textBox.shape?.borderWidthPt ?? (borderColor ? 0.75 : 0);
+  const dashArray = resolveOutlineDashPatternPt({
+    dash: textBox.shape?.borderDash,
+    customDash: textBox.shape?.borderCustomDash,
+    lineWidthPt: borderWidthPt,
+  });
 
   writer.drawPath(pageIndex, {
     segments,
     fill,
     stroke: borderColor && borderWidthPt > 0 ? borderColor : undefined,
     lineWidth: borderWidthPt,
+    lineCap: textBox.shape?.borderCap,
+    lineJoin: textBox.shape?.borderJoin,
+    miterLimit:
+      textBox.shape?.borderMiterLimit ??
+      (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
+    ...(dashArray.length > 0 ? { dashArray } : {}),
   });
 }
 

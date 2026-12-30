@@ -6,8 +6,9 @@ import type {
 } from "@/core/model.js";
 import type { DocContext } from "@/export/docx/docxTypes.js";
 import { escapeXml } from "@/export/docx/xmlUtils.js";
-import { EMU_PER_PX, EMU_PER_PT, OOXML_ROTATION_UNITS } from "./constants.js";
+import { EMU_PER_PX, OOXML_ROTATION_UNITS } from "./constants.js";
 import { buildDrawingContainerXml } from "./drawingContainerXml.js";
+import { buildOutlineLineXml } from "./outlineLineXml.js";
 import { sanitizeTextWarp } from "@/ooxml/word/textWarp.js";
 
 /**
@@ -40,16 +41,31 @@ function buildTextBoxGraphicXml(
   const fillXml = shape?.fill
     ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.fill.replace(/^#/, ""))}"/></a:solidFill>`
     : "";
+  const hasOutline =
+    Boolean(shape?.borderColor) ||
+    shape?.borderWidthPt !== undefined ||
+    shape?.borderCap !== undefined ||
+    shape?.borderJoin !== undefined ||
+    shape?.borderMiterLimit !== undefined ||
+    shape?.borderDash !== undefined ||
+    (shape?.borderCustomDash?.length ?? 0) > 0;
   let lnXml = "";
-  if (shape?.borderColor || shape?.borderWidthPt !== undefined) {
-    const widthAttr =
-      shape?.borderWidthPt !== undefined
-        ? ` w="${Math.round(shape.borderWidthPt * EMU_PER_PT)}"`
-        : "";
+  if (hasOutline) {
     const colorXml = shape?.borderColor
       ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.borderColor.replace(/^#/, ""))}"/></a:solidFill>`
       : "";
-    lnXml = `<a:ln${widthAttr}>${colorXml}<a:miter lim="800000"/></a:ln>`;
+    lnXml = buildOutlineLineXml({
+      widthPt: shape?.borderWidthPt,
+      fillXml: colorXml,
+      defaultMiterJoin: true,
+      style: {
+        cap: shape?.borderCap,
+        join: shape?.borderJoin,
+        miterLimit: shape?.borderMiterLimit,
+        dash: shape?.borderDash,
+        customDash: shape?.borderCustomDash,
+      },
+    });
   }
 
   const body = textBox.body;

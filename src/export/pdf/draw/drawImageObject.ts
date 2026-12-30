@@ -1,5 +1,5 @@
 import type { EditorDocument, EditorImageRunData } from "@/core/model.js";
-import { lineDashPatternPt } from "@/core/lineDash.js";
+import { resolveOutlineDashPatternPt } from "@/core/lineDash.js";
 import { registerPdfImageRun } from "@/export/pdf/images.js";
 import type { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import type { OasisPdfPathSegment } from "@/export/pdf/writer/pdfTypes.js";
@@ -175,12 +175,25 @@ export async function drawImageObject(
       writer.saveGraphicsState(pageIndex);
       writer.rotateAbout(pageIndex, x + width / 2, y + height / 2, rotation);
     }
-    const dashArray = lineDashPatternPt(border.dash);
+    const lineWidthPt = border.widthPt ?? 1;
+    const dashArray = resolveOutlineDashPatternPt({
+      dash: border.dash,
+      customDash: border.customDash,
+      lineWidthPt,
+    });
+    const strokeStyle = {
+      lineWidth: lineWidthPt,
+      lineCap: border.cap,
+      lineJoin: border.join,
+      miterLimit:
+        border.miterLimit ?? (border.join === "miter" ? 8 : undefined),
+      ...(dashArray.length > 0 ? { dashArray } : {}),
+    };
     if (shapePath) {
       writer.drawPath(pageIndex, {
         segments: shapePath,
         stroke: border.color,
-        lineWidth: border.widthPt ?? 1,
+        ...strokeStyle,
       });
     } else {
       writer.drawRect(pageIndex, {
@@ -189,8 +202,7 @@ export async function drawImageObject(
         width,
         height,
         stroke: border.color,
-        lineWidth: border.widthPt ?? 1,
-        ...(dashArray.length > 0 ? { dashArray } : {}),
+        ...strokeStyle,
       });
     }
     if (rotation && !shapePath) {

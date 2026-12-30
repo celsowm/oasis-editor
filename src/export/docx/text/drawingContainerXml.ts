@@ -11,10 +11,10 @@ import {
   escapeXml,
 } from "@/export/docx/xmlUtils.js";
 import {
-  EMU_PER_PT,
   OOXML_PERCENT_DENOMINATOR,
   OOXML_ROTATION_UNITS,
 } from "./constants.js";
+import { buildOutlineLineXml } from "./outlineLineXml.js";
 
 export function buildXfrmAttrs(img: DocContext["images"][number]): string {
   let attrs = "";
@@ -60,13 +60,12 @@ export function buildImageLnXml(border: EditorImageBorder | undefined): string {
   if (!border) {
     return "";
   }
-  const widthAttr =
-    border.widthPt !== undefined
-      ? ` w="${Math.round(border.widthPt * EMU_PER_PT)}"`
-      : "";
   const fill = `<a:solidFill><a:srgbClr val="${escapeXml(border.color.replace(/^#/, ""))}"/></a:solidFill>`;
-  const dash = border.dash ? `<a:prstDash val="${border.dash}"/>` : "";
-  return `<a:ln${widthAttr}>${fill}${dash}</a:ln>`;
+  return buildOutlineLineXml({
+    widthPt: border.widthPt,
+    fillXml: fill,
+    style: border,
+  });
 }
 
 function buildAnchorBool(

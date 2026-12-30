@@ -5,7 +5,7 @@ import type {
   EditorImageCropShape,
   EditorImageRunData,
 } from "@/core/model.js";
-import { parseLineDash } from "@/core/lineDash.js";
+import { parseOutlineLineStyle } from "../outlineLine.js";
 import { roundTo } from "@/utils/round.js";
 import {
   getAttributeValue,
@@ -204,12 +204,14 @@ function parseImageBorder(drawing: XmlElement): EditorImageBorder | undefined {
     if (width !== undefined) {
       border.widthPt = roundTo(width / EMU_PER_PT, 2);
     }
-    const dash = parseLineDash(
-      findElementDeep(el, "prstDash")?.getAttribute("val"),
-    );
-    if (dash) {
-      border.dash = dash;
+    const lineStyle = parseOutlineLineStyle(el);
+    if (lineStyle.cap) border.cap = lineStyle.cap;
+    if (lineStyle.join) border.join = lineStyle.join;
+    if (lineStyle.miterLimit !== undefined) {
+      border.miterLimit = lineStyle.miterLimit;
     }
+    if (lineStyle.dash) border.dash = lineStyle.dash;
+    if (lineStyle.customDash) border.customDash = lineStyle.customDash;
     return border;
   }
   return undefined;

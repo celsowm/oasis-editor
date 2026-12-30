@@ -171,6 +171,23 @@ describe("PDF export: picture border", () => {
     expect(content).toContain("[3.75 2.25] 0 d");
   });
 
+  it("emits outline cap, join, miter limit and custom dash for picture borders", async () => {
+    const content = await exportContent({
+      border: {
+        color: "#000000",
+        widthPt: 2,
+        cap: "round",
+        join: "bevel",
+        miterLimit: 4,
+        customDash: [{ dash: 2, space: 1 }],
+      },
+    });
+    expect(content).toContain("1 J");
+    expect(content).toContain("2 j");
+    expect(content).toContain("4 M");
+    expect(content).toContain("[4 2] 0 d");
+  });
+
   it("omits the dash operator for a solid border", async () => {
     const content = await exportContent({
       border: { color: "#000000", dash: "solid" },

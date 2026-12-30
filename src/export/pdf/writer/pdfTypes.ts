@@ -100,6 +100,9 @@ export interface OasisPdfRectOptions {
   lineWidth?: number;
   /** Stroke dash pattern, in points. Ignored without a `stroke`. */
   dashArray?: number[];
+  lineCap?: "flat" | "round" | "square";
+  lineJoin?: "miter" | "round" | "bevel";
+  miterLimit?: number;
 }
 
 export interface OasisPdfLineOptions {
@@ -131,6 +134,11 @@ export interface OasisPdfPathOptions {
   fill?: string;
   stroke?: string;
   lineWidth?: number;
+  /** Stroke dash pattern, in points. Ignored without a `stroke`. */
+  dashArray?: number[];
+  lineCap?: "flat" | "round" | "square";
+  lineJoin?: "miter" | "round" | "bevel";
+  miterLimit?: number;
 }
 
 export interface OasisPdfTextOptions {
