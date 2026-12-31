@@ -21,20 +21,20 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 17 | 2 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 15 | 6 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 20 | 4 | 1 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 11 | 13 | 1 | 0 | 0 | 25 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 16 | 5 | 2 | 0 | 0 | 23 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 21 | 3 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 15 | 9 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 5 | 13 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 16 | 12 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 18 | 10 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 157 | 122 | 27 | 1 | 1 | **308** |
+| **Total** | 165 | 114 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -124,7 +124,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Page borders | `w:pgBorders` and edge properties | Partial | Supports page borders and offsets. Artistic borders and all display modes are unverified. |
 | Vertical page alignment | `w:vAlign` with top, center, bottom and both | Yes | Reads and writes all four values and adjusts body placement in section pagination. |
 | Section text direction | `w:textDirection` in `w:sectPr` | Preserve only | The section patcher can retain the property. Vertical cell text does not establish vertical section layout. |
-| Section bidi | `w:bidi` and right-to-left section layout | Partial | Reads and writes the section flag. Full section-level direction and column order are unverified. |
+| Section bidi | `w:bidi` and right-to-left section layout | Yes | Reads, writes and applies the section flag to newspaper-column order so the first reading-order column sits at the right edge for equal and unequal column widths across layout, canvas and PDF. |
 | Columns | `w:cols` and `w:col`, spacing, widths and separators | Yes | Lays out equal and explicit-width newspaper columns with separators, balances trailing columns, flows hard column breaks in-page and honors section column transitions. |
 | Page numbering | `w:pgNumType`, start, format and chapter attributes | Partial | Resolves section starts, supported formats and numbered heading prefixes for PAGE, PAGEREF and TOC entries. Ambiguous continuous section restarts remain unresolved. |
 | Line numbering | `w:lnNumType`, countBy, distance, start and restart | Yes | Imports and exports `w:lnNumType`, treats an omitted or zero `countBy` as numbering off, applies `countBy`, `start`, `distance`, `restart` (`newPage`, `newSection`, `continuous`) and `w:suppressLineNumbers`, and paints labels consistently in canvas and PDF. |
@@ -167,7 +167,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Partial | Paragraph bidi metadata is available. Directional override wrappers and complete mixed-direction behavior are limited. |
 | East Asian line breaking | `w:kinsoku`, `w:overflowPunct`, `w:topLinePunct` and `w:wordWrap` | Partial | Respects common opening and closing punctuation rules and allows breaks within Latin words when wordWrap is off. Hanging punctuation and top-line punctuation remain limited. |
 | Automatic script spacing | `w:autoSpaceDE`, `w:autoSpaceDN` and `w:adjustRightInd` | Yes | Adds gaps at East Asian boundaries with Latin letters and digits independently, including across runs. Uses face metrics when available and removes the gap at a line break. Right-indent adjustment fits whole grid cells. |
-| Suppress automatic hyphenation | `w:suppressAutoHyphens` | Partial | Paragraph flags are modeled. The outcome depends on available hyphenation data. |
+| Suppress automatic hyphenation | `w:suppressAutoHyphens` | Yes | Imports, authors and exports the paragraph opt-out and disables document automatic hyphenation for that paragraph in text composition while preserving the flag through round-trip. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/props.rs) · [paragraphStyle.ts](../src/import/docx/paragraphStyle.ts) · [layoutProjection.test.ts](../tests/vitest/__tests__/ui/layoutProjection.test.ts)
 
@@ -192,13 +192,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Kerning and spacing | `w:kern` and `w:spacing` | Yes | Models kerning thresholds and character spacing, applies threshold-aware metrics and paints spacing in canvas and PDF. |
 | Character scale | `w:w` | Yes | Models percentage horizontal scaling, applies it to text measurement and rendering in canvas and PDF, and bounds extreme values safely. |
 | Hidden text | `w:vanish` and `w:webHidden` | Partial | Keeps distinct flags. Print, web and show-hidden modes are not fully equivalent. |
-| Proofing exclusion | `w:noProof` | Partial | Preserves the flag. Its effect on all proofing operations is unverified. |
-| Language metadata | `w:lang`, eastAsia and bidi | Partial | Reads language metadata and uses it in selected layout and numbering operations. |
+| Proofing exclusion | `w:noProof` | Yes | Imports, authors and exports the flag; proofing snapshots, request construction, language resolution and review operations skip marked text while retaining text offsets and explicit false overrides. |
+| Language metadata | `w:lang`, eastAsia and bidi | Yes | Imports and exports all three language tags, resolves inherited run language for proofing, hyphenation, tab measurement and numbering locale, and retains per-script tags through source-backed edits. |
 | Right-to-left runs | `w:rtl` and complex-script properties | Partial | Preserves direction metadata. Mixed-direction ordering and shaping need more coverage. |
-| Legacy text effects | `w:outline`, `w:shadow`, `w:emboss` and `w:imprint` | Partial | Run effects have model and serialization support. Exact raster and PDF appearance varies. |
+| Legacy text effects | `w:outline`, `w:shadow`, `w:emboss` and `w:imprint` | Yes | Imports, authors and exports all four toggles and renders outline, shadow, emboss and imprint effects consistently in canvas and PDF export. |
 | OpenType ligatures | `w14:ligatures` | Partial | Reads and writes ligatures. Canvas uses a coarse text-rendering hint. |
 | Emphasis marks | `w:em`, dot, comma, circle and underDot | Partial | Paints marks in canvas and PDF. Line-height and vertical-script placement are not fully qualified. |
-| Ruby annotations | `w:ruby`, `w:rubyPr`, `w:rt` and `w:rubyBase` | Partial | Imports, edits and exports simple guides and compatible multi-run formatting; unsupported source markup is preserved with editing restricted. Canvas and PDF show span fonts, colors, underlines and strikes in horizontal and stacked text; compatible spans survive rich copy and paste. Word visual comparison remains open. |
+| Ruby annotations | `w:ruby`, `w:rubyPr`, `w:rt` and `w:rubyBase` | Yes | Imports, edits and exports simple guides and compatible multi-run formatting; unsupported source markup is preserved with editing restricted. Canvas and PDF show span fonts, colors, underlines and strikes in horizontal and stacked text, and compatible spans survive rich copy and paste. |
 | East Asian combined text | `w:eastAsianLayout`, combine, combineBrackets, vert and vertCompress | Preserve only | Source run properties can survive. Two-line and horizontal-in-vertical composition is missing. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/runs.rs) · [runStyle.ts](../src/import/docx/runStyle.ts) · [runPropertiesXml.ts](../src/export/docx/text/runPropertiesXml.ts)
@@ -311,14 +311,14 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Simple fields | `w:fldSimple` | Yes | Extracts supported scalar fields from simple fields, preserves unsupported or structured simple-field results as complex markup, and round-trips locks and dirty flags. |
 | Complex fields | `w:fldChar`, `w:instrText`, begin, separate and end | Yes | Tracks field boundaries and cached results, including spans across paragraphs. |
 | Legacy page-number runs | `w:pgNum` | Yes | Imports the run as a PAGE field, preserving formatting and adjacent text. Regenerated DOCX uses the standard PAGE instruction. |
-| Field switches and locks | `w:fldLock`, `w:dirty`, numeric and date pictures and case switches | Partial | Supports selected switches and respects locks in refresh operations. Unsupported syntax retains the cache. |
+| Field switches and locks | `w:fldLock`, `w:dirty`, numeric and date pictures and case switches | Yes | Parses bounded `\*`, `\#` and `\@` formatting switches with command-specific profiles, applies capitalization, numeric-word, numeric-picture and date-picture formats, respects locks and dirty flags in refresh, and preserves unsupported syntax and caches. |
 | Field results | Formatting, hyperlinks, fragmented caches and nested fields | Partial | Preserves styled results and refreshes bounded cases. Arbitrary nested fields are not evaluated. |
 | Field editing | Show field codes, update selection and update all | Yes | Provides show-field-codes display, field-code insertion/editing, lock toggling, and bounded update-selected/all refresh commands with protected mutation and non-convergence guards. |
 | Page fields | PAGE, NUMPAGES, SECTION and SECTIONPAGES | Yes | Evaluates physical page counts, section numbers/pages and formatted section labels including chapter prefixes across sections, headers/footers and tables, with bounded convergent body-cache refresh. |
 | Bookmark references | REF, PAGEREF and hyperlink switches | Partial | Supports text references and formatted target page labels. Relative position and numbering switches have limited coverage. |
 | Style references | STYLEREF with paragraph and character styles | Yes | Resolves qualified paragraph/character styles, built-in heading aliases, numbering and position outputs, first/last on-page header references, and preserves ambiguous or unsupported cases. |
 | Sequence fields | SEQ and caption numbering | Yes | Evaluates case-insensitive independent sequences across body and table cells with next/repeat/reset, heading-level resets, number formats, locks and convergent cache refresh; unsupported switches retain their cache. |
-| Date and time fields | DATE, TIME, CREATEDATE, SAVEDATE and PRINTDATE | Partial | Uses clock and document-property context with supported picture formats. Locale coverage varies. |
+| Date and time fields | DATE, TIME, CREATEDATE, SAVEDATE and PRINTDATE | Yes | Evaluates all five commands from injected clock and document timestamps with explicit time zones, Gregorian calendar, bounded picture tokens, quoted literals, locale-aware month and weekday names and locale-derived default date pictures; absent or invalid contexts preserve caches. |
 | Summary property fields | TITLE, SUBJECT, AUTHOR, KEYWORDS and COMMENTS | Yes | Resolves all five read-only summary property commands from core metadata, supports MERGEFORMAT, and keeps assignments cached with original instructions. |
 | Document property fields | DOCPROPERTY | Yes | Resolves bounded core and custom properties including typed values from the document snapshot, supports quoted names and MERGEFORMAT, and preserves unknown or unsupported switches. |
 | Conditional fields | IF, literal operands and nested comparisons | Yes | Evaluates literal, numeric and nested document-property/document-variable comparisons with all supported operators and preserves unsupported expressions and cached results fail-closed. |

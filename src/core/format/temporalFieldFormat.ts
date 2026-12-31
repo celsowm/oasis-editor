@@ -65,7 +65,8 @@ export function supportsTemporalPicture(picture: string): boolean {
 }
 
 export interface TemporalFormattingOptions {
-  locale?: "en-US" | "pt-BR";
+  /** BCP 47 locale tag; month and weekday names use Intl data. */
+  locale?: string;
   timeZone?: string;
 }
 export function formatTemporalPicture(

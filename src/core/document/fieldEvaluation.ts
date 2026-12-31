@@ -10,6 +10,14 @@ import {
   supportsTemporalPicture,
   type TemporalFormattingOptions,
 } from "@/core/format/temporalFieldFormat.js";
+import {
+  applyStarFormat,
+  formatNumericPicture,
+} from "@/core/format/fieldResultFormat.js";
+import {
+  parseFieldFormatSwitches,
+  type FieldFormatSwitches,
+} from "@/ooxml/word/fieldFormatSwitches.js";
 import type { FieldStorySpan } from "./fieldStoryGraph.js";
 import { resolveDocumentVariable } from "@/ooxml/word/documentVariables.js";
 import {
@@ -41,7 +49,7 @@ export interface NestedConditionalField {
   whenTrue: string;
   whenFalse: string;
 }
-export type EvaluatableField =
+export type EvaluatableField = (
   | SequenceField
   | NestedConditionalField
   | { type: TemporalFieldCommand; temporal: true; picture?: string }
@@ -69,7 +77,8 @@ export type EvaluatableField =
       target?: string;
       location?: string;
       tooltip?: string;
-    };
+    }
+) & { formatSwitches?: FieldFormatSwitches };
 
 export type FieldDependency =
   | { kind: "page" | "document-pages" | "section" | "section-pages" }
@@ -87,6 +96,8 @@ export type FieldDependency =
  * when it has positively established that the target does not exist. */
 export interface FieldEvaluationContext {
   temporal?: TemporalFieldContext;
+  /** `w:decimalSymbol`: numeric-picture decimal separator. */
+  decimalSymbol?: string;
   documentVariables?: Readonly<Record<string, string>>;
   documentProperties?: Readonly<DocumentPropertyValues>;
   /** Precomputed value for this exact SEQ occurrence, never a mutable counter. */
@@ -183,35 +194,37 @@ export function compileFieldInstruction(
 ): EvaluatableField | undefined {
   const parsed = parseFieldInstruction(raw);
   if (parsed.error || !parsed.command) return undefined;
-  const args = parsed.tokens.slice(1);
+  const formatResult = parseFieldFormatSwitches(
+    parsed.tokens.slice(1),
+    parsed.command,
+  );
+  if (!formatResult) return undefined;
+  const switches = formatResult.switches;
+  const args = formatResult.remaining;
+  const withFormat = <T extends object>(field: T): EvaluatableField =>
+    (Object.keys(switches).length > 0
+      ? { ...field, formatSwitches: switches }
+      : field) as EvaluatableField;
   if (
     parsed.command === "DOCPROPERTY" ||
     summaryProperties.has(parsed.command)
   ) {
     const summary = parsed.command !== "DOCPROPERTY";
-    const switches = summary ? args : args.slice(1);
+    const trailing = summary ? args : args.slice(1);
     const name = summary ? parsed.command : args[0]?.value;
     if (
       !name ||
       (!summary && args[0]?.kind !== "word" && args[0]?.kind !== "quoted") ||
       name.length > 128 ||
-      !/^[\p{L}][\p{L}\p{N}_ .-]*$/u.test(name)
+      !/^[\p{L}][\p{L}\p{N}_ .-]*$/u.test(name) ||
+      trailing.length !== 0
     )
       return undefined;
-    if (
-      switches.length !== 0 &&
-      (switches.length !== 2 ||
-        switches[0]?.kind !== "switch" ||
-        switches[0].value !== "*" ||
-        switches[1]?.kind !== "word" ||
-        switches[1].value !== "MERGEFORMAT")
-    )
-      return undefined;
-    return {
+    return withFormat({
       type: "DOCPROPERTY",
       name,
       ...(summary ? { coreOnly: true } : {}),
-    };
+    });
   }
   if (parsed.command === "DOCVARIABLE") {
     if (
@@ -226,7 +239,7 @@ export function compileFieldInstruction(
       !/^[\p{L}][\p{L}\p{N}_ .-]*$/u.test(name)
     )
       return undefined;
-    return { type: "DOCVARIABLE", name };
+    return withFormat({ type: "DOCVARIABLE", name });
   }
   if (parsed.command === "IF") {
     // No nested evaluation, dereferencing or expansion of field code.
@@ -265,7 +278,7 @@ export function compileFieldInstruction(
     )
       return undefined;
     if (!numeric && op.value !== "=" && op.value !== "<>") return undefined;
-    return {
+    return withFormat({
       type: "IF",
       left: left.value,
       right: right.value,
@@ -273,7 +286,7 @@ export function compileFieldInstruction(
       whenTrue: yes.value,
       whenFalse: no.value,
       numeric,
-    };
+    });
   }
   if (parsed.command === "STYLEREF") {
     const name = args[0];
@@ -298,9 +311,11 @@ export function compileFieldInstruction(
         output = name === "n" ? "number" : "position";
       } else return undefined;
     }
-    return output
-      ? { type: "STYLEREF", style: name.value, lastOnPage, output }
-      : { type: "STYLEREF", style: name.value, lastOnPage };
+    return withFormat(
+      output
+        ? { type: "STYLEREF", style: name.value, lastOnPage, output }
+        : { type: "STYLEREF", style: name.value, lastOnPage },
+    );
   }
   if (parsed.command === "SEQ") {
     const identifier = args[0];
@@ -342,47 +357,37 @@ export function compileFieldInstruction(
         if (value?.kind !== "word" || !/^[1-9]$/.test(value.value))
           return undefined;
         field.headingLevel = Number(value.value);
-      } else if (name === "*") {
-        const value = args[++i];
-        if (value?.kind !== "word") return undefined;
-        const format =
-          value.value.toUpperCase() === "ARABIC"
-            ? "decimal"
-            : pageNumberFormatFromSwitch(value.value);
-        if (!format) return undefined;
-        field.format = format;
       } else return undefined;
     }
     // Combined reset/repeat and chapter reset semantics are not qualified.
     if (field.headingLevel !== undefined && field.operation !== "next")
       return undefined;
-    return field;
+    const pageFormat = switches.capitalization
+      ? pageNumberFormatFromSwitch(switches.capitalization)
+      : undefined;
+    return withFormat({
+      ...field,
+      ...(pageFormat ? { format: pageFormat } : {}),
+    });
   }
   if (temporalCommands.has(parsed.command)) {
     const type = parsed.command as TemporalFieldCommand;
-    if (!args.length) return { type, temporal: true };
-    if (
-      args.length !== 2 ||
-      args[0]?.kind !== "switch" ||
-      args[0].value !== "@" ||
-      args[1]?.kind !== "quoted" ||
-      !supportsTemporalPicture(args[1].value)
-    )
+    if (args.length !== 0) return undefined;
+    if (switches.datePicture && !supportsTemporalPicture(switches.datePicture))
       return undefined;
-    return { type, temporal: true, picture: args[1].value };
+    return withFormat({
+      type,
+      temporal: true,
+      ...(switches.datePicture ? { picture: switches.datePicture } : {}),
+    });
   }
   if (numericCommands.has(parsed.command)) {
     const type = parsed.command as NumericFieldCommand;
-    if (args.length === 0) return { type };
-    if (
-      args.length !== 2 ||
-      args[0]?.kind !== "switch" ||
-      args[0].value !== "*" ||
-      args[1]?.kind !== "word"
-    )
-      return undefined;
-    const format = pageNumberFormatFromSwitch(args[1].value);
-    return format ? { type, format } : undefined;
+    if (args.length !== 0) return undefined;
+    const format = switches.capitalization
+      ? pageNumberFormatFromSwitch(switches.capitalization)
+      : undefined;
+    return withFormat({ type, ...(format ? { format } : {}) });
   }
   if (parsed.command === "HYPERLINK") {
     const targetToken =
@@ -441,9 +446,11 @@ export function compileFieldInstruction(
       args[1].value.toLowerCase() === "h";
     if (args.length !== 1 && !hyperlink) return undefined;
     const type = parsed.command as ReferenceFieldCommand;
-    return hyperlink
-      ? { type, bookmark: target.value, hyperlink: true }
-      : { type, bookmark: target.value };
+    return withFormat(
+      hyperlink
+        ? { type, bookmark: target.value, hyperlink: true }
+        : { type, bookmark: target.value },
+    );
   }
   return undefined;
 }
@@ -465,6 +472,62 @@ function validNumber(value: number | undefined): value is number {
     value >= 1 &&
     value <= 1_000_000
   );
+}
+
+function applyFieldFormatting(
+  text: string,
+  switches: FieldFormatSwitches | undefined,
+  numericValue?: number,
+  decimalSymbol?: string,
+): string | undefined {
+  if (!switches) return text;
+  let result = text;
+  if (switches.numericPicture !== undefined) {
+    const value =
+      numericValue !== undefined
+        ? numericValue
+        : /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(result)
+          ? Number(result)
+          : undefined;
+    if (value === undefined || !Number.isFinite(value)) return undefined;
+    const formatted = formatNumericPicture(
+      value,
+      switches.numericPicture,
+      decimalSymbol,
+    );
+    if (formatted === undefined) return undefined;
+    result = formatted;
+  }
+  if (switches.capitalization) {
+    const formatted = applyStarFormat(result, switches.capitalization);
+    if (formatted === undefined) return undefined;
+    result = formatted;
+  }
+  return result;
+}
+
+function defaultDatePicture(locale: string | undefined): string {
+  if (!locale || locale === "en-US") return "M/d/yyyy";
+  if (locale === "pt-BR") return "dd/MM/yyyy";
+  try {
+    const parts = new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      timeZone: "UTC",
+    }).formatToParts(new Date(0));
+    const picture = parts
+      .map((part) => {
+        if (part.type === "year") return "yyyy";
+        if (part.type === "month") return "MM";
+        if (part.type === "day") return "dd";
+        return part.value;
+      })
+      .join("");
+    return supportsTemporalPicture(picture) ? picture : "M/d/yyyy";
+  } catch {
+    return "M/d/yyyy";
+  }
 }
 
 export function evaluateField(
@@ -530,11 +593,15 @@ export function evaluateField(
         match = typeof a === "number" && typeof b === "number" && a >= b;
         break;
     }
-    return {
-      status: "resolved",
-      text: match ? field.whenTrue : field.whenFalse,
-      dependencies,
-    };
+    const formatted = applyFieldFormatting(
+      match ? field.whenTrue : field.whenFalse,
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
   }
   if (field.type === "DOCPROPERTY") {
     const dependencies: FieldDependency[] = [
@@ -546,9 +613,17 @@ export function evaluateField(
         : context.documentProperties,
       field.name,
     );
-    return value === undefined
-      ? preserved(cachedText, "unresolved", dependencies)
-      : { status: "resolved", text: value, dependencies };
+    if (value === undefined)
+      return preserved(cachedText, "unresolved", dependencies);
+    const formatted = applyFieldFormatting(
+      value,
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
   }
   if (field.type === "DOCVARIABLE") {
     const dependencies: FieldDependency[] = [
@@ -558,9 +633,17 @@ export function evaluateField(
       context.documentVariables,
       field.name,
     );
-    return value === undefined
-      ? preserved(cachedText, "unresolved", dependencies)
-      : { status: "resolved", text: value, dependencies };
+    if (value === undefined)
+      return preserved(cachedText, "unresolved", dependencies);
+    const formatted = applyFieldFormatting(
+      value,
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
   }
   if (field.type === "IF") {
     const dependency: FieldDependency[] = [{ kind: "literal-condition" }];
@@ -587,11 +670,15 @@ export function evaluateField(
         match = typeof a === "number" && typeof b === "number" && a >= b;
         break;
     }
-    return {
-      status: "resolved",
-      text: match ? field.whenTrue : field.whenFalse,
-      dependencies: dependency,
-    };
+    const formatted = applyFieldFormatting(
+      match ? field.whenTrue : field.whenFalse,
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependency)
+      : { status: "resolved", text: formatted, dependencies: dependency };
   }
   if (field.type === "STYLEREF") {
     const dependencies: FieldDependency[] = [
@@ -602,9 +689,17 @@ export function evaluateField(
       field.lastOnPage,
       field.output ?? "text",
     );
-    return typeof result === "string" && result.length > 0
-      ? { status: "resolved", text: result, dependencies }
-      : preserved(cachedText, "unresolved", dependencies);
+    if (typeof result !== "string" || result.length === 0)
+      return preserved(cachedText, "unresolved", dependencies);
+    const formatted = applyFieldFormatting(
+      result,
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
   }
   if (field.type === "SEQ") {
     const dependencies: FieldDependency[] = [
@@ -612,11 +707,17 @@ export function evaluateField(
     ];
     if (!validNumber(context.sequenceValue))
       return preserved(cachedText, "unresolved", dependencies);
-    return {
-      status: "resolved",
-      text: formatPageNumber(context.sequenceValue, field.format),
-      dependencies,
-    };
+    const formatted = field.formatSwitches
+      ? applyFieldFormatting(
+          String(context.sequenceValue),
+          field.formatSwitches,
+          context.sequenceValue,
+          context.decimalSymbol,
+        )
+      : formatPageNumber(context.sequenceValue, field.format);
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
   }
   if ("temporal" in field) {
     const entry = temporalRegistry[field.type];
@@ -628,15 +729,21 @@ export function evaluateField(
       field.picture ??
       (field.type === "TIME"
         ? "HH:mm"
-        : context.temporal?.locale === "pt-BR"
-          ? "dd/MM/yyyy"
-          : "M/d/yyyy");
+        : defaultDatePicture(context.temporal?.locale));
     if (!supportsTemporalPicture(picture))
       return preserved(cachedText, "unsupported", dependencies);
     const text = formatTemporalPicture(value, picture, context.temporal);
-    return text === undefined
-      ? preserved(cachedText, "unresolved", dependencies)
-      : { status: "resolved", text, dependencies };
+    if (text === undefined)
+      return preserved(cachedText, "unresolved", dependencies);
+    const formatted = applyFieldFormatting(
+      text,
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
   }
   if ("bookmark" in field) {
     const dependencies: FieldDependency[] = [
@@ -657,10 +764,26 @@ export function evaluateField(
         dependencies,
       };
     if (typeof value === "string") {
-      return { status: "resolved", text: value, dependencies };
+      const formatted = applyFieldFormatting(
+        value,
+        field.formatSwitches,
+        undefined,
+        context.decimalSymbol,
+      );
+      return formatted === undefined
+        ? preserved(cachedText, "unsupported", dependencies)
+        : { status: "resolved", text: formatted, dependencies };
     }
     if (typeof value === "number" && validNumber(value)) {
-      return { status: "resolved", text: String(value), dependencies };
+      const formatted = applyFieldFormatting(
+        String(value),
+        field.formatSwitches,
+        value,
+        context.decimalSymbol,
+      );
+      return formatted === undefined
+        ? preserved(cachedText, "unsupported", dependencies)
+        : { status: "resolved", text: formatted, dependencies };
     }
     return preserved(cachedText, "unresolved", dependencies);
   }
@@ -682,19 +805,38 @@ export function evaluateField(
   const dependencies: FieldDependency[] = [
     { kind: entry.dependency } as FieldDependency,
   ];
-  if (field.type === "PAGE" && !field.format && "pageLabel" in context) {
-    return context.pageLabel === undefined
-      ? preserved(cachedText, "unresolved", dependencies)
-      : { status: "resolved", text: String(context.pageLabel), dependencies };
+  if (
+    field.type === "PAGE" &&
+    !field.format &&
+    !field.formatSwitches?.numericPicture &&
+    "pageLabel" in context
+  ) {
+    if (context.pageLabel === undefined)
+      return preserved(cachedText, "unresolved", dependencies);
+    const formatted = applyFieldFormatting(
+      String(context.pageLabel),
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
   }
   const value = context[entry.key];
   if (!validNumber(value))
     return preserved(cachedText, "unresolved", dependencies);
-  return {
-    status: "resolved",
-    text: formatPageNumber(value, field.format),
-    dependencies,
-  };
+  const formatted = field.formatSwitches
+    ? applyFieldFormatting(
+        String(value),
+        field.formatSwitches,
+        value,
+        context.decimalSymbol,
+      )
+    : formatPageNumber(value, field.format);
+  return formatted === undefined
+    ? preserved(cachedText, "unsupported", dependencies)
+    : { status: "resolved", text: formatted, dependencies };
 }
 
 export function evaluateFieldInstruction(

@@ -16,7 +16,10 @@ export function getDocumentSectionsCanonical(
   if (document.sections && document.sections.length > 0) {
     return document.sections.map((section) => ({
       ...section,
-      pageSettings: normalizePageSettings(section.pageSettings),
+      pageSettings: {
+        ...normalizePageSettings(section.pageSettings),
+        ...(section.bidi ? { bidi: true } : {}),
+      },
     }));
   }
 

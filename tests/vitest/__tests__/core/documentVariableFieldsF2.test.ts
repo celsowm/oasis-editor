@@ -39,7 +39,11 @@ describe("F2A DOCVARIABLE snapshot",()=>{
    .toMatchObject({status:"resolved",text:"Yes",dependencies:[{kind:"document-variable",name:"case name"}]});
   expect(evaluateFieldInstruction("DOCVARIABLE Missing",{documentVariables:{Case:"Yes"}},"old"))
    .toMatchObject({status:"preserved",reason:"unresolved",text:"old"});
-  for(const raw of ['DOCVARIABLE','DOCVARIABLE Case \\* MERGEFORMAT','DOCVARIABLE Case extra']){
+  expect(evaluateFieldInstruction('DOCVARIABLE Case \\* MERGEFORMAT',{documentVariables:{Case:"Yes"}},"old"))
+   .toMatchObject({status:"resolved",text:"Yes"});
+  expect(evaluateFieldInstruction('DOCVARIABLE Case \\* Upper',{documentVariables:{Case:"Yes"}},"old"))
+   .toMatchObject({status:"resolved",text:"YES"});
+  for(const raw of ['DOCVARIABLE','DOCVARIABLE Case extra','DOCVARIABLE Case \\* Unknown']){
     expect(compileFieldInstruction(raw)).toBeUndefined();
   }
   expect(resolveDocumentVariable({Case:"1",case:"2"},"Case")).toBeUndefined();

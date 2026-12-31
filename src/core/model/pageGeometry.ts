@@ -53,6 +53,7 @@ export function normalizePageSettings(
       gutter: pageSettings.margins.gutter,
     },
     ...(pageSettings.columns ? { columns: pageSettings.columns } : {}),
+    ...(pageSettings.bidi ? { bidi: true } : {}),
   };
 }
 
@@ -150,7 +151,9 @@ export function getPageColumnRects(
       rects.push({ left: cursor, width });
       cursor += width + (col?.space ?? columns.space);
     }
-    return rects;
+    return pageSettings.bidi
+      ? reverseColumnRects(rects, contentLeft, contentWidth)
+      : rects;
   }
 
   const space = columns.space;
@@ -162,7 +165,20 @@ export function getPageColumnRects(
   for (let i = 0; i < count; i += 1) {
     rects.push({ left: contentLeft + i * (colWidth + space), width: colWidth });
   }
-  return rects;
+  return pageSettings.bidi
+    ? reverseColumnRects(rects, contentLeft, contentWidth)
+    : rects;
+}
+
+function reverseColumnRects(
+  rects: PageColumnRect[],
+  contentLeft: number,
+  contentWidth: number,
+): PageColumnRect[] {
+  return rects.map((rect) => ({
+    ...rect,
+    left: contentLeft + contentWidth - (rect.left - contentLeft) - rect.width,
+  }));
 }
 
 function clampPageOffset(value: number, limit: number): number {

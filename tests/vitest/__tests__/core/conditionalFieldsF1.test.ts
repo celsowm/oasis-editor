@@ -19,6 +19,8 @@ describe("F1 bounded literal IF",()=>{
   ['IF "PAGE" = 1 "yes" "no"',"no"],
   ['IF "Alpha" <> "Beta" "different" "same"',"different"],
   ['IF 2 = 2 "" "fallback"',""] ,
+  ['IF 2 > 1 "yes" "no" \\* MERGEFORMAT',"yes"],
+  ['IF 2 > 1 "yes" "no" \\* Upper',"YES"],
  ])("evaluates literal condition %s", (raw,expected)=>{
   expect(evaluateFieldInstruction(raw,{},"cached")).toMatchObject({status:"resolved",text:expected,dependencies:[{kind:"literal-condition"}]});
  });
@@ -27,7 +29,6 @@ describe("F1 bounded literal IF",()=>{
   'IF { PAGE } = 1 "yes" "no"',
   'IF 1 > 0 PAGE "no"',
   'IF "A" > "B" "yes" "no"',
-  'IF 1 = 1 "yes" "no" \\* MERGEFORMAT',
   'IF 1 = 1 "yes"',
   'IF 1 = 1 "line\nbreak" "no"',
   'IF 1 = 1 "yes" "no" extra',

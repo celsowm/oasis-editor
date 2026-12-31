@@ -23,9 +23,14 @@ describe("temporal OOXML fields",()=>{
     expect(evaluateFieldInstruction("DATE",context,"old",true).text).toBe("old");
     expect(evaluateFieldInstruction("TIME",{temporal:{now:NaN}},"old").text).toBe("old");
     expect(evaluateFieldInstruction("TIME",{temporal:{now,timeZone:"Not/AZone"}},"old").text).toBe("old");
-    for(const raw of ['DATE \\@ "yyyyy"', 'TIME \\@ "HH:mm q"', 'DATE \\@ "d \'bad"', 'DATE \\* MERGEFORMAT']){
+    for(const raw of ['DATE \\@ "yyyyy"', 'TIME \\@ "HH:mm q"', 'DATE \\@ "d \'bad"', 'DATE \\* Unknown']){
       expect(evaluateFieldInstruction(raw,context,"old")).toMatchObject({status:"preserved",text:"old"});
     }
+    expect(evaluateFieldInstruction('DATE \\* MERGEFORMAT',context,"old")).toMatchObject({status:"resolved",text:"09/11/2026"});
+    expect(evaluateFieldInstruction('DATE \\* Upper',context,"old")).toMatchObject({status:"resolved",text:"09/11/2026"});
+    expect(evaluateFieldInstruction('DATE \\@ "d. MMMM yyyy"',{temporal:{...temporal,locale:"de-DE"}},"old").text).toBe("8. November 2026");
+    expect(evaluateFieldInstruction('DATE',{temporal:{...temporal,locale:"de-DE"}},"old").text).toBe("08.11.2026");
+    expect(evaluateFieldInstruction('DATE',{temporal:{...temporal,locale:"not a locale"}},"old")).toMatchObject({status:"preserved",reason:"unresolved",text:"old"});
   });
   it("uses one instant for explicit refresh and preserves locked and absent metadata",()=>{
     const p:EditorParagraphNode={id:"p",type:"paragraph",runs:[{id:"date",kind:"field",field:{type:"DATE",dateFormat:"dd/MM/yyyy"},text:"1"}]};

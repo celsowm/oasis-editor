@@ -395,6 +395,7 @@ export function createDocumentFieldContext(
   function forPage(pageIndex: number): FieldEvaluationContext {
     const fact = facts.get(pageIndex);
     return {
+      decimalSymbol: document.settings?.decimalSymbol,
       pageNumber: fact?.displayNumber,
       pageLabel: fact?.label,
       bookmarkPageLabel,
@@ -416,6 +417,7 @@ export function createDocumentFieldContext(
     const context =
       index === undefined
         ? {
+            decimalSymbol: document.settings?.decimalSymbol,
             totalPages:
               layout && simpleSections && validPageOrder
                 ? pages.length

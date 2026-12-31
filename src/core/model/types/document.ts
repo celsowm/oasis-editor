@@ -59,6 +59,8 @@ export interface EditorPageSettings {
   orientation?: "portrait" | "landscape";
   margins: EditorPageMargins;
   columns?: EditorColumnsSettings;
+  /** Section-level right-to-left direction (`w:bidi`): columns run right to left. */
+  bidi?: boolean;
 }
 
 /** Document-wide visual design selected from the Design ribbon. */

@@ -43,19 +43,27 @@ export interface FieldFormatSwitchProfile {
 export const FIELD_FORMAT_SWITCH_PROFILES: Readonly<
   Record<string, FieldFormatSwitchProfile>
 > = {
-  PAGE: { text: true, number: true, arabicDash: true },
-  NUMPAGES: { text: true, number: true },
-  SECTION: { text: true, number: true },
-  SECTIONPAGES: { text: true, number: true },
+  PAGE: { text: true, number: true, arabicDash: true, numericPicture: true },
+  NUMPAGES: { text: true, number: true, numericPicture: true },
+  SECTION: { text: true, number: true, numericPicture: true },
+  SECTIONPAGES: { text: true, number: true, numericPicture: true },
   DATE: { text: true, datePicture: true },
   TIME: { text: true, datePicture: true },
   CREATEDATE: { text: true, datePicture: true },
   SAVEDATE: { text: true, datePicture: true },
   PRINTDATE: { text: true, datePicture: true },
   REF: { text: true, numericPicture: true },
-  PAGEREF: { text: true },
+  PAGEREF: { text: true, number: true, numericPicture: true },
   SEQ: { text: true, number: true },
   IF: { text: true },
+  DOCPROPERTY: { text: true },
+  DOCVARIABLE: { text: true },
+  STYLEREF: { text: true },
+  TITLE: { text: true },
+  SUBJECT: { text: true },
+  AUTHOR: { text: true },
+  KEYWORDS: { text: true },
+  COMMENTS: { text: true },
   MERGEFIELD: { text: true },
   COMPARE: { text: true },
 };
@@ -87,6 +95,7 @@ const numberNames: ReadonlySet<string> = new Set([
   "alphabetic",
   "ALPHABETIC",
   "Arabic",
+  "ARABIC",
   "CardText",
   "DollarText",
   "Hex",
@@ -145,7 +154,9 @@ export function parseFormatSwitchesFromTokens(
       } else if (numberNames.has(name)) {
         if (!profile.number || seen.has("number")) return undefined;
         seen.add("number");
-        switches.capitalization = name as NumberFormatSwitch;
+        switches.capitalization = (
+          name === "ARABIC" ? "Arabic" : name
+        ) as NumberFormatSwitch;
       } else if (name === "ArabicDash") {
         if (!profile.arabicDash || seen.has("number")) return undefined;
         seen.add("number");
