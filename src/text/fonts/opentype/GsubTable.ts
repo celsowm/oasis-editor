@@ -13,16 +13,16 @@ import {
 } from "@/text/fonts/opentype/otLayoutCommon.js";
 
 /**
- * Minimal OpenType GSUB (glyph substitution) parser + apply engine, scoped to the
- * Latin font features the editor exposes: ligatures (liga/dlig/hlig), figure
- * style (lnum/onum/pnum/tnum), stylistic sets (ss01–ss20), and contextual
- * alternates (calt).
+ * Minimal OpenType GSUB (glyph substitution) parser + apply engine, supporting
+ * the Latin font features the editor exposes (ligatures, figure styles,
+ * stylistic sets, contextual alternates) and Arabic contextual joining forms
+ * (`isol`/`init`/`medi`/`fina`, required ligatures).
  *
  * It parses ScriptList/FeatureList/LookupList (the first two via the shared
  * {@link otLayoutCommon}) and the substitution lookup types those features use —
  * single (1), multiple (2), alternate (3), ligature (4), chaining contextual (6),
- * and extension (7). Positioning (GPOS — see {@link ./GposTable}), complex-script
- * shaping, and lookup-flag glyph skipping are intentionally out of scope.
+ * and extension (7). Positioning (GPOS — see {@link ./GposTable}) and lookup-flag
+ * glyph skipping are intentionally out of scope.
  *
  * Parsing is defensive: any malformed offset or unsupported construct is skipped
  * (the feature simply doesn't apply) rather than throwing, so a broken GSUB can
@@ -522,6 +522,28 @@ export class GsubTable {
       if (advance !== null) return advance;
     }
     return null;
+  }
+
+  /**
+   * Applies every lookup for one feature at a single buffer position. Used by
+   * script shapers that select a feature per glyph (Arabic joining forms).
+   * Returns the resulting glyph advance when any lookup applied, else null.
+   */
+  applyFeatureAt(
+    featureTag: string,
+    glyphs: ShapingGlyph[],
+    pos: number,
+  ): number | null {
+    const lookupIndices = this.collectLookupIndices([featureTag]);
+    let applied: number | null = null;
+    for (const lookupIndex of lookupIndices) {
+      const advance = this.applyLookupIndexAt(lookupIndex, glyphs, pos);
+      if (advance !== null) {
+        applied = advance;
+        if (advance > 1) break;
+      }
+    }
+    return applied;
   }
 
   /** Applies the lookups for the given features across the whole buffer. */

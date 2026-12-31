@@ -10,6 +10,10 @@ import {
   type ShapingGlyph,
 } from "@/text/fonts/opentype/GsubTable.js";
 import { GposTable } from "@/text/fonts/opentype/GposTable.js";
+import {
+  arabicFormsForText,
+  isArabicShapingChar,
+} from "@/text/fonts/opentype/arabicShaping.js";
 
 /** Feature tags routed to GPOS positioning; everything else drives GSUB. */
 const GPOS_FEATURE_TAGS = new Set(["kern"]);
@@ -55,9 +59,33 @@ export class OpenTypeLayouter implements TextLayouter {
     return this.gsub !== null || this.gpos !== null;
   }
 
-  layout(text: string, features?: readonly string[]): GlyphRun {
+  private shapeArabic(buffer: ShapingGlyph[], chars: readonly string[]): void {
+    if (!this.gsub) return;
+    const forms = arabicFormsForText(chars);
+    if (this.gsub.hasAnyFeature(["ccmp"])) {
+      this.gsub.shape(buffer, ["ccmp"]);
+    }
+    if (buffer.length !== chars.length) return;
+    for (let index = 0; index < chars.length; index += 1) {
+      const form = forms[index];
+      if (!form) continue;
+      if (this.gsub.hasAnyFeature([form])) {
+        this.gsub.applyFeatureAt(form, buffer, index);
+      }
+    }
+    if (this.gsub.hasAnyFeature(["rlig"])) {
+      this.gsub.shape(buffer, ["rlig"]);
+    }
+  }
+
+  layout(
+    text: string,
+    features?: readonly string[],
+    options?: { rtl?: boolean },
+  ): GlyphRun {
     const buffer: ShapingGlyph[] = [];
-    for (const char of text) {
+    const chars = Array.from(text);
+    for (const char of chars) {
       const codePoint = char.codePointAt(0) ?? 0xfffd;
       const glyphId = this.font.glyphForCodePoint(codePoint);
       buffer.push({
@@ -71,6 +99,9 @@ export class OpenTypeLayouter implements TextLayouter {
     const gposTags =
       features?.filter((tag): boolean => GPOS_FEATURE_TAGS.has(tag)) ?? [];
 
+    if (this.gsub && chars.some(isArabicShapingChar)) {
+      this.shapeArabic(buffer, chars);
+    }
     if (this.gsub && gsubTags.length > 0) {
       this.gsub.shape(buffer, gsubTags);
     }
@@ -84,6 +115,11 @@ export class OpenTypeLayouter implements TextLayouter {
         advances,
         gposTags,
       );
+    }
+
+    if (options?.rtl) {
+      buffer.reverse();
+      advances.reverse();
     }
 
     const glyphs: GlyphInfo[] = [];

@@ -167,6 +167,8 @@ export interface OasisPdfTextOptions {
    * Unicode font (e.g. `["liga", "onum", "ss01"]`). Ignored by base-14 fonts.
    */
   fontFeatures?: readonly string[];
+  /** Right-to-left run: shape logical text and emit glyphs in visual order. */
+  rtl?: boolean;
   /**
    * Resource name of an axial-gradient shading (from `registerAxialGradient`).
    * When set, the glyphs are used as a clip path and the gradient is painted

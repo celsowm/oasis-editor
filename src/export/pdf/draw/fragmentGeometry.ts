@@ -9,6 +9,7 @@ export interface FragmentSlot {
   char: string;
   left: number;
   offset: number;
+  bidiLevel?: number;
 }
 
 export function resolveFragmentSlots(
@@ -34,6 +35,7 @@ export function resolveFragmentSlots(
       char: slot.mirrored ? mirrorBidiChar(char.char, 1) : char.char,
       left: slot.left + (slot.glyphOffset ?? 0),
       offset: char.paragraphOffset,
+      ...(slot.bidiLevel !== undefined ? { bidiLevel: slot.bidiLevel } : {}),
     });
   }
   return result;

@@ -43,6 +43,8 @@ export interface EditorCaretSlot {
   glyphOffset?: number;
   /** Mirror this glyph when it is a paired bracket at an odd bidi level. */
   mirrored?: boolean;
+  /** Resolved bidi embedding level for this character slot. */
+  bidiLevel?: number;
   top: number;
   height: number;
   /** Content-space typographic metrics for caret geometry (CARET-02/2.1). */

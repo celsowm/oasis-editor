@@ -218,11 +218,13 @@ function applyBidiLineVisualOrder(
     const startLeft = line.slots[0]?.left ?? 0;
     const leftByOffset = new Map<number, number>();
     const mirrorByOffset = new Map<number, boolean>();
+    const levelByOffset = new Map<number, number>();
     let cursor = startLeft;
     for (const clusterIndex of order) {
       const cluster = clusters[clusterIndex]!;
       for (let offset = cluster.start; offset < cluster.end; offset += 1) {
         leftByOffset.set(offset, cursor);
+        levelByOffset.set(offset, cluster.level);
       }
       if (mirrorBidiChar(cluster.char, cluster.level) !== cluster.char) {
         mirrorByOffset.set(cluster.start, true);
@@ -239,9 +241,11 @@ function applyBidiLineVisualOrder(
         }
         const left = leftByOffset.get(slot.offset);
         if (left === undefined) return slot;
+        const level = levelByOffset.get(slot.offset);
         return {
           ...slot,
           left,
+          ...(level !== undefined ? { bidiLevel: level } : {}),
           ...(mirrorByOffset.get(slot.offset) ? { mirrored: true } : {}),
         };
       }),

@@ -82,6 +82,7 @@ import {
   emitTextChunk,
   groupSlotChunksByWhitespace,
   groupSlotChunksByOffsetGaps,
+  groupSlotChunksByBidiLevel,
   type TextChunkCtx,
 } from "./fragment/pdfTextChunks.js";
 
@@ -277,8 +278,10 @@ function emitFragmentGlyphs(
   fragment: EditorLayoutFragment,
   paragraphAlign: string,
 ): void {
-  const chunks =
-    line.positionedText || chars.some(({ char }) => isCjkCharacter(char))
+  const hasBidiLevels = chars.some(({ bidiLevel }) => bidiLevel !== undefined);
+  const chunks = hasBidiLevels
+    ? groupSlotChunksByBidiLevel(chars)
+    : line.positionedText || chars.some(({ char }) => isCjkCharacter(char))
       ? chars.map((char) => [char])
       : paragraphAlign === "justify"
         ? groupSlotChunksByWhitespace(chars)
@@ -312,6 +315,10 @@ function emitFragmentGlyphs(
           bold: segmentStyles.bold,
           italic: segmentStyles.italic,
         });
+        const rtl = (segment[0]!.bidiLevel ?? 0) % 2 === 1;
+        const left = rtl
+          ? Math.min(...segment.map((char) => char.left))
+          : segment[0]!.left;
         emitTextChunk(
           {
             ...chunkCtx,
@@ -336,9 +343,10 @@ function emitFragmentGlyphs(
                 segmentStyles,
                 baseFontSizePt,
               ),
+              ...(rtl ? { rtl: true } : {}),
             },
           },
-          originX + segment[0]!.left,
+          originX + left,
           text,
         );
       }

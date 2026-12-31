@@ -23,6 +23,7 @@ export interface TextChunkCtx {
     characterSpacing: number;
     horizontalScale: number;
     fontFeatures: string[];
+    rtl?: boolean;
   };
 }
 
@@ -148,6 +149,27 @@ export function emitTextChunk(
             opacity: fillOpacity,
           }),
   });
+}
+
+export function groupSlotChunksByBidiLevel(
+  chars: FragmentSlot[],
+): FragmentSlot[][] {
+  const chunks: FragmentSlot[][] = [];
+  let current: FragmentSlot[] = [];
+  for (const char of chars) {
+    const previous = current[current.length - 1];
+    if (
+      previous &&
+      (previous.bidiLevel !== char.bidiLevel ||
+        char.offset !== previous.offset + previous.char.length)
+    ) {
+      chunks.push(current);
+      current = [];
+    }
+    current.push(char);
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
 }
 
 export function groupSlotChunksByWhitespace(

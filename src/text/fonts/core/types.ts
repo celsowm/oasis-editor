@@ -66,7 +66,11 @@ export interface TextLayouter {
    * feature tags to apply (e.g. `["liga", "onum"]`); layouters that don't shape
    * ignore it and produce a 1:1 codepoint→glyph run.
    */
-  layout(text: string, features?: readonly string[]): GlyphRun;
+  layout(
+    text: string,
+    features?: readonly string[],
+    options?: { rtl?: boolean },
+  ): GlyphRun;
 }
 
 export interface FontSubset {
