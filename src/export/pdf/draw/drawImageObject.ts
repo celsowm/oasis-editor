@@ -65,6 +65,31 @@ export async function drawImageObject(
 ): Promise<void> {
   const resourceName = await registerPdfImageRun(writer, document, image);
   if (!resourceName) {
+    writer.drawRect(pageIndex, {
+      x,
+      y,
+      width,
+      height,
+      fill: "#f1f5f9",
+      stroke: "#94a3b8",
+      lineWidth: 0.75,
+    });
+    writer.drawLine(pageIndex, {
+      x1: x,
+      y1: y,
+      x2: x + width,
+      y2: y + height,
+      stroke: "#94a3b8",
+      lineWidth: 0.75,
+    });
+    writer.drawLine(pageIndex, {
+      x1: x + width,
+      y1: y,
+      x2: x,
+      y2: y + height,
+      stroke: "#94a3b8",
+      lineWidth: 0.75,
+    });
     return;
   }
   const alt = image.decorative ? undefined : image.alt?.trim();

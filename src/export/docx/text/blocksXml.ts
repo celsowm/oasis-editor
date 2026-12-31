@@ -13,6 +13,7 @@ import type { CommentBoundaryEvent } from "@/export/docx/docxTypes.js";
 import { serializeCommentRangeEvent } from "@/export/docx/commentBoundaryXml.js";
 import { serializeTableXmlPreservingSource } from "@/export/docx/tableSourceXml.js";
 import { assertNever } from "@/core/assertNever.js";
+import { ensureParagraphWordIdentity } from "./paragraphIdentity.js";
 import { serializeParagraphProperties } from "./paragraphPropertiesXml.js";
 import { serializeRunWithRelationships } from "./runXml.js";
 import { serializeSdtPrXml } from "./sdtXml.js";
@@ -315,7 +316,9 @@ export function serializeParagraphXml(
     hasOverrides: Boolean(overrides),
     hasBoundaryTokens: boundaryTokens.length > 0,
   });
-  if (reusableParagraphXml) return reusableParagraphXml;
+  if (reusableParagraphXml) {
+    return ensureParagraphWordIdentity(reusableParagraphXml, paragraph);
+  }
 
   const serializeCanonicalRun = (run: EditorTextRun): string =>
     serializeRunWithRelationships(
@@ -368,8 +371,13 @@ export function serializeParagraphXml(
         hasBoundaryTokens: false,
       },
     );
-    if (overlaidParagraphXml) return overlaidParagraphXml;
+    if (overlaidParagraphXml) {
+      return ensureParagraphWordIdentity(overlaidParagraphXml, paragraph);
+    }
   }
 
-  return `${dropCapFrame}<w:p${paragraphAttributes}>${paragraphProperties}${runsXml}</w:p>`;
+  return ensureParagraphWordIdentity(
+    `${dropCapFrame}<w:p${paragraphAttributes}>${paragraphProperties}${runsXml}</w:p>`,
+    paragraph,
+  );
 }

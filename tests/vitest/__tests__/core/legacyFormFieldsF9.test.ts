@@ -197,6 +197,67 @@ describe("F9 form editing", () => {
     expect(toggleFormCheckbox(state, "Nome")).toBe(state);
   });
 
+  it("validates dropdown and numeric text domains and ignores disabled fields", () => {
+    const ctrl = (
+      id: string,
+      kind: "begin" | "separate" | "end",
+      formField?: ReturnType<typeof parseFfData>,
+    ): EditorTextRun => ({
+      id,
+      kind: "fieldChar",
+      text: "",
+      fieldChar: { kind, ...(formField ? { formField } : {}) },
+    });
+    const drop = parseFfData(
+      ff(
+        `<w:ffData><w:name w:val="UF"/><w:ddList><w:listEntry w:val="RJ"/><w:listEntry w:val="SP"/><w:defaultResult w:val="RJ"/></w:ddList></w:ffData>`,
+      ),
+    )!;
+    const number = parseFfData(
+      ff(
+        `<w:ffData><w:name w:val="Qtd"/><w:textInput w:type="number" w:maxLength="4"/></w:ffData>`,
+      ),
+    )!;
+    const disabled = parseFfData(
+      ff(
+        `<w:ffData><w:name w:val="Locked"/><w:enabled w:val="0"/><w:textInput/></w:ffData>`,
+      ),
+    )!;
+    const paragraph: EditorParagraphNode = {
+      ...createEditorParagraph(""),
+      id: "formDomain",
+      runs: [
+        ctrl("db", "begin", drop),
+        { id: "di", kind: "fieldInstruction", text: "", fieldInstruction: " FORMDROPDOWN " },
+        ctrl("ds", "separate"),
+        { id: "dr", kind: "text", text: "RJ" },
+        ctrl("de", "end"),
+        ctrl("nb", "begin", number),
+        { id: "ni", kind: "fieldInstruction", text: "", fieldInstruction: " FORMTEXT " },
+        ctrl("ns", "separate"),
+        { id: "nr", kind: "text", text: "" },
+        ctrl("ne", "end"),
+        ctrl("lb", "begin", disabled),
+        { id: "li", kind: "fieldInstruction", text: "", fieldInstruction: " FORMTEXT " },
+        ctrl("ls", "separate"),
+        { id: "lr", kind: "text", text: "" },
+        ctrl("le", "end"),
+      ],
+    };
+    const state = createEditorStateFromDocument(createEditorDocument([paragraph]));
+    const chosen = setFormFieldValue(state, "UF", "SP");
+    expect(chosen).not.toBe(state);
+    expect(
+      (getDocumentSections(chosen.document)[0]!.blocks[0] as EditorParagraphNode)
+        .runs.find((run) => run.id === "dr"),
+    ).toMatchObject({ text: "SP" });
+    expect(setFormFieldValue(state, "UF", "MG")).toBe(state);
+    expect(setFormFieldValue(state, "Qtd", "-1.5")).not.toBe(state);
+    expect(setFormFieldValue(state, "Qtd", "abc")).toBe(state);
+    expect(setFormFieldValue(state, "Qtd", "12345")).toBe(state);
+    expect(setFormFieldValue(state, "Locked", "x")).toBe(state);
+  });
+
   it("allows validated legacy fields in protected forms and rejects read-only edits", () => {
     const base = fixture();
     let state: EditorState = {

@@ -333,5 +333,10 @@ export async function parseDrawingImage(
     }
   }
 
-  return { text: "", image: undefined };
+  // Keep a deterministic placeholder for a picture whose relationship target
+  // is missing, unreadable or not an embedded package asset.
+  return {
+    text: "\uFFFC",
+    image: { src: "", missing: true, ...common },
+  };
 }

@@ -22,6 +22,41 @@ import {
   type DragPreviewStore,
 } from "../dragPreview.js";
 
+function isMissingImage(image: EditorImageRunData): boolean {
+  return image.missing === true || (!image.src && !image.linkedSrc);
+}
+
+function drawMissingImagePlaceholder(
+  ctx: CanvasRenderingContext2D,
+  image: EditorImageRunData,
+  x: number,
+  y: number,
+): void {
+  const width = Math.max(1, image.width);
+  const height = Math.max(1, image.height);
+  ctx.save();
+  ctx.fillStyle = "#f1f5f9";
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1;
+  ctx.fillRect(x, y, width, height);
+  ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+  ctx.beginPath();
+  ctx.moveTo(x + 1, y + 1);
+  ctx.lineTo(x + width - 1, y + height - 1);
+  ctx.moveTo(x + width - 1, y + 1);
+  ctx.lineTo(x + 1, y + height - 1);
+  ctx.stroke();
+  const label = image.alt?.trim();
+  if (label && width > 24 && height > 16) {
+    ctx.fillStyle = "#475569";
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label.slice(0, 80), x + width / 2, y + height / 2, width - 8);
+  }
+  ctx.restore();
+}
+
 function clamp01(value: number): number {
   if (!Number.isFinite(value) || value < 0) return 0;
   return value > 1 ? 1 : value;
@@ -251,6 +286,10 @@ export function drawFloatingImagesForParagraph(options: {
         rect.width !== image.width || rect.height !== image.height
           ? { ...image, width: rect.width, height: rect.height }
           : image;
+      if (isMissingImage(image)) {
+        drawMissingImagePlaceholder(ctx, drawnImage, rect.x, rect.y);
+        continue;
+      }
       const src = resolveImageSrc(state.document, image.src);
       const img = getCachedCanvasImage(src, onUpdate);
       if (img.complete && img.naturalWidth > 0) {
@@ -313,6 +352,19 @@ export function drawInlineImageFragment(
   );
   const slot = slotByOffset.get(fragment.startOffset);
   if (!slot) return false;
+  if (isMissingImage(fragment.image)) {
+    const rect = resolveInlineObjectRect({
+      originLeft: originX,
+      originTop: originY,
+      lineTop: line.top,
+      lineHeight: line.height,
+      slotLeft: slot.left,
+      objectWidth: fragment.image.width,
+      objectHeight: fragment.image.height,
+    });
+    drawMissingImagePlaceholder(ctx, fragment.image, rect.left, rect.top);
+    return true;
+  }
   const src = resolveImageSrc(state.document, fragment.image.src);
   const img = getCachedCanvasImage(src, onUpdate);
   if (img.complete && img.naturalWidth > 0) {

@@ -38,10 +38,11 @@ describe("DOCX hard column break", () => {
 
     // The whole phrase stays inside a single <w:p>, unlike a page break which
     // is emitted as its own paragraph.
-    const pTag = "<w:p>";
-    const paragraphStart = xml.indexOf(pTag);
-    const paragraphEnd = xml.indexOf(pTag, paragraphStart + pTag.length);
-    const within = xml.slice(paragraphStart, paragraphEnd);
+    const pTag = /<w:p(?:\s[^>]*)?>/g;
+    const first = pTag.exec(xml);
+    const second = pTag.exec(xml);
+    expect(first).not.toBeNull();
+    const within = xml.slice(first!.index, second?.index ?? xml.length);
     expect(within).toContain('<w:br w:type="column"/>');
   });
 

@@ -441,6 +441,8 @@ export interface EditorImageRunData {
   /** Separate `wp:docPr/@title` when it differs from the description. */
   title?: string;
   linkedSrc?: string;
+  /** Embedded image target was missing/unreadable; render a placeholder. */
+  missing?: boolean;
   crop?: EditorImageCrop;
   cropFit?: EditorImageCropFit;
   cropShape?: EditorImageCropShape;

@@ -20,7 +20,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 18 | 1 | 8 | 0 | 0 | 27 |
-| [Document structure and alternative content](#document-structure-and-alternative-content) | 7 | 4 | 0 | 0 | 0 | 11 |
+| [Document structure and alternative content](#document-structure-and-alternative-content) | 8 | 3 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 17 | 4 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 22 | 2 | 1 | 0 | 0 | 25 |
@@ -28,13 +28,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 19 | 9 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 11 | 15 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 2 | 0 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 213 | 66 | 27 | 1 | 1 | **308** |
+| **Total** | 216 | 63 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -115,7 +115,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Section boundaries | `w:sectPr` in paragraph properties and at body end | Yes | Recognizes intervening and final sections and serializes their properties. |
 | Section break types | Continuous, next page, odd page, even page and next column | Yes | Models all section break types, paginates parity filler pages, next-column placement and continuous sections, and matches pinned WordCraft section-placement baselines. |
-| Paragraph identity metadata | `w14:paraId` and `w14:textId` | Partial | Uses source paragraph identity in preservation and anchoring. New editor node IDs are independent of Word IDs. |
+| Paragraph identity metadata | `w14:paraId` and `w14:textId` | Yes | Retains imported `w14:paraId`/`w14:textId` for preservation and anchoring, fills missing identity attributes deterministically, and generates stable distinct Word IDs for new paragraphs on canonical and source-backed export while editor node IDs stay independent. |
 | Page dimensions | `w:pgSz`, orientation and custom paper dimensions | Yes | Reads dimensions, normalizes orientation and uses page geometry for layout and export. |
 | Page margins and gutter | `w:pgMar`, header and footer distances, gutter | Yes | Maps page geometry into the layout and preserves dimensions on save. |
 | Mirrored margins | `w:mirrorMargins` | Yes | Applies alternating page margins and retains the setting. |
@@ -334,7 +334,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Bibliography | BIBLIOGRAPHY and bibliography source lists | Preserve only | Keeps supported cached results and source parts. No bibliography generator was found. |
 | Mail merge fields | MERGEFIELD, NEXT, NEXTIF, SKIPIF and IF rules | Yes | Parses MERGEFIELD formatting/prefix/suffix/mapping switches and NEXT/NEXTIF/SKIPIF rules, projects records into merged documents, groups record breaks, skips documents and preserves source instructions. |
 | Mail merge settings | `w:mailMerge`, document type and data source relationships | Preserve only | Can retain the imported settings. No dedicated connection setup for these parts was found. |
-| Legacy forms | `w:ffData`, FORMTEXT, FORMCHECKBOX and FORMDROPDOWN | Partial | Imports form definitions and supports selected form actions. Entry and exit macros are retained as text. |
+| Legacy forms | `w:ffData`, FORMTEXT, FORMCHECKBOX and FORMDROPDOWN | Yes | Imports, validates, exports and round-trips text, checkbox and dropdown form definitions; supports transactional value changes and checkbox toggles with max-length, numeric, list-domain, enabled and protected-form checks while retaining entry/exit macros as non-executed text. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/fields.rs) · [ooxml-field-engine-execution.md](ooxml-field-engine-execution.md) · [fieldFamiliesRoundTrip.test.ts](../tests/vitest/__tests__/core/fieldFamiliesRoundTrip.test.ts)
 
@@ -366,7 +366,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Drawing containers | `w:drawing`, `wp:inline`, `wp:anchor` and `wp:extent` | Yes | Models inline and floating pictures with size and placement metadata. |
 | Drawing visibility | Hidden drawing flags and document properties | Yes | Imports and exports `wp:docPr/@hidden`, excludes hidden drawings from canvas snapshots, hit-testing and painting, and omits them from PDF output. |
-| Picture relationships | `pic:pic`, `a:blip`, `r:embed` and `r:link` | Partial | Loads embedded assets and retains selected links. External and missing-image behavior varies. |
+| Picture relationships | `pic:pic`, `a:blip`, `r:embed` and `r:link` | Yes | Loads embedded assets, retains external `r:link` targets without fetching, exports linked pictures with external relationships, and renders deterministic canvas/PDF placeholders with alt text for missing or unreadable embedded targets. |
 | Anchor coordinates | `wp:positionH`, `wp:positionV`, align and posOffset | Partial | Supports common reference origins and positions. Complex layout contexts have narrower coverage. |
 | Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Yes | Imports and exports relative dimensions and resolves page, margin and mirrored margin shares in canvas layout and PDF export with bounded clamps. |
 | Text wrapping | `wp:wrapNone`, wrapSquare and wrapTopAndBottom | Partial | Supports common wrap and exclusion geometry. Multi-column and cross-story placement have limits. |
