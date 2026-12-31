@@ -2,6 +2,7 @@ import type { ChartLayoutContext } from "./familyTypes.js";
 import { unsupported } from "./result.js";
 import { finite, indexed, linearScale } from "./scales.js";
 import { addSeriesLegend, pushLabel } from "./scene.js";
+import { seriesPrimitiveStyle } from "./seriesStyle.js";
 import type { ChartLayoutResult, ChartXY } from "./types.js";
 
 /** Scatter and bubble: numeric x/y axes with line, marker or smooth styles. */
@@ -67,6 +68,7 @@ export function layoutScatter({
           from: previous,
           to: current,
           series: series.index,
+          ...seriesPrimitiveStyle(series),
         });
       }
       let radius = 3;
@@ -85,6 +87,7 @@ export function layoutScatter({
           radius,
           series: series.index,
           point: index,
+          ...seriesPrimitiveStyle(series, index),
         });
       }
       pushLabel(

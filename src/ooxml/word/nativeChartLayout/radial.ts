@@ -2,6 +2,7 @@ import type { ChartLayoutContext } from "./familyTypes.js";
 import { unsupported } from "./result.js";
 import { finite, indexed, TAU } from "./scales.js";
 import { pushLabel } from "./scene.js";
+import { seriesPrimitiveStyle } from "./seriesStyle.js";
 import type { ChartLayoutResult } from "./types.js";
 
 export function layoutRadial({
@@ -46,6 +47,7 @@ export function layoutRadial({
       endAngle,
       series: series.index,
       point: point.index,
+      ...seriesPrimitiveStyle(series, point.index),
     });
     if (model.dataLabels?.showValue) {
       const mid = (angle + endAngle) / 2;

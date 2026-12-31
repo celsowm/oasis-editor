@@ -3,6 +3,7 @@ import type { ChartLayoutContext } from "./familyTypes.js";
 import { unsupported } from "./result.js";
 import { finite, indexed, linearScale, TAU } from "./scales.js";
 import { addSeriesLegend, pushLabel } from "./scene.js";
+import { seriesPrimitiveStyle } from "./seriesStyle.js";
 import type { ChartLayoutResult, ChartXY } from "./types.js";
 
 /** Radar: categories on spokes, one closed polygon per series. */
@@ -72,7 +73,12 @@ export function layoutRadar({
     }
     if (points.length < 3) continue;
     if (filled) {
-      scene.primitives.push({ kind: "polygon", points, series: series.index });
+      scene.primitives.push({
+        kind: "polygon",
+        points,
+        series: series.index,
+        ...seriesPrimitiveStyle(series),
+      });
     }
     for (const [index, from] of points.entries()) {
       scene.primitives.push({
@@ -80,6 +86,7 @@ export function layoutRadar({
         from,
         to: points[(index + 1) % points.length]!,
         series: series.index,
+        ...seriesPrimitiveStyle(series),
       });
       if (model.radarStyle === "marker") {
         scene.primitives.push({
@@ -88,6 +95,7 @@ export function layoutRadar({
           radius: 3,
           series: series.index,
           point: index,
+          ...seriesPrimitiveStyle(series, index),
         });
       }
       const raw = data.get(index);

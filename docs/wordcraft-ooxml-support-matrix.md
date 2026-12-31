@@ -32,9 +32,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 21 | 5 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
-| [Charts and SmartArt](#charts-and-smartart) | 16 | 1 | 0 | 0 | 0 | 17 |
+| [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 271 | 9 | 27 | 1 | 0 | **308** |
+| **Total** | 272 | 8 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -426,7 +426,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Unsupported classic charts | Stock and surface chart placeholders | Yes | Projects HLC and OHLC stock charts with wicks, bodies or close ticks and up/down bars, and preserves unsupported surface and 3D charts as opaque placeholders. |
 | Chart axes | `c:catAx`, `c:valAx`, `c:dateAx`, bounds, ticks and gridlines | Yes | Projects category, value and date axes with bounds, major units, logarithmic scales, number formats, ticks, gridlines, axis titles and visibility, and secondary value axes for supported combinations. |
 | Chart labels and legends | `c:title`, `c:legend`, `c:dLbls` and `c:showVal` | Yes | Imports, renders and edits chart titles, legend visibility and position, and data-label show-value, position and number-format settings for supported chart families. |
-| Series formatting | `c:spPr`, markers, per-point styles and automatic colors | Partial | Supports selected styling and theme-based previews. Full source-backed formatting is incomplete. |
+| Series formatting | `c:spPr`, markers, per-point styles and automatic colors | Yes | Supports per-series solid fills, outlines, line widths and no-fill flags, scatter and radar markers, per-point fill and outline overrides from `c:dPt`, and automatic theme or fallback palette colors across Canvas and PDF chart previews. |
 | Chart workbook dependencies | `c:externalData` and embedded workbook relationships | Yes | Reads, patches and exports embedded chart workbooks and synchronizes bound caches; external links, shared workbooks, unsupported formulas and conflicting writes fail closed. |
 | Chart placement | Inline and anchored chart frames | Yes | Supports inline and floating authored chart placement, movement, resize, anchor DOCX round-trip and qualified source-backed anchor and resize planning with protected and read-only guards. |
 | SmartArt package | `dgm:relIds`, data, layout, colors and style parts | Yes | Imports, preserves and exports DiagramML data, layout, style, colors and drawing-cache parts and relationships, including source-backed conversion for recognized authored packages and opaque preservation for foreign diagrams. |

@@ -164,6 +164,38 @@ describe("chart matrix coverage", () => {
     });
   });
 
+
+  it("applies series outlines, automatic colors and per-point fill overrides", () => {
+    const xml = chartXml(
+      `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>` +
+        `<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>S1</c:v></c:tx>` +
+        '<c:spPr><a:solidFill><a:srgbClr val="112233"/></a:solidFill><a:ln w="25400"><a:solidFill><a:srgbClr val="445566"/></a:solidFill></a:ln></c:spPr>' +
+        '<c:dPt><c:idx val="1"/><c:spPr><a:solidFill><a:srgbClr val="AABBCC"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="DDEEFF"/></a:solidFill></a:ln></c:spPr></c:dPt>' +
+        `${strLit("cat", ["A", "B"])}${numLit("val", [1, 2])}<c:axId val="1"/><c:axId val="2"/></c:ser>` +
+        '<c:axId val="1"/><c:axId val="2"/></c:barChart><c:catAx><c:axId val="1"/></c:catAx><c:valAx><c:axId val="2"/></c:valAx>',
+    );
+    const { model, scene } = sceneOf(xml);
+    expect(model.series[0]).toMatchObject({
+      seriesColor: "#112233",
+      seriesLineColor: "#445566",
+      seriesLineWidthPt: 2,
+      pointColors: { 1: "#AABBCC" },
+      pointLineColors: { 1: "#DDEEFF" },
+    });
+    const rects = scene.primitives.filter(
+      (primitive) => primitive.kind === "rect",
+    );
+    expect(rects).toHaveLength(2);
+    expect(rects[0]).toMatchObject({
+      fillColor: "#112233",
+      strokeColor: "#445566",
+      strokeWidth: (2 * 96) / 72,
+    });
+    expect(rects[1]).toMatchObject({
+      fillColor: "#AABBCC",
+      strokeColor: "#DDEEFF",
+    });
+  });
   it("projects date and logarithmic value axes with bounds and secondary axes", () => {
     const values = numLit("val", [1, 10, 100]);
     const date = sceneOf(

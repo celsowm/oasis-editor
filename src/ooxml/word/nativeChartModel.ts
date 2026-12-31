@@ -79,6 +79,10 @@ export interface ChartSeriesModel {
   formatCode?: string;
   /** Per-series colour override (#RRGGBB), from `c:spPr/c:solidFill/c:srgbClr`. */
   seriesColor?: string;
+  /** Per-point fill colours from `c:dPt/c:spPr`. */
+  pointColors?: Record<number, string>;
+  /** Per-point outline colours from `c:dPt/c:spPr/a:ln`. */
+  pointLineColors?: Record<number, string>;
   /** Explicit `a:noFill` suppresses the series fill (chartEx). */
   seriesFillNone?: boolean;
   /** Series outline colour override (#RRGGBB), from `cx:spPr/a:ln/a:solidFill`. */
@@ -436,6 +440,75 @@ function numericAttr(element: XmlElement | undefined): number | undefined {
   return raw && NUMERIC_VALUE.test(raw) ? Number(raw) : undefined;
 }
 
+function drawingChild(
+  parent: XmlElement | undefined,
+  localName: string,
+): XmlElement | undefined {
+  if (!parent) return undefined;
+  for (let index = 0; index < parent.childNodes.length; index += 1) {
+    const node = parent.childNodes[index];
+    if (
+      node?.nodeType === 1 &&
+      (node as XmlElement).namespaceURI === A &&
+      (node as XmlElement).localName === localName
+    ) {
+      return node as XmlElement;
+    }
+  }
+  return undefined;
+}
+
+interface ParsedSeriesStyle {
+  color?: string;
+  fillNone?: boolean;
+  lineColor?: string;
+  lineNone?: boolean;
+  lineWidthPt?: number;
+}
+
+function parseSeriesStyle(spPr: XmlElement | undefined): ParsedSeriesStyle {
+  if (!spPr) return {};
+  const fillNone = Boolean(drawingChild(spPr, "noFill"));
+  const color = colorOverride(spPr);
+  const line = drawingChild(spPr, "ln");
+  const lineNone = Boolean(drawingChild(line, "noFill"));
+  const lineColor = colorOverride(line);
+  const rawWidth = line?.getAttribute("w");
+  const width =
+    rawWidth && /^\d+$/.test(rawWidth) ? Number(rawWidth) / 12700 : undefined;
+  return {
+    ...(color ? { color } : {}),
+    ...(fillNone ? { fillNone: true } : {}),
+    ...(lineColor ? { lineColor } : {}),
+    ...(lineNone ? { lineNone: true } : {}),
+    ...(width !== undefined && width > 0 && width <= 1584
+      ? { lineWidthPt: width }
+      : {}),
+  };
+}
+
+function parsePointStyleOverrides(element: XmlElement): {
+  pointColors?: Record<number, string>;
+  pointLineColors?: Record<number, string>;
+} {
+  const pointColors: Record<number, string> = {};
+  const pointLineColors: Record<number, string> = {};
+  for (const point of children(element, "dPt")) {
+    const rawIndex = attr(child(point, "idx"));
+    if (!rawIndex || !/^\d+$/.test(rawIndex.trim())) continue;
+    const index = Number(rawIndex);
+    if (!Number.isSafeInteger(index) || index < 0 || index >= MAX_POINTS)
+      continue;
+    const style = parseSeriesStyle(child(point, "spPr"));
+    if (style.color) pointColors[index] = style.color;
+    if (style.lineColor) pointLineColors[index] = style.lineColor;
+  }
+  return {
+    ...(Object.keys(pointColors).length ? { pointColors } : {}),
+    ...(Object.keys(pointLineColors).length ? { pointLineColors } : {}),
+  };
+}
+
 function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
   const index = unsigned(attr(child(element, "idx")), 0xffffffff);
   const order = unsigned(attr(child(element, "order")), 0xffffffff);
@@ -455,7 +528,8 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     throw new Error("missing-series-values");
   }
   const seriesFormat = formatCode(child(element, "numFmt"));
-  const seriesColor = seriesColorOverride(element);
+  const seriesStyle = parseSeriesStyle(child(element, "spPr"));
+  const pointStyles = parsePointStyleOverrides(element);
   const trendNode = child(element, "trendline");
   const trendType = trendNode && attr(child(trendNode, "trendlineType"));
   const errNode = children(element, "errBars").find(
@@ -479,7 +553,16 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
     ...(sizes ? { bubbleSizes: cache(sizes, numeric) } : {}),
     values: cache(values, numeric),
     ...(seriesFormat ? { formatCode: seriesFormat } : {}),
-    ...(seriesColor ? { seriesColor } : {}),
+    ...(seriesStyle.color ? { seriesColor: seriesStyle.color } : {}),
+    ...(seriesStyle.fillNone ? { seriesFillNone: true } : {}),
+    ...(seriesStyle.lineColor
+      ? { seriesLineColor: seriesStyle.lineColor }
+      : {}),
+    ...(seriesStyle.lineNone ? { seriesLineNone: true } : {}),
+    ...(seriesStyle.lineWidthPt !== undefined
+      ? { seriesLineWidthPt: seriesStyle.lineWidthPt }
+      : {}),
+    ...pointStyles,
     ...(trendType === "linear"
       ? { trendline: { kind: "linear" as const } }
       : {}),
@@ -487,11 +570,6 @@ function seriesModel(element: XmlElement, kind: ChartKind): ChartSeriesModel {
       ? {}
       : { errorBars: { kind: "fixedVal" as const, value: errFixed } }),
   };
-}
-
-/** Read a single series colour override from `c:spPr/c:solidFill/c:srgbClr`. */
-function seriesColorOverride(element: XmlElement): string | undefined {
-  return colorOverride(child(element, "spPr"));
 }
 
 /** Read a solid sRGB fill from a `c:spPr` element. */

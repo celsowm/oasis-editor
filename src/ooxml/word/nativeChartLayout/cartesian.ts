@@ -10,6 +10,7 @@ import {
   boxLabelAnchor,
   pushLabel,
 } from "./scene.js";
+import { seriesPrimitiveStyle } from "./seriesStyle.js";
 import type { ChartLayoutResult, ChartXY } from "./types.js";
 
 interface AreaRun {
@@ -185,6 +186,7 @@ export function layoutCartesian({
           series: series.index,
           point: index,
           box,
+          ...seriesPrimitiveStyle(series, index),
         });
         if (model.dataLabels?.showValue && finite(rawValue)) {
           const requested = model.dataLabels.position ?? "ctr";
@@ -226,6 +228,7 @@ export function layoutCartesian({
             from: previous,
             to: current,
             series: series.index,
+            ...seriesPrimitiveStyle(series),
           });
         }
         scene.primitives.push({
@@ -234,6 +237,7 @@ export function layoutCartesian({
           radius: Math.min(3, slot / 4),
           series: series.index,
           point: index,
+          ...seriesPrimitiveStyle(series, index),
         });
         const rawValue = raw.get(index);
         if (finite(rawValue)) {
@@ -281,6 +285,7 @@ export function layoutCartesian({
         kind: "polygon",
         series: series.index,
         points: [...band.top, ...[...band.bottom].reverse()],
+        ...seriesPrimitiveStyle(series),
       });
       for (const point of band.points) {
         const topIndex = band.points.indexOf(point);
@@ -318,18 +323,26 @@ export function layoutCartesian({
           const top = { x, y: at(value + bars.value) };
           const bottom = { x, y: at(value - bars.value) };
           scene.primitives.push(
-            { kind: "line", from: top, to: bottom, series: series.index },
+            {
+              kind: "line",
+              from: top,
+              to: bottom,
+              series: series.index,
+              ...seriesPrimitiveStyle(series),
+            },
             {
               kind: "line",
               from: { x: x - cap, y: top.y },
               to: { x: x + cap, y: top.y },
               series: series.index,
+              ...seriesPrimitiveStyle(series),
             },
             {
               kind: "line",
               from: { x: x - cap, y: bottom.y },
               to: { x: x + cap, y: bottom.y },
               series: series.index,
+              ...seriesPrimitiveStyle(series),
             },
           );
         }
@@ -352,6 +365,7 @@ export function layoutCartesian({
         from: at(pts[0]!.x),
         to: at(pts[pts.length - 1]!.x),
         series: series.index,
+        ...seriesPrimitiveStyle(series),
       });
     }
   }
