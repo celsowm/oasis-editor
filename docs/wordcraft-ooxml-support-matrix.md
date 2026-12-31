@@ -20,9 +20,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 18 | 1 | 8 | 0 | 0 | 27 |
-| [Document structure and alternative content](#document-structure-and-alternative-content) | 8 | 3 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 17 | 4 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
+| [Document structure and alternative content](#document-structure-and-alternative-content) | 7 | 4 | 0 | 0 | 0 | 11 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 19 | 2 | 2 | 0 | 0 | 23 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 22 | 2 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 22 | 2 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 10 | 2 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 11 | 15 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 14 | 12 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 2 | 0 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 216 | 63 | 27 | 1 | 1 | **308** |
+| **Total** | 219 | 60 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -385,7 +385,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Drawing effects | `a:effectLst`, outer shadow, glow and soft edges | Partial | Selected effects have model or rendering support. Complete effect stacks are unverified. |
 | Modern text effects | `w14:textFill`, textOutline, shadow, glow and reflection | Partial | Models selected WordArt effects. Color transforms and PDF appearance vary. |
 | Text-effect colors | `w14:solidFill`, `w14:gradFill`, alpha and luminance transforms | Partial | Handles selected color and gradient forms. Full transform precedence and rendering are incomplete. |
-| Warped text | `a:prstTxWarp` | Partial | Imports and exports presets and renders common arch, wave, slant, cascade and inflate shapes in canvas and PDF. Fade and complex pour presets fall back to unwarped text. |
+| Warped text | `a:prstTxWarp` | Yes | Imports, exports, and renders all listed `a:prstTxWarp` presets, including arch, wave, slant, cascade, inflate/deflate, pour and per-glyph fade opacity, consistently in canvas and PDF. |
 | Text boxes | `wps:txbx`, `w:txbxContent` and nested stories | Yes | Imports and exports editable text-box content, including nested blocks. |
 | Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Yes | Applies insets, vertical anchor, autofit and vertical text flow in canvas and PDF export. |
 | Linked text boxes | `wps:linkedTxbx` | Preserve only | Source markup can survive. Chained text flow and link editing are missing. |

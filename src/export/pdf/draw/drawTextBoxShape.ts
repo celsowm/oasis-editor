@@ -312,14 +312,22 @@ async function drawTextBoxContent(
                 centerX,
                 baselineY,
               );
-              if (point.rotationDeg) {
+              const needsState =
+                Boolean(point.rotationDeg) ||
+                (point.opacity !== undefined && point.opacity < 1);
+              if (needsState) {
                 writer.saveGraphicsState(ctx.pageIndex);
+              }
+              if (point.rotationDeg) {
                 writer.rotateAbout(
                   ctx.pageIndex,
                   pxToPt(point.x),
                   pxToPt(point.y),
                   point.rotationDeg,
                 );
+              }
+              if (point.opacity !== undefined && point.opacity < 1) {
+                writer.setOpacity(ctx.pageIndex, point.opacity);
               }
               writer.drawText(ctx.pageIndex, {
                 x: pxToPt(point.x - advance / 2),
@@ -335,7 +343,7 @@ async function drawTextBoxContent(
                   styles.language?.value ??
                   undefined,
               });
-              if (point.rotationDeg) {
+              if (needsState) {
                 writer.restoreGraphicsState(ctx.pageIndex);
               }
             }

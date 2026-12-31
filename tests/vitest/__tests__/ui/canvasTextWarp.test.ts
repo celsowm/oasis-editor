@@ -13,11 +13,13 @@ function fakeContext() {
   let ty = 0;
   let rotation = 0;
   const stack: Array<{ tx: number; ty: number; rotation: number }> = [];
+  let alpha = 1;
   const draws: Array<{
     text: string;
     x: number;
     y: number;
     rotation: number;
+    alpha: number;
   }> = [];
   const ctx = {
     save: vi.fn(() => stack.push({ tx, ty, rotation })),
@@ -36,10 +38,16 @@ function fakeContext() {
       rotation += angle;
     }),
     fillText: vi.fn((text: string, x: number, y: number) => {
-      draws.push({ text, x: tx + x, y: ty + y, rotation });
+      draws.push({ text, x: tx + x, y: ty + y, rotation, alpha });
     }),
     measureText: vi.fn((text: string) => ({ width: text.length * 8 })),
   };
+  Object.defineProperty(ctx, "globalAlpha", {
+    get: () => alpha,
+    set: (value: number) => {
+      alpha = value;
+    },
+  });
   return { ctx, draws };
 }
 
@@ -80,6 +88,25 @@ describe("canvas a:prstTxWarp text boxes", () => {
     const ys = draws.map((draw) => draw.y);
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(1);
     expect(draws.some((draw) => Math.abs(draw.rotation) > 0.01)).toBe(true);
+  });
+
+  it("fades glyphs across the box for textFadeRight", () => {
+    const { ctx, draws } = fakeContext();
+    renderTextBoxContent(
+      ctx as unknown as CanvasRenderingContext2D,
+      warpedTextBox("textFadeRight"),
+      state(),
+      0,
+      0,
+      200,
+      80,
+      0,
+      () => {},
+      painters,
+    );
+    const alphas = draws.map((draw) => draw.alpha);
+    expect(alphas[0]).toBeGreaterThan(alphas[alphas.length - 1]!);
+    expect(alphas.every((value) => value >= 0 && value <= 1)).toBe(true);
   });
 
   it("keeps plain warped glyphs on one baseline", () => {

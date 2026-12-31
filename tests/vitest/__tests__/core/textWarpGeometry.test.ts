@@ -56,6 +56,37 @@ describe("a:prstTxWarp geometry", () => {
     expect(cascade.y).not.toBeCloseTo(60, 4);
   });
 
+  it("maps fade presets to per-glyph opacity without moving glyphs", () => {
+    const left = resolveTextWarpPoint({ preset: "textFadeRight" }, box, 10, 60);
+    const right = resolveTextWarpPoint({ preset: "textFadeRight" }, box, 210, 60);
+    expect(left).toMatchObject({ x: 10, y: 60, rotationDeg: 0 });
+    expect(left.opacity).toBeCloseTo(1, 4);
+    expect(right.opacity).toBeCloseTo(0, 4);
+    const fadeLeft = resolveTextWarpPoint({ preset: "textFadeLeft" }, box, 210, 60);
+    expect(fadeLeft.opacity).toBeCloseTo(1, 4);
+    const top = resolveTextWarpPoint({ preset: "textFadeUp" }, box, 100, 20);
+    const bottom = resolveTextWarpPoint({ preset: "textFadeUp" }, box, 100, 100);
+    expect(top.opacity).toBeCloseTo(0, 4);
+    expect(bottom.opacity).toBeCloseTo(1, 4);
+    const downTop = resolveTextWarpPoint({ preset: "textFadeDown" }, box, 100, 20);
+    expect(downTop.opacity).toBeCloseTo(1, 4);
+  });
+
+  it("warps every pour and alternating inflate preset", () => {
+    for (const preset of [
+      "textCirclePour",
+      "textDeflateInflate",
+      "textDeflateInflateDeflate",
+    ]) {
+      const centre = resolveTextWarpPoint({ preset }, box, 110, 40);
+      const edge = resolveTextWarpPoint({ preset }, box, 85, 40);
+      expect(centre.y !== 40 || edge.y !== 40).toBe(true);
+    }
+    expect(
+      resolveTextWarpPoint({ preset: "textCirclePour" }, box, 85, 40).y,
+    ).not.toBeCloseTo(40, 4);
+  });
+
   it("honours the adj1 adjustment within its clamp", () => {
     const base = resolveTextWarpPoint({ preset: "textArchUp" }, box, 110, 60);
     const deeper = resolveTextWarpPoint(

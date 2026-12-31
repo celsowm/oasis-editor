@@ -278,6 +278,9 @@ export function renderTextBoxContent(
               ctx.save();
               ctx.translate(point.x, point.y);
               ctx.rotate(point.rotationDeg * DEG_TO_RAD);
+              if (point.opacity !== undefined) {
+                ctx.globalAlpha *= point.opacity;
+              }
               ctx.fillText(char.char, 0, 0);
               ctx.restore();
             }

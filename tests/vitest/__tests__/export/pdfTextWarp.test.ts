@@ -42,6 +42,25 @@ describe("PDF export: a:prstTxWarp", () => {
     }
   });
 
+  it("sets glyph opacity for fade presets", async () => {
+    const drawText = vi.spyOn(OasisPdfWriter.prototype, "drawText");
+    const setOpacity = vi.spyOn(OasisPdfWriter.prototype, "setOpacity");
+    try {
+      await exportEditorDocumentToPdf(documentWithWarp("textFadeRight"));
+      const glyphs = drawText.mock.calls
+        .map((call) => call[1])
+        .filter((entry) => "WAVE".includes(entry.text));
+      expect(glyphs).toHaveLength(4);
+      const opacities = setOpacity.mock.calls.map((call) => call[1]);
+      expect(opacities.length).toBeGreaterThan(0);
+      expect(opacities.every((value) => value >= 0 && value <= 1)).toBe(true);
+      expect(Math.min(...opacities)).toBeLessThan(1);
+    } finally {
+      drawText.mockRestore();
+      setOpacity.mockRestore();
+    }
+  });
+
   it("keeps plain warped text on one baseline without rotation", async () => {
     const drawText = vi.spyOn(OasisPdfWriter.prototype, "drawText");
     const rotate = vi.spyOn(OasisPdfWriter.prototype, "rotateAbout");

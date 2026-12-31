@@ -12,6 +12,8 @@ export interface TextWarpPoint {
   y: number;
   /** Clockwise rotation in degrees, matching canvas/PDF conventions. */
   rotationDeg: number;
+  /** Per-glyph opacity for fade presets; absent means fully opaque. */
+  opacity?: number;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -31,8 +33,8 @@ function rotationFromSlope(dyPerU: number, width: number): number {
 /**
  * Maps a glyph's un-warped baseline point through the `a:prstTxWarp` preset.
  * Coordinates are in the same space as `box` (canvas/layout pixels). The
- * result is a translation plus rotation; unsupported/fade presets preserve the
- * original point so text remains readable.
+ * result is a translation plus rotation; fade presets also return an opacity.
+ * Unknown presets preserve the original point so text remains readable.
  */
 export function resolveTextWarpPoint(
   warp: EditorTextWarp | undefined,
@@ -85,17 +87,29 @@ export function resolveTextWarpPoint(
       rotationDeg: 0,
     };
   };
-  const inflate = (sign: number): TextWarpPoint => {
+  const inflate = (sign: number, shape = 1): TextWarpPoint => {
     const centerY = box.top + height / 2;
-    const scale =
-      1 + sign * 0.12 * adjustmentScale(warp) * (1 - (2 * u - 1) ** 2);
+    const profile =
+      shape === 2
+        ? Math.sin(2 * Math.PI * u)
+        : shape === 3
+          ? Math.sin(4 * Math.PI * u)
+          : 1 - (2 * u - 1) ** 2;
+    const scale = 1 + sign * 0.12 * adjustmentScale(warp) * profile;
     return { x, y: centerY + (y - centerY) * scale, rotationDeg: 0 };
   };
+  const fade = (opacity: number): TextWarpPoint => ({
+    x,
+    y,
+    rotationDeg: 0,
+    opacity: clamp(opacity, 0, 1),
+  });
 
   switch (preset) {
     case "textArchUp":
     case "textArchUpPour":
     case "textCircle":
+    case "textCirclePour":
     case "textRingInside":
     case "textRingOutside":
       return arch(1, preset.startsWith("textRing") ? 0.7 : 1);
@@ -140,6 +154,18 @@ export function resolveTextWarpPoint(
     case "textDeflateTop":
     case "textDeflateBottom":
       return inflate(-1);
+    case "textDeflateInflate":
+      return inflate(1, 2);
+    case "textDeflateInflateDeflate":
+      return inflate(1, 3);
+    case "textFadeRight":
+      return fade(1 - u);
+    case "textFadeLeft":
+      return fade(u);
+    case "textFadeUp":
+      return fade((y - box.top) / height);
+    case "textFadeDown":
+      return fade(1 - (y - box.top) / height);
     default:
       return { x, y, rotationDeg: 0 };
   }
