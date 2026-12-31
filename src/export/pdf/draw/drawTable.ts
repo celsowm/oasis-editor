@@ -1,6 +1,7 @@
 import type {
   EditorDocument,
   EditorLayoutBlock,
+  EditorPageSettings,
   EditorState,
 } from "@/core/model.js";
 import { buildSegmentTable } from "@/core/tableLayout.js";
@@ -14,6 +15,7 @@ import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { pxToPt } from "@/export/pdf/units.js";
 import { borderDashArray } from "./borderDash.js";
 import { drawParagraph } from "./drawParagraph.js";
+import { drawFloatingObjectsForParagraph } from "./drawFloatingObjects.js";
 import type { BlockDrawers } from "./blockDrawers.js";
 
 function drawCellEdge(
@@ -105,6 +107,7 @@ export async function drawTableBlock(
   fontRegistry: PdfFontRegistry,
   listOrdinals: Map<string, string>,
   drawers: BlockDrawers,
+  pageSettings?: EditorPageSettings,
 ): Promise<void> {
   if (block.sourceBlock.type !== "table") {
     return;
@@ -176,6 +179,26 @@ export async function drawTableBlock(
       );
     }
     for (const paragraphLayout of cell.paragraphs) {
+      if (pageSettings) {
+        await drawFloatingObjectsForParagraph({
+          writer,
+          document,
+          fontRegistry,
+          pageIndex,
+          lines: paragraphLayout.lines,
+          pageSettings,
+          contentLeft: originX + paragraphLayout.originX,
+          contentTop: originY + paragraphLayout.originY,
+          contentWidth: paragraphLayout.width,
+          paragraphTop: originY + paragraphLayout.originY,
+          drawers,
+          layer: "behind",
+          cellBounds: {
+            left: originX + cell.left,
+            right: originX + cell.left + cell.width,
+          },
+        });
+      }
       await drawParagraph(
         writer,
         pageIndex,
@@ -188,6 +211,26 @@ export async function drawTableBlock(
         listOrdinals,
         drawers,
       );
+      if (pageSettings) {
+        await drawFloatingObjectsForParagraph({
+          writer,
+          document,
+          fontRegistry,
+          pageIndex,
+          lines: paragraphLayout.lines,
+          pageSettings,
+          contentLeft: originX + paragraphLayout.originX,
+          contentTop: originY + paragraphLayout.originY,
+          contentWidth: paragraphLayout.width,
+          paragraphTop: originY + paragraphLayout.originY,
+          drawers,
+          layer: "front",
+          cellBounds: {
+            left: originX + cell.left,
+            right: originX + cell.left + cell.width,
+          },
+        });
+      }
     }
     if (cell.clipContent) writer.restoreGraphicsState(pageIndex);
   }

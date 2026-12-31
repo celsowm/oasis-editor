@@ -3,7 +3,6 @@ import type {
   EditorPageSettings,
   EditorState,
   EditorTextBoxData,
-  EditorCaretSlot,
 } from "@/core/model.js";
 import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
 import { PX_PER_POINT } from "@/core/units.js";
@@ -613,6 +612,110 @@ export function paintTextBox(
   }
 }
 
+export interface FloatingTextBoxParagraphContext {
+  ctx: CanvasRenderingContext2D;
+  state: EditorState;
+  pageSettings: EditorPageSettings;
+  contentLeft: number;
+  contentTop: number;
+  contentWidth: number;
+  paragraphTop: number;
+  pageIndex: number;
+  onUpdate: () => void;
+  painters: CanvasBlockPainters;
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore;
+  cellBounds?: { left: number; right: number };
+}
+
+export function drawFloatingTextBoxFragmentForParagraph(options: {
+  context: FloatingTextBoxParagraphContext;
+  line: EditorLayoutLine;
+  fragment: EditorLayoutLine["fragments"][number];
+  layer: "behind" | "front";
+}): void {
+  const {
+    ctx,
+    state,
+    pageSettings,
+    contentLeft,
+    contentTop,
+    contentWidth,
+    paragraphTop,
+    pageIndex,
+    onUpdate,
+    painters,
+    cellBounds,
+  } = options.context;
+  const { line, fragment } = options;
+  const textBox = fragment.textBox;
+  if (!textBox?.floating || textBox.hidden) return;
+  const isBehind = Boolean(textBox.floating.behindDoc);
+  if ((options.layer === "behind") !== isBehind) return;
+
+  const slot = line.slots.find(
+    (candidate) => candidate.offset === fragment.startOffset,
+  );
+  const anchorLeft = contentLeft + (slot?.left ?? 0);
+  const lineTop = paragraphTop + line.top;
+
+  const mirrorMargins = state.document.settings?.mirrorMargins;
+  const resolved = resolveDrawingDimensions(
+    {
+      width: textBox.width,
+      height: textBox.height,
+      relativeWidth: textBox.relativeWidth,
+      relativeHeight: textBox.relativeHeight,
+    },
+    { pageSettings, pageIndex, mirrorMargins },
+  );
+  const effectiveHeight = textBox.body?.autoFit
+    ? resolveTextBoxRenderHeight(textBox, state, pageIndex, resolved.width)
+    : resolved.height;
+
+  const rect = resolveFloatingObjectRect({
+    object: {
+      width: resolved.width,
+      height: effectiveHeight,
+      floating: textBox.floating,
+    },
+    pageSettings,
+    contentLeft,
+    contentTop,
+    contentWidth,
+    paragraphTop,
+    lineTop,
+    anchorLeft,
+    pageIndex,
+    mirrorMargins,
+    cellBounds,
+  });
+
+  const preview = (
+    options.context.dragPreviewStore ?? defaultDragPreviewStore()
+  ).for(fragment.paragraphId, fragment.startOffset);
+  paintTextBox(
+    ctx,
+    preview?.rotation === undefined
+      ? textBox
+      : { ...textBox, rotation: preview.rotation },
+    state,
+    // Engine 3.0: center + delta placement (space-invariant), as in
+    // canvasInlineImage — absolute frame coords would misplace page ≥2.
+    preview?.frame
+      ? rect.x + rect.width / 2 + preview.dx - preview.frame.width / 2
+      : rect.x + (preview?.dx ?? 0),
+    preview?.frame
+      ? rect.y + rect.height / 2 + preview.dy - preview.frame.height / 2
+      : rect.y + (preview?.dy ?? 0),
+    preview?.frame ? preview.frame.width : rect.width,
+    preview?.frame ? preview.frame.height : rect.height,
+    pageIndex,
+    onUpdate,
+    painters,
+  );
+}
+
 export function drawFloatingTextBoxesForParagraph(options: {
   ctx: CanvasRenderingContext2D;
   paragraphLines: EditorLayoutLine[];
@@ -628,100 +731,30 @@ export function drawFloatingTextBoxesForParagraph(options: {
   painters: CanvasBlockPainters;
   /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
   dragPreviewStore?: DragPreviewStore;
+  cellBounds?: { left: number; right: number };
 }): void {
-  const {
-    ctx,
-    paragraphLines,
-    state,
-    pageSettings,
-    contentLeft,
-    contentTop,
-    contentWidth,
-    paragraphTop,
-    pageIndex,
-    onUpdate,
-    layer,
-    painters,
-  } = options;
-
-  for (const line of paragraphLines) {
-    const slotByOffset = new Map(
-      line.slots.map(
-        (slot): readonly [number, EditorCaretSlot] =>
-          [slot.offset, slot] as const,
-      ),
-    );
-
+  const context: FloatingTextBoxParagraphContext = {
+    ctx: options.ctx,
+    state: options.state,
+    pageSettings: options.pageSettings,
+    contentLeft: options.contentLeft,
+    contentTop: options.contentTop,
+    contentWidth: options.contentWidth,
+    paragraphTop: options.paragraphTop,
+    pageIndex: options.pageIndex,
+    onUpdate: options.onUpdate,
+    painters: options.painters,
+    dragPreviewStore: options.dragPreviewStore,
+    cellBounds: options.cellBounds,
+  };
+  for (const line of options.paragraphLines) {
     for (const fragment of line.fragments) {
-      const textBox = fragment.textBox;
-
-      if (!textBox?.floating || textBox.hidden) {
-        continue;
-      }
-
-      const isBehind = Boolean(textBox.floating.behindDoc);
-      if ((layer === "behind") !== isBehind) {
-        continue;
-      }
-
-      const slot = slotByOffset.get(fragment.startOffset);
-      const anchorLeft = contentLeft + (slot?.left ?? 0);
-      const lineTop = paragraphTop + line.top;
-
-      const mirrorMargins = state.document.settings?.mirrorMargins;
-      const resolved = resolveDrawingDimensions(
-        {
-          width: textBox.width,
-          height: textBox.height,
-          relativeWidth: textBox.relativeWidth,
-          relativeHeight: textBox.relativeHeight,
-        },
-        { pageSettings, pageIndex, mirrorMargins },
-      );
-      const effectiveHeight = textBox.body?.autoFit
-        ? resolveTextBoxRenderHeight(textBox, state, pageIndex, resolved.width)
-        : resolved.height;
-
-      const rect = resolveFloatingObjectRect({
-        object: {
-          width: resolved.width,
-          height: effectiveHeight,
-          floating: textBox.floating,
-        },
-        pageSettings,
-        contentLeft,
-        contentTop,
-        contentWidth,
-        paragraphTop,
-        lineTop,
-        anchorLeft,
-        pageIndex,
-        mirrorMargins,
+      drawFloatingTextBoxFragmentForParagraph({
+        context,
+        line,
+        fragment,
+        layer: options.layer,
       });
-
-      const preview = (
-        options.dragPreviewStore ?? defaultDragPreviewStore()
-      ).for(fragment.paragraphId, fragment.startOffset);
-      paintTextBox(
-        ctx,
-        preview?.rotation === undefined
-          ? textBox
-          : { ...textBox, rotation: preview.rotation },
-        state,
-        // Engine 3.0: center + delta placement (space-invariant), as in
-        // canvasInlineImage — absolute frame coords would misplace page ≥2.
-        preview?.frame
-          ? rect.x + rect.width / 2 + preview.dx - preview.frame.width / 2
-          : rect.x + (preview?.dx ?? 0),
-        preview?.frame
-          ? rect.y + rect.height / 2 + preview.dy - preview.frame.height / 2
-          : rect.y + (preview?.dy ?? 0),
-        preview?.frame ? preview.frame.width : rect.width,
-        preview?.frame ? preview.frame.height : rect.height,
-        pageIndex,
-        onUpdate,
-        painters,
-      );
     }
   }
 }

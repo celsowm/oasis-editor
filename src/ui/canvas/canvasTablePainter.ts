@@ -1,5 +1,6 @@
 import type {
   EditorLayoutBlock,
+  EditorPageSettings,
   EditorState,
   EditorTableNode,
 } from "@/core/model.js";
@@ -12,6 +13,7 @@ import { CANVAS_DASH_DASHED, drawBorderBox } from "./canvasBorders.js";
 import { drawParagraph } from "./canvasParagraphPainter.js";
 import { drawStackedParagraph, withRotatedBox } from "./verticalText.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
+import { drawFloatingObjectsForParagraph } from "./canvasFloatingObjects.js";
 
 /**
  * Paint a cell whose text flows vertically: rotated (90° cw/ccw) content reuses
@@ -88,6 +90,7 @@ export function drawTable(
   pageIndex: number,
   onUpdate: () => void,
   painters: CanvasBlockPainters,
+  pageSettings?: EditorPageSettings,
 ): void {
   const segmentTable = tableSegment
     ? buildSegmentTable(table, tableSegment)
@@ -140,7 +143,28 @@ export function drawTable(
       ctx.clip();
     }
     if (cell.verticalMode === "horizontal") {
+      const cellBounds = {
+        left: cell.left,
+        right: cell.left + cell.width,
+      };
       for (const paragraphLayout of cell.paragraphs) {
+        if (pageSettings) {
+          drawFloatingObjectsForParagraph({
+            ctx,
+            paragraphLines: paragraphLayout.lines,
+            state,
+            pageSettings,
+            contentLeft: paragraphLayout.originX,
+            contentTop: paragraphLayout.originY,
+            contentWidth: paragraphLayout.width,
+            paragraphTop: paragraphLayout.originY,
+            pageIndex,
+            onUpdate,
+            layer: "behind",
+            painters,
+            cellBounds,
+          });
+        }
         drawParagraph(
           ctx,
           paragraphLayout.paragraph,
@@ -152,6 +176,23 @@ export function drawTable(
           painters,
           pageIndex,
         );
+        if (pageSettings) {
+          drawFloatingObjectsForParagraph({
+            ctx,
+            paragraphLines: paragraphLayout.lines,
+            state,
+            pageSettings,
+            contentLeft: paragraphLayout.originX,
+            contentTop: paragraphLayout.originY,
+            contentWidth: paragraphLayout.width,
+            paragraphTop: paragraphLayout.originY,
+            pageIndex,
+            onUpdate,
+            layer: "front",
+            painters,
+            cellBounds,
+          });
+        }
       }
     } else {
       drawVerticalCell(ctx, cell, state, pageIndex, onUpdate, painters);

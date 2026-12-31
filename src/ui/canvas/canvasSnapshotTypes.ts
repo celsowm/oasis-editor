@@ -120,6 +120,10 @@ export interface CanvasSnapshotFloatingTextBox {
   accessibleName?: string;
   /** True when the object is painted behind the text (`behindDoc`). */
   behindDoc?: boolean;
+  /** Raw `wp:anchor/@relativeHeight`, when the source supplied one. */
+  relativeHeight?: number;
+  /** Canonical paint-order index for this object occurrence. */
+  stackOrder?: number;
 }
 
 export interface CanvasSnapshotFloatingImage {
@@ -144,6 +148,10 @@ export interface CanvasSnapshotFloatingImage {
   accessibleName?: string;
   /** True when the object is painted behind the text (`behindDoc`). */
   behindDoc?: boolean;
+  /** Raw `wp:anchor/@relativeHeight`, when the source supplied one. */
+  relativeHeight?: number;
+  /** Canonical paint-order index for this object occurrence. */
+  stackOrder?: number;
 }
 
 export interface CanvasSnapshotInlineTextBox {

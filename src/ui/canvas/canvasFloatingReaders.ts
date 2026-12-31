@@ -26,6 +26,9 @@ import {
 
 interface FloatingPositionInfo {
   behindDoc?: boolean;
+  relativeHeight?: number;
+  layoutInCell?: boolean;
+  wrap?: "none" | "square" | "tight" | "through" | "topAndBottom";
   positionH?: { relativeFrom?: string; offset?: number; align?: string };
   positionV?: { relativeFrom?: string; offset?: number; align?: string };
 }
@@ -114,6 +117,7 @@ export function collectFloatingImagesFromLines(options: {
   lineLeftOffset: number;
   pageSettings?: EditorPageSettings;
   mirrorMargins?: boolean;
+  cellBounds?: { left: number; right: number };
 }): CanvasSnapshotFloatingImage[] {
   const result: CanvasSnapshotFloatingImage[] = [];
 
@@ -129,7 +133,7 @@ export function collectFloatingImagesFromLines(options: {
         continue;
       }
 
-      const { left, top } = resolveFloatingTopLeft(image.floating, {
+      let { left, top } = resolveFloatingTopLeft(image.floating, {
         pageLeft: options.pageLeft,
         pageTop: options.pageTop,
         contentLeft: options.contentLeft,
@@ -156,6 +160,18 @@ export function collectFloatingImagesFromLines(options: {
             },
           )
         : { width: image.width, height: image.height };
+      if (
+        options.cellBounds &&
+        image.floating.layoutInCell !== false &&
+        !image.floating.positionH?.align &&
+        image.floating.wrap &&
+        image.floating.wrap !== "none"
+      ) {
+        left = Math.max(
+          options.cellBounds.left,
+          Math.min(left, options.cellBounds.right - resolved.width),
+        );
+      }
       result.push({
         paragraphId: options.paragraphId,
         paragraphIndex: options.paragraphIndex,
@@ -178,6 +194,9 @@ export function collectFloatingImagesFromLines(options: {
           ? { accessibleName: resolveImageAccessibleName(image) }
           : {}),
         behindDoc: image.floating.behindDoc,
+        ...(image.floating.relativeHeight !== undefined
+          ? { relativeHeight: image.floating.relativeHeight }
+          : {}),
       });
     }
   }
@@ -223,6 +242,7 @@ export function collectFloatingTextBoxesFromLines(options: {
   lineLeftOffset: number;
   pageSettings?: EditorPageSettings;
   mirrorMargins?: boolean;
+  cellBounds?: { left: number; right: number };
   resolveHeight: ResolveTextBoxRenderHeight;
 }): CanvasSnapshotFloatingTextBox[] {
   const result: CanvasSnapshotFloatingTextBox[] = [];
@@ -241,7 +261,7 @@ export function collectFloatingTextBoxesFromLines(options: {
         continue;
       }
 
-      const { left, top } = resolveFloatingTopLeft(textBox.floating, {
+      let { left, top } = resolveFloatingTopLeft(textBox.floating, {
         pageLeft: options.pageLeft,
         pageTop: options.pageTop,
         contentLeft: options.contentLeft,
@@ -278,6 +298,18 @@ export function collectFloatingTextBoxesFromLines(options: {
       const resolved = textBox.body?.autoFit
         ? { width: baseResolved.width, height: measuredHeight }
         : { width: baseResolved.width, height: baseResolved.height };
+      if (
+        options.cellBounds &&
+        textBox.floating.layoutInCell !== false &&
+        !textBox.floating.positionH?.align &&
+        textBox.floating.wrap &&
+        textBox.floating.wrap !== "none"
+      ) {
+        left = Math.max(
+          options.cellBounds.left,
+          Math.min(left, options.cellBounds.right - resolved.width),
+        );
+      }
       result.push({
         paragraphId: options.paragraphId,
         paragraphIndex: options.paragraphIndex,
@@ -302,6 +334,9 @@ export function collectFloatingTextBoxesFromLines(options: {
             }
           : {}),
         behindDoc: textBox.floating.behindDoc,
+        ...(textBox.floating.relativeHeight !== undefined
+          ? { relativeHeight: textBox.floating.relativeHeight }
+          : {}),
       });
     }
   }

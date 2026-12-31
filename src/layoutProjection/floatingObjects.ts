@@ -195,6 +195,8 @@ export function resolveFloatingObjectRect(options: {
   anchorLeft: number;
   pageIndex?: number;
   mirrorMargins?: boolean;
+  /** Table-cell horizontal bounds when the anchor lives in a cell. */
+  cellBounds?: { left: number; right: number };
 }): FloatingObjectRect {
   const {
     object,
@@ -207,6 +209,7 @@ export function resolveFloatingObjectRect(options: {
     anchorLeft,
     pageIndex = 0,
     mirrorMargins = false,
+    cellBounds,
   } = options;
 
   const resolved = resolveDrawingDimensions(
@@ -262,7 +265,19 @@ export function resolveFloatingObjectRect(options: {
     width,
     pageIndex,
   );
-  const x = hBase + (alignedX !== null ? alignedX : emuToPx(h?.offset));
+  let x = hBase + (alignedX !== null ? alignedX : emuToPx(h?.offset));
+  // Word keeps an offset-positioned wrapping float inside its table cell
+  // (`layoutInCell`, the default). Front/behind text and explicit alignment
+  // keep their offsets.
+  if (
+    cellBounds &&
+    floating?.layoutInCell !== false &&
+    !h?.align &&
+    floating?.wrap &&
+    floating.wrap !== "none"
+  ) {
+    x = Math.max(cellBounds.left, Math.min(x, cellBounds.right - width));
+  }
 
   const v = floating?.positionV;
   const vRelativeFrom = v?.relativeFrom ?? "paragraph";

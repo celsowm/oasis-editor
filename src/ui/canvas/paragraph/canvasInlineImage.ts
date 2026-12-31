@@ -315,6 +315,113 @@ function drawImageContent(
 /**
  * Draws the floating images anchored within a paragraph (behind or front layer).
  */
+export interface FloatingImageParagraphContext {
+  ctx: CanvasRenderingContext2D;
+  state: EditorState;
+  pageSettings: EditorPageSettings;
+  contentLeft: number;
+  contentTop: number;
+  contentWidth: number;
+  paragraphTop: number;
+  onUpdate: () => void;
+  pageIndex?: number;
+  mirrorMargins?: boolean;
+  /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
+  dragPreviewStore?: DragPreviewStore;
+  cellBounds?: { left: number; right: number };
+}
+
+export function drawFloatingImageFragmentForParagraph(options: {
+  context: FloatingImageParagraphContext;
+  line: EditorLayoutLine;
+  fragment: EditorLayoutLine["fragments"][number];
+  layer: "behind" | "front";
+}): void {
+  const {
+    ctx,
+    state,
+    pageSettings,
+    contentLeft,
+    contentTop,
+    contentWidth,
+    paragraphTop,
+    onUpdate,
+    pageIndex = 0,
+    mirrorMargins = false,
+    cellBounds,
+  } = options.context;
+  const { line, fragment } = options;
+  const image = fragment.image;
+  if (!image?.floating || image.hidden) return;
+  const isBehind = Boolean(image.floating.behindDoc);
+  if ((options.layer === "behind") !== isBehind) return;
+  const slot = line.slots.find(
+    (candidate) => candidate.offset === fragment.startOffset,
+  );
+  const anchorLeft = contentLeft + (slot?.left ?? 0);
+  const lineTop = paragraphTop + line.top;
+  const rect = resolveFloatingObjectRect({
+    object: getImageFloatingGeometry(image),
+    pageSettings,
+    contentLeft,
+    contentTop,
+    contentWidth,
+    paragraphTop,
+    lineTop,
+    anchorLeft,
+    pageIndex,
+    mirrorMargins,
+    cellBounds,
+  });
+  const drawnImage =
+    rect.width !== image.width || rect.height !== image.height
+      ? { ...image, width: rect.width, height: rect.height }
+      : image;
+  if (isMissingImage(image)) {
+    drawMissingImagePlaceholder(ctx, drawnImage, rect.x, rect.y);
+    return;
+  }
+  const src = resolveImageSrc(state.document, image.src);
+  const img = getCachedCanvasImage(src, onUpdate);
+  if (img.complete && img.naturalWidth > 0) {
+    // OT-03: during a transient preview the painted image follows the
+    // gesture (move delta, resize frame, or rotation) while canonical
+    // state stays at the gesture origin.
+    const preview = (
+      options.context.dragPreviewStore ?? defaultDragPreviewStore()
+    ).for(fragment.paragraphId, fragment.startOffset);
+    if (preview?.frame) {
+      // Engine 3.0: place by center + space-invariant delta, not by the
+      // absolute frame (surface-content coords would paint page ≥2
+      // previews a full page pitch away from the object).
+      drawImageFragment(
+        ctx,
+        img,
+        {
+          ...drawnImage,
+          width: preview.frame.width,
+          height: preview.frame.height,
+          rotation: preview.rotation ?? image.rotation,
+        },
+        rect.x + rect.width / 2 + preview.dx - preview.frame.width / 2,
+        rect.y + rect.height / 2 + preview.dy - preview.frame.height / 2,
+      );
+    } else if (preview) {
+      drawImageFragment(
+        ctx,
+        img,
+        preview.rotation === undefined
+          ? drawnImage
+          : { ...drawnImage, rotation: preview.rotation },
+        rect.x + preview.dx,
+        rect.y + preview.dy,
+      );
+    } else {
+      drawImageFragment(ctx, img, drawnImage, rect.x, rect.y);
+    }
+  }
+}
+
 export function drawFloatingImagesForParagraph(options: {
   ctx: CanvasRenderingContext2D;
   paragraphLines: EditorLayoutLine[];
@@ -330,96 +437,30 @@ export function drawFloatingImagesForParagraph(options: {
   mirrorMargins?: boolean;
   /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
   dragPreviewStore?: DragPreviewStore;
+  cellBounds?: { left: number; right: number };
 }): void {
-  const {
-    ctx,
-    paragraphLines,
-    state,
-    pageSettings,
-    contentLeft,
-    contentTop,
-    contentWidth,
-    paragraphTop,
-    onUpdate,
-    layer,
-    pageIndex = 0,
-    mirrorMargins = false,
-  } = options;
-
-  for (const line of paragraphLines) {
-    const slotByOffset = new Map(
-      line.slots.map(
-        (slot): readonly [number, EditorCaretSlot] =>
-          [slot.offset, slot] as const,
-      ),
-    );
+  const context: FloatingImageParagraphContext = {
+    ctx: options.ctx,
+    state: options.state,
+    pageSettings: options.pageSettings,
+    contentLeft: options.contentLeft,
+    contentTop: options.contentTop,
+    contentWidth: options.contentWidth,
+    paragraphTop: options.paragraphTop,
+    onUpdate: options.onUpdate,
+    pageIndex: options.pageIndex,
+    mirrorMargins: options.mirrorMargins,
+    dragPreviewStore: options.dragPreviewStore,
+    cellBounds: options.cellBounds,
+  };
+  for (const line of options.paragraphLines) {
     for (const fragment of line.fragments) {
-      const image = fragment.image;
-      if (!image?.floating || image.hidden) continue;
-      const isBehind = Boolean(image.floating.behindDoc);
-      if ((layer === "behind") !== isBehind) continue;
-      const slot = slotByOffset.get(fragment.startOffset);
-      const anchorLeft = contentLeft + (slot?.left ?? 0);
-      const lineTop = paragraphTop + line.top;
-      const rect = resolveFloatingObjectRect({
-        object: getImageFloatingGeometry(image),
-        pageSettings,
-        contentLeft,
-        contentTop,
-        contentWidth,
-        paragraphTop,
-        lineTop,
-        anchorLeft,
-        pageIndex,
-        mirrorMargins,
+      drawFloatingImageFragmentForParagraph({
+        context,
+        line,
+        fragment,
+        layer: options.layer,
       });
-      const drawnImage =
-        rect.width !== image.width || rect.height !== image.height
-          ? { ...image, width: rect.width, height: rect.height }
-          : image;
-      if (isMissingImage(image)) {
-        drawMissingImagePlaceholder(ctx, drawnImage, rect.x, rect.y);
-        continue;
-      }
-      const src = resolveImageSrc(state.document, image.src);
-      const img = getCachedCanvasImage(src, onUpdate);
-      if (img.complete && img.naturalWidth > 0) {
-        // OT-03: during a transient preview the painted image follows the
-        // gesture (move delta, resize frame, or rotation) while canonical
-        // state stays at the gesture origin.
-        const preview = (
-          options.dragPreviewStore ?? defaultDragPreviewStore()
-        ).for(fragment.paragraphId, fragment.startOffset);
-        if (preview?.frame) {
-          // Engine 3.0: place by center + space-invariant delta, not by the
-          // absolute frame (surface-content coords would paint page ≥2
-          // previews a full page pitch away from the object).
-          drawImageFragment(
-            ctx,
-            img,
-            {
-              ...drawnImage,
-              width: preview.frame.width,
-              height: preview.frame.height,
-              rotation: preview.rotation ?? image.rotation,
-            },
-            rect.x + rect.width / 2 + preview.dx - preview.frame.width / 2,
-            rect.y + rect.height / 2 + preview.dy - preview.frame.height / 2,
-          );
-        } else if (preview) {
-          drawImageFragment(
-            ctx,
-            img,
-            preview.rotation === undefined
-              ? drawnImage
-              : { ...drawnImage, rotation: preview.rotation },
-            rect.x + preview.dx,
-            rect.y + preview.dy,
-          );
-        } else {
-          drawImageFragment(ctx, img, drawnImage, rect.x, rect.y);
-        }
-      }
     }
   }
 }

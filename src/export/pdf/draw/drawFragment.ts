@@ -6,7 +6,6 @@ import type {
   EditorParagraphNode,
   EditorTextStyle,
   EditorPageSettings,
-  EditorCaretSlot,
 } from "@/core/model.js";
 import {
   resolveEffectiveParagraphStyle,
@@ -89,6 +88,57 @@ import {
 export { drawFragmentHighlight, drawFragmentShading, drawFragmentBorder };
 export { drawFragmentEmphasis };
 
+export interface PdfFloatingImageParagraphContext {
+  writer: OasisPdfWriter;
+  pageIndex: number;
+  document: EditorDocument;
+  pageSettings: EditorPageSettings;
+  contentLeft: number;
+  contentTop: number;
+  contentWidth: number;
+  paragraphTop: number;
+  cellBounds?: { left: number; right: number };
+}
+
+export async function drawFloatingImageFragmentForParagraph(options: {
+  context: PdfFloatingImageParagraphContext;
+  line: EditorLayoutLine;
+  fragment: EditorLayoutLine["fragments"][number];
+  layer: "behind" | "front";
+}): Promise<void> {
+  const { context, line, fragment } = options;
+  const image = fragment.image;
+  if (!image?.floating || image.hidden) return;
+  const isBehind = Boolean(image.floating.behindDoc);
+  if ((options.layer === "behind") !== isBehind) return;
+  const slot = line.slots.find(
+    (candidate) => candidate.offset === fragment.startOffset,
+  );
+  const rect = resolveFloatingObjectRect({
+    object: getImageFloatingGeometry(image),
+    pageSettings: context.pageSettings,
+    contentLeft: context.contentLeft,
+    contentTop: context.contentTop,
+    contentWidth: context.contentWidth,
+    paragraphTop: context.paragraphTop,
+    lineTop: context.paragraphTop + line.top,
+    anchorLeft: context.contentLeft + (slot?.left ?? 0),
+    pageIndex: context.pageIndex,
+    mirrorMargins: context.document.settings?.mirrorMargins,
+    cellBounds: context.cellBounds,
+  });
+  await drawImageObject(
+    context.writer,
+    context.pageIndex,
+    context.document,
+    image,
+    pxToPt(rect.x),
+    pxToPt(rect.y),
+    pxToPt(rect.width),
+    pxToPt(rect.height),
+  );
+}
+
 export async function drawFloatingImagesForParagraph(options: {
   writer: OasisPdfWriter;
   pageIndex: number;
@@ -100,39 +150,27 @@ export async function drawFloatingImagesForParagraph(options: {
   contentWidth: number;
   paragraphTop: number;
   layer: "behind" | "front";
+  cellBounds?: { left: number; right: number };
 }): Promise<void> {
+  const context: PdfFloatingImageParagraphContext = {
+    writer: options.writer,
+    pageIndex: options.pageIndex,
+    document: options.document,
+    pageSettings: options.pageSettings,
+    contentLeft: options.contentLeft,
+    contentTop: options.contentTop,
+    contentWidth: options.contentWidth,
+    paragraphTop: options.paragraphTop,
+    cellBounds: options.cellBounds,
+  };
   for (const line of options.lines) {
-    const slots = new Map(
-      line.slots.map((slot): [number, EditorCaretSlot] => [slot.offset, slot]),
-    );
     for (const fragment of line.fragments) {
-      const image = fragment.image;
-      if (!image?.floating || image.hidden) continue;
-      const isBehind = Boolean(image.floating.behindDoc);
-      if ((options.layer === "behind") !== isBehind) continue;
-      const slot = slots.get(fragment.startOffset);
-      const rect = resolveFloatingObjectRect({
-        object: getImageFloatingGeometry(image),
-        pageSettings: options.pageSettings,
-        contentLeft: options.contentLeft,
-        contentTop: options.contentTop,
-        contentWidth: options.contentWidth,
-        paragraphTop: options.paragraphTop,
-        lineTop: options.paragraphTop + line.top,
-        anchorLeft: options.contentLeft + (slot?.left ?? 0),
-        pageIndex: options.pageIndex,
-        mirrorMargins: options.document.settings?.mirrorMargins,
+      await drawFloatingImageFragmentForParagraph({
+        context,
+        line,
+        fragment,
+        layer: options.layer,
       });
-      await drawImageObject(
-        options.writer,
-        options.pageIndex,
-        options.document,
-        image,
-        pxToPt(rect.x),
-        pxToPt(rect.y),
-        pxToPt(rect.width),
-        pxToPt(rect.height),
-      );
     }
   }
 }

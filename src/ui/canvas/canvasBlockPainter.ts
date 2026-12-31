@@ -15,7 +15,6 @@ import {
   paragraphBetweenBorderMatches,
 } from "@/layoutProjection/index.js";
 import {
-  drawFloatingImagesForParagraph,
   drawParagraph,
   resolveCanvasTextRenderMetrics,
 } from "./canvasParagraphPainter.js";
@@ -29,7 +28,7 @@ import {
 } from "@/layoutProjection/floatingNativeCharts.js";
 import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
-import { drawFloatingTextBoxesForParagraph } from "./canvasTextBoxPainter.js";
+import { drawFloatingObjectsForParagraph } from "./canvasFloatingObjects.js";
 import { drawDropCapForParagraph } from "./canvasDropCapPainter.js";
 import { resolveParagraphStyleForPage } from "@/core/geometry/indentation.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
@@ -222,7 +221,7 @@ export function renderBlockList(
       );
 
       if (pageSettings) {
-        drawFloatingTextBoxesForParagraph({
+        drawFloatingObjectsForParagraph({
           ctx,
           paragraphLines: block.layout.lines,
           state,
@@ -235,21 +234,6 @@ export function renderBlockList(
           onUpdate,
           layer: "behind",
           painters: canvasBlockPainters,
-          dragPreviewStore,
-        });
-        drawFloatingImagesForParagraph({
-          ctx,
-          paragraphLines: block.layout.lines,
-          state,
-          pageSettings,
-          contentLeft: originX,
-          contentTop: originY,
-          contentWidth,
-          paragraphTop: textTop,
-          pageIndex,
-          mirrorMargins: state.document.settings?.mirrorMargins,
-          onUpdate,
-          layer: "behind",
           dragPreviewStore,
         });
       }
@@ -278,7 +262,7 @@ export function renderBlockList(
       }
 
       if (pageSettings) {
-        drawFloatingTextBoxesForParagraph({
+        drawFloatingObjectsForParagraph({
           ctx,
           paragraphLines: block.layout.lines,
           state,
@@ -291,21 +275,6 @@ export function renderBlockList(
           onUpdate,
           layer: "front",
           painters: canvasBlockPainters,
-          dragPreviewStore,
-        });
-        drawFloatingImagesForParagraph({
-          ctx,
-          paragraphLines: block.layout.lines,
-          state,
-          pageSettings,
-          contentLeft: originX,
-          contentTop: originY,
-          contentWidth,
-          paragraphTop: textTop,
-          pageIndex,
-          mirrorMargins: state.document.settings?.mirrorMargins,
-          onUpdate,
-          layer: "front",
           dragPreviewStore,
         });
       }
@@ -373,6 +342,7 @@ export function renderBlockList(
           pageIndex,
           onUpdate,
           canvasBlockPainters,
+          pageSettings,
         );
         cursorY += Math.max(0, block.estimatedHeight);
         continue;
@@ -389,6 +359,7 @@ export function renderBlockList(
         pageIndex,
         onUpdate,
         canvasBlockPainters,
+        pageSettings,
       );
     }
     cursorY += Math.max(0, block.estimatedHeight);

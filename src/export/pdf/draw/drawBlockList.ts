@@ -12,9 +12,8 @@ import {
 import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { drawParagraph, drawParagraphDecorations } from "./drawParagraph.js";
-import { drawFloatingImagesForParagraph } from "./drawFragment.js";
 import { drawTableBlock } from "./drawTable.js";
-import { drawFloatingTextBoxesForParagraph } from "./drawTextBoxShape.js";
+import { drawFloatingObjectsForParagraph } from "./drawFloatingObjects.js";
 import { resolveCanvasTableWidth } from "@/ui/canvas/CanvasTableLayout.js";
 import { collectBlockListChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
 import { drawNativeChartSceneToPdf } from "./drawNativeChart.js";
@@ -102,19 +101,7 @@ export async function drawBlockList(
           contentWidth,
         );
         if (pageSettings) {
-          await drawFloatingImagesForParagraph({
-            writer,
-            pageIndex,
-            lines: block.layout.lines,
-            document,
-            pageSettings,
-            contentLeft: originX,
-            contentTop,
-            contentWidth,
-            paragraphTop: textTop,
-            layer: "behind",
-          });
-          await drawFloatingTextBoxesForParagraph({
+          await drawFloatingObjectsForParagraph({
             writer,
             document,
             fontRegistry,
@@ -124,7 +111,7 @@ export async function drawBlockList(
             contentLeft: originX,
             contentTop,
             contentWidth,
-            paragraphTop: boxTop,
+            paragraphTop: textTop,
             drawers: blockDrawers,
             layer: "behind",
           });
@@ -142,19 +129,7 @@ export async function drawBlockList(
           blockDrawers,
         );
         if (pageSettings) {
-          await drawFloatingImagesForParagraph({
-            writer,
-            pageIndex,
-            lines: block.layout.lines,
-            document,
-            pageSettings,
-            contentLeft: originX,
-            contentTop,
-            contentWidth,
-            paragraphTop: textTop,
-            layer: "front",
-          });
-          await drawFloatingTextBoxesForParagraph({
+          await drawFloatingObjectsForParagraph({
             writer,
             document,
             fontRegistry,
@@ -164,7 +139,7 @@ export async function drawBlockList(
             contentLeft: originX,
             contentTop,
             contentWidth,
-            paragraphTop: boxTop,
+            paragraphTop: textTop,
             drawers: blockDrawers,
             layer: "front",
           });
@@ -200,6 +175,7 @@ export async function drawBlockList(
             fontRegistry,
             listOrdinals,
             blockDrawers,
+            pageSettings,
           );
           break;
         }
@@ -214,6 +190,7 @@ export async function drawBlockList(
           fontRegistry,
           listOrdinals,
           blockDrawers,
+          pageSettings,
         );
         break;
       default:

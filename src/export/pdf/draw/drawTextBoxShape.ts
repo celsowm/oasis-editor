@@ -4,7 +4,6 @@ import type {
   EditorLayoutLine,
   EditorPageSettings,
   EditorTextBoxData,
-  EditorCaretSlot,
 } from "@/core/model.js";
 import {
   buildListLabels,
@@ -834,6 +833,90 @@ export async function paintTextBox(
  * resolved with {@link resolveFloatingObjectRect} into absolute page
  * coordinates. Inline (non-floating) boxes are handled in the fragment loop.
  */
+export interface PdfFloatingTextBoxParagraphContext {
+  writer: OasisPdfWriter;
+  document: EditorDocument;
+  fontRegistry: PdfFontRegistry;
+  pageIndex: number;
+  pageSettings: EditorPageSettings;
+  contentLeft: number;
+  contentTop: number;
+  contentWidth: number;
+  paragraphTop: number;
+  drawers: BlockDrawers;
+  cellBounds?: { left: number; right: number };
+}
+
+export async function drawFloatingTextBoxFragmentForParagraph(options: {
+  context: PdfFloatingTextBoxParagraphContext;
+  line: EditorLayoutLine;
+  fragment: EditorLayoutLine["fragments"][number];
+  layer?: "behind" | "front";
+}): Promise<void> {
+  const { context, line, fragment } = options;
+  const {
+    writer,
+    document,
+    fontRegistry,
+    pageIndex,
+    pageSettings,
+    contentLeft,
+    contentTop,
+    contentWidth,
+    paragraphTop,
+    drawers,
+    cellBounds,
+  } = context;
+  const textBox = fragment.textBox;
+  if (!textBox?.floating || textBox.hidden) return;
+  const isBehind = Boolean(textBox.floating.behindDoc);
+  if (options.layer && (options.layer === "behind") !== isBehind) return;
+  const slot = line.slots.find(
+    (candidate) => candidate.offset === fragment.startOffset,
+  );
+  const anchorLeft = contentLeft + (slot?.left ?? 0);
+  const lineTop = paragraphTop + line.top;
+
+  const mirrorMargins = document.settings?.mirrorMargins;
+  const resolved = resolveDrawingDimensions(
+    {
+      width: textBox.width,
+      height: textBox.height,
+      relativeWidth: textBox.relativeWidth,
+      relativeHeight: textBox.relativeHeight,
+    },
+    { pageSettings, pageIndex, mirrorMargins },
+  );
+  const rect = resolveFloatingObjectRect({
+    object: {
+      width: resolved.width,
+      height: textBox.body?.autoFit ? textBox.height : resolved.height,
+      floating: textBox.floating,
+    },
+    pageSettings,
+    contentLeft,
+    contentTop,
+    contentWidth,
+    paragraphTop,
+    lineTop,
+    anchorLeft,
+    pageIndex,
+    mirrorMargins,
+    cellBounds,
+  });
+
+  await paintTextBox(
+    writer,
+    textBox,
+    { document, fontRegistry, pageIndex },
+    rect.x,
+    rect.y,
+    rect.width,
+    rect.height,
+    drawers,
+  );
+}
+
 export async function drawFloatingTextBoxesForParagraph(options: {
   writer: OasisPdfWriter;
   document: EditorDocument;
@@ -847,78 +930,29 @@ export async function drawFloatingTextBoxesForParagraph(options: {
   paragraphTop: number;
   drawers: BlockDrawers;
   layer?: "behind" | "front";
+  cellBounds?: { left: number; right: number };
 }): Promise<void> {
-  const {
-    writer,
-    document,
-    fontRegistry,
-    pageIndex,
-    lines,
-    pageSettings,
-    contentLeft,
-    contentTop,
-    contentWidth,
-    paragraphTop,
-    drawers,
-  } = options;
-
-  for (const line of lines) {
-    const slotByOffset = new Map(
-      line.slots.map(
-        (slot): readonly [number, EditorCaretSlot] =>
-          [slot.offset, slot] as const,
-      ),
-    );
+  const context: PdfFloatingTextBoxParagraphContext = {
+    writer: options.writer,
+    document: options.document,
+    fontRegistry: options.fontRegistry,
+    pageIndex: options.pageIndex,
+    pageSettings: options.pageSettings,
+    contentLeft: options.contentLeft,
+    contentTop: options.contentTop,
+    contentWidth: options.contentWidth,
+    paragraphTop: options.paragraphTop,
+    drawers: options.drawers,
+    cellBounds: options.cellBounds,
+  };
+  for (const line of options.lines) {
     for (const fragment of line.fragments) {
-      const textBox = fragment.textBox;
-      if (!textBox?.floating || textBox.hidden) {
-        continue;
-      }
-      const isBehind = Boolean(textBox.floating.behindDoc);
-      if (options.layer && (options.layer === "behind") !== isBehind) {
-        continue;
-      }
-      const slot = slotByOffset.get(fragment.startOffset);
-      const anchorLeft = contentLeft + (slot?.left ?? 0);
-      const lineTop = paragraphTop + line.top;
-
-      const mirrorMargins = document.settings?.mirrorMargins;
-      const resolved = resolveDrawingDimensions(
-        {
-          width: textBox.width,
-          height: textBox.height,
-          relativeWidth: textBox.relativeWidth,
-          relativeHeight: textBox.relativeHeight,
-        },
-        { pageSettings, pageIndex, mirrorMargins },
-      );
-      const rect = resolveFloatingObjectRect({
-        object: {
-          width: resolved.width,
-          height: textBox.body?.autoFit ? textBox.height : resolved.height,
-          floating: textBox.floating,
-        },
-        pageSettings,
-        contentLeft,
-        contentTop,
-        contentWidth,
-        paragraphTop,
-        lineTop,
-        anchorLeft,
-        pageIndex,
-        mirrorMargins,
+      await drawFloatingTextBoxFragmentForParagraph({
+        context,
+        line,
+        fragment,
+        layer: options.layer,
       });
-
-      await paintTextBox(
-        writer,
-        textBox,
-        { document, fontRegistry, pageIndex },
-        rect.x,
-        rect.y,
-        rect.width,
-        rect.height,
-        drawers,
-      );
     }
   }
 }

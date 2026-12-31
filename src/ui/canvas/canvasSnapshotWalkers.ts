@@ -582,6 +582,7 @@ export function collectSnapshotTable(
           lineLeftOffset: paragraphLayout.originX,
           pageSettings: page.pageSettings,
           mirrorMargins: state.document.settings?.mirrorMargins,
+          cellBounds: { left: cell.left, right: cell.left + cell.width },
         }),
       );
       inlineTextBoxes.push(
@@ -616,6 +617,7 @@ export function collectSnapshotTable(
           lineLeftOffset: paragraphLayout.originX,
           pageSettings: page.pageSettings,
           mirrorMargins: state.document.settings?.mirrorMargins,
+          cellBounds: { left: cell.left, right: cell.left + cell.width },
           resolveHeight: (textBox): number =>
             resolveTextBoxRenderHeight(textBox, state, page.index),
         }),

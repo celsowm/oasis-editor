@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 23 | 3 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 24 | 2 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 276 | 4 | 27 | 1 | 0 | **308** |
+| **Total** | 277 | 3 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -371,7 +371,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Yes | Imports and exports relative dimensions and resolves page, margin and mirrored margin shares in canvas layout and PDF export with bounded clamps. |
 | Text wrapping | `wp:wrapNone`, wrapSquare and wrapTopAndBottom | Partial | Supports common wrap and exclusion geometry. Multi-column and cross-story placement have limits. |
 | Polygon wrapping | `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon` | Yes | Imports and exports `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon`, maps contours through rotation, flips, scale and translation, carves through gaps per line, honors `wrapText` side restrictions, and falls back to rotated bounds for invalid contours. |
-| Anchor stacking | behindDoc, relativeHeight, allowOverlap and layoutInCell | Partial | Models selected layers and collision behavior. Full stacking parity is unverified. |
+| Anchor stacking | behindDoc, relativeHeight, allowOverlap and layoutInCell | Yes | Preserves `behindDoc`, `relativeHeight`, `allowOverlap` and `layoutInCell`; paints floating images and text boxes in `relativeHeight` order with behind/front layers across Canvas and PDF, carries stack order into hit testing, and confines offset wrapping floats to table cells unless `layoutInCell` is off. |
 | Picture transforms | `a:xfrm`, rotation, flipH and flipV | Yes | Imports and writes rotation and flips and supports editable transforms. |
 | Crop and fill | `a:srcRect`, `a:stretch`, `a:fillRect` and `a:tile` | Yes | Imports, exports, and renders crop, stretch/fillRect insets, and tiled fills with offsets, scale, alignment, and flips across canvas and PDF. |
 | Drawing descriptions | `wp:docPr` and `pic:cNvPr` title and description | Yes | Imports and exports separate description and title attributes for pictures and text boxes, keeps alternative-text fallbacks, and retains opaque nested-object metadata through source preservation. |

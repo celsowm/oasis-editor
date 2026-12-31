@@ -625,7 +625,7 @@ export function resolveCanvasSurfaceHitAtPoint(
     );
     if (floatingChartHit) return floatingChartHit;
   }
-  const textBoxHit = resolveTextBoxAtPoint(
+  let textBoxHit = resolveTextBoxAtPoint(
     snapshot,
     page.index,
     zone,
@@ -633,6 +633,24 @@ export function resolveCanvasSurfaceHitAtPoint(
     clientY,
     pierce,
   );
+  const imageHit = resolveImageAtPoint(
+    snapshot,
+    page.index,
+    zone,
+    clientX,
+    clientY,
+    pierce,
+  );
+  if (
+    textBoxHit &&
+    imageHit &&
+    ((imageHit as { stackOrder?: number }).stackOrder ??
+      Number.NEGATIVE_INFINITY) >
+      ((textBoxHit as { stackOrder?: number }).stackOrder ??
+        Number.NEGATIVE_INFINITY)
+  ) {
+    textBoxHit = null;
+  }
   if (textBoxHit) {
     const paragraphSegments =
       snapshot.paragraphsById.get(textBoxHit.paragraphId) ?? [];
@@ -691,14 +709,6 @@ export function resolveCanvasSurfaceHitAtPoint(
     }
   }
 
-  const imageHit = resolveImageAtPoint(
-    snapshot,
-    page.index,
-    zone,
-    clientX,
-    clientY,
-    pierce,
-  );
   if (imageHit) {
     const paragraphSegments =
       snapshot.paragraphsById.get(imageHit.paragraphId) ?? [];

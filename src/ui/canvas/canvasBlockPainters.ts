@@ -2,6 +2,7 @@ import type {
   EditorLayoutBlock,
   EditorParagraphNode,
   EditorLayoutLine,
+  EditorPageSettings,
   EditorState,
   EditorTableNode,
 } from "@/core/model.js";
@@ -41,5 +42,6 @@ export interface CanvasBlockPainters {
     pageIndex: number,
     onUpdate: () => void,
     painters: CanvasBlockPainters,
+    pageSettings?: EditorPageSettings,
   ): void;
 }

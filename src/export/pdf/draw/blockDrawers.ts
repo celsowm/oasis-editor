@@ -2,6 +2,7 @@ import type {
   EditorDocument,
   EditorLayoutBlock,
   EditorLayoutLine,
+  EditorPageSettings,
   EditorParagraphNode,
 } from "@/core/model.js";
 import type { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
@@ -42,5 +43,6 @@ export interface BlockDrawers {
     fontRegistry: PdfFontRegistry,
     listOrdinals: Map<string, string>,
     drawers: BlockDrawers,
+    pageSettings?: EditorPageSettings,
   ): Promise<void>;
 }

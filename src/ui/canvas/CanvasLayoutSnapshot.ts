@@ -11,6 +11,7 @@ import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
 import { collectFloatingChartPlacements } from "./canvasChartPlacements.js";
 import { hasFloatingNativeCharts } from "@/layoutProjection/floatingNativeCharts.js";
 import { buildObjectScene } from "@/layoutProjection/objectScene.js";
+import { compareFloatingStackOrder } from "@/layoutProjection/floatingStacking.js";
 import { FOOTNOTE_MARKER_GUTTER_PX } from "@/layoutProjection/index.js";
 import {
   collectSnapshotParagraph,
@@ -337,6 +338,21 @@ export function buildCanvasLayoutSnapshot(
     });
     paragraphsById.set(paragraphId, entries);
   }
+
+  const stackedFloating = [
+    ...floatingImages.map((item, order) => ({ item, order })),
+    ...floatingTextBoxes.map((item, order) => ({ item, order })),
+  ].sort((a, b) =>
+    compareFloatingStackOrder(
+      { relativeHeight: a.item.relativeHeight, order: a.order },
+      { relativeHeight: b.item.relativeHeight, order: b.order },
+    ),
+  );
+  for (const [stackOrder, entry] of stackedFloating.entries()) {
+    entry.item.stackOrder = stackOrder;
+  }
+  floatingImages.sort((a, b) => (a.stackOrder ?? 0) - (b.stackOrder ?? 0));
+  floatingTextBoxes.sort((a, b) => (a.stackOrder ?? 0) - (b.stackOrder ?? 0));
 
   return {
     surfaceRect,
