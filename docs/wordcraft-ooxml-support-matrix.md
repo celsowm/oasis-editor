@@ -23,18 +23,18 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 15 | 6 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 20 | 4 | 1 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 11 | 13 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 6 | 6 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 21 | 4 | 0 | 0 | 0 | 25 |
+| [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 5 | 13 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 13 | 15 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 16 | 12 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 144 | 135 | 27 | 1 | 1 | **308** |
+| **Total** | 153 | 126 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -185,12 +185,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Underline | `w:u`, style and color | Yes | Reads and writes common underline styles and colors and paints text decorations. |
 | Strikethrough | `w:strike` and `w:dstrike` | Yes | Models single and double strike decorations. |
 | Capitalization | `w:caps` and `w:smallCaps` | Yes | Handles display capitalization while retaining the source text. |
-| Highlight and color | `w:highlight`, `w:color`, tint and shade | Partial | Supports color and highlight values. Theme-derived colors may be resolved to concrete colors. |
+| Highlight and color | `w:highlight`, `w:color`, tint and shade | Yes | Imports and exports highlight and RGB colors, resolves theme colors with scheme mapping, tint and shade, and renders concrete colors consistently in canvas and PDF. |
 | Run shading and borders | `w:shd` and `w:bdr` | Partial | Models common run shading and borders. Unusual patterns and edge behavior remain limited. |
 | Superscript and subscript | `w:vertAlign` | Yes | Supports baseline, superscript and subscript formatting. |
-| Baseline shift | `w:position` | Partial | Moves the text baseline. Line-box adjustments for mixed shifted runs need visual checks. |
-| Kerning and spacing | `w:kern` and `w:spacing` | Partial | Models kerning and spacing. Results depend on the font and rendering path. |
-| Character scale | `w:w` | Partial | Supports horizontal scaling with limits on extreme values. |
+| Baseline shift | `w:position` | Yes | Models half-point position values, includes shifted runs in line-height measurement and applies baseline offsets consistently in canvas and PDF. |
+| Kerning and spacing | `w:kern` and `w:spacing` | Yes | Models kerning thresholds and character spacing, applies threshold-aware metrics and paints spacing in canvas and PDF. |
+| Character scale | `w:w` | Yes | Models percentage horizontal scaling, applies it to text measurement and rendering in canvas and PDF, and bounds extreme values safely. |
 | Hidden text | `w:vanish` and `w:webHidden` | Partial | Keeps distinct flags. Print, web and show-hidden modes are not fully equivalent. |
 | Proofing exclusion | `w:noProof` | Partial | Preserves the flag. Its effect on all proofing operations is unverified. |
 | Language metadata | `w:lang`, eastAsia and bidi | Partial | Reads language metadata and uses it in selected layout and numbering operations. |
@@ -250,8 +250,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Hidden rows | `w:hidden` in `w:trPr` | Yes | Models hidden rows and excludes them from measured and painted table geometry. |
 | Nested tables | Tables inside `w:tc` | Yes | Supports recursive cell stories, selection and editing. Deep pagination remains a separate concern. |
 | Table widths | `w:tblW`, `w:tcW`, dxa, pct and auto | Yes | Resolves table widths in points, percentages and auto; automatic-width AutoFit uses content and cell preferences, explicit-width AutoFit keeps the preferred grid then expands columns for unbreakable content, percentage cells follow Word column-share rules, consistent point-width rows replace stale grids, merged cells distribute deficits across covered columns, and fixed layouts scale the grid. |
-| Layout and alignment | `w:tblLayout`, `w:jc` and `w:tblInd` | Partial | Models layout mode, alignment and indentation. Exact fit and interaction with margins vary. |
-| Floating tables | `w:tblpPr`, anchors, offsets and distances | Partial | Places floating tables and reserves wrap space. Collision handling and positioning have limits. |
+| Layout and alignment | `w:tblLayout`, `w:jc` and `w:tblInd` | Yes | Models fixed and AutoFit layouts, left/center/right alignment, positive and negative indentation, RTL positioning and explicit table widths across layout, pagination, canvas and PDF. |
+| Floating tables | `w:tblpPr`, anchors, offsets and distances | Yes | Places floating tables from page/margin/text anchors with offsets, alignment and wrap distances, reserves square wrap space in body flow and stacks colliding tables when overlap is disabled. |
 | Table overlap | `w:tblOverlap` | Yes | Honors `never` by stacking colliding floating tables vertically while preserving overlap mode and source markup, with collision offsets shared by pagination and painting. |
 | Table look | `w:tblLook` and conditional row and column flags | Yes | Applies first and last rows or columns and banding with conditional styles. Continuations use the original row positions. |
 | Table and cell borders | `w:tblBorders` and `w:tcBorders` | Partial | Resolves common inside and outside edges. Conflict resolution and artistic styles are incomplete. |
@@ -316,8 +316,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Field editing | Show field codes, update selection and update all | Yes | Provides show-field-codes display, field-code insertion/editing, lock toggling, and bounded update-selected/all refresh commands with protected mutation and non-convergence guards. |
 | Page fields | PAGE, NUMPAGES, SECTION and SECTIONPAGES | Yes | Evaluates physical page counts, section numbers/pages and formatted section labels including chapter prefixes across sections, headers/footers and tables, with bounded convergent body-cache refresh. |
 | Bookmark references | REF, PAGEREF and hyperlink switches | Partial | Supports text references and formatted target page labels. Relative position and numbering switches have limited coverage. |
-| Style references | STYLEREF with paragraph and character styles | Partial | Handles qualified styles, numbering and selected repeating header cases. Complex results are restricted. |
-| Sequence fields | SEQ and caption numbering | Partial | Evaluates ordered sequences and selected reset rules. Unsupported switches retain their cached result. |
+| Style references | STYLEREF with paragraph and character styles | Yes | Resolves qualified paragraph/character styles, built-in heading aliases, numbering and position outputs, first/last on-page header references, and preserves ambiguous or unsupported cases. |
+| Sequence fields | SEQ and caption numbering | Yes | Evaluates case-insensitive independent sequences across body and table cells with next/repeat/reset, heading-level resets, number formats, locks and convergent cache refresh; unsupported switches retain their cache. |
 | Date and time fields | DATE, TIME, CREATEDATE, SAVEDATE and PRINTDATE | Partial | Uses clock and document-property context with supported picture formats. Locale coverage varies. |
 | Summary property fields | TITLE, SUBJECT, AUTHOR, KEYWORDS and COMMENTS | Yes | Resolves all five read-only summary property commands from core metadata, supports MERGEFORMAT, and keeps assignments cached with original instructions. |
 | Document property fields | DOCPROPERTY | Yes | Resolves bounded core and custom properties including typed values from the document snapshot, supports quoted names and MERGEFORMAT, and preserves unknown or unsupported switches. |
@@ -332,7 +332,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Table of authorities | TA and TOA | Partial | Supports category and bookmark-scoped entries and selected page ranges. |
 | Citations | CITATION, ADDIN and Word bibliography records | Preserve only | Field text and source parts can survive. No equivalent citation source manager or refresh engine was found. |
 | Bibliography | BIBLIOGRAPHY and bibliography source lists | Preserve only | Keeps supported cached results and source parts. No bibliography generator was found. |
-| Mail merge fields | MERGEFIELD, NEXT, NEXTIF, SKIPIF and IF rules | Partial | Supports bounded merge commands and record breaks. External source connections are separate. |
+| Mail merge fields | MERGEFIELD, NEXT, NEXTIF, SKIPIF and IF rules | Yes | Parses MERGEFIELD formatting/prefix/suffix/mapping switches and NEXT/NEXTIF/SKIPIF rules, projects records into merged documents, groups record breaks, skips documents and preserves source instructions. |
 | Mail merge settings | `w:mailMerge`, document type and data source relationships | Preserve only | Can retain the imported settings. No dedicated connection setup for these parts was found. |
 | Legacy forms | `w:ffData`, FORMTEXT, FORMCHECKBOX and FORMDROPDOWN | Partial | Imports form definitions and supports selected form actions. Entry and exit macros are retained as text. |
 
