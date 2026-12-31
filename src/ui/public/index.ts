@@ -26,6 +26,8 @@ export { FormField } from "./FormField.js";
 export type { FormFieldProps } from "./FormField.js";
 export { TextField } from "./TextField.js";
 export type { TextFieldProps } from "./TextField.js";
+export { FileField } from "./FileField.js";
+export type { FileFieldProps } from "./FileField.js";
 export { TextAreaField } from "./TextAreaField.js";
 export type { TextAreaFieldProps } from "./TextAreaField.js";
 export { ColorField } from "./ColorField.js";

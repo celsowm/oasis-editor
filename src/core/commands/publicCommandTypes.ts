@@ -379,6 +379,11 @@ export interface OasisCommandPayloads {
   setFormFieldValue: { name: string; value: string };
   /** Set a checkbox or list control using its wrapper group identity and stored value. */
   setContentControlValue: { groupId: string; value: string };
+  setContentControlPicture: import("@/core/document/pictureContentControl.js").ReplacePictureControlInput;
+  buildingBlocks: undefined;
+  insertBuildingBlock: string;
+  saveBuildingBlock: import("./buildingBlocks.js").SaveBuildingBlockOptions;
+  deleteBuildingBlock: string;
   insertContentControl: InsertContentControlOptions | undefined;
   mutateRepeatingSectionRow: {
     sectionId: string;
@@ -563,6 +568,11 @@ export interface OasisCommandResults {
   updateTableOfFigures: boolean;
   setFormFieldValue: boolean;
   setContentControlValue: boolean;
+  setContentControlPicture: boolean;
+  buildingBlocks: unknown;
+  insertBuildingBlock: boolean;
+  saveBuildingBlock: boolean;
+  deleteBuildingBlock: boolean;
   insertContentControl: boolean;
   mutateRepeatingSectionRow: boolean;
   toggleFormCheckbox: boolean;

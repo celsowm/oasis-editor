@@ -749,6 +749,15 @@ export interface EssentialsFieldsCapability {
   /** Legacy form fields. */
   setFormFieldValue?: (name: string, value: string) => boolean;
   setContentControlValue?: (groupId: string, value: string) => boolean;
+  setContentControlPicture?: (
+    input: import("@/core/document/pictureContentControl.js").ReplacePictureControlInput,
+  ) => boolean;
+  listBuildingBlocks?: (gallery?: string) => string[];
+  insertBuildingBlock?: (nameOrId: string) => boolean;
+  saveBuildingBlock?: (
+    options: import("@/core/commands/buildingBlocks.js").SaveBuildingBlockOptions,
+  ) => boolean;
+  deleteBuildingBlock?: (nameOrId: string) => boolean;
   insertContentControl?: (
     payload: InsertContentControlOptions | undefined,
   ) => boolean;

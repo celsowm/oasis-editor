@@ -53,8 +53,9 @@ export function describeContentControlWidget(
 ): ContentControlWidgetDescriptor {
   const subtype = properties.subtype?.kind;
   const glossaryBacked =
-    !!properties.placeholderDocPart &&
-    (subtype === "group" || subtype === "picture" || subtype === undefined);
+    subtype === "buildingBlock" ||
+    (!!properties.placeholderDocPart &&
+      (subtype === "group" || subtype === "picture" || subtype === undefined));
   const base = DESCRIPTORS[subtype ?? "text"] ?? DESCRIPTORS.text!;
   return glossaryBacked ? { ...base, glossaryBacked: true } : base;
 }

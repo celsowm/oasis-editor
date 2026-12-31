@@ -196,6 +196,7 @@ export type {
   EditorWatermark,
   EditorPageBorder,
   EditorDocument,
+  EditorBuildingBlock,
   ContentControlBindingConflictPolicy,
 } from "./types/document.js";
 

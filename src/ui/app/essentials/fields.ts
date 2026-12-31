@@ -38,6 +38,13 @@ import {
 } from "@/core/commands/mailMerge.js";
 import { refreshVariableFieldCaches } from "@/core/document/variableFields.js";
 import { setContentControlValue } from "@/core/document/contentControlTransactions.js";
+import { replacePictureContentControl } from "@/core/document/pictureContentControl.js";
+import {
+  deleteBuildingBlock,
+  insertBuildingBlock,
+  listBuildingBlocks,
+  saveBuildingBlock,
+} from "@/core/commands/buildingBlocks.js";
 import { insertContentControl } from "@/core/commands/contentControlInsertion.js";
 import type { InsertContentControlOptions } from "@/core/commands/contentControlInsertion.js";
 import { mutateRepeatingSectionRow } from "@/core/document/repeatingSectionRows.js";
@@ -186,6 +193,18 @@ export function buildEssentialsFields(
       mutateField((s) => insertContentControl(s, payload)),
     setContentControlValue: (groupId, value) =>
       mutateField((s) => setContentControlValue(s, groupId, value)),
+    setContentControlPicture: (input) =>
+      mutateField((s) => replacePictureContentControl(s, input)),
+    listBuildingBlocks: (gallery) =>
+      listBuildingBlocks(options.state().document, gallery).map(
+        (entry) => entry.name,
+      ),
+    insertBuildingBlock: (nameOrId) =>
+      mutateField((s) => insertBuildingBlock(s, nameOrId)),
+    saveBuildingBlock: (payload) =>
+      mutateField((s) => saveBuildingBlock(s, payload)),
+    deleteBuildingBlock: (nameOrId) =>
+      mutateField((s) => deleteBuildingBlock(s, nameOrId)),
     mutateRepeatingSectionRow: (sectionId, itemId, operation) =>
       mutateField((s) =>
         mutateRepeatingSectionRow(s, sectionId, itemId, operation),

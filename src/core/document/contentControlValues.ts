@@ -1,5 +1,102 @@
 import type { EditorSdtPr } from "@/core/model.js";
-import { formatTemporalPicture } from "@/core/format/temporalFieldFormat.js";
+import {
+  formatTemporalPicture,
+  resolveTemporalCalendar,
+  supportsTemporalPicture,
+} from "@/core/format/temporalFieldFormat.js";
+
+const ISO_DATE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2}))?$/;
+
+function defaultDatePicture(locale: string): string {
+  if (locale === "en-US") return "M/d/yyyy";
+  if (locale === "pt-BR") return "dd/MM/yyyy";
+  try {
+    const parts = new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      timeZone: "UTC",
+      calendar: "gregory",
+    }).formatToParts(new Date(0));
+    const picture = parts
+      .map((part) => {
+        if (part.type === "year") return "yyyy";
+        if (part.type === "month") return "MM";
+        if (part.type === "day") return "dd";
+        return part.value;
+      })
+      .join("");
+    return supportsTemporalPicture(picture) ? picture : "M/d/yyyy";
+  } catch {
+    return "M/d/yyyy";
+  }
+}
+
+/** Parse a numeric Gregorian date picture back to ISO (`yyyy-MM-dd`). */
+function parseDateText(value: string, picture: string): string | null {
+  const tokens = ["yyyy", "yy", "MM", "M", "dd", "d"] as const;
+  const regexParts: string[] = [];
+  const captureTokens: string[] = [];
+  for (let index = 0; index < picture.length;) {
+    const ch = picture[index]!;
+    if (ch === "'") {
+      const end = picture.indexOf("'", index + 1);
+      if (end < 0) return null;
+      regexParts.push(
+        picture.slice(index + 1, end).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      );
+      index = end + 1;
+      continue;
+    }
+    const token = tokens.find((candidate) =>
+      picture.startsWith(candidate, index),
+    );
+    if (!token) {
+      regexParts.push(ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      index += 1;
+      continue;
+    }
+    index += token.length;
+    captureTokens.push(token);
+    regexParts.push(
+      token === "d" || token === "M"
+        ? "(\\d{1,2})"
+        : token === "dd" || token === "MM"
+          ? "(\\d{2})"
+          : token === "yyyy"
+            ? "(\\d{4})"
+            : "(\\d{2})",
+    );
+  }
+  const dayToken = captureTokens.find((token) => token.startsWith("d"));
+  const monthToken = captureTokens.find((token) => token.startsWith("M"));
+  const yearToken = captureTokens.find((token) => token.startsWith("y"));
+  if (!dayToken || !monthToken || !yearToken) return null;
+  if (
+    captureTokens.filter((token) => token.startsWith("d")).length !== 1 ||
+    captureTokens.filter((token) => token.startsWith("M")).length !== 1 ||
+    captureTokens.filter((token) => token.startsWith("y")).length !== 1
+  )
+    return null;
+  const match = new RegExp(`^${regexParts.join("")}$`).exec(value.trim());
+  if (!match) return null;
+  const captures: Record<string, string> = {};
+  captureTokens.forEach((token, index) => {
+    const raw = match[index + 1];
+    if (raw === undefined) return;
+    const key = token.startsWith("d") ? "d" : token.startsWith("M") ? "M" : "y";
+    captures[key] =
+      token === "yy"
+        ? `20${raw}`
+        : token === "yyyy"
+          ? raw
+          : raw.padStart(2, "0");
+  });
+  if (!captures.d || !captures.M || !captures.y) return null;
+  const iso = `${captures.y}-${captures.M}-${captures.d}`;
+  return ISO_DATE.test(iso) ? iso : null;
+}
 
 function projectDate(
   properties: EditorSdtPr,
@@ -8,39 +105,33 @@ function projectDate(
   const subtype = properties.subtype;
   if (
     subtype?.kind !== "date" ||
-    !["date", "dateTime", "text"].includes(
-      subtype.storeMappedDataAs ?? "text",
-    ) ||
-    (subtype.calendar &&
-      !["gregorian", "gregorianUs"].includes(subtype.calendar)) ||
-    (subtype.lid && !["en-US", "pt-BR"].includes(subtype.lid))
+    !["date", "dateTime", "text"].includes(subtype.storeMappedDataAs ?? "text")
   )
     return null;
-  const locale = subtype.lid === "pt-BR" ? "pt-BR" : "en-US";
-  const picture =
-    subtype.dateFormat ?? (locale === "pt-BR" ? "dd/MM/yyyy" : "M/d/yyyy");
+  const calendarName = subtype.calendar ?? "gregorian";
+  const intlCalendar = resolveTemporalCalendar(calendarName);
+  if (!intlCalendar) return null;
+  const locale = subtype.lid ?? "en-US";
+  try {
+    new Intl.DateTimeFormat(locale);
+  } catch {
+    return null;
+  }
+  const picture = subtype.dateFormat ?? defaultDatePicture(locale);
+  if (!supportsTemporalPicture(picture)) return null;
   let input = value;
   let parsedText = false;
   if (
     (subtype.storeMappedDataAs ?? "text") === "text" &&
-    !/^\d{4}-\d{2}-\d{2}/.test(value)
+    !ISO_DATE.test(value)
   ) {
-    const parts = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-    if (
-      !parts ||
-      !["M/d/yyyy", "MM/dd/yyyy", "d/M/yyyy", "dd/MM/yyyy"].includes(picture)
-    )
-      return null;
-    const dayFirst = picture.startsWith("d");
-    const month = dayFirst ? parts[2]! : parts[1]!;
-    const day = dayFirst ? parts[1]! : parts[2]!;
-    input = `${parts[3]}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    if (intlCalendar !== "gregory") return null;
+    const parsed = parseDateText(value, picture);
+    if (!parsed) return null;
+    input = parsed;
     parsedText = true;
   }
-  const match =
-    /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2}))?$/.exec(
-      input,
-    );
+  const match = ISO_DATE.exec(input);
   if (!match) return null;
   const year = Number(match[1]),
     month = Number(match[2]),
@@ -59,6 +150,7 @@ function projectDate(
   const display = formatTemporalPicture(epoch, picture, {
     locale,
     timeZone: "UTC",
+    calendar: calendarName,
   });
   return display === undefined || (parsedText && display !== value)
     ? null

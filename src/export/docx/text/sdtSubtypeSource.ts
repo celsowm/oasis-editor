@@ -22,6 +22,8 @@ const knownAttributes: Record<string, readonly string[]> = {
   uncheckedState: ["font", "char"],
   sectionTitle: ["val"],
   doNotAllowInsertDeleteSection: ["val"],
+  docPartGallery: ["val"],
+  docPartCategory: ["val"],
 };
 const knownChildren: Record<string, readonly string[]> = {
   dataBinding: ["prefixMappings", "xpath", "storeItemID"],
@@ -30,6 +32,8 @@ const knownChildren: Record<string, readonly string[]> = {
   date: ["dateFormat", "lid", "calendar", "storeMappedDataAs"],
   checkbox: ["checked", "checkedState", "uncheckedState"],
   repeatingSection: ["sectionTitle", "doNotAllowInsertDeleteSection"],
+  docPartObj: ["docPartGallery", "docPartCategory", "docPartUnique"],
+  docPartList: ["docPartGallery", "docPartCategory", "docPartUnique"],
 };
 
 function children(element: XmlElement): XmlElement[] {

@@ -38,6 +38,7 @@ const CONVENTIONAL_PART_BY_RELATIONSHIP_SUFFIX: Record<string, string> = {
   "/people": "word/people.xml",
   "/commentsIds": "word/commentsIds.xml",
   "/commentsExtensible": "word/commentsExtensible.xml",
+  "/glossaryDocument": "word/glossary/document.xml",
 };
 
 const SINGLETON_RELATIONSHIP_SUFFIXES = [

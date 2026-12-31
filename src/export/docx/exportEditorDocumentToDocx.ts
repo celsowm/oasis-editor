@@ -48,6 +48,7 @@ import {
 import { buildNumberingContext, buildNumberingXml } from "./docxNumbering.js";
 import { visitBlocks } from "./docxBlockVisitor.js";
 import { buildDocumentXml, buildHeaderFooterXml } from "./docxDocumentXml.js";
+import { buildGlossaryXml } from "./glossaryXml.js";
 import { renumberImageCaptionsInDocument } from "@/core/document/imageCaptions.js";
 import { COMMENT_METADATA_PARTS } from "@/ooxml/word/commentMetadataParts.js";
 import { buildThemeXml } from "./themeXml.js";
@@ -597,10 +598,20 @@ async function buildDocx(
         document,
       )
     : null;
+  const hasGlossary = document.glossary !== undefined;
+  const glossaryPartContext = hasGlossary
+    ? buildPartContext(
+        (document.glossary ?? []).flatMap((entry) => entry.blocks),
+        numberingContext,
+        buildState,
+        document,
+      )
+    : null;
   const allImages = [
     ...bodyContext.images,
     ...parts.flatMap((part) => part.context.images),
     ...(commentPartContext?.images ?? []),
+    ...(glossaryPartContext?.images ?? []),
   ];
   // Build the footnotes part XML now so its image/hyperlink registry can be
   // merged into `allImages` (binaries are written to the same `word/media/`).
@@ -644,6 +655,7 @@ async function buildDocx(
     ...(commentPartContext?.charts ?? []),
     ...(footnotesPart?.partContext.charts ?? []),
     ...(endnotesPart?.partContext.charts ?? []),
+    ...(glossaryPartContext?.charts ?? []),
   ];
   const allSmartArts = [
     ...bodyContext.smartArts,
@@ -651,6 +663,7 @@ async function buildDocx(
     ...(commentPartContext?.smartArts ?? []),
     ...(footnotesPart?.partContext.smartArts ?? []),
     ...(endnotesPart?.partContext.smartArts ?? []),
+    ...(glossaryPartContext?.smartArts ?? []),
   ].flatMap((entry) => entry.parts);
   const imageExtensions = allImages
     .filter((img): boolean => img.kind === "embedded")
@@ -684,6 +697,7 @@ async function buildDocx(
       mainContentTypeForFlavor(
         document.packageFlavor ?? document.sourcePackage?.flavor ?? "docx",
       ),
+      hasGlossary,
     ),
   );
   zip.file("_rels/.rels", buildRootRelationshipsXml());
@@ -739,6 +753,7 @@ async function buildDocx(
         commentMetadataParts,
         bodyContext.charts,
         bodyContext.smartArts,
+        hasGlossary,
       ),
     );
   }
@@ -883,6 +898,30 @@ async function buildDocx(
   }
 
   for (const part of allSmartArts) zip.file(part.path, part.xml);
+
+  if (glossaryPartContext) {
+    zip.file(
+      "word/glossary/document.xml",
+      buildGlossaryXml(document, glossaryPartContext, document.styles),
+    );
+    if (
+      glossaryPartContext.images.length > 0 ||
+      glossaryPartContext.hyperlinks.length > 0 ||
+      glossaryPartContext.charts.length > 0 ||
+      glossaryPartContext.smartArts.length > 0
+    ) {
+      zip.file(
+        "word/glossary/_rels/document.xml.rels",
+        buildPartRelationshipsXml(
+          glossaryPartContext.images,
+          glossaryPartContext.hyperlinks,
+          glossaryPartContext.charts,
+          glossaryPartContext.smartArts,
+          "../",
+        ),
+      );
+    }
+  }
 
   return zip.generateAsync({ type: "arraybuffer" });
 }

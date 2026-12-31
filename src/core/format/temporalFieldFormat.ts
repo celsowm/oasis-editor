@@ -7,11 +7,14 @@ const tokens = [
   "AM/PM",
   "dddd",
   "MMMM",
+  "gggg",
   "yyyy",
   "ddd",
+  "ggg",
   "MMM",
   "dd",
   "MM",
+  "gg",
   "yy",
   "HH",
   "hh",
@@ -24,6 +27,31 @@ const tokens = [
   "m",
   "s",
 ];
+
+const INTL_CALENDAR_BY_OOXML: Readonly<Record<string, string>> = {
+  gregorian: "gregory",
+  gregorianUs: "gregory",
+  gregorianUsFrench: "gregory",
+  gregorianArabic: "gregory",
+  gregorianMiddleEastFrench: "gregory",
+  gregorianEnglish: "gregory",
+  gregorianFrenchCanadian: "gregory",
+  hijri: "islamic-umalqura",
+  umAlQura: "islamic-umalqura",
+  hebrew: "hebrew",
+  taiwan: "roc",
+  japan: "japanese",
+  korea: "dangi",
+  thai: "buddhist",
+};
+
+/** Map an OOXML calendar name (or Intl id) to an Intl calendar id. */
+export function resolveTemporalCalendar(
+  calendar: string | undefined,
+): string | undefined {
+  if (!calendar) return "gregory";
+  return INTL_CALENDAR_BY_OOXML[calendar] ?? undefined;
+}
 type Part = { literal: string } | { token: string };
 
 function parsePicture(picture: string): Part[] | undefined {
@@ -68,6 +96,8 @@ export interface TemporalFormattingOptions {
   /** BCP 47 locale tag; month and weekday names use Intl data. */
   locale?: string;
   timeZone?: string;
+  /** OOXML calendar name (`gregorian`, `hijri`, `hebrew`, `japan`, …). */
+  calendar?: string;
 }
 export function formatTemporalPicture(
   epochMs: number,
@@ -78,10 +108,12 @@ export function formatTemporalPicture(
   if (!parts || !Number.isFinite(epochMs)) return undefined;
   const date = new Date(epochMs);
   if (!Number.isFinite(date.getTime())) return undefined;
+  const calendar = resolveTemporalCalendar(options.calendar);
+  if (!calendar) return undefined;
   try {
     const common = {
       timeZone: options.timeZone ?? "UTC",
-      calendar: "gregory",
+      calendar,
       numberingSystem: "latn",
     } as const;
     const values = Object.fromEntries(
@@ -94,6 +126,7 @@ export function formatTemporalPicture(
         minute: "2-digit",
         second: "2-digit",
         hourCycle: "h23",
+        era: "long",
       })
         .formatToParts(date)
         .map((p) => [p.type, p.value]),
@@ -107,6 +140,12 @@ export function formatTemporalPicture(
       new Intl.DateTimeFormat(locale, { ...common, weekday: length }).format(
         date,
       );
+    const era = (length: "short" | "long"): string =>
+      new Intl.DateTimeFormat(locale, { ...common, era: length })
+        .formatToParts(date)
+        .find((part) => part.type === "era")?.value ??
+      values.era ??
+      "";
     const h = Number(values.hour),
       h12 = h % 12 || 12;
     const pad = (n: number): string => String(n).padStart(2, "0");
@@ -121,6 +160,9 @@ export function formatTemporalPicture(
       MMMM: month("long"),
       yy: values.year!.slice(-2),
       yyyy: values.year!.padStart(4, "0"),
+      gg: era("short"),
+      ggg: era("short"),
+      gggg: era("long"),
       H: String(h),
       HH: pad(h),
       h: String(h12),

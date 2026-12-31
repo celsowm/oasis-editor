@@ -132,6 +132,22 @@ function serializeSdtSubtypeXml(
         : `<w:text w:multiLine="${subtype.multiline ? "1" : "0"}"/>`;
     case "richText":
       return "<w:richText/>";
+    case "buildingBlock": {
+      const tag = subtype.list ? "docPartList" : "docPartObj";
+      let children = "";
+      if (subtype.gallery !== undefined) {
+        children += `<w:docPartGallery w:val="${escapeXml(subtype.gallery)}"/>`;
+      }
+      if (subtype.category !== undefined) {
+        children += `<w:docPartCategory w:val="${escapeXml(subtype.category)}"/>`;
+      }
+      if (subtype.unique !== undefined) {
+        children += subtype.unique
+          ? "<w:docPartUnique/>"
+          : '<w:docPartUnique w:val="0"/>';
+      }
+      return children ? `<w:${tag}>${children}</w:${tag}>` : `<w:${tag}/>`;
+    }
     case "picture":
       return "<w:picture/>";
     case "group":

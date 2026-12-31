@@ -18,6 +18,7 @@ import {
   getChildrenByTagNameNS,
   getFirstChildByTagNameNS,
   getFirstW14Child,
+  parseOnOffProperty,
   getFirstW15Child,
   isWordTrue,
 } from "./xmlHelpers.js";
@@ -39,6 +40,8 @@ const RECOGNIZED_WORD_SDT_PR_CHILDREN = new Set([
   "comboBox",
   "dropDownList",
   "date",
+  "docPartObj",
+  "docPartList",
   // Keep accepting the old namespace form for compatibility with Oasis files
   // produced before the w15 correction.
   "repeatingSection",
@@ -314,6 +317,28 @@ function parseSdtSubtype(parent: XmlElement): EditorSdtSubtype | undefined {
       storeMappedDataAs: storeMappedDataAsEl
         ? (getAttributeValue(storeMappedDataAsEl, "val") ?? undefined)
         : undefined,
+    };
+  }
+
+  const docPartObj = getFirstChildByTagNameNS(parent, WORD_NS, "docPartObj");
+  const docPartList = getFirstChildByTagNameNS(parent, WORD_NS, "docPartList");
+  const docPart = docPartObj ?? docPartList;
+  if (docPart) {
+    const gallery = getAttributeValue(
+      getFirstChildByTagNameNS(docPart, WORD_NS, "docPartGallery"),
+      "val",
+    );
+    const category = getAttributeValue(
+      getFirstChildByTagNameNS(docPart, WORD_NS, "docPartCategory"),
+      "val",
+    );
+    const unique = parseOnOffProperty(docPart, "docPartUnique");
+    return {
+      kind: "buildingBlock",
+      ...(docPartList ? { list: true } : {}),
+      ...(gallery !== null ? { gallery } : {}),
+      ...(category !== null ? { category } : {}),
+      ...(unique !== undefined ? { unique } : {}),
     };
   }
 

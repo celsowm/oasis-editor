@@ -285,7 +285,18 @@ export function buildFieldsCommands({
         }
         if (!payload || typeof payload !== "object") return false;
         const value = payload as Record<string, unknown>;
-        const textFields = ["kind", "text", "alias", "tag"];
+        const textFields = [
+          "kind",
+          "text",
+          "alias",
+          "tag",
+          "gallery",
+          "category",
+          "dateFormat",
+          "locale",
+          "calendar",
+          "fullDate",
+        ];
         if (
           textFields.some(
             (key) => value[key] !== undefined && typeof value[key] !== "string",
@@ -317,6 +328,73 @@ export function buildFieldsCommands({
         return (
           fields.setContentControlValue?.(value.groupId, value.value) ?? false
         );
+      },
+    ),
+    setContentControlPicture: indexCommand(
+      "setContentControlPicture",
+      () => !!fields.setContentControlPicture,
+      (payload) => {
+        if (!payload || typeof payload !== "object") return false;
+        const value = payload as Record<string, unknown>;
+        if (
+          typeof value.src !== "string" ||
+          value.src.length === 0 ||
+          (value.groupId !== undefined && typeof value.groupId !== "string") ||
+          (value.width !== undefined && typeof value.width !== "number") ||
+          (value.height !== undefined && typeof value.height !== "number") ||
+          (value.alt !== undefined && typeof value.alt !== "string") ||
+          (value.title !== undefined && typeof value.title !== "string")
+        )
+          return false;
+        return (
+          fields.setContentControlPicture?.(
+            value as unknown as import("@/core/document/pictureContentControl.js").ReplacePictureControlInput,
+          ) ?? false
+        );
+      },
+    ),
+    buildingBlocks: actionCommand(
+      "buildingBlocks",
+      (): void => {},
+      () => ({ isEnabled: true, value: fields.listBuildingBlocks?.() ?? [] }),
+    ),
+    insertBuildingBlock: indexCommand(
+      "insertBuildingBlock",
+      () => !!fields.insertBuildingBlock,
+      (payload) => {
+        if (typeof payload !== "string") return false;
+        return fields.insertBuildingBlock?.(payload) ?? false;
+      },
+    ),
+    saveBuildingBlock: indexCommand(
+      "saveBuildingBlock",
+      () => !!fields.saveBuildingBlock,
+      (payload) => {
+        if (!payload || typeof payload !== "object") return false;
+        const value = payload as Record<string, unknown>;
+        if (typeof value.name !== "string") return false;
+        if (value.gallery !== undefined && typeof value.gallery !== "string")
+          return false;
+        if (value.category !== undefined && typeof value.category !== "string")
+          return false;
+        if (
+          value.description !== undefined &&
+          typeof value.description !== "string"
+        )
+          return false;
+        return (
+          fields.saveBuildingBlock?.(
+            value as unknown as import("@/core/commands/buildingBlocks.js").SaveBuildingBlockOptions,
+          ) ?? false
+        );
+      },
+    ),
+    deleteBuildingBlock: indexCommand(
+      "deleteBuildingBlock",
+      () => !!fields.deleteBuildingBlock,
+      (payload) => {
+        if (typeof payload !== "string") return false;
+        return fields.deleteBuildingBlock?.(payload) ?? false;
       },
     ),
     mutateRepeatingSectionRow: indexCommand(

@@ -222,6 +222,12 @@ export function cloneEditorState(source: EditorState): EditorState {
       footnotes: cloneFootnotes(source.document.footnotes),
       endnotes: cloneEndnotes(source.document.endnotes),
       comments: cloneComments(source.document.comments),
+      glossary: source.document.glossary?.map((entry) => ({
+        ...entry,
+        ...(entry.types ? { types: [...entry.types] } : {}),
+        ...(entry.behaviors ? { behaviors: [...entry.behaviors] } : {}),
+        blocks: entry.blocks.map(cloneBlock),
+      })),
     },
     selection: {
       anchor: { ...source.selection.anchor },

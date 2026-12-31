@@ -311,6 +311,17 @@ export interface EditorSdtPr {
 export type EditorSdtSubtype =
   | { kind: "text"; multiline?: boolean }
   | { kind: "richText" }
+  | {
+      kind: "buildingBlock";
+      /** `w:docPartList` gallery control rather than a placed `w:docPartObj`. */
+      list?: boolean;
+      /** `w:docPartGallery/@w:val` (for example `docParts` or `autoTxt`). */
+      gallery?: string;
+      /** `w:docPartCategory/@w:val`. */
+      category?: string;
+      /** `w:docPartUnique`. */
+      unique?: boolean;
+    }
   | { kind: "picture" }
   | { kind: "group" }
   | { kind: "equation" }

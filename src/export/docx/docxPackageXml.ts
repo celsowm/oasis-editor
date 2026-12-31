@@ -43,6 +43,7 @@ export function buildContentTypesXml(
   diagramParts: DocSmartArtPart[] = [],
   hasEmbeddedFonts = false,
   mainDocumentContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+  hasGlossary = false,
 ): string {
   const commentMetadataOverrides = commentMetadataParts
     ? (Object.keys(COMMENT_METADATA_PARTS) as CommentMetadataKind[])
@@ -108,7 +109,11 @@ export function buildContentTypesXml(
     hasFontTable
       ? '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>'
       : ""
-  }${hasTheme ? '<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' : ""}${commentMetadataOverrides}${chartOverrides}${diagramOverrides}${overrides}</Types>`;
+  }${hasTheme ? '<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' : ""}${
+    hasGlossary
+      ? '<Override PartName="/word/glossary/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml"/>'
+      : ""
+  }${commentMetadataOverrides}${chartOverrides}${diagramOverrides}${overrides}</Types>`;
 }
 
 export function buildRootRelationshipsXml(): string {
@@ -130,6 +135,7 @@ export function buildDocumentRelationshipsXml(
   commentMetadataParts?: CommentMetadataParts,
   charts: DocContext["charts"] = [],
   smartArts: DocContext["smartArts"] = [],
+  hasGlossary = false,
 ): string {
   let rels = "";
   if (hasStyles)
@@ -183,6 +189,9 @@ export function buildDocumentRelationshipsXml(
   }
   if (hasTheme) {
     rels += `<Relationship Id="rIdTheme" Type="${OFFICE_REL_NS}/theme" Target="theme/theme1.xml"/>`;
+  }
+  if (hasGlossary) {
+    rels += `<Relationship Id="rIdGlossary" Type="${OFFICE_REL_NS}/glossaryDocument" Target="glossary/document.xml"/>`;
   }
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}">${rels}</Relationships>`;
 }
@@ -466,6 +475,7 @@ export function buildPartRelationshipsXml(
   hyperlinks: DocContext["hyperlinks"],
   charts: DocContext["charts"] = [],
   smartArts: DocContext["smartArts"] = [],
+  relativePrefix = "",
 ): string {
   let rels = "";
   for (const hyperlink of hyperlinks) {
@@ -473,15 +483,17 @@ export function buildPartRelationshipsXml(
   }
   for (const img of images) {
     const targetMode = img.kind === "linked" ? ' TargetMode="External"' : "";
-    rels += `<Relationship Id="${img.rId}" Type="${OFFICE_REL_NS}/image" Target="${escapeXml(img.target)}"${targetMode}/>`;
+    const target =
+      img.kind === "linked" ? img.target : relativePrefix + img.target;
+    rels += `<Relationship Id="${img.rId}" Type="${OFFICE_REL_NS}/image" Target="${escapeXml(target)}"${targetMode}/>`;
   }
   for (const diagram of smartArts) {
     for (const part of diagram.parts) {
-      rels += `<Relationship Id="${part.rId}" Type="${part.attribute === "drawing" ? part.relationship : OFFICE_REL_NS + "/" + part.relationship}" Target="${escapeXml(part.path.slice("word/".length))}"/>`;
+      rels += `<Relationship Id="${part.rId}" Type="${part.attribute === "drawing" ? part.relationship : OFFICE_REL_NS + "/" + part.relationship}" Target="${escapeXml(relativePrefix + part.path.slice("word/".length))}"/>`;
     }
   }
   for (const chart of charts) {
-    rels += `<Relationship Id="${chart.rId}" Type="${OFFICE_REL_NS}/chart" Target="${escapeXml(chart.target)}"/>`;
+    rels += `<Relationship Id="${chart.rId}" Type="${OFFICE_REL_NS}/chart" Target="${escapeXml(relativePrefix + chart.target)}"/>`;
   }
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}">${rels}</Relationships>`;
 }

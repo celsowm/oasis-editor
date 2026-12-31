@@ -36,6 +36,7 @@ import { applyCoreContentControlEdit } from "@/core/document/contentControlTrans
 export type InlineContentControlKind =
   | "text"
   | "richText"
+  | "buildingBlock"
   | "picture"
   | "group"
   | "equation"
@@ -53,11 +54,19 @@ export interface InsertContentControlOptions {
   tag?: string;
   listItems?: string[];
   checked?: boolean;
+  gallery?: string;
+  category?: string;
+  unique?: boolean;
+  dateFormat?: string;
+  locale?: string;
+  calendar?: string;
+  fullDate?: string;
 }
 
 const PLACEHOLDERS: Record<InlineContentControlKind, string> = {
   text: "Type here",
   richText: "Type here",
+  buildingBlock: "Building Block",
   picture: "￼",
   group: "Group",
   equation: "￼",
@@ -87,8 +96,21 @@ function buildSubtype(options: InsertContentControlOptions): EditorSdtSubtype {
           displayText,
         })),
       } as EditorSdtSubtype;
+    case "buildingBlock":
+      return {
+        kind: "buildingBlock",
+        gallery: options.gallery ?? "docParts",
+        category: options.category ?? "General",
+        ...(options.unique !== undefined ? { unique: options.unique } : {}),
+      };
     case "date":
-      return { kind: "date" };
+      return {
+        kind: "date",
+        ...(options.fullDate ? { fullDate: options.fullDate } : {}),
+        ...(options.dateFormat ? { dateFormat: options.dateFormat } : {}),
+        ...(options.locale ? { lid: options.locale } : {}),
+        ...(options.calendar ? { calendar: options.calendar } : {}),
+      };
     case "checkbox":
       return { kind: "checkbox", checked: options.checked ?? false };
     case "text":

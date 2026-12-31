@@ -808,6 +808,17 @@ export const ptBR = {
   "contentControl.panel.checked": "Marcado",
   "contentControl.panel.insert": "Inserir controle",
   "contentControl.panel.error": "Não foi possível inserir o controle.",
+  "contentControl.panel.replacePicture":
+    "Substituir controle de imagem selecionado",
+  "contentControl.panel.buildingBlocks": "Blocos de construção",
+  "contentControl.panel.buildingBlockName": "Nome do bloco de construção",
+  "contentControl.panel.saveBuildingBlock": "Salvar seleção",
+  "contentControl.panel.insertBuildingBlock": "Inserir",
+  "contentControl.panel.deleteBuildingBlock": "Excluir",
+  "contentControl.panel.pictureFile": "Arquivo de imagem",
+  "contentControl.panel.replace": "Substituir imagem",
+  "contentControl.panel.replaceError":
+    "Não foi possível substituir o controle de imagem selecionado.",
   "ribbon.editFieldCode": "Editar Campo",
   "ribbon.showFieldCodes": "Mostrar Códigos",
   "ribbon.lockField": "Bloquear Campo",

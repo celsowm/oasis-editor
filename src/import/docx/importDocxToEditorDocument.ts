@@ -70,6 +70,7 @@ import {
 import { extractBookmarksFromSections } from "./bookmarks.js";
 import { extractCommentRangesFromSections } from "./comments.js";
 import { parseCommentsXml } from "./commentsXml.js";
+import { parseGlossaryDocument } from "./glossary.js";
 import { readCommentMetadataParts } from "@/ooxml/word/commentMetadataParts.js";
 import { createEditorCommentId } from "@/core/editorState.js";
 import type { EditorComments } from "@/core/model.js";
@@ -696,6 +697,28 @@ export async function importDocxToEditorDocument(
   );
   const editorComments = buildEditorComments(commentRanges, commentBodies);
 
+  let importedGlossary:
+    import("@/core/model.js").EditorBuildingBlock[] | undefined;
+  const glossaryPath = Object.keys(zip.files).find(
+    (path): boolean =>
+      !zip.files[path]?.dir &&
+      /(^|\/)glossary(\/|.*)document\.xml$/i.test(path),
+  );
+  if (glossaryPath) {
+    const glossaryXml = await zip.file(glossaryPath)?.async("string");
+    if (glossaryXml) {
+      const glossaryRels = await loadPartRelationships(zip, glossaryPath);
+      importedGlossary = await parseGlossaryDocument(
+        glossaryXml,
+        numberingMaps,
+        zip,
+        glossaryRels,
+        assets,
+        theme,
+      );
+    }
+  }
+
   const shouldPreserveSections =
     sections.length > 1 ||
     sections.some(
@@ -911,6 +934,9 @@ export async function importDocxToEditorDocument(
     }
     if (commentMetadataParts) {
       result.commentMetadataParts = commentMetadataParts;
+    }
+    if (importedGlossary !== undefined) {
+      result.glossary = importedGlossary;
     }
     return result;
   };

@@ -29,12 +29,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 18 | 10 | 3 | 0 | 0 | 31 |
-| [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 11 | 4 | 0 | 0 | 0 | 15 |
+| [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 182 | 97 | 27 | 1 | 1 | **308** |
+| **Total** | 186 | 93 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -351,12 +351,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Plain and rich text controls | `w:text`, `w:multiLine` and `w:richText` | Yes | Models plain-text and multiline controls and rich-text controls, supports text authoring with normal run formatting, preserves properties and round-trips both subtypes. |
 | Checkboxes | `w14:checkbox`, `w14:checkedState` and `w14:uncheckedState` | Yes | Imports and exports checked state, custom checked/unchecked fonts and glyph code points, renders the configured glyph, updates values transactionally with undo and preserves checkbox extension markup. |
 | Lists and combo boxes | `w:dropDownList`, `w:comboBox`, `w:listItem` and `w:lastValue` | Yes | Parses and exports item display/value pairs and selected values, validates and applies list selections, replaces placeholders, allows custom combo-box values and preserves list metadata through round-trip. |
-| Date controls | `w:date`, `w:fullDate`, `w:dateFormat`, `w:lid` and `w:calendar` | Partial | Retains typed date metadata. Calendar-specific interaction and formatting are incomplete. |
-| Picture controls | `w:picture` | Partial | Models picture-control metadata. A complete replacement widget was not established. |
+| Date controls | `w:date`, `w:fullDate`, `w:dateFormat`, `w:lid` and `w:calendar` | Yes | Parses and exports `w:date`, `fullDate`, `dateFormat`, `lid`, `calendar` and `storeMappedDataAs`; projects typed values through Intl locale and calendar data including Gregorian, Hijri, Hebrew, Japanese, Taiwanese, Korean and Thai calendars; supports era and numeric date pictures, typed text parsing, validation and transactional value updates. |
+| Picture controls | `w:picture` | Yes | Models `w:picture` controls and replaces their image content transactionally at the caret or by control id with source, dimensions, alt text and title, preserving wrappers and honoring locks; exposes a toolbar replacement widget, command and capability and round-trips the control metadata. |
 | Repeating sections | `w15:repeatingSection`, `w15:repeatingSectionItem`, sectionTitle and insertion restrictions | Yes | Retains section and item wrappers, honors insertion/deletion restrictions and locks, inserts, moves and removes table rows with undo, reindexes bound nested controls and synchronizes sequence custom-XML parts. |
-| Building-block controls | `w:docPartObj`, `w:docPartList`, `w:docPartUnique` and gallery metadata | Partial | Recognizes selected TOC gallery wrappers. General AutoText insertion is unavailable. |
+| Building-block controls | `w:docPartObj`, `w:docPartList`, `w:docPartUnique` and gallery metadata | Yes | Parses and exports `w:docPartObj`/`w:docPartList` with gallery, category and unique metadata, preserves extension markup, authors building-block controls and inserts glossary building blocks (Quick Parts and AutoText) at the caret. |
 | Custom XML stores | customXml items, item properties and relationships | Yes | Preserves package-local custom-XML items, properties and relationships, resolves store item IDs and updates element and attribute values through content-control bindings and repeating-row synchronization. |
-| Glossary documents | word/glossary/document.xml, `w:docPartPr`, `w:docPartBody`, behaviors and GUIDs | Partial | Resolves local placeholder text. No full Quick Parts gallery or document-level building-block authoring was found. |
+| Glossary documents | word/glossary/document.xml, `w:docPartPr`, `w:docPartBody`, behaviors and GUIDs | Yes | Imports and exports glossary entries with name, style, gallery, category, types, behaviors, description, GUID, unknown property markup and block bodies; source-backed export preserves unchanged glossary parts byte-for-byte and updates edited ones; commands and a toolbar gallery list, insert, save selection as and delete document building blocks. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/sdt.rs) · [ooxml-content-controls-execution.md](ooxml-content-controls-execution.md) · [customXmlBinding.ts](../src/ooxml/word/customXmlBinding.ts)
 

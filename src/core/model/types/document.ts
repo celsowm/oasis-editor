@@ -287,6 +287,22 @@ export interface EditorEndnotes {
   continuationNotice?: EditorBlockNode[];
 }
 
+/** A building block (Quick Part/AutoText) in `word/glossary/document.xml`. */
+export interface EditorBuildingBlock {
+  id: string;
+  name: string;
+  gallery: string;
+  category: string;
+  description?: string;
+  guid?: string;
+  style?: string;
+  types?: string[];
+  behaviors?: string[];
+  blocks: EditorBlockNode[];
+  /** Unknown `w:docPartPr` children retained for round-trip. */
+  unknownPrXml?: string;
+}
+
 /** How divergent edits to controls sharing one custom-XML binding resolve. */
 export type ContentControlBindingConflictPolicy =
   "fail-closed" | "document-order";
@@ -446,6 +462,8 @@ export interface EditorDocument {
    * body shown in a hover/click popup.
    */
   comments?: EditorComments;
+  /** Document-level building blocks (`word/glossary/document.xml`). */
+  glossary?: EditorBuildingBlock[];
   /**
    * Verbatim modern comment metadata parts discovered by relationship type.
    * Preserved through canonical export so Word identities and thread metadata
