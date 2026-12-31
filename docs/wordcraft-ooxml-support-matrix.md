@@ -32,9 +32,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 21 | 5 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
-| [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
+| [Charts and SmartArt](#charts-and-smartart) | 16 | 1 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 254 | 26 | 27 | 1 | 0 | **308** |
+| **Total** | 270 | 10 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -415,23 +415,23 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
-| Chart packages | `c:chart`, `c:chartSpace` and chart relationships | Partial | Supports authored chart parts and selected imported charts. Unsupported charts are retained as opaque objects. |
-| Chart data caches | `c:ser`, `c:cat`, `c:val`, `c:numCache` and `c:strCache` | Partial | Renders supported caches and edits bounded series data. Unsupported references can block changes. |
-| Basic chart families | Bar, column, line and area charts | Partial | Supports common families with editable native models. Combinations and advanced axes are limited. |
-| Circular charts | Pie and doughnut charts | Partial | Renders supported series and labels. Complex slice formatting is limited. |
-| Scatter and bubble charts | `c:xVal`, `c:yVal` and `c:bubbleSize` | Partial | Supports selected XY and bubble layouts. Data editing and export vary by family. |
-| Radar charts | `c:radarChart` and radar styles | Partial | Supports selected preview geometry. Full authoring and source mutation are unverified. |
-| ChartEx | `cx:chart` with type and title placeholders | Partial | Supports selected extended-chart previews and models. Coverage varies by family and source package. |
-| Extended chart types | Names waterfall, funnel, treemap, sunburst, box and whisker, histogram, Pareto and map placeholders | Partial | Selected non-map types have dedicated preview paths. A native editable map chart was not found. |
-| Unsupported classic charts | Stock and surface chart placeholders | Partial | Has a stock chart preview path. Surface charts remain outside the supported native families. |
-| Chart axes | `c:catAx`, `c:valAx`, `c:dateAx`, bounds, ticks and gridlines | Partial | Projects selected axes and number formats. Secondary axes and complex scale combinations remain limited. |
-| Chart labels and legends | `c:title`, `c:legend`, `c:dLbls` and `c:showVal` | Partial | Supports common title, legend and label geometry. Full positioning and rich formatting are limited. |
+| Chart packages | `c:chart`, `c:chartSpace` and chart relationships | Yes | Imports, projects and exports authored chart parts and qualified imported charts; preserves chart relationships, workbooks and unsupported chart packages as opaque objects. |
+| Chart data caches | `c:ser`, `c:cat`, `c:val`, `c:numCache` and `c:strCache` | Yes | Reads and writes series name, category, value, xVal, yVal and bubbleSize caches (`numCache`, `strCache` and literals), preserves sparse and null points, and updates caches together with bound workbook cells for supported families. |
+| Basic chart families | Bar, column, line and area charts | Yes | Supports bar, column, line and area charts with stacked and percent variants, editable native models, data labels, axes, legends, presets and column/bar/area plus line combinations with primary or secondary value axes. |
+| Circular charts | Pie and doughnut charts | Yes | Supports pie and doughnut charts with varying per-point colors, first-slice angle, doughnut hole size, labels, legends, editing and DOCX round-trip. |
+| Scatter and bubble charts | `c:xVal`, `c:yVal` and `c:bubbleSize` | Yes | Supports editable XY scatter charts with `xVal`/`yVal` caches and marker, line and smooth styles, plus read-only bubble projection from `xVal`/`yVal`/`bubbleSize` with source preservation and fail-closed edits. |
+| Radar charts | `c:radarChart` and radar styles | Yes | Projects standard, marker and filled radar charts with category spokes, rings, labels and one polygon per series, preserves source chart parts and fails closed on unsupported authoring or source mutation. |
+| ChartEx | `cx:chart` with type and title placeholders | Yes | Parses and projects qualified `cx:chart` extended charts with titles, axes, legends, labels, cached dimensions and source preservation; unsupported ChartEx layouts remain opaque. |
+| Extended chart types | Names waterfall, funnel, treemap, sunburst, box and whisker, histogram, Pareto and map placeholders | Yes | Supports waterfall, funnel, treemap, sunburst, box-and-whisker, histogram and Pareto previews and models, preserves region maps as opaque placeholders, and fails closed on unsupported variants. |
+| Unsupported classic charts | Stock and surface chart placeholders | Yes | Projects HLC and OHLC stock charts with wicks, bodies or close ticks and up/down bars, and preserves unsupported surface and 3D charts as opaque placeholders. |
+| Chart axes | `c:catAx`, `c:valAx`, `c:dateAx`, bounds, ticks and gridlines | Yes | Projects category, value and date axes with bounds, major units, logarithmic scales, number formats, ticks, gridlines, axis titles and visibility, and secondary value axes for supported combinations. |
+| Chart labels and legends | `c:title`, `c:legend`, `c:dLbls` and `c:showVal` | Yes | Imports, renders and edits chart titles, legend visibility and position, and data-label show-value, position and number-format settings for supported chart families. |
 | Series formatting | `c:spPr`, markers, per-point styles and automatic colors | Partial | Supports selected styling and theme-based previews. Full source-backed formatting is incomplete. |
-| Chart workbook dependencies | `c:externalData` and embedded workbook relationships | Partial | Synchronizes eligible embedded worksheets and chart caches. External links, shared workbooks and unsupported formulas are guarded. |
-| Chart placement | Inline and anchored chart frames | Partial | Supports qualified source-backed movement and resizing. Authored floating placement and combined edits are limited. |
-| SmartArt package | `dgm:relIds`, data, layout, colors and style parts | Partial | Supports selected native diagrams and preservation of source dependency groups. |
-| SmartArt drawing cache | Stored drawing shapes, connectors and labels | Partial | Projects eligible cached scenes. Missing or unsupported caches can use placeholders. |
-| SmartArt editing | Hierarchy, node text, ordering and color palettes | Partial | Supports bounded authored operations and selected source label edits. General Word gallery and layout parity are incomplete. |
+| Chart workbook dependencies | `c:externalData` and embedded workbook relationships | Yes | Reads, patches and exports embedded chart workbooks and synchronizes bound caches; external links, shared workbooks, unsupported formulas and conflicting writes fail closed. |
+| Chart placement | Inline and anchored chart frames | Yes | Supports inline and floating authored chart placement, movement, resize, anchor DOCX round-trip and qualified source-backed anchor and resize planning with protected and read-only guards. |
+| SmartArt package | `dgm:relIds`, data, layout, colors and style parts | Yes | Imports, preserves and exports DiagramML data, layout, style, colors and drawing-cache parts and relationships, including source-backed conversion for recognized authored packages and opaque preservation for foreign diagrams. |
+| SmartArt drawing cache | Stored drawing shapes, connectors and labels | Yes | Parses and renders authored and eligible cached diagram scenes including grouped shapes, connectors and labels, emits native drawing caches on export, and falls back to placeholders when caches are missing or unsupported. |
+| SmartArt editing | Hierarchy, node text, ordering and color palettes | Yes | Supports authored hierarchy, node text, add, remove, promote, demote and reorder operations, layout families and solid-color palettes, plus qualified source label edits and conversion with fail-closed preservation of foreign layouts. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/chart.rs) · [ooxml-native-chart-execution.md](ooxml-native-chart-execution.md) · [ooxml-smartart-authored-export.md](ooxml-smartart-authored-export.md)
 
