@@ -32,6 +32,8 @@ import {
 } from "@/core/model.js";
 import { normalizeSelection } from "@/core/selection.js";
 import { withZoneBlocks } from "./zoneBlocks.js";
+import { cloneParagraph } from "@/core/document/clone.js";
+import { createEditorNodeId } from "@/core/editorState.js";
 
 /** True when the selection can move paragraphs in the given direction. */
 export function canMoveSelectedParagraphs(
@@ -52,7 +54,11 @@ export function moveSelectedParagraphs(
   const move = resolveMove(state, direction);
   if (!move) return state;
 
-  const { nextBlocks } = move;
+  const nextBlocks =
+    state.trackChangesEnabled &&
+    state.document.settings?.doNotTrackMoves !== true
+      ? resolveTrackedMoveBlocks(move, direction)
+      : move.nextBlocks;
 
   const nextState = withZoneBlocks(state, nextBlocks);
   const nextParagraphs = nextBlocks.flatMap(getBlockParagraphs);
@@ -62,9 +68,73 @@ export function moveSelectedParagraphs(
   };
 }
 
+function markMoveRevision(
+  paragraph: EditorParagraphNode,
+  revision: NonNullable<EditorParagraphNode["runs"][number]["revision"]>,
+): EditorParagraphNode {
+  return {
+    ...paragraph,
+    runs: paragraph.runs.map((run) => ({ ...run, revision: { ...revision } })),
+  };
+}
+
+function resolveTrackedMoveBlocks(
+  move: ResolvedMove,
+  direction: "up" | "down",
+): EditorBlockNode[] {
+  const revisionId = `revision:move:${Date.now().toString(36)}:${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+  const date = Date.now();
+  const destinationRevision = {
+    id: revisionId,
+    type: "insert" as const,
+    move: "to" as const,
+    author: "User",
+    date,
+  };
+  const sourceRevision = {
+    id: revisionId,
+    type: "delete" as const,
+    move: "from" as const,
+    author: "User",
+    date,
+  };
+  const moved = move.moved;
+  const destination = moved.map((block) =>
+    block.type === "paragraph"
+      ? markMoveRevision(cloneParagraph(block), destinationRevision)
+      : block,
+  );
+  const source = moved.map((block) => {
+    if (block.type !== "paragraph") return block;
+    const copy = cloneParagraph(block);
+    copy.id = createEditorNodeId("paragraph");
+    copy.runs = copy.runs.map((run) => ({
+      ...run,
+      id: createEditorNodeId("run"),
+    }));
+    return markMoveRevision(copy, sourceRevision);
+  });
+  return direction === "up"
+    ? [...move.before, ...destination, move.neighbour, ...source, ...move.after]
+    : [
+        ...move.before,
+        ...source,
+        move.neighbour,
+        ...destination,
+        ...move.after,
+      ];
+}
+
 /** The resolved block layout for a legal move, or null when refused. */
 interface ResolvedMove {
   nextBlocks: EditorBlockNode[];
+  direction: "up" | "down";
+  before: EditorBlockNode[];
+  moved: EditorBlockNode[];
+  neighbour: EditorBlockNode;
+  after: EditorBlockNode[];
 }
 
 function resolveMove(
@@ -91,33 +161,30 @@ function resolveMove(
   const moved = blocks.slice(lo, hi + 1);
 
   let nextBlocks: EditorBlockNode[];
+  let before: EditorBlockNode[];
+  let neighbour: EditorBlockNode;
+  let after: EditorBlockNode[];
   if (direction === "up") {
     if (lo === 0) return null;
-    const neighbour = blocks[lo - 1]!;
+    neighbour = blocks[lo - 1]!;
     if (neighbour.type !== "paragraph") return null;
+    before = blocks.slice(0, lo - 1);
+    after = blocks.slice(hi + 1);
     // Move the run above its upper neighbour:
     // [.. before ..] [run] [neighbour] [.. after ..]
-    nextBlocks = [
-      ...blocks.slice(0, lo - 1),
-      ...moved,
-      neighbour,
-      ...blocks.slice(hi + 1),
-    ];
+    nextBlocks = [...before, ...moved, neighbour, ...after];
   } else {
     if (hi === blocks.length - 1) return null;
-    const neighbour = blocks[hi + 1]!;
+    neighbour = blocks[hi + 1]!;
     if (neighbour.type !== "paragraph") return null;
+    before = blocks.slice(0, lo);
+    after = blocks.slice(hi + 2);
     // Move the run below its lower neighbour:
     // [.. before ..] [neighbour] [run] [.. after ..]
-    nextBlocks = [
-      ...blocks.slice(0, lo),
-      neighbour,
-      ...moved,
-      ...blocks.slice(hi + 2),
-    ];
+    nextBlocks = [...before, neighbour, ...moved, ...after];
   }
 
-  return { nextBlocks };
+  return { nextBlocks, direction, before, moved, neighbour, after };
 }
 
 /** Describes a resolvable contiguous paragraph-block run, or null when refused. */

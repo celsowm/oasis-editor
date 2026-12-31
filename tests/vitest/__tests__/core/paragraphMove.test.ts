@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
+import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import {
   createEditorDocument,
   createEditorParagraphFromRuns,
@@ -109,6 +111,52 @@ describe("paragraph move up/down (para.moveUp / para.moveDown)", () => {
       "b",
       "c",
     ]);
+  });
+
+  it("creates paired moveFrom/moveTo revisions when track changes is enabled", async () => {
+    const state = {
+      ...buildState(["a", "b", "c"]),
+      trackChangesEnabled: true,
+    };
+    const next = moveSelectedParagraphs(selectParagraph(state, 1), "up");
+    const paragraphs = getParagraphs(next);
+    expect(paragraphs.map(getParagraphText)).toEqual(["b", "a", "b", "c"]);
+    expect(paragraphs[0]!.runs[0]!.revision).toMatchObject({
+      type: "insert",
+      move: "to",
+      author: "User",
+    });
+    expect(paragraphs[2]!.runs[0]!.revision).toMatchObject({
+      type: "delete",
+      move: "from",
+      author: "User",
+    });
+    expect(paragraphs[0]!.runs[0]!.revision?.id).toBe(
+      paragraphs[2]!.runs[0]!.revision?.id,
+    );
+
+    const exported = await exportEditorDocumentToDocx(next.document);
+    const xml = await (await JSZip.loadAsync(exported))
+      .file("word/document.xml")!
+      .async("string");
+    expect(xml).toMatch(
+      /<w:moveTo\b[^>]*w:id="[^"]+"[^>]*>[\s\S]*?<w:t>b<\/w:t>[\s\S]*?<\/w:moveTo>/,
+    );
+    expect(xml).toMatch(
+      /<w:moveFrom\b[^>]*w:id="[^"]+"[^>]*>[\s\S]*?<w:delText>b<\/w:delText>[\s\S]*?<\/w:moveFrom>/,
+    );
+
+    const plain = {
+      ...buildState(["a", "b", "c"]),
+      trackChangesEnabled: true,
+      document: {
+        ...buildState(["a", "b", "c"]).document,
+        settings: { doNotTrackMoves: true },
+      },
+    };
+    expect(
+      textOf(moveSelectedParagraphs(selectParagraph(plain, 1), "up")),
+    ).toEqual(["b", "a", "c"]);
   });
 
   it("moves an empty paragraph too", () => {

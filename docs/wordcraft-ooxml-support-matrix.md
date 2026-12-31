@@ -19,7 +19,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 18 | 1 | 8 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 19 | 0 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 9 | 2 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
@@ -27,14 +27,14 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 12 | 6 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 18 | 8 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 230 | 50 | 27 | 1 | 0 | **308** |
+| **Total** | 232 | 48 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -82,7 +82,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | HTML paragraph spacing compatibility | `w:doNotUseHTMLParagraphAutoSpacing` | Yes | Reads and exports the compatibility switch. When enabled, adjacent body and table-cell paragraphs add space-after and space-before instead of collapsing to the larger value; contextual spacing still collapses. |
 | Justification on soft line breaks | `w:doNotExpandShiftReturn` | Yes | Reads and exports the compatibility switch. It controls whether justified lines ending in Shift+Enter expand to the available width. |
 | Drawing grid | `w:drawingGridHorizontalSpacing` and `w:drawingGridVerticalSpacing` | Preserve only | The original settings can survive. Document-specific drawing grid behavior is unverified. |
-| Revision tracking preferences | `w:trackRevisions` and `w:doNotTrackMoves` | Partial | Tracking is initialized from the document and changes to it are saved. The move preference is preserved, but the editor does not yet create tracked move pairs. |
+| Revision tracking preferences | `w:trackRevisions` and `w:doNotTrackMoves` | Yes | Initializes and saves `w:trackRevisions`/`w:doNotTrackMoves`, and creates paired `moveFrom`/`moveTo` tracked move revisions for paragraph moves unless move tracking is disabled. |
 | Editing restrictions | `w:documentProtection` with read-only and comments modes | Yes | Enforces read-only, comments, forms and tracked-changes protection in the command/transaction layer: body edits are blocked for read-only/comments, forms edits stay inside the content-control layer, and tracked-changes protection forces revision tracking on and cannot be disabled. |
 | Formatting restrictions | `w:locked`, formatting enforcement and permitted styles | Yes | Imports and exports `w:style/w:locked` and `w:documentProtection/@w:formatting`; when formatting restriction is enforced, direct paragraph/run formatting and application of locked paragraph or character styles are rejected while unlocked styles remain available. |
 | Protection passwords | Hash, salt, algorithm and spin-count attributes | Preserve only | Preserves imported protection XML. No password verification workflow was found. |
@@ -295,7 +295,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Formatting revisions | `w:rPrChange`, `w:pPrChange` and `w:sectPrChange` | Partial | Models property histories. Rejecting complex concurrent changes is restricted. |
 | Table formatting revisions | `w:tblPrChange`, `w:trPrChange`, `w:tcPrChange` and `w:tblPrExChange` | Partial | Models previous properties and preserves additional XML. Structural edits can limit reconstruction. |
 | Cell revisions | `w:cellIns`, `w:cellDel` and `w:cellMerge` | Partial | Handles selected structural revisions with guarded restoration of previous cells. |
-| Numbering revisions | `w:numberingChange` | Partial | Retains previous numbering metadata. Complete reconstruction of list state is unverified. |
+| Numbering revisions | `w:numberingChange` | Yes | Imports, exports and round-trips `w:numberingChange` with revision metadata and original rendered text; accept clears it and original view reports the unavailable previous list state instead of inventing numbering. |
 | Tracked field instructions | `w:delInstrText` and field changes | Partial | Retains selected field and revision markup. Complex instruction changes have limited editing support. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/meta.rs) · [notes.ts](../src/import/docx/notes.ts) · [ooxml-ox13-qualification.md](ooxml-ox13-qualification.md)
