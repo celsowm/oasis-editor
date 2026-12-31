@@ -23,7 +23,7 @@ import { parseTableConditionalFlags } from "./tableProperties.js";
 import {
   stripUndefined,
   emptyOrUndefined,
-  parseShdFill,
+  parseShading,
 } from "./styleUtils.js";
 import { type ThemeColorMap } from "./themeColors.js";
 import { parseRevisionMetadata } from "./revisionMetadata.js";
@@ -125,6 +125,7 @@ export function normalizeImportedParagraphStyle(
         ? effective.widowControl
         : undefined,
     shading: style.shading ?? undefined,
+    shadingPattern: style.shadingPattern ?? undefined,
     borderTop: style.borderTop ?? undefined,
     borderRight: style.borderRight ?? undefined,
     borderBottom: style.borderBottom ?? undefined,
@@ -468,9 +469,12 @@ export function parseParagraphStyle(
   }
 
   const shading = getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "shd");
-  const shadingFill = parseShdFill(shading, colors);
-  if (shadingFill) {
-    style.shading = shadingFill;
+  const parsedShading = parseShading(shading, colors);
+  if (parsedShading?.fill) {
+    style.shading = parsedShading.fill;
+  }
+  if (parsedShading?.pattern) {
+    style.shadingPattern = parsedShading.pattern;
   }
 
   const textDirection = parseTextDirection(

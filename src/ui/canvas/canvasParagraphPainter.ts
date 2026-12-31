@@ -430,14 +430,15 @@ export function drawParagraph(
         originY,
       );
 
-      if (styles.shading) {
+      if (styles.shading || styles.shadingPattern) {
         drawFragmentShading(
           ctx,
           line,
           fragment,
           originX,
           originY,
-          styles.shading,
+          styles.shading ?? "",
+          styles.shadingPattern,
         );
       }
       if (styles.highlight) {

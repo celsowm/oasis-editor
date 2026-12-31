@@ -26,6 +26,7 @@ export type {
   EditorRubyAlign,
   EditorRubyData,
   EditorBorderStyle,
+  EditorShadingPattern,
   EditorEmphasisMark,
   EditorTabStop,
   EditorParagraphListStyle,

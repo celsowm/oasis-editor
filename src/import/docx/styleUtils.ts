@@ -29,9 +29,45 @@ export function parseShdFill(
   element: XmlElement | null,
   colors?: ThemeColorMap,
 ): string | undefined {
+  if (!element) return undefined;
+  const fillAttr = getAttributeValue(element, "fill");
+  if (fillAttr === "auto") return undefined;
   if (colors) {
     const themeFill = resolveThemeColor(element, colors);
     if (themeFill) return themeFill;
   }
-  return normalizeImportedHexColor(getAttributeValue(element, "fill"));
+  return normalizeImportedHexColor(fillAttr);
+}
+
+export function parseShading(
+  element: XmlElement | null,
+  colors?: ThemeColorMap,
+):
+  | {
+      fill?: string;
+      pattern?: { pattern: string; foreground?: string };
+    }
+  | undefined {
+  if (!element) return undefined;
+  const val = getAttributeValue(element, "val");
+  if (val === "nil") return undefined;
+  const fill = parseShdFill(element, colors);
+  const foregroundAttr = getAttributeValue(element, "color");
+  const foreground =
+    (colors ? resolveThemeColor(element, colors) : undefined) ??
+    (foregroundAttr && foregroundAttr !== "auto"
+      ? normalizeImportedHexColor(foregroundAttr)
+      : undefined);
+  const pattern =
+    val && val !== "clear"
+      ? {
+          pattern: val,
+          ...(foreground ? { foreground } : {}),
+        }
+      : undefined;
+  if (!fill && !pattern) return undefined;
+  return {
+    ...(fill ? { fill } : {}),
+    ...(pattern ? { pattern } : {}),
+  };
 }

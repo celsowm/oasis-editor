@@ -110,6 +110,8 @@ export interface EditorTextStyle {
   props3dXml?: string | null;
   highlight?: string | null;
   shading?: string | null;
+  /** `w:shd` pattern foreground/val when the fill is not a plain clear fill. */
+  shadingPattern?: EditorShadingPattern | null;
   language?: EditorTextLanguage | null;
   link?: string | null;
   /** `w:hyperlink/@w:tooltip`: screen tip shown for the hyperlink. */
@@ -156,6 +158,14 @@ export interface EditorTextLanguage {
   value?: string | null;
   eastAsia?: string | null;
   bidi?: string | null;
+}
+
+/** `w:shd` pattern foreground over a background fill. */
+export interface EditorShadingPattern {
+  /** OOXML `w:val` pattern token (solid, pct25, horzStripe, ...). */
+  pattern: string;
+  /** Pattern foreground color (`w:color`), resolved from theme when needed. */
+  foreground?: string;
 }
 
 export interface EditorBorderStyle {

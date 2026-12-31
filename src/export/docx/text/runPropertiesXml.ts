@@ -429,8 +429,10 @@ export function serializeRunProperties(styles?: EditorTextStyle): string {
       `<w:highlight w:val="${escapeXml(normalizeHighlightForDocx(styles.highlight))}"/>`,
     );
   }
-  if (styles.shading) {
-    parts.push(serializeShading(styles.shading));
+  if (styles.shading || styles.shadingPattern) {
+    parts.push(
+      serializeShading(styles.shading ?? undefined, styles.shadingPattern),
+    );
   }
   if (
     styles.fitText !== undefined &&

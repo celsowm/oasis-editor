@@ -745,7 +745,18 @@ function estimateParagraphLineHeight(
   const paragraphStyle = getEffectiveParagraphStyle(paragraph, styles);
   const spacing = resolveLineSpacing(paragraphStyle);
   const lineGridPitch = paragraphStyle.lineGridPitch;
-  const snapToGrid = paragraphStyle.snapToGrid !== false;
+  const paragraphSnap = paragraphStyle.snapToGrid !== false;
+  const runStyles = paragraph.runs.map((run) =>
+    resolveEffectiveTextStyleForParagraph(
+      run.styles,
+      paragraph.style?.styleId,
+      styles,
+    ),
+  );
+  const snapToGrid =
+    paragraphSnap &&
+    (runStyles.length === 0 ||
+      runStyles.some((style) => style.snapToGrid !== false));
 
   const effectiveTextStyle = resolveEffectiveTextStyleForParagraph(
     undefined,

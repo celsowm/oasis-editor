@@ -1,4 +1,9 @@
-import type { EditorLayoutLine, EditorCaretSlot } from "@/core/model.js";
+import type {
+  EditorLayoutLine,
+  EditorCaretSlot,
+  EditorShadingPattern,
+} from "@/core/model.js";
+import { buildShadingPatternPrimitives } from "@/core/shadingPattern.js";
 import { PX_PER_POINT } from "@/layoutProjection/constants.js";
 import { drawBorderBox } from "../canvasBorders.js";
 
@@ -75,7 +80,7 @@ export function drawFragmentHighlight(
   drawFragmentColorRect(ctx, line, fragment, originX, originY, color, 0.35);
 }
 
-// Run shading (w:shd) is a solid background fill behind the text.
+// Run shading (w:shd): optional background fill plus pattern foreground.
 export function drawFragmentShading(
   ctx: CanvasRenderingContext2D,
   line: EditorLayoutLine,
@@ -83,8 +88,41 @@ export function drawFragmentShading(
   originX: number,
   originY: number,
   color: string,
+  pattern?: EditorShadingPattern | null,
 ): void {
-  drawFragmentColorRect(ctx, line, fragment, originX, originY, color);
+  if (color)
+    drawFragmentColorRect(ctx, line, fragment, originX, originY, color);
+  if (!pattern) return;
+  const bounds = resolveFragmentPaintBounds(line, fragment);
+  if (!bounds) return;
+  const width = Math.max(0, bounds.right - bounds.left);
+  const height = Math.max(2, line.height - 4);
+  const primitives = buildShadingPatternPrimitives(pattern, width, height);
+  if (!primitives) return;
+  const left = originX + bounds.left;
+  const top = originY + line.top + 2;
+  ctx.save();
+  if (primitives.solidFill) {
+    ctx.fillStyle = primitives.solidFill;
+    ctx.fillRect(left, top, width, height);
+  }
+  ctx.fillStyle = pattern.foreground ?? "#000000";
+  ctx.strokeStyle = pattern.foreground ?? "#000000";
+  ctx.lineWidth = primitives.lineWidth;
+  for (const dot of primitives.dots) {
+    ctx.beginPath();
+    ctx.arc(left + dot.x, top + dot.y, dot.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (primitives.lines.length > 0) {
+    ctx.beginPath();
+    for (const segment of primitives.lines) {
+      ctx.moveTo(left + segment.x1, top + segment.y1);
+      ctx.lineTo(left + segment.x2, top + segment.y2);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // Run border (w:bdr): a box stroked around the run's text on all four edges.

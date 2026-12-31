@@ -243,8 +243,10 @@ export function serializeParagraphStyleXml(
   if (paragraphBorders) {
     parts.push(paragraphBorders);
   }
-  if (style.shading) {
-    parts.push(serializeShading(style.shading));
+  if (style.shading || style.shadingPattern) {
+    parts.push(
+      serializeShading(style.shading ?? undefined, style.shadingPattern),
+    );
   }
   if (style.textDirection) {
     parts.push(`<w:textDirection w:val="${style.textDirection}"/>`);
@@ -354,8 +356,10 @@ export function serializeParagraphProperties(
   if (paragraphBorders) {
     parts.push(paragraphBorders);
   }
-  if (style.shading) {
-    parts.push(serializeShading(style.shading));
+  if (style.shading || style.shadingPattern) {
+    parts.push(
+      serializeShading(style.shading ?? undefined, style.shadingPattern),
+    );
   }
   if (style.textDirection) {
     parts.push(`<w:textDirection w:val="${style.textDirection}"/>`);

@@ -1,4 +1,5 @@
 import { resolveParagraphSpacingBefore } from "@/core/model.js";
+import { buildShadingPatternPrimitives } from "@/core/shadingPattern.js";
 import type {
   EditorLayoutLine,
   EditorLayoutBlock,
@@ -76,7 +77,7 @@ function drawParagraphDecorations(
     !!paragraphStyle.borderBottom ||
     !!paragraphStyle.borderLeft ||
     !!paragraphStyle.borderBar;
-  if (!paragraphStyle.shading && !hasBorder) {
+  if (!paragraphStyle.shading && !paragraphStyle.shadingPattern && !hasBorder) {
     return;
   }
 
@@ -99,6 +100,37 @@ function drawParagraphDecorations(
     ctx.fillStyle = paragraphStyle.shading;
     ctx.fillRect(left, contentTop, width, boxHeight);
     ctx.restore();
+  }
+  if (paragraphStyle.shadingPattern) {
+    const primitives = buildShadingPatternPrimitives(
+      paragraphStyle.shadingPattern,
+      width,
+      boxHeight,
+    );
+    if (primitives) {
+      ctx.save();
+      if (primitives.solidFill) {
+        ctx.fillStyle = primitives.solidFill;
+        ctx.fillRect(left, contentTop, width, boxHeight);
+      }
+      ctx.fillStyle = paragraphStyle.shadingPattern.foreground ?? "#000000";
+      ctx.strokeStyle = paragraphStyle.shadingPattern.foreground ?? "#000000";
+      ctx.lineWidth = primitives.lineWidth;
+      for (const dot of primitives.dots) {
+        ctx.beginPath();
+        ctx.arc(left + dot.x, contentTop + dot.y, dot.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (primitives.lines.length > 0) {
+        ctx.beginPath();
+        for (const segment of primitives.lines) {
+          ctx.moveTo(left + segment.x1, contentTop + segment.y1);
+          ctx.lineTo(left + segment.x2, contentTop + segment.y2);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   if (hasBorder) {

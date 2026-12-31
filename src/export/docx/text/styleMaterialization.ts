@@ -36,6 +36,7 @@ export function materializeParagraphStyle(
     keepLinesTogether: effective.keepLinesTogether,
     widowControl: effective.widowControl,
     shading: effective.shading,
+    shadingPattern: effective.shadingPattern,
     borderTop: effective.borderTop,
     borderRight: effective.borderRight,
     borderBottom: effective.borderBottom,
@@ -124,6 +125,7 @@ export function materializeRunStyle(
     props3dXml: effective.props3dXml,
     highlight: effective.highlight,
     shading: effective.shading,
+    shadingPattern: effective.shadingPattern,
     language: effective.language,
     propertyRevision: run.styles?.propertyRevision,
   };

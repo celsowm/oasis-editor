@@ -11,6 +11,7 @@ import { getParagraphBorderInsets } from "@/layoutProjection/index.js";
 import { pxToPt } from "@/export/pdf/units.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import { borderDashArray } from "./borderDash.js";
+import { buildShadingPatternPrimitives } from "@/core/shadingPattern.js";
 import { drawFragmentText } from "./drawFragment.js";
 import { drawListPrefix } from "./lists.js";
 import type { BlockDrawers } from "./blockDrawers.js";
@@ -46,7 +47,7 @@ export function drawParagraphDecorations(
     (paragraphStyle.borderBar != null &&
       paragraphStyle.borderBar.type !== "none" &&
       paragraphStyle.borderBar.width > 0);
-  if (!paragraphStyle.shading && !hasBorder) {
+  if (!paragraphStyle.shading && !paragraphStyle.shadingPattern && !hasBorder) {
     return;
   }
 
@@ -64,14 +65,55 @@ export function drawParagraphDecorations(
   const right = originX + contentWidth - (paragraphStyle.indentRight ?? 0);
   const bottom = contentTop + boxHeight;
 
+  const boxWidth = Math.max(0, right - left);
   if (paragraphStyle.shading) {
     writer.drawRect(pageIndex, {
       x: pxToPt(left),
       y: pxToPt(contentTop),
-      width: pxToPt(Math.max(0, right - left)),
+      width: pxToPt(boxWidth),
       height: pxToPt(boxHeight),
       fill: paragraphStyle.shading,
     });
+  }
+  if (paragraphStyle.shadingPattern) {
+    const primitives = buildShadingPatternPrimitives(
+      paragraphStyle.shadingPattern,
+      boxWidth,
+      boxHeight,
+    );
+    if (primitives) {
+      const x = pxToPt(left);
+      const y = pxToPt(contentTop);
+      if (primitives.solidFill) {
+        writer.drawRect(pageIndex, {
+          x,
+          y,
+          width: pxToPt(boxWidth),
+          height: pxToPt(boxHeight),
+          fill: primitives.solidFill,
+        });
+      }
+      const foreground = paragraphStyle.shadingPattern.foreground ?? "#000000";
+      for (const dot of primitives.dots) {
+        writer.drawRect(pageIndex, {
+          x: x + pxToPt(dot.x),
+          y: y + pxToPt(dot.y),
+          width: pxToPt(dot.r * 2),
+          height: pxToPt(dot.r * 2),
+          fill: foreground,
+        });
+      }
+      for (const segment of primitives.lines) {
+        writer.drawLine(pageIndex, {
+          x1: x + pxToPt(segment.x1),
+          y1: y + pxToPt(segment.y1),
+          x2: x + pxToPt(segment.x2),
+          y2: y + pxToPt(segment.y2),
+          stroke: foreground,
+          lineWidth: primitives.lineWidth,
+        });
+      }
+    }
   }
 
   for (const [border, side] of edges) {

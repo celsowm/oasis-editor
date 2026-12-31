@@ -36,7 +36,7 @@ import { type DocxImportTheme } from "./theme.js";
 import {
   stripUndefined,
   emptyOrUndefined,
-  parseShdFill,
+  parseShading,
 } from "./styleUtils.js";
 import { parseRevisionMetadata } from "./revisionMetadata.js";
 
@@ -303,6 +303,10 @@ export function normalizeImportedRunStyle(
     props3dXml: dd(effective.props3dXml, defaultEffective.props3dXml),
     highlight: dd(effective.highlight, defaultEffective.highlight),
     shading: dd(effective.shading, defaultEffective.shading),
+    shadingPattern: dd(
+      effective.shadingPattern,
+      defaultEffective.shadingPattern,
+    ),
     language: dd(effective.language, defaultEffective.language),
     link: dd(effective.link, defaultEffective.link),
     linkTooltip: style.linkTooltip ?? effective.linkTooltip,
@@ -681,9 +685,12 @@ export function parseRunStyle(
   }
 
   const shd = getFirstChildByTagNameNS(runProperties, WORD_NS, "shd");
-  const shdFill = parseShdFill(shd, theme.colors);
-  if (shdFill) {
-    styles.shading = shdFill;
+  const parsedShading = parseShading(shd, theme.colors);
+  if (parsedShading?.fill) {
+    styles.shading = parsedShading.fill;
+  }
+  if (parsedShading?.pattern) {
+    styles.shadingPattern = parsedShading.pattern;
   }
 
   const language = getFirstChildByTagNameNS(runProperties, WORD_NS, "lang");

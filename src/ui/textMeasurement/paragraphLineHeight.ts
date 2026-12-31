@@ -71,7 +71,14 @@ export function resolveParagraphLineMetrics(
   const spacing = resolveLineSpacing(paragraphStyle);
   const multiplier = spacing.multiplier;
   const lineGridPitch = paragraphStyle.lineGridPitch;
-  const snapToGrid = paragraphStyle.snapToGrid !== false;
+  const paragraphSnap = paragraphStyle.snapToGrid !== false;
+  const gridFor = (style: EditorTextStyle): number =>
+    paragraphSnap &&
+    style.snapToGrid !== false &&
+    lineGridPitch &&
+    lineGridPitch > 0
+      ? lineGridPitch
+      : 0;
 
   const naturalHeight = (style: EditorTextStyle): number =>
     resolveRenderedLineHeightPx(
@@ -89,30 +96,32 @@ export function resolveParagraphLineMetrics(
   );
   const renderedLineHeight = naturalHeight(markStyle);
   const height = applyLineRule(renderedLineHeight, spacing);
-  const grid =
-    snapToGrid && lineGridPitch && lineGridPitch > 0 ? lineGridPitch : 0;
-  const snap = (value: number): number =>
+  const markGrid = gridFor(markStyle);
+  const snap = (value: number, grid: number): number =>
     grid ? Math.ceil(value / grid) * grid : value;
 
   // Multiple spacing adds a fraction of the font's single-line height
-  // above an inline drawing. Apply it only to the line containing the drawing.
+  // above an inline drawing. Apply it only on ungridded lines containing the drawing.
   const leading =
-    spacing.rule === "auto" && multiplier > 1 && !grid
+    spacing.rule === "auto" && multiplier > 1 && !markGrid
       ? renderedLineHeight * (1 - 1 / multiplier)
       : 0;
   const heights = new Map<EditorTextStyle, number>();
   return {
-    lineHeight: snap(height),
+    lineHeight: snap(height, markGrid),
     textHeight: (style): number => {
       const cached = heights.get(style);
       if (cached !== undefined) return cached;
-      const measured = snap(applyLineRule(naturalHeight(style), spacing));
+      const measured = snap(
+        applyLineRule(naturalHeight(style), spacing),
+        gridFor(style),
+      );
       heights.set(style, measured);
       return measured;
     },
     drawingHeight: (heightPx: number): number =>
       spacing.rule === "exact"
-        ? snap(height)
-        : snap(Math.max(height, heightPx + leading)),
+        ? snap(height, markGrid)
+        : snap(Math.max(height, heightPx + leading), markGrid),
   };
 }

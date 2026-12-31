@@ -76,6 +76,8 @@ export const DEFAULT_TEXT_STYLE: Required<EditorTextStyle> = asRequired({
   color: "#000000",
   highlight: null as unknown as string | null,
   shading: null as unknown as string | null,
+  shadingPattern: null as unknown as
+    import("./types/primitives.js").EditorShadingPattern | null,
   language: null as unknown as EditorTextLanguage | null,
   link: null as unknown as string | null,
 });
@@ -106,6 +108,8 @@ export const DEFAULT_PARAGRAPH_STYLE: Required<EditorParagraphStyle> =
     indentChars: null,
     mirrorIndents: false,
     shading: null as unknown as string | null,
+    shadingPattern: null as unknown as
+      import("./types/primitives.js").EditorShadingPattern | null,
     borderTop: null as unknown as EditorBorderStyle | null,
     borderRight: null as unknown as EditorBorderStyle | null,
     borderBottom: null as unknown as EditorBorderStyle | null,

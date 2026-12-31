@@ -68,7 +68,17 @@ export function normalizeDocxColor(
   return normalizeOpaqueRgbColor(color) ?? fallback;
 }
 
-/** Serializes a solid-fill `<w:shd>` element (clear pattern, auto color). */
-export function serializeShading(fill: string | undefined): string {
+/** Serializes a `<w:shd>` element (clear solid fill or a foreground pattern). */
+export function serializeShading(
+  fill: string | undefined,
+  pattern?: { pattern: string; foreground?: string } | null,
+): string {
+  if (pattern?.pattern && pattern.pattern !== "clear") {
+    const foreground = pattern.foreground
+      ? normalizeDocxColor(pattern.foreground, "auto")
+      : "auto";
+    const background = fill ? normalizeDocxColor(fill, "auto") : "auto";
+    return `<w:shd w:val="${escapeXml(pattern.pattern)}" w:color="${foreground}" w:fill="${background}"/>`;
+  }
   return `<w:shd w:val="clear" w:color="auto" w:fill="${normalizeDocxColor(fill, "FFFFFF")}"/>`;
 }

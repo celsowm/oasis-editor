@@ -10,6 +10,7 @@ import type {
   EditorStructuralRevision,
   EditorTabStop,
   EditorTextStyle,
+  EditorShadingPattern,
 } from "./primitives.js";
 
 export type { EditorTextStyle };
@@ -63,6 +64,7 @@ export interface EditorParagraphStyle {
   /** `w:mirrorIndents`: swap left/right indents on facing pages. */
   mirrorIndents?: boolean;
   shading?: string | null;
+  shadingPattern?: EditorShadingPattern | null;
   borderTop?: EditorBorderStyle | null;
   borderRight?: EditorBorderStyle | null;
   borderBottom?: EditorBorderStyle | null;

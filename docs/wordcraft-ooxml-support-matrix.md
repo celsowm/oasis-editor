@@ -22,8 +22,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 17 | 2 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 5 | 6 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 16 | 5 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 21 | 3 | 1 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 15 | 9 | 1 | 0 | 0 | 25 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 16 | 8 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 186 | 93 | 27 | 1 | 1 | **308** |
+| **Total** | 189 | 90 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -130,7 +130,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Line numbering | `w:lnNumType`, countBy, distance, start and restart | Yes | Imports and exports `w:lnNumType`, treats an omitted or zero `countBy` as numbering off, applies `countBy`, `start`, `distance`, `restart` (`newPage`, `newSection`, `continuous`) and `w:suppressLineNumbers`, and paints labels consistently in canvas and PDF. |
 | Suppress line numbers | `w:suppressLineNumbers` | Yes | Imports and writes the paragraph flag and uses it in line numbering. |
 | Document grid | `w:docGrid`, type, linePitch and charSpace | Yes | Preserves explicit grids and applies line pitch and character cells. LinesAndChars snaps East Asian text and snapToChars also snaps Latin glyphs. Paragraph and run opt-outs affect placement. |
-| Grid snapping | `w:snapToGrid` on paragraphs, runs and styles | Partial | Paragraph-level snapping is modeled. Independent run and character-style behavior remains limited. |
+| Grid snapping | `w:snapToGrid` on paragraphs, runs and styles | Yes | Applies paragraph and run/character-style `snapToGrid` flags to line-height snapping and character-grid advances through the style cascade, while paragraphs and runs that opt out remain unsnapped. |
 | First-page variants | `w:titlePg`, `w:headerReference` and `w:footerReference` | Yes | Resolves the first-page story separately from subsequent pages. |
 | Header and footer stories | Default, first and even page stories | Yes | Reads and writes the stories and their local relationships, including image references. |
 | Header and footer inheritance | Linked stories and shared relationship targets | Yes | Inherits previous-section default, first and even headers/footers when later sections omit references, preserves source paths through source-backed export and projects inherited stories across pages. |
@@ -159,7 +159,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Paragraph tabs | `w:tabs`, `w:tab`, alignment, clear and leaders | Yes | Resolves explicit and default stops, including decimal and bar stops, with shared leader geometry. |
 | Positional tabs | `w:ptab`, alignment, relativeTo and leader | Yes | Imports, lays out and exports tabs relative to margins or paragraph indents. |
 | Paragraph borders | `w:pBdr`, edges, between and bar | Yes | Imports and exports all edge, between and bar borders, reserves border spacing in pagination, paints matching shared between borders across adjacent paragraphs, and renders edges in canvas and PDF. |
-| Paragraph shading | `w:shd`, fill and theme values | Partial | Supports common fills. Pattern and theme transformations are less complete. |
+| Paragraph shading | `w:shd`, fill and theme values | Yes | Imports and exports clear fills and pattern foregrounds (percentage stipples, horizontal, vertical and diagonal stripes and crosshatch), resolves theme fill and foreground tint/shade transforms, and paints matching pattern geometry on canvas and PDF. |
 | Outline levels | `w:outlineLvl`, `w:pStyle` and heading styles | Yes | Uses outline levels and heading styles for navigation and eligible TOC entries. |
 | Drop caps | `w:framePr` with dropCap and lines | Yes | Imports and exports drop and margin drop caps with lines and font styling, reserves exclusion geometry for wrapped body lines and paints caps in canvas and PDF. |
 | Positioned paragraph frames | `w:framePr` without dropCap | Preserve only | Stores the frame XML and writes it back. The positioned frame is not laid out. |
@@ -186,7 +186,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Strikethrough | `w:strike` and `w:dstrike` | Yes | Models single and double strike decorations. |
 | Capitalization | `w:caps` and `w:smallCaps` | Yes | Handles display capitalization while retaining the source text. |
 | Highlight and color | `w:highlight`, `w:color`, tint and shade | Yes | Imports and exports highlight and RGB colors, resolves theme colors with scheme mapping, tint and shade, and renders concrete colors consistently in canvas and PDF. |
-| Run shading and borders | `w:shd` and `w:bdr` | Partial | Models common run shading and borders. Unusual patterns and edge behavior remain limited. |
+| Run shading and borders | `w:shd` and `w:bdr` | Yes | Imports, exports and paints run shading fills and pattern foregrounds with theme transforms, and renders run border boxes with width, style and color consistently on canvas and PDF. |
 | Superscript and subscript | `w:vertAlign` | Yes | Supports baseline, superscript and subscript formatting. |
 | Baseline shift | `w:position` | Yes | Models half-point position values, includes shifted runs in line-height measurement and applies baseline offsets consistently in canvas and PDF. |
 | Kerning and spacing | `w:kern` and `w:spacing` | Yes | Models kerning thresholds and character spacing, applies threshold-aware metrics and paints spacing in canvas and PDF. |
