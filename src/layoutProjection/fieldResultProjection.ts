@@ -327,11 +327,20 @@ export function refreshProjectedFields(
           const { runIndex } = candidate;
           const field = candidate.field;
           const previous = texts[runIndex]!;
+          const positionContext = index.forPosition(
+            p.id,
+            offsets[runIndex] ?? 0,
+          );
           const evaluated = evaluateFieldCandidate(
             candidate,
             p,
             {
               ...fieldContext,
+              currentParagraphId: p.id,
+              currentOffset: offsets[runIndex] ?? 0,
+              bookmarkParagraphNumber: positionContext.bookmarkParagraphNumber,
+              bookmarkRelativePosition:
+                positionContext.bookmarkRelativePosition,
               documentVariables: document.documentVariables,
               documentProperties: document.documentProperties,
               styleRefText: body

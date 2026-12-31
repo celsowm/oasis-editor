@@ -9,6 +9,7 @@ import {
   getBlockParagraphs,
   getDocumentSections,
   buildListLabels,
+  buildListNumberContexts,
   resolveParagraphList,
   getParagraphText,
   getParagraphLength,
@@ -90,6 +91,118 @@ export function createDocumentFieldContext(
   }
   const validOffset = (p: EditorParagraphNode, n: number): boolean =>
     Number.isInteger(n) && n >= 0 && n <= getParagraphLength(p);
+
+  let numberContextsCache:
+    ReturnType<typeof buildListNumberContexts> | undefined;
+  const numberContexts = (): ReturnType<typeof buildListNumberContexts> =>
+    (numberContextsCache ??= buildListNumberContexts(document));
+
+  const refPart = (label: string): string =>
+    label.trim().replace(/\.+$/, "").trim();
+
+  function bookmarkParagraphNumber(
+    name: string,
+    mode: "n" | "r" | "w",
+    fromParagraphId?: string,
+  ): string | null | undefined {
+    if (!bookmarks.has(name)) return null;
+    const bookmark = bookmarks.get(name);
+    if (
+      !bookmark?.start ||
+      bookmark.colFirst !== undefined ||
+      bookmark.colLast !== undefined
+    )
+      return undefined;
+    const target = numberContexts().get(bookmark.start.paragraphId);
+    if (!target) {
+      return bodyIndex.has(bookmark.start.paragraphId) ? null : undefined;
+    }
+    const level = target.values.length - 1;
+    if (level < 0) return null;
+    const own = target.labels[level];
+    if (own === undefined) return null;
+    let out = refPart(own);
+    if (mode === "n") return out;
+    const used = (k: number): boolean => target.started[k] === true;
+    const from = fromParagraphId
+      ? numberContexts().get(fromParagraphId)
+      : undefined;
+    let first = 0;
+    if (mode === "r" && from && from.listKey === target.listKey) {
+      while (
+        first < level &&
+        (!used(first) ||
+          (from.values[first] !== undefined &&
+            from.values[first] === target.values[first]))
+      ) {
+        first += 1;
+      }
+    }
+    const shown = new Set(target.shows[level] ?? []);
+    let head = level;
+    for (let k = level - 1; k >= first; k -= 1) {
+      if (shown.has(k) || !used(k)) continue;
+      const label = target.labels[k];
+      if (label === undefined) continue;
+      let prefix = refPart(label);
+      const lastChar = prefix.at(-1);
+      const firstChar = out[0];
+      if (
+        lastChar &&
+        firstChar &&
+        /[A-Za-z0-9]/.test(lastChar) &&
+        /[A-Za-z0-9]/.test(firstChar)
+      ) {
+        prefix = label.trim();
+        if (!prefix.endsWith(".") || !target.prefixed[head]) return null;
+      }
+      if (prefix) head = k;
+      out = prefix + out;
+      for (const shownLevel of target.shows[k] ?? []) shown.add(shownLevel);
+    }
+    return out;
+  }
+
+  function bookmarkRelativePosition(
+    name: string,
+    paragraphId: string,
+    offset: number,
+  ): "above" | "below" | "error" | undefined {
+    const bookmark = bookmarks.get(name);
+    if (
+      !bookmark?.start ||
+      !bookmark.end ||
+      bookmark.colFirst !== undefined ||
+      bookmark.colLast !== undefined
+    )
+      return undefined;
+    const currentIndex = bodyIndex.get(paragraphId);
+    const startIndex = bodyIndex.get(bookmark.start.paragraphId);
+    const endIndex = bodyIndex.get(bookmark.end.paragraphId);
+    if (
+      currentIndex === undefined ||
+      currentIndex < 0 ||
+      startIndex === undefined ||
+      startIndex < 0 ||
+      endIndex === undefined ||
+      endIndex < 0 ||
+      startIndex > endIndex
+    )
+      return undefined;
+    const compare = (
+      index: number,
+      posOffset: number,
+      targetIndex: number,
+      targetOffset: number,
+    ): number =>
+      index === targetIndex ? posOffset - targetOffset : index - targetIndex;
+    const afterStart =
+      compare(currentIndex, offset, startIndex, bookmark.start.offset) >= 0;
+    const beforeEnd =
+      compare(currentIndex, offset, endIndex, bookmark.end.offset) <= 0;
+    if (afterStart && beforeEnd) return "error";
+    return afterStart ? "above" : "below";
+  }
 
   function bookmarkText(name: string): string | null | undefined {
     if (!bookmarks.has(name)) return null;
@@ -417,6 +530,8 @@ export function createDocumentFieldContext(
       sectionPages: fact?.sectionPages,
       bookmarkText,
       bookmarkPage,
+      bookmarkParagraphNumber: (name, mode) =>
+        bookmarkParagraphNumber(name, mode),
     };
   }
   function forPosition(
@@ -442,6 +557,12 @@ export function createDocumentFieldContext(
     return {
       ...context,
       sectionNumber: sectionIndex === undefined ? undefined : sectionIndex + 1,
+      currentParagraphId: paragraphId,
+      currentOffset: offset,
+      bookmarkParagraphNumber: (name, mode) =>
+        bookmarkParagraphNumber(name, mode, paragraphId),
+      bookmarkRelativePosition: (name, fromParagraphId, fromOffset) =>
+        bookmarkRelativePosition(name, fromParagraphId, fromOffset),
     };
   }
   return {

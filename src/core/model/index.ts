@@ -347,6 +347,7 @@ export {
 // ---- List numbering ----
 export {
   buildListLabels,
+  buildListNumberContexts,
   resolveListLabel,
   resolveParagraphList,
 } from "./listNumbering.js";

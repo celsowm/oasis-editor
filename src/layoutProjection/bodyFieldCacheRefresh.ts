@@ -343,11 +343,20 @@ export function refreshBodyFieldCaches(
               : language?.startsWith("en")
                 ? "en-US"
                 : temporalSnapshot?.locale;
+          const positionContext = context.forPosition(
+            p.id,
+            offsets[runIndex] ?? 0,
+          );
           const result = evaluateFieldCandidate(
             candidate,
             p,
             {
               ...fieldContext,
+              currentParagraphId: p.id,
+              currentOffset: offsets[runIndex] ?? 0,
+              bookmarkParagraphNumber: positionContext.bookmarkParagraphNumber,
+              bookmarkRelativePosition:
+                positionContext.bookmarkRelativePosition,
               styleRefText: (name, last, output) =>
                 styleRefs.forBody(p.id, name, last, {
                   output,

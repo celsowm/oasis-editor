@@ -54,7 +54,13 @@ export type EvaluatableField = (
   | NestedConditionalField
   | { type: TemporalFieldCommand; temporal: true; picture?: string }
   | { type: NumericFieldCommand; format?: PageNumberFormat }
-  | { type: ReferenceFieldCommand; bookmark: string; hyperlink?: boolean }
+  | {
+      type: ReferenceFieldCommand;
+      bookmark: string;
+      hyperlink?: boolean;
+      numberSwitch?: "n" | "r" | "w";
+      relativePosition?: boolean;
+    }
   | { type: "DOCPROPERTY"; name: string; coreOnly?: true }
   | { type: "DOCVARIABLE"; name: string }
   | {
@@ -110,6 +116,18 @@ export interface FieldEvaluationContext {
   sectionPages?: number;
   bookmarkText?: (name: string) => string | null | undefined;
   bookmarkPage?: (name: string) => number | null | undefined;
+  bookmarkParagraphNumber?: (
+    name: string,
+    mode: "n" | "r" | "w",
+    fromParagraphId?: string,
+  ) => string | null | undefined;
+  bookmarkRelativePosition?: (
+    name: string,
+    paragraphId: string,
+    offset: number,
+  ) => "above" | "below" | "error" | undefined;
+  currentParagraphId?: string;
+  currentOffset?: number;
   /** Exact resolved style text for a body occurrence or repeated page story. */
   styleRefText?: (
     name: string,
@@ -440,17 +458,31 @@ export function compileFieldInstruction(
   if (referenceCommands.has(parsed.command)) {
     const target = args[0];
     if (!target || target.kind === "switch" || !target.value) return undefined;
-    const hyperlink =
-      args.length === 2 &&
-      args[1]?.kind === "switch" &&
-      args[1].value.toLowerCase() === "h";
-    if (args.length !== 1 && !hyperlink) return undefined;
+    let hyperlink = false;
+    let numberSwitch: "n" | "r" | "w" | undefined;
+    let relativePosition = false;
+    const seen = new Set<string>();
+    for (const token of args.slice(1)) {
+      if (token.kind !== "switch") return undefined;
+      const name = token.value.toLowerCase();
+      if (seen.has(name)) return undefined;
+      seen.add(name);
+      if (name === "h") hyperlink = true;
+      else if (name === "p") relativePosition = true;
+      else if (name === "n" || name === "r" || name === "w") {
+        if (numberSwitch) return undefined;
+        numberSwitch = name;
+      } else return undefined;
+    }
+    if (relativePosition && numberSwitch) return undefined;
     const type = parsed.command as ReferenceFieldCommand;
-    return withFormat(
-      hyperlink
-        ? { type, bookmark: target.value, hyperlink: true }
-        : { type, bookmark: target.value },
-    );
+    return withFormat({
+      type,
+      bookmark: target.value,
+      ...(hyperlink ? { hyperlink: true } : {}),
+      ...(numberSwitch ? { numberSwitch } : {}),
+      ...(relativePosition ? { relativePosition: true } : {}),
+    });
   }
   return undefined;
 }
@@ -756,6 +788,48 @@ export function evaluateField(
       field.type === "REF" && field.hyperlink
         ? `#${field.bookmark}`
         : undefined;
+    if (field.type === "REF" && field.relativePosition) {
+      const position = context.currentParagraphId
+        ? context.bookmarkRelativePosition?.(
+            field.bookmark,
+            context.currentParagraphId,
+            context.currentOffset ?? 0,
+          )
+        : undefined;
+      if (position === "above" || position === "below") {
+        return {
+          status: "resolved",
+          text: position,
+          ...(link ? { link } : {}),
+          dependencies,
+        };
+      }
+      return preserved(cachedText, "unresolved", dependencies);
+    }
+    if (field.type === "REF" && field.numberSwitch) {
+      const number = context.bookmarkParagraphNumber?.(
+        field.bookmark,
+        field.numberSwitch,
+        context.currentParagraphId,
+      );
+      if (typeof number === "string") {
+        const formatted = applyFieldFormatting(
+          number,
+          field.formatSwitches,
+          undefined,
+          context.decimalSymbol,
+        );
+        return formatted === undefined
+          ? preserved(cachedText, "unsupported", dependencies)
+          : {
+              status: "resolved",
+              text: formatted,
+              ...(link ? { link } : {}),
+              dependencies,
+            };
+      }
+      return preserved(cachedText, "unresolved", dependencies);
+    }
     const value =
       field.type === "REF"
         ? context.bookmarkText?.(field.bookmark)

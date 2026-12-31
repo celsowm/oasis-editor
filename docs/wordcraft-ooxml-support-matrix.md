@@ -28,13 +28,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 27 | 1 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 22 | 4 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 273 | 7 | 27 | 1 | 0 | **308** |
+| **Total** | 274 | 6 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -315,7 +315,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Field results | Formatting, hyperlinks, fragmented caches and nested fields | Yes | Preserves styled and fragmented cached results, applies HYPERLINK and REF hyperlink targets, and evaluates nested scalar field operands by recursively substituting their results into outer field instructions during transactional refresh. |
 | Field editing | Show field codes, update selection and update all | Yes | Provides show-field-codes display, field-code insertion/editing, lock toggling, and bounded update-selected/all refresh commands with protected mutation and non-convergence guards. |
 | Page fields | PAGE, NUMPAGES, SECTION and SECTIONPAGES | Yes | Evaluates physical page counts, section numbers/pages and formatted section labels including chapter prefixes across sections, headers/footers and tables, with bounded convergent body-cache refresh. |
-| Bookmark references | REF, PAGEREF and hyperlink switches | Partial | Supports text references and formatted target page labels. Relative position and numbering switches have limited coverage. |
+| Bookmark references | REF, PAGEREF and hyperlink switches | Yes | Supports REF and PAGEREF text and formatted page labels, hyperlink switches, paragraph-number `\n`, `\r` and `\w` context modes from list numbering, and relative `\p` above/below position, with transactional cache refresh and fail-closed preservation of unsupported combinations. |
 | Style references | STYLEREF with paragraph and character styles | Yes | Resolves qualified paragraph/character styles, built-in heading aliases, numbering and position outputs, first/last on-page header references, and preserves ambiguous or unsupported cases. |
 | Sequence fields | SEQ and caption numbering | Yes | Evaluates case-insensitive independent sequences across body and table cells with next/repeat/reset, heading-level resets, number formats, locks and convergent cache refresh; unsupported switches retain their cache. |
 | Date and time fields | DATE, TIME, CREATEDATE, SAVEDATE and PRINTDATE | Yes | Evaluates all five commands from injected clock and document timestamps with explicit time zones, Gregorian calendar, bounded picture tokens, quoted literals, locale-aware month and weekday names and locale-derived default date pictures; absent or invalid contexts preserve caches. |

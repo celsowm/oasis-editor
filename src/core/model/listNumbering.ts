@@ -40,10 +40,22 @@ function normalizeBulletGlyph(glyph: string): string {
     : glyph;
 }
 
+export interface ListNumberContext {
+  listKey: string;
+  level: number;
+  values: number[];
+  started: boolean[];
+  labels: Array<string | undefined>;
+  shows: number[][];
+  prefixed: boolean[];
+}
+
 interface ListCounterState {
   section: number;
   counters: number[];
   started: boolean[];
+  levelPatterns: string[];
+  levelPrefixed: boolean[];
   /** Pending first value for a level reset by a parent or start override. */
   first: Array<number | undefined>;
   /** Which levels each num instance has already used (startOverride fires once). */
@@ -116,9 +128,10 @@ export function resolveParagraphList(
   return resolveStyleList(paragraph.style?.styleId, styles);
 }
 
-export function buildListLabels(
+function buildListLabelsInternal(
   document: EditorDocument,
-  locale?: string,
+  locale: string | undefined,
+  contexts?: Map<string, ListNumberContext>,
 ): Map<string, string> {
   const labels = new Map<string, string>();
   const states = new Map<string, ListCounterState>();
@@ -163,6 +176,8 @@ export function buildListLabels(
       section: sectionIndex,
       counters: [],
       started: [],
+      levelPatterns: [],
+      levelPrefixed: [],
       first: [],
       seenByInstance: new Map<string, Set<number>>(),
       startValues: new Map<number, number>(),
@@ -279,9 +294,10 @@ export function buildListLabels(
       ORDERED_DEFAULT_FORMATS[level % ORDERED_DEFAULT_FORMATS.length];
 
     const pattern = list.levelText ?? `%${level + 1}.`;
-    const label = pattern.replace(
-      /%([1-9])/g,
-      (token, rawLevel: string): string => {
+    state.levelPatterns[level] = pattern;
+    state.levelPrefixed[level] = !/^%[1-9]/.test(pattern.trim());
+    const renderPattern = (patternText: string): string =>
+      patternText.replace(/%([1-9])/g, (token, rawLevel: string): string => {
         const referencedLevel = Number(rawLevel) - 1;
         const value = state.started[referencedLevel]
           ? state.counters[referencedLevel]
@@ -291,13 +307,65 @@ export function buildListLabels(
           ? "decimal"
           : (state.formats[referencedLevel] ?? "decimal");
         return formatNumberValue(value, format, effectiveLocale);
-      },
-    );
+      });
+    const label = renderPattern(pattern);
     // `w:lvlText/@w:null` is a null character, which renders as no visible
     // label while the counter still advances.
     labels.set(paragraph.id, list.nullText ? "" : label);
+    if (contexts) {
+      const values: number[] = [];
+      const started: boolean[] = [];
+      const levelLabels: Array<string | undefined> = [];
+      const shows: number[][] = [];
+      const prefixed: boolean[] = [];
+      for (let k = 0; k <= level; k += 1) {
+        values.push(state.counters[k] ?? 0);
+        started.push(state.started[k] ?? false);
+        const levelPattern =
+          k === level ? pattern : (state.levelPatterns[k] ?? `%${k + 1}.`);
+        levelLabels.push(
+          k === level && list.nullText ? "" : renderPattern(levelPattern),
+        );
+        shows.push(
+          Array.from(
+            levelPattern.matchAll(/%([1-9])/g),
+            (match) => Number(match[1]) - 1,
+          ).filter((referenced) => referenced >= 0 && referenced <= 8),
+        );
+        prefixed.push(
+          k === level
+            ? state.levelPrefixed[level]!
+            : (state.levelPrefixed[k] ?? !/^%[1-9]/.test(levelPattern.trim())),
+        );
+      }
+      contexts.set(paragraph.id, {
+        listKey: key,
+        level,
+        values,
+        started,
+        labels: levelLabels,
+        shows,
+        prefixed,
+      });
+    }
   }
   return labels;
+}
+
+export function buildListLabels(
+  document: EditorDocument,
+  locale?: string,
+): Map<string, string> {
+  return buildListLabelsInternal(document, locale);
+}
+
+export function buildListNumberContexts(
+  document: EditorDocument,
+  locale?: string,
+): Map<string, ListNumberContext> {
+  const contexts = new Map<string, ListNumberContext>();
+  buildListLabelsInternal(document, locale, contexts);
+  return contexts;
 }
 
 export function resolveListLabel(
