@@ -1,5 +1,13 @@
 import type { EditorParagraphStyle } from "@/core/model.js";
+import { absoluteCssLengthToPx } from "./absoluteCssLength.js";
 import { parseHtmlTabStops } from "./htmlTabStops.js";
+
+function cssLength(value: string | undefined): number | undefined {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) return undefined;
+  if (trimmed === "0") return 0;
+  return absoluteCssLengthToPx(trimmed);
+}
 
 export function parseParagraphStyle(
   element: Element,
@@ -17,59 +25,60 @@ export function parseParagraphStyle(
     align === "justify"
   ) {
     result.align = align;
+  } else if (align === "start") {
+    result.align = "left";
+  } else if (align === "end") {
+    result.align = "right";
   }
 
   const lineHeight = (style.lineHeight ?? "").trim();
   if (lineHeight) {
-    const parsed = Number.parseFloat(lineHeight);
-    if (Number.isFinite(parsed)) {
-      result.lineHeight = parsed;
-      // A px value is an absolute line height (exact); a unitless value is a
-      // multiplier of single line spacing.
-      if (lineHeight.endsWith("px")) {
+    if (lineHeight.endsWith("%")) {
+      const parsed = Number.parseFloat(lineHeight);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        result.lineHeight = parsed / 100;
+      }
+    } else {
+      const absolute = absoluteCssLengthToPx(lineHeight);
+      if (absolute !== undefined) {
+        result.lineHeight = absolute;
         result.lineRule = "exact";
+      } else {
+        const parsed = Number.parseFloat(lineHeight);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          result.lineHeight = parsed;
+        }
       }
     }
   }
 
-  const paddingTop = (style.paddingTop ?? "").trim();
-  if (paddingTop.endsWith("px")) {
-    const parsed = Number.parseFloat(paddingTop);
-    if (Number.isFinite(parsed)) {
-      result.spacingBefore = parsed;
-    }
+  const spacingBefore =
+    cssLength(style.paddingTop) ?? cssLength(style.marginTop);
+  if (spacingBefore !== undefined) {
+    result.spacingBefore = spacingBefore;
   }
 
-  const paddingBottom = (style.paddingBottom ?? "").trim();
-  if (paddingBottom.endsWith("px")) {
-    const parsed = Number.parseFloat(paddingBottom);
-    if (Number.isFinite(parsed)) {
-      result.spacingAfter = parsed;
-    }
+  const spacingAfter =
+    cssLength(style.paddingBottom) ?? cssLength(style.marginBottom);
+  if (spacingAfter !== undefined) {
+    result.spacingAfter = spacingAfter;
   }
 
-  const paddingLeft = (style.paddingLeft ?? "").trim();
-  if (paddingLeft.endsWith("px")) {
-    const parsed = Number.parseFloat(paddingLeft);
-    if (Number.isFinite(parsed)) {
-      result.indentLeft = parsed;
-    }
+  const indentLeft =
+    cssLength(style.paddingLeft) ?? cssLength(style.marginLeft);
+  if (indentLeft !== undefined) {
+    result.indentLeft = indentLeft;
   }
 
-  const paddingRight = (style.paddingRight ?? "").trim();
-  if (paddingRight.endsWith("px")) {
-    const parsed = Number.parseFloat(paddingRight);
-    if (Number.isFinite(parsed)) {
-      result.indentRight = parsed;
-    }
+  const indentRight =
+    cssLength(style.paddingRight) ?? cssLength(style.marginRight);
+  if (indentRight !== undefined) {
+    result.indentRight = indentRight;
   }
 
-  const textIndent = (style.textIndent ?? "").trim();
-  if (textIndent.endsWith("px")) {
-    const parsed = Number.parseFloat(textIndent);
-    if (Number.isFinite(parsed)) {
-      result.indentFirstLine = parsed;
-    }
+  const textIndent = cssLength(style.textIndent);
+  if (textIndent !== undefined) {
+    result.indentFirstLine = textIndent;
   }
 
   if (

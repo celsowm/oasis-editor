@@ -20,7 +20,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 19 | 0 | 8 | 0 | 0 | 27 |
-| [Document structure and alternative content](#document-structure-and-alternative-content) | 10 | 1 | 0 | 0 | 0 | 11 |
+| [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 23 | 1 | 1 | 0 | 0 | 25 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 241 | 39 | 27 | 1 | 0 | **308** |
+| **Total** | 242 | 38 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -100,7 +100,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Smart tags | `w:smartTag` with child content unwrapped | Yes | Imports nested tags in block and inline content while keeping the surrounding field scope. Regenerated content can omit the tag metadata. |
 | Nested stories | Table cells, text boxes, notes, comments, headers and footers | Yes | Uses recursive block parsing for tables, text boxes, notes, comments, headers and footers, including nested tables and images, and exports the resulting stories with their local relationships. |
 | Alternative format chunks | `w:altChunk` and local aFChunk parts with a 256-chunk limit | Yes | Resolves up to 256 local `aFChunk` parts into editable blocks, skips external and missing targets, and keeps unchanged anchored chunks or writes expanded blocks through source-backed export. |
-| HTML and XHTML chunks | HTML, HTM and XHTML | Partial | Uses the HTML importer in browser and worker contexts. Word-specific CSS and external assets have limited coverage. |
+| HTML and XHTML chunks | HTML, HTM and XHTML | Yes | Imports HTML, HTM and XHTML chunks in browser and worker contexts, applies inline and stylesheet Word CSS including `mso-*` mappings, resolves local package stylesheets and images, preserves MHTML assets, and does not fetch external URLs. |
 | Plain-text chunks | Plain text through the format reader | Yes | Creates paragraphs at line breaks; recognizes UTF-8 and UTF-16 byte-order marks, BOM-less UTF-16 null-byte patterns and declared charsets, validates UTF-8 fatally and falls back to Windows-1252 for undeclared legacy bytes. |
 | RTF chunks | Rich text and paragraph formatting | Yes | Reads code pages, Unicode, text styles and paragraph formatting, and imports embedded `\pict` pictures and OLE object preview pictures as editable image runs with dimensions. |
 | MHTML chunks | MHT and MIME multipart HTML | Yes | Decodes MIME archives including nested multipart/related and multipart/alternative structures, quoted-printable and base64 HTML, and images resolved by Content-ID, Content-Location, URL base or filename. |

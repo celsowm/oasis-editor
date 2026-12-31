@@ -427,4 +427,60 @@ describe("DOCX alternative format chunks", () => {
       "end",
     ]);
   });
-});
+
+  it("applies Word HTML class styles, linked CSS and local chunk images", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "word/document.xml",
+      documentXml(
+        '<w:altChunk r:id="part"/><w:p><w:r><w:t>end</w:t></w:r></w:p>',
+      ),
+    );
+    zip.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="${relationships}"><Relationship Id="part" Type="${office}/aFChunk" Target="../chunks/page.html"/></Relationships>`,
+    );
+    zip.file(
+      "[Content_Types].xml",
+      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="html" ContentType="text/html"/><Default Extension="png" ContentType="image/png"/></Types>`,
+    );
+    zip.file(
+      "chunks/page.html",
+      `<html><head><link rel="stylesheet" href="theme.css"><style>
+        p.MsoNormal { margin-left: 0.5in; text-indent: 0.25in; font-family: "Times New Roman"; font-size: 12pt; mso-highlight: yellow; }
+        span.Spell { font-weight: bold; color: #ff0000; }
+        .Tab { mso-tab-count: 2; }
+        @page WordSection1 { margin: 1in; }
+      </style></head><body><p class="MsoNormal">Hello <span class="Spell">world</span><span class="Tab">  </span>end<img src="media/pic.png" width="40" height="20"></p></body></html>`,
+    );
+    zip.file(
+      "chunks/theme.css",
+      "p.MsoNormal { line-height: 150%; } .Spell { font-style: italic; }",
+    );
+    zip.file("chunks/media/pic.png", "aW1hZ2U=", { base64: true });
+    const doc = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const paragraph = getDocumentParagraphs(doc)[0]!;
+    expect(paragraph.style?.indentLeft).toBeCloseTo(48, 0);
+    expect(paragraph.style?.indentFirstLine).toBeCloseTo(24, 0);
+    expect(paragraph.style?.lineHeight).toBeCloseTo(1.5, 2);
+    expect(paragraph.runs.map((run) => run.text).join("")).toBe(
+      "Hello world\t\tend\uFFFC",
+    );
+    expect(paragraph.runs[0]?.styles).toMatchObject({
+      fontFamily: '"Times New Roman"',
+      fontSize: 16,
+      highlight: "yellow",
+    });
+    expect(paragraph.runs[1]?.styles).toMatchObject({
+      bold: true,
+      italic: true,
+      color: "#ff0000",
+    });
+    const image = paragraph.runs.find((run) => run.kind === "image");
+    expect(image?.kind === "image" && image.image.src).toBe(
+      "data:image/png;base64,aW1hZ2U=",
+    );
+  });
+})

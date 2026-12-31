@@ -12,6 +12,8 @@ import type { AssetRegistry } from "./assetRegistry.js";
 import { readRtfChunk } from "./rtfChunk.js";
 import { readMhtmlChunk } from "./mhtmlChunk.js";
 import { readNestedDocxChunk } from "./nestedDocxChunk.js";
+import { applyHtmlChunkStyles } from "./htmlChunkStyles.js";
+import { imageMimeFromPath } from "@/utils/imageFormats.js";
 import {
   getFirstChildByTagNameNS,
   OFFICE_REL_NS,
@@ -70,10 +72,68 @@ function decodePlainText(buffer: ArrayBuffer, contentType: string): string {
   }
 }
 
+interface ChunkPartContext {
+  zip: JSZip;
+  chunkPath: string;
+}
+
+function chunkCandidatePaths(chunkPath: string, reference: string): string[] {
+  const trimmed = reference.trim();
+  if (
+    !trimmed ||
+    /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ||
+    trimmed.startsWith("//")
+  ) {
+    return [];
+  }
+  let decoded = trimmed;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    // Keep the raw reference when percent-encoding is malformed.
+  }
+  const withoutFragment = decoded.split("#")[0]!.split("?")[0]!;
+  const candidates = new Set<string>();
+  for (const base of [chunkPath, "word/document.xml", null]) {
+    const resolved = resolveOpcRelationshipTarget(base, withoutFragment);
+    if (resolved) candidates.add(resolved);
+  }
+  return [...candidates];
+}
+
+async function readLocalChunkText(
+  reference: string,
+  chunk: ChunkPartContext,
+): Promise<string | undefined> {
+  for (const candidate of chunkCandidatePaths(chunk.chunkPath, reference)) {
+    const file = chunk.zip.file(candidate);
+    if (!file) continue;
+    const text = await file.async("string");
+    if (text) return text;
+  }
+  return undefined;
+}
+
+async function resolveLocalChunkImage(
+  reference: string,
+  chunk: ChunkPartContext,
+): Promise<string | undefined> {
+  for (const candidate of chunkCandidatePaths(chunk.chunkPath, reference)) {
+    const file = chunk.zip.file(candidate);
+    if (!file) continue;
+    const base64 = await file.async("base64");
+    if (!base64) continue;
+    const mime = imageMimeFromPath(candidate) ?? "image/png";
+    return `data:${mime};base64,${base64}`;
+  }
+  return undefined;
+}
+
 async function htmlBlocks(
   html: string,
   images?: Map<string, string>,
   base?: string,
+  chunk?: ChunkPartContext,
 ): Promise<EditorBlockNode[]> {
   // DOCX imports normally run in a worker, where the browser DOM is absent.
   const parser =
@@ -84,21 +144,36 @@ async function htmlBlocks(
     /<body[\s>]/i.test(html) ? html : `<html><body>${html}</body></html>`,
     "text/html",
   );
-  if (images) {
+  const extraCss: string[] = [];
+  if (chunk) {
+    for (const link of parsed.querySelectorAll("link[href]")) {
+      const rel = (link.getAttribute("rel") ?? "").toLowerCase();
+      if (!rel.split(/\s+/).includes("stylesheet")) continue;
+      const href = link.getAttribute("href");
+      if (!href) continue;
+      const css = await readLocalChunkText(href, chunk);
+      if (css) extraCss.push(css);
+    }
+  }
+  applyHtmlChunkStyles(parsed as unknown as ParentNode, extraCss);
+  if (parsed.body) {
     for (const image of parsed.body.querySelectorAll("img[src]")) {
       const src = image.getAttribute("src")!;
-      let url = images.get(src);
-      if (!url && base) {
+      let url = images?.get(src);
+      if (!url && base && images) {
         try {
           url = images.get(new URL(src, base).href);
         } catch {
-          continue;
+          url = undefined;
         }
+      }
+      if (!url && chunk) {
+        url = await resolveLocalChunkImage(src, chunk);
       }
       if (url) image.setAttribute("src", url);
     }
   }
-  return collectBlocks(parsed.body);
+  return parsed.body ? collectBlocks(parsed.body) : [];
 }
 
 export const MAX_ALTERNATIVE_CHUNKS = 256;
@@ -156,7 +231,12 @@ export async function readAlternativeChunk(
       );
     }
     if (type.includes("html") || ["html", "htm", "xhtml"].includes(extension)) {
-      return await htmlBlocks(decodeHtml(await part.async("arraybuffer")));
+      return await htmlBlocks(
+        decodeHtml(await part.async("arraybuffer")),
+        undefined,
+        undefined,
+        { zip, chunkPath: path },
+      );
     }
     if (type.startsWith("text/plain") || extension === "txt") {
       const text = decodePlainText(await part.async("arraybuffer"), type);
