@@ -17,10 +17,12 @@ import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js"
 import { getPresetPathSegments } from "@/layoutProjection/presetGeometry.js";
 import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
+import type { OasisPdfPathSegment } from "@/export/pdf/writer/pdfTypes.js";
 import { pxToPt, textStyleToFontSizePt } from "@/export/pdf/units.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
 import { resolveOutlineDashPatternPt } from "@/core/lineDash.js";
+import { freeformPathSegments } from "@/core/geometry/freeformGeometry.js";
 import { DEFAULT_FONT_SIZE_PX, PX_PER_POINT } from "@/core/units.js";
 import { layoutStackedGlyphs } from "@/ui/canvas/verticalText.js";
 import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
@@ -59,7 +61,8 @@ function drawShapeGeometry(
   widthPx: number,
   heightPx: number,
 ): void {
-  const segmentsAt = (
+  const freeform = textBox.shape?.freeform;
+  const presetSegmentsAt = (
     offsetXPx = 0,
     offsetYPx = 0,
   ): ReturnType<typeof getPresetPathSegments> =>
@@ -70,6 +73,33 @@ function drawShapeGeometry(
       pxToPt(widthPx),
       pxToPt(heightPx),
     );
+  const freeformSegments = (
+    offsetXPx = 0,
+    offsetYPx = 0,
+    fillOnly = false,
+  ): OasisPdfPathSegment[] =>
+    freeform
+      ? freeformPathSegments(freeform, xPx, yPx, widthPx, heightPx, {
+          offsetX: offsetXPx,
+          offsetY: offsetYPx,
+          fillOnly,
+        }).map((segment): OasisPdfPathSegment => {
+          if (segment.type === "close") return segment;
+          return {
+            type: segment.type,
+            x: pxToPt(segment.x),
+            y: pxToPt(segment.y),
+          };
+        })
+      : presetSegmentsAt(offsetXPx, offsetYPx);
+  const fillSegmentsAt = (
+    offsetXPx = 0,
+    offsetYPx = 0,
+  ): OasisPdfPathSegment[] => freeformSegments(offsetXPx, offsetYPx, true);
+  const strokeSegmentsAt = (
+    offsetXPx = 0,
+    offsetYPx = 0,
+  ): OasisPdfPathSegment[] => freeformSegments(offsetXPx, offsetYPx, false);
 
   const fill = textBox.shape?.fill;
   const borderColor = textBox.shape?.borderColor;
@@ -99,34 +129,65 @@ function drawShapeGeometry(
     const shadow = effects.outerShadow;
     const radians = (shadow.dirDeg * Math.PI) / 180;
     const distPx = shadow.distPt * PX_PER_POINT;
-    opacityAround(shadow.alpha ?? 1, () =>
-      writer.drawPath(pageIndex, {
-        segments: segmentsAt(
-          Math.cos(radians) * distPx,
-          Math.sin(radians) * distPx,
-        ),
-        fill: shadow.color,
-      }),
+    const segments = fillSegmentsAt(
+      Math.cos(radians) * distPx,
+      Math.sin(radians) * distPx,
     );
+    if (segments.length > 0) {
+      opacityAround(shadow.alpha ?? 1, () =>
+        writer.drawPath(pageIndex, {
+          segments,
+          fill: shadow.color,
+        }),
+      );
+    }
   }
   if (effects?.glow) {
     const glow = effects.glow;
-    opacityAround(glow.alpha ?? 0.7, () =>
-      writer.drawPath(pageIndex, {
-        segments: segmentsAt(),
-        stroke: glow.color,
-        lineWidth: Math.max(0.5, glow.radiusPt * 2),
-        lineJoin: "round",
-      }),
-    );
+    const segments = strokeSegmentsAt();
+    if (segments.length > 0) {
+      opacityAround(glow.alpha ?? 0.7, () =>
+        writer.drawPath(pageIndex, {
+          segments,
+          stroke: glow.color,
+          lineWidth: Math.max(0.5, glow.radiusPt * 2),
+          lineJoin: "round",
+        }),
+      );
+    }
   }
 
   const softEdgeOpacity = effects?.softEdge
     ? Math.max(0.35, 1 - Math.min(0.5, effects.softEdge.radiusPt / 20))
     : undefined;
-  opacityAround(softEdgeOpacity, () =>
+  opacityAround(softEdgeOpacity, () => {
+    if (freeform) {
+      if (fill) {
+        const segments = fillSegmentsAt();
+        if (segments.length > 0) {
+          writer.drawPath(pageIndex, { segments, fill });
+        }
+      }
+      if (borderColor && borderWidthPt > 0) {
+        const segments = strokeSegmentsAt();
+        if (segments.length > 0) {
+          writer.drawPath(pageIndex, {
+            segments,
+            stroke: borderColor,
+            lineWidth: borderWidthPt,
+            lineCap: textBox.shape?.borderCap,
+            lineJoin: textBox.shape?.borderJoin,
+            miterLimit:
+              textBox.shape?.borderMiterLimit ??
+              (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
+            ...(dashArray.length > 0 ? { dashArray } : {}),
+          });
+        }
+      }
+      return;
+    }
     writer.drawPath(pageIndex, {
-      segments: segmentsAt(),
+      segments: presetSegmentsAt(),
       fill,
       stroke: borderColor && borderWidthPt > 0 ? borderColor : undefined,
       lineWidth: borderWidthPt,
@@ -136,8 +197,8 @@ function drawShapeGeometry(
         textBox.shape?.borderMiterLimit ??
         (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
       ...(dashArray.length > 0 ? { dashArray } : {}),
-    }),
-  );
+    });
+  });
 }
 
 /**

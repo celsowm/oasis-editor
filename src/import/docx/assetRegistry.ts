@@ -21,6 +21,8 @@ export interface AssetRegistry {
   importNestedDocument?: (bytes: ArrayBuffer) => Promise<EditorDocument>;
   chunkStyles: Record<string, EditorNamedStyle>;
   parentStyles?: Record<string, EditorNamedStyle>;
+  /** Number of local alternative-format chunks processed for this document. */
+  chunkCount?: number;
 }
 
 export function createAssetRegistry(

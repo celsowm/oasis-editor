@@ -2,9 +2,11 @@ import type {
   EditorBlockNode,
   EditorNamedStyle,
   EditorShapeEffects,
+  EditorShapeFreeform,
   EditorTextBoxData,
   EditorTextRun,
 } from "@/core/model.js";
+import { inkShapeName } from "@/core/geometry/freeformGeometry.js";
 import type { DocContext } from "@/export/docx/docxTypes.js";
 import { escapeXml } from "@/export/docx/xmlUtils.js";
 import {
@@ -75,6 +77,46 @@ function serializeShapeEffectsXml(
   return parts.length > 0 ? `<a:effectLst>${parts.join("")}</a:effectLst>` : "";
 }
 
+function serializeFreeformXml(
+  freeform: EditorShapeFreeform,
+  shapeWidthPx: number,
+  shapeHeightPx: number,
+): string {
+  const coordinateWidth = freeform.width ?? shapeWidthPx;
+  const coordinateHeight = freeform.height ?? shapeHeightPx;
+  const pathWidth = Math.round(coordinateWidth * EMU_PER_PX);
+  const pathHeight = Math.round(coordinateHeight * EMU_PER_PX);
+  const pointXml = (tag: string, point: { x: number; y: number }): string =>
+    `<${tag}><a:pt x="${Math.round(point.x * EMU_PER_PX)}" y="${Math.round(point.y * EMU_PER_PX)}"/></${tag}>`;
+  const paths = freeform.paths
+    .slice(0, 256)
+    .map((path): string => {
+      const points = path.points.slice(0, 5000);
+      if (points.length === 0) return "";
+      const fillNone =
+        Boolean(freeform.ink) || !path.closed || path.fill === false;
+      const body = points
+        .map((point, index) =>
+          pointXml(index === 0 ? "a:moveTo" : "a:lnTo", point),
+        )
+        .join("");
+      const dot = points.length === 1 ? pointXml("a:lnTo", points[0]!) : "";
+      return (
+        `<a:path w="${pathWidth}" h="${pathHeight}"${fillNone ? ' fill="none"' : ""}>` +
+        body +
+        dot +
+        (path.closed ? "<a:close/>" : "") +
+        `</a:path>`
+      );
+    })
+    .filter(Boolean)
+    .join("");
+  return (
+    `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/>` +
+    `<a:rect l="l" t="t" r="r" b="b"/><a:pathLst>${paths}</a:pathLst></a:custGeom>`
+  );
+}
+
 function buildTextBoxGraphicXml(
   textBox: EditorTextBoxData,
   cx: number,
@@ -90,9 +132,13 @@ function buildTextBoxGraphicXml(
     : 0;
   const xfrmRotAttr = rotValue !== 0 ? ` rot="${rotValue}"` : "";
 
-  const fillXml = shape?.fill
-    ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.fill.replace(/^#/, ""))}"/></a:solidFill>`
-    : "";
+  const fillXml =
+    shape?.fill && !shape.freeform?.ink
+      ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.fill.replace(/^#/, ""))}"/></a:solidFill>`
+      : "";
+  const geometryXml = shape?.freeform
+    ? serializeFreeformXml(shape.freeform, textBox.width, textBox.height)
+    : `<a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>`;
   const hasOutline =
     Boolean(shape?.borderColor) ||
     shape?.borderWidthPt !== undefined ||
@@ -175,7 +221,7 @@ function buildTextBoxGraphicXml(
     cNvSpPrXml +
     '<wps:spPr bwMode="auto">' +
     `<a:xfrm${xfrmRotAttr}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
-    `<a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>` +
+    geometryXml +
     fillXml +
     lnXml +
     effectsXml +
@@ -200,7 +246,10 @@ export function serializeTextBoxRun(
   const cy = Math.round(textBox.height * EMU_PER_PX);
   const docPrId = context.textBoxDocPrIds.get(run.id) ?? 1;
   const metadata = context.textBoxDrawingMetadata?.get(run.id);
-  const docPrName = textBox.name ?? "Text Box";
+  const ink = textBox.shape?.freeform?.ink;
+  const docPrName =
+    textBox.name ??
+    (ink ? inkShapeName(ink.tool, docPrId, ink.order) : "Text Box");
   const altAttr = `${
     textBox.alt !== undefined ? ` descr="${escapeXml(textBox.alt)}"` : ""
   }${

@@ -22,6 +22,8 @@ import {
 } from "./drawingAnchorLayout.js";
 import { parseDrawingMetadata, parseTextWarp } from "./drawingMetadata.js";
 import { parseOutlineLineStyle } from "../outlineLine.js";
+import { parseCustomGeometry } from "./freeform.js";
+import { parseInkShapeName } from "@/core/geometry/freeformGeometry.js";
 import type {
   EditorDrawingRelativeSize,
   EditorShapeEffects,
@@ -122,7 +124,9 @@ function parseShapeEffects(
 
 function parseTextBoxShape(
   wsp: XmlElement,
-  theme?: DocxImportTheme,
+  theme: DocxImportTheme | undefined,
+  widthPx: number,
+  heightPx: number,
 ): EditorTextBoxShape | undefined {
   const spPr = findElementDeep(wsp, "spPr");
   if (!spPr) {
@@ -165,6 +169,9 @@ function parseTextBoxShape(
     } else if (el.localName === "effectLst") {
       const effects = parseShapeEffects(el, theme);
       if (effects) shape.effects = effects;
+    } else if (el.localName === "custGeom") {
+      const freeform = parseCustomGeometry(el, widthPx, heightPx);
+      if (freeform) shape.freeform = freeform;
     }
   }
   return Object.keys(shape).length > 0 ? shape : undefined;
@@ -259,7 +266,11 @@ export async function parseTextBox(
     txbxContent && parseNestedBlocks
       ? await parseNestedBlocks(txbxContent)
       : [];
-  const shape = parseTextBoxShape(wsp, theme);
+  const shape = parseTextBoxShape(wsp, theme, width, height);
+  if (shape?.freeform && name) {
+    const ink = parseInkShapeName(name);
+    if (ink) shape.freeform = { ...shape.freeform, ink };
+  }
   const body = parseTextBoxBody(wsp);
   const rotation = parseTextBoxRotation(wsp);
   const textWarp = parseTextBoxWarp(wsp);

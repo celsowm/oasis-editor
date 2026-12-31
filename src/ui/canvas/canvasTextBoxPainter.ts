@@ -10,6 +10,7 @@ import { PX_PER_POINT } from "@/core/units.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import { buildPresetPath } from "./presetGeometry.js";
+import { freeformPathSegments } from "@/core/geometry/freeformGeometry.js";
 import { hexToRgba } from "./paragraph/canvasTextEffects.js";
 import {
   defaultDragPreviewStore,
@@ -48,9 +49,34 @@ export function drawTextBoxShape(
   const borderColor = shape?.borderColor;
   const borderWidth = shape?.borderWidthPt ?? (borderColor ? 0.75 : 0);
   const effects = shape?.effects;
-  const path = buildPresetPath(shape?.preset, x, y, width, height);
+  const freeform = shape?.freeform;
+  const buildPath = (
+    segments: ReturnType<typeof freeformPathSegments>,
+  ): Path2D | null => {
+    if (segments.length === 0) return null;
+    const path = new Path2D();
+    for (const segment of segments) {
+      if (segment.type === "move") path.moveTo(segment.x, segment.y);
+      else if (segment.type === "line") path.lineTo(segment.x, segment.y);
+      else path.closePath();
+    }
+    return path;
+  };
+  const presetPath = freeform
+    ? null
+    : buildPresetPath(shape?.preset, x, y, width, height);
+  const fillPath = freeform
+    ? buildPath(
+        freeformPathSegments(freeform, x, y, width, height, {
+          fillOnly: true,
+        }),
+      )
+    : presetPath;
+  const strokePath = freeform
+    ? buildPath(freeformPathSegments(freeform, x, y, width, height))
+    : presetPath;
   const strokeShape = (): void => {
-    if (!borderColor || borderWidth <= 0) return;
+    if (!borderColor || borderWidth <= 0 || !strokePath) return;
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = Math.max(1, borderWidth * PX_PER_POINT);
     applyCanvasOutlineStyle(
@@ -64,7 +90,7 @@ export function drawTextBoxShape(
       },
       borderWidth,
     );
-    ctx.stroke(path);
+    ctx.stroke(strokePath);
   };
 
   ctx.save();
@@ -86,9 +112,9 @@ export function drawTextBoxShape(
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = 0;
     }
-    if (fill) {
+    if (fill && fillPath) {
       ctx.fillStyle = fill;
-      ctx.fill(path);
+      ctx.fill(fillPath);
     }
     strokeShape();
     ctx.restore();
@@ -100,9 +126,9 @@ export function drawTextBoxShape(
       filterCtx.filter = `blur(${Math.max(0, effects.softEdge.radiusPt) * PX_PER_POINT}px)`;
     }
   }
-  if (fill) {
+  if (fill && fillPath) {
     ctx.fillStyle = fill;
-    ctx.fill(path);
+    ctx.fill(fillPath);
   }
   strokeShape();
   ctx.restore();

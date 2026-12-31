@@ -101,12 +101,15 @@ async function htmlBlocks(
   return collectBlocks(parsed.body);
 }
 
+export const MAX_ALTERNATIVE_CHUNKS = 256;
+
 export async function readAlternativeChunk(
   element: XmlElement,
   zip: JSZip,
   relationships: Map<string, string>,
   assets: AssetRegistry,
 ): Promise<EditorBlockNode[]> {
+  if ((assets.chunkCount ?? 0) >= MAX_ALTERNATIVE_CHUNKS) return [];
   const target = relationships.get(
     element.getAttributeNS(OFFICE_REL_NS, "id") ?? "",
   );
@@ -115,6 +118,7 @@ export async function readAlternativeChunk(
   if (!path) return [];
   const part = zip.file(path);
   if (!part) return [];
+  assets.chunkCount = (assets.chunkCount ?? 0) + 1;
   const types = parseOpcContentTypes(
     await zip.file("[Content_Types].xml")?.async("string"),
   );

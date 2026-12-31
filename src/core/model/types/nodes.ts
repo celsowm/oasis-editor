@@ -66,6 +66,32 @@ export interface EditorShapeEffects {
   softEdge?: EditorShapeSoftEdge;
 }
 
+export interface EditorFreeformPathPoint {
+  x: number;
+  y: number;
+}
+
+export interface EditorFreeformPath {
+  points: EditorFreeformPathPoint[];
+  closed?: boolean;
+  /** False for `a:path fill="none"` or open strokes. */
+  fill?: boolean;
+}
+
+export interface EditorFreeformInk {
+  tool: "pen" | "pencil" | "highlighter";
+  order?: number;
+}
+
+/** DrawingML custom geometry (`a:custGeom`) or a freehand ink stroke. */
+export interface EditorShapeFreeform {
+  /** Coordinate space of the points; defaults to the shape frame size. */
+  width?: number;
+  height?: number;
+  paths: EditorFreeformPath[];
+  ink?: EditorFreeformInk;
+}
+
 /**
  * Geometry/appearance of a text box shape (`wps:spPr`). All values are
  * optional; an unset field means "inherit Word's default / leave as-is".
@@ -91,6 +117,8 @@ export interface EditorTextBoxShape {
   borderCustomDash?: EditorLineDashStop[];
   /** `a:effectLst` shape effects (outer shadow, glow, soft edge). */
   effects?: EditorShapeEffects;
+  /** `a:custGeom` custom paths, or freehand ink represented as a freeform. */
+  freeform?: EditorShapeFreeform;
 }
 
 /**

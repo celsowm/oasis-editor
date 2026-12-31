@@ -148,6 +148,30 @@ describe("DOCX alternative format chunks", () => {
     expect(paragraphs[1]!.runs[0]!.styles?.italic).toBe(true);
   });
 
+  it("imports RTF embedded pictures and object preview pictures", async () => {
+    const pngHex =
+      "89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da63fccfc0500f000485018084a98c210000000049454e44ae426082";
+    const rtf = String.raw`{\rtf1\ansi A{\pict\pngblip\picwgoal1500\pichgoal750 ${pngHex}}B\par{\object\objemb{\*\objdata 01020304}{\result{\pict\jpegblip\picwgoal1500\pichgoal750 ffd8ffe000104a464946}}}C\par}`;
+    const doc = await importChunk(rtf, "application/rtf");
+    const paragraphs = getDocumentParagraphs(doc);
+    const first = paragraphs[0]!;
+    expect(first.runs.map((run) => run.text).join("")).toBe("A\uFFFCB");
+    const png = first.runs.find((run) => run.kind === "image")!;
+    expect(png.kind).toBe("image");
+    if (png.kind === "image") {
+      expect(png.image.src.startsWith("data:image/png;base64,")).toBe(true);
+      expect(png.image.width).toBe(100);
+      expect(png.image.height).toBe(50);
+    }
+    const second = paragraphs[1]!;
+    expect(second.runs.map((run) => run.text).join("")).toBe("\uFFFCC");
+    const jpeg = second.runs.find((run) => run.kind === "image")!;
+    expect(jpeg.kind).toBe("image");
+    if (jpeg.kind === "image") {
+      expect(jpeg.image.src.startsWith("data:image/jpeg;base64,")).toBe(true);
+    }
+  });
+
   it("decodes MHTML with quoted-printable HTML and local image references", async () => {
     const archive = [
       "MIME-Version: 1.0",
@@ -328,6 +352,52 @@ describe("DOCX alternative format chunks", () => {
       "data:image/png;base64,aW1hZ2U=",
     );
   });
+  it("caps alternative chunks at 256 and skips external chunk targets", async () => {
+    const zip = new JSZip();
+    const ids = Array.from({ length: 257 }, (_, index) => `chunk${index}`);
+    zip.file(
+      "word/document.xml",
+      documentXml(
+        ids.map((id) => `<w:altChunk r:id="${id}"/>`).join("") +
+          "<w:p><w:r><w:t>end</w:t></w:r></w:p>",
+      ),
+    );
+    zip.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="${relationships}">${ids
+        .map(
+          (id, index) =>
+            `<Relationship Id="${id}" Type="${office}/aFChunk" Target="${id}.txt"/>`,
+        )
+        .join("")}<Relationship Id="external" Type="${office}/aFChunk" Target="https://example.org/chunk.html" External="1"/></Relationships>`,
+    );
+    for (const id of ids) zip.file(`word/${id}.txt`, "chunk");
+    const document = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const paragraphs = getDocumentParagraphs(document);
+    expect(paragraphs).toHaveLength(257);
+    expect(getParagraphText(paragraphs.at(-1)!)).toBe("end");
+
+    const externalZip = new JSZip();
+    externalZip.file(
+      "word/document.xml",
+      documentXml(
+        '<w:altChunk r:id="external"/><w:p><w:r><w:t>after</w:t></w:r></w:p>',
+      ),
+    );
+    externalZip.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="${relationships}"><Relationship Id="external" Type="${office}/aFChunk" Target="https://example.org/chunk.html" External="1"/></Relationships>`,
+    );
+    const externalDocument = await importDocxToEditorDocument(
+      await externalZip.generateAsync({ type: "arraybuffer" }),
+    );
+    expect(getDocumentParagraphs(externalDocument).map(getParagraphText)).toEqual([
+      "after",
+    ]);
+  });
+
   it("retains adjacent chunks when editing the middle chunk in a source-backed document", async () => {
     const zip = new JSZip();
     const ids = ["first", "middle", "last"];

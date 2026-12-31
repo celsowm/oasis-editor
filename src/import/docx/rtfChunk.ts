@@ -1,16 +1,28 @@
 import type {
+  EditorImageRunData,
   EditorParagraphNode,
   EditorParagraphStyle,
   EditorTextStyle,
 } from "@/core/model.js";
 import { createEditorParagraphFromRuns } from "@/core/editorState.js";
+import { encodeBase64Bytes } from "@/ooxml/word/nativeChartWorkbookEncoding.js";
+
+interface RtfPictureState {
+  format?: string;
+  picw?: number;
+  pich?: number;
+  picwgoal?: number;
+  pichgoal?: number;
+  hex: string;
+}
 
 interface RtfState {
   text: EditorTextStyle;
   paragraph: EditorParagraphStyle;
-  destination: "body" | "font" | "color" | "skip";
+  destination: "body" | "font" | "color" | "skip" | "pict" | "object";
   font: number;
   unicodeFallback: number;
+  pict?: RtfPictureState;
 }
 
 const skippedGroups = new Set([
@@ -19,8 +31,7 @@ const skippedGroups = new Set([
   "generator",
   "header",
   "footer",
-  "pict",
-  "object",
+  "nonshppict",
   "fldinst",
   "listtable",
   "listoverridetable",
@@ -30,8 +41,9 @@ const skippedGroups = new Set([
   "xmlnstbl",
   "footnote",
   "annotation",
-  "shppict",
-  "nonshppict",
+  "objdata",
+  "objclass",
+  "objname",
 ]);
 const specialCharacters: Record<string, string> = {
   tab: "\t",
@@ -89,7 +101,11 @@ export function readRtfChunk(buffer: ArrayBuffer): EditorParagraphNode[] {
   let pageBreakBefore = false;
   let rgb = [0, 0, 0];
   let hasColor = false;
-  let runs: { text: string; styles: EditorTextStyle }[] = [];
+  let runs: {
+    text: string;
+    styles: EditorTextStyle;
+    image?: EditorImageRunData;
+  }[] = [];
   let paragraphStyle: EditorParagraphStyle = {};
 
   function finishParagraph(): void {
@@ -126,6 +142,11 @@ export function readRtfChunk(buffer: ArrayBuffer): EditorParagraphNode[] {
       }
       return;
     }
+    if (state.destination === "pict") {
+      state.pict ??= { hex: "" };
+      state.pict.hex += value.replace(/[^0-9a-fA-F]/g, "");
+      return;
+    }
     if (state.destination !== "body" || !value) return;
     if (!state.text.fontFamily && fonts.has(defaultFont)) {
       state.text = {
@@ -135,8 +156,51 @@ export function readRtfChunk(buffer: ArrayBuffer): EditorParagraphNode[] {
     }
     paragraphStyle = state.paragraph;
     const last = runs.at(-1);
-    if (last?.styles === state.text) last.text += value;
+    if (last && !last.image && last.styles === state.text) last.text += value;
     else runs.push({ text: value, styles: state.text });
+  }
+
+  function finishPicture(): void {
+    const pict = state.pict;
+    if (!pict) return;
+    const hex = pict.hex;
+    if (hex.length < 2 || hex.length % 2 !== 0) return;
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+    }
+    let format = pict.format;
+    if (!format) {
+      if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e)
+        format = "png";
+      else if (bytes[0] === 0xff && bytes[1] === 0xd8) format = "jpeg";
+    }
+    if (format !== "png" && format !== "jpeg") return;
+    const width = Math.max(
+      1,
+      Math.round(
+        pict.picwgoal !== undefined
+          ? pict.picwgoal / 15
+          : (pict.picw ?? 100),
+      ),
+    );
+    const height = Math.max(
+      1,
+      Math.round(
+        pict.pichgoal !== undefined
+          ? pict.pichgoal / 15
+          : (pict.pich ?? 100),
+      ),
+    );
+    runs.push({
+      text: "\uFFFC",
+      styles: { ...state.text },
+      image: {
+        src: `data:image/${format};base64,${encodeBase64Bytes(bytes)}`,
+        width,
+        height,
+      },
+    });
   }
 
   function control(word: string, number: number): void {
@@ -147,6 +211,31 @@ export function readRtfChunk(buffer: ArrayBuffer): EditorParagraphNode[] {
     }
     if (word === "fonttbl") state.destination = "font";
     if (word === "colortbl") state.destination = "color";
+    if (word === "pict") {
+      state.destination = "pict";
+      state.pict = { hex: "" };
+      return;
+    }
+    if (word === "object") {
+      state.destination = "object";
+      return;
+    }
+    if (word === "result") {
+      state.destination = "body";
+      return;
+    }
+    if (state.destination === "pict") {
+      const pict = (state.pict ??= { hex: "" });
+      if (word === "pngblip") pict.format = "png";
+      else if (word === "jpegblip" || word === "jpgblip")
+        pict.format = "jpeg";
+      else if (word === "picw") pict.picw = number;
+      else if (word === "pich") pict.pich = number;
+      else if (word === "picwgoal") pict.picwgoal = number;
+      else if (word === "pichgoal") pict.pichgoal = number;
+      return;
+    }
+    if (state.destination === "object") return;
     if (state.destination === "font") {
       if (word === "f") state.font = number;
       return;
@@ -264,8 +353,12 @@ export function readRtfChunk(buffer: ArrayBuffer): EditorParagraphNode[] {
     const token = match[0];
     if (token === "{") {
       stack.push(state);
-      state = { ...state };
+      state = {
+        ...state,
+        ...(state.pict ? { pict: { ...state.pict } } : {}),
+      };
     } else if (token === "}") {
+      if (state.destination === "pict") finishPicture();
       state = stack.pop() ?? state;
       fallback = 0;
     } else if (token.startsWith("\\'")) {
