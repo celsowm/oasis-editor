@@ -126,6 +126,21 @@ async function parseContainer(
       continue;
     }
 
+    if (element.localName === "dir" || element.localName === "bdo") {
+      const raw = getAttributeValue(element, "val")?.trim().toLowerCase();
+      const val: "ltr" | "rtl" = raw === "rtl" ? "rtl" : "ltr";
+      const kind = element.localName;
+      const nestedRuns = await parseContainer(element, context, inheritedLink);
+      for (const nestedRun of nestedRuns) {
+        runs.push({
+          ...nestedRun,
+          directionWrapper: nestedRun.directionWrapper ?? { kind, val },
+          styles: { ...(nestedRun.styles ?? {}), rtl: val === "rtl" },
+        });
+      }
+      continue;
+    }
+
     const revision = parseRevisionContainer(element);
     if (revision) {
       const nestedRuns = await parseContainer(element, context, inheritedLink);

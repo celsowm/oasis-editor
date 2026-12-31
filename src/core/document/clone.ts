@@ -158,6 +158,9 @@ export function cloneRun(run: EditorTextRun): EditorTextRun {
     revisionRangeMarker: run.revisionRangeMarker
       ? { ...run.revisionRangeMarker }
       : undefined,
+    directionWrapper: run.directionWrapper
+      ? { ...run.directionWrapper }
+      : undefined,
     sdtWrappers: run.sdtWrappers ? [...run.sdtWrappers] : undefined,
   };
   const cloned = visitRun<EditorTextRun>(run, {

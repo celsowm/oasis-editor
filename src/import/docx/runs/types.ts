@@ -52,6 +52,7 @@ export interface ImportedRun {
   styles?: EditorTextStyle;
   /** Tracked insertion/deletion, optionally paired as a Word move. */
   revision?: EditorRevision;
+  directionWrapper?: { kind: "dir" | "bdo"; val: "ltr" | "rtl" };
   /** Zero-length move range start/end marker retained in inline order. */
   revisionRangeMarker?: EditorRunBase["revisionRangeMarker"];
   /** Enclosing inline `w:sdt` wrappers, outermost first. */

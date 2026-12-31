@@ -154,6 +154,9 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
   if (run.revision) {
     base.revision = { ...run.revision };
   }
+  if (run.directionWrapper) {
+    base.directionWrapper = { ...run.directionWrapper };
+  }
   if (run.revisionRangeMarker) {
     base.revisionRangeMarker = { ...run.revisionRangeMarker };
   }

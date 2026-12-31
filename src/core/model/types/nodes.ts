@@ -253,6 +253,8 @@ export interface EditorRunBase {
   revision?: EditorRevision;
   /** Zero-length move range boundary retained for lossless tracked-move round-trip. */
   revisionRangeMarker?: EditorMoveRangeMarker;
+  /** Enclosing `w:dir` / `w:bdo` directional wrapper. */
+  directionWrapper?: { kind: "dir" | "bdo"; val: "ltr" | "rtl" };
   /** Enclosing inline w:sdt wrappers, outermost first. */
   sdtWrappers?: EditorSdtBlockWrapper[];
   /** Enclosing `w:customXml` wrappers, outermost first (OX-012 slice C). */

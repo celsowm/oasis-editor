@@ -198,7 +198,10 @@ export function serializeRun(
     },
   });
 
-  return mergeRunOoxmlSourceIntoGeneratedXml(run, generatedXml);
+  const wrappedXml = run.directionWrapper
+    ? `<w:${run.directionWrapper.kind} w:val="${run.directionWrapper.val}">${generatedXml}</w:${run.directionWrapper.kind}>`
+    : generatedXml;
+  return mergeRunOoxmlSourceIntoGeneratedXml(run, wrappedXml);
 }
 
 export function serializeRunWithRelationships(

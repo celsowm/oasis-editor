@@ -22,7 +22,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 19 | 0 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 24 | 0 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 12 | 0 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 275 | 5 | 27 | 1 | 0 | **308** |
+| **Total** | 276 | 4 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -164,7 +164,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Drop caps | `w:framePr` with dropCap and lines | Yes | Imports and exports drop and margin drop caps with lines and font styling, reserves exclusion geometry for wrapped body lines and paints caps in canvas and PDF. |
 | Positioned paragraph frames | `w:framePr` without dropCap | Preserve only | Stores the frame XML and writes it back. The positioned frame is not laid out. |
 | Paragraph text alignment | `w:textAlignment` | Yes | Imports and exports all values and applies baseline offsets for top, center and bottom alignment consistently in canvas and PDF layout. |
-| Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Partial | Paragraph bidi metadata is available. Directional override wrappers and complete mixed-direction behavior are limited. |
+| Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Yes | Imports and exports `w:bidi` paragraph direction plus `w:dir`/`w:bdo` directional override wrappers, applies run direction metadata, bidi-aware alignment and start/end indents, right-to-left section columns, and bidi-aware caret movement and navigation. |
 | East Asian line breaking | `w:kinsoku`, `w:overflowPunct`, `w:topLinePunct` and `w:wordWrap` | Yes | Imports, exports, and applies `w:kinsoku` full no-start/no-end lists, `w:wordWrap`, hanging closing punctuation for `w:overflowPunct`, and half-advance leading punctuation compression for `w:topLinePunct`. |
 | Automatic script spacing | `w:autoSpaceDE`, `w:autoSpaceDN` and `w:adjustRightInd` | Yes | Adds gaps at East Asian boundaries with Latin letters and digits independently, including across runs. Uses face metrics when available and removes the gap at a line break. Right-indent adjustment fits whole grid cells. |
 | Suppress automatic hyphenation | `w:suppressAutoHyphens` | Yes | Imports, authors and exports the paragraph opt-out and disables document automatic hyphenation for that paragraph in text composition while preserving the flag through round-trip. |
