@@ -5,15 +5,28 @@ export function wrapRunWithHyperlink(
   runXml: string,
   link: string,
   context: DocContext,
+  metadata?: {
+    tooltip?: string | null;
+    history?: boolean | null;
+    docLocation?: string | null;
+  },
 ): string {
+  const attributes: string[] = [];
   if (link.startsWith("#")) {
-    return `<w:hyperlink w:anchor="${escapeXml(link.slice(1))}">${runXml}</w:hyperlink>`;
+    attributes.push(`w:anchor="${escapeXml(link.slice(1))}"`);
+  } else {
+    const rId = context.hyperlinkMap.get(link);
+    if (!rId) return runXml;
+    attributes.push(`r:id="${rId}"`);
   }
-
-  const rId = context.hyperlinkMap.get(link);
-  if (!rId) {
-    return runXml;
+  if (metadata?.tooltip != null && metadata.tooltip !== "") {
+    attributes.push(`w:tooltip="${escapeXml(metadata.tooltip)}"`);
   }
-
-  return `<w:hyperlink r:id="${rId}">${runXml}</w:hyperlink>`;
+  if (metadata?.history != null) {
+    attributes.push(`w:history="${metadata.history ? "1" : "0"}"`);
+  }
+  if (metadata?.docLocation != null && metadata.docLocation !== "") {
+    attributes.push(`w:docLocation="${escapeXml(metadata.docLocation)}"`);
+  }
+  return `<w:hyperlink ${attributes.join(" ")}>${runXml}</w:hyperlink>`;
 }

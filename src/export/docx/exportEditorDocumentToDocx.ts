@@ -51,6 +51,7 @@ import { buildDocumentXml, buildHeaderFooterXml } from "./docxDocumentXml.js";
 import { renumberImageCaptionsInDocument } from "@/core/document/imageCaptions.js";
 import { COMMENT_METADATA_PARTS } from "@/ooxml/word/commentMetadataParts.js";
 import { buildThemeXml } from "./themeXml.js";
+import { mainContentTypeForFlavor } from "@/ooxml/word/macroAndSignature.js";
 import {
   inspectDocxOpaqueObjects,
   OpaqueObjectPreservationError,
@@ -673,6 +674,9 @@ async function buildDocx(
       allCharts.map((chart): string => chart.chartPath),
       allSmartArts,
       document.fontTable?.some((font) => !!font.embedded),
+      mainContentTypeForFlavor(
+        document.packageFlavor ?? document.sourcePackage?.flavor ?? "docx",
+      ),
     ),
   );
   zip.file("_rels/.rels", buildRootRelationshipsXml());
@@ -878,7 +882,15 @@ export async function exportEditorDocumentToDocxBlob(
   document: EditorDocument,
 ): Promise<Blob> {
   const buffer = await exportEditorDocumentToDocx(document);
-  return new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  });
+  const flavor =
+    document.packageFlavor ?? document.sourcePackage?.flavor ?? "docx";
+  const mime =
+    flavor === "docm"
+      ? "application/vnd.ms-word.document.macroEnabled.12"
+      : flavor === "dotx"
+        ? "application/vnd.openxmlformats-officedocument.wordprocessingml.template"
+        : flavor === "dotm"
+          ? "application/vnd.ms-word.template.macroEnabledTemplate.12"
+          : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  return new Blob([buffer], { type: mime });
 }

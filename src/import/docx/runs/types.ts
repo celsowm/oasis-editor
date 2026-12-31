@@ -98,3 +98,10 @@ export interface RunImportContext {
   theme: DocxImportTheme;
   parseNestedBlocks?: ParseNestedBlocks;
 }
+
+export interface ImportedHyperlink {
+  href: string | null;
+  tooltip?: string;
+  history?: boolean;
+  docLocation?: string;
+}

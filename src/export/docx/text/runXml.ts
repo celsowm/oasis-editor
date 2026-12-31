@@ -218,7 +218,13 @@ export function serializeRunWithRelationships(
   }
 
   const href = run.styles?.link;
-  const linkedXml = href ? wrapRunWithHyperlink(runXml, href, context) : runXml;
+  const linkedXml = href
+    ? wrapRunWithHyperlink(runXml, href, context, {
+        tooltip: run.styles?.linkTooltip,
+        history: run.styles?.linkHistory,
+        docLocation: run.styles?.linkDocLocation,
+      })
+    : runXml;
   return run.revision
     ? serializeRunRevisionWrapper(linkedXml, run.revision)
     : linkedXml;

@@ -290,6 +290,8 @@ export interface EditorDocument {
     documentProtection?: {
       edit?: string;
       enforcement: boolean;
+      /** `w:formatting="1"`: restrict formatting to unlocked styles. */
+      formatting?: boolean;
       sourceXml: string;
     };
     defaultTabStop?: number;
@@ -345,6 +347,8 @@ export interface EditorDocument {
    * paths. It is the preservation source for unsupported package parts.
    */
   sourcePackage?: EditorDocxSourcePackage;
+  /** Package flavor used by canonical export: document, macro-enabled or template. */
+  packageFlavor?: "docx" | "docm" | "dotx" | "dotm";
   /**
    * Explicit deletion intents for uniquely identified opaque main-story
    * objects. Immutable state metadata travels with undo/redo snapshots;

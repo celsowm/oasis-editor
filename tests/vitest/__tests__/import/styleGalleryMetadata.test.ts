@@ -33,6 +33,7 @@ describe("DOCX quick-style metadata", () => {
           <w:qFormat/>
           <w:semiHidden w:val="0"/>
           <w:unhideWhenUsed/>
+          <w:locked/>
           <w:rPr><w:i/></w:rPr>
         </w:style>
       </w:styles>`;
@@ -44,6 +45,7 @@ describe("DOCX quick-style metadata", () => {
       uiPriority: 20,
       semiHidden: false,
       unhideWhenUsed: true,
+      locked: true,
     });
 
     const exported = buildStylesXml(styles ?? {});
@@ -51,6 +53,7 @@ describe("DOCX quick-style metadata", () => {
     expect(exported).toContain('<w:qFormat/>');
     expect(exported).toContain('<w:semiHidden w:val="off"/>');
     expect(exported).toContain('<w:unhideWhenUsed/>');
-    expect(parseImportedStyles(exported, { fonts: {}, colors: {} })?.Emphasis).toMatchObject({ qFormat: true, semiHidden: false, unhideWhenUsed: true });
+    expect(exported).toContain('<w:locked/>');
+    expect(parseImportedStyles(exported, { fonts: {}, colors: {} })?.Emphasis).toMatchObject({ qFormat: true, semiHidden: false, unhideWhenUsed: true, locked: true });
   });
 });

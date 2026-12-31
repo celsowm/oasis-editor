@@ -330,6 +330,8 @@ export interface EditorNamedStyle {
   semiHidden?: boolean;
   /** Reveal a semi-hidden style after it is used by document content. */
   unhideWhenUsed?: boolean;
+  /** `w:locked`: style is unavailable when formatting is restricted. */
+  locked?: boolean;
   paragraphStyle?: EditorParagraphStyle;
   textStyle?: EditorTextStyle;
   tableStyle?: EditorTableStyle;

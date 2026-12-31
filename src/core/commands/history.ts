@@ -1,3 +1,4 @@
+import { isTrackChangesEnforced } from "@/core/document/documentProtection.js";
 import type {
   EditorBlockNode,
   EditorState,
@@ -56,6 +57,7 @@ export function setReviewDisplayMode(
 }
 
 export function toggleTrackChanges(state: EditorState): EditorState {
+  if (isTrackChangesEnforced(state)) return state;
   const enabled = !state.trackChangesEnabled;
   return {
     ...state,

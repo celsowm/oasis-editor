@@ -8,6 +8,7 @@ import { createEditorStateFromDocument } from "@/core/editorState.js";
 import { inspectDocxOpaqueObjects } from "@/ooxml/word/opaqueObjects.js";
 import { loadDocxZip } from "@/ooxml/opc/flatOpc.js";
 import { normalizeStrictXml } from "./strictNamespaces.js";
+import { inspectDocxMacroAndSignatures } from "@/ooxml/word/macroAndSignature.js";
 import type {
   EditorDocument,
   EditorDocxDiagnostic,
@@ -173,6 +174,9 @@ export async function captureDocxSourcePackage(
     parts,
     ...(diagnostics.length > 0 ? { diagnostics } : {}),
   };
+  const macroInspection = inspectDocxMacroAndSignatures(sourcePackage);
+  sourcePackage.flavor = macroInspection.flavor;
+  sourcePackage.macroInspection = macroInspection;
   const opaque = inspectDocxOpaqueObjects(sourcePackage);
   if (opaque.objects.length) sourcePackage.opaqueObjects = opaque.objects;
   if (opaque.diagnostics.length)
@@ -253,6 +257,9 @@ export async function attachCapturedDocxSourcePackage(
   }
   await attachDocxRebuiltPartBaseline(document, sourcePackage);
   document.sourcePackage = sourcePackage;
+  if (sourcePackage.flavor) {
+    document.packageFlavor = sourcePackage.flavor;
+  }
   const refreshed = refreshContentControlsFromStore(
     createEditorStateFromDocument(document),
     (diagnostic) => {

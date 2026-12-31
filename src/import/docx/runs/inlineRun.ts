@@ -11,21 +11,38 @@ import { parseRunElement } from "./runElement.js";
 import { isFieldControl, type RunFields } from "./fields.js";
 import { readRunText } from "./runText.js";
 import { parseRubyRun } from "./ruby.js";
-import type { ImportedRun, RunImportContext } from "./types.js";
+import type {
+  ImportedHyperlink,
+  ImportedRun,
+  RunImportContext,
+} from "./types.js";
 
 type NativeRun = Awaited<ReturnType<typeof parseRunElement>>;
+
+function applyInheritedHyperlink(
+  styles: EditorTextStyle | undefined,
+  link: ImportedHyperlink | undefined,
+): EditorTextStyle | undefined {
+  if (!link) return styles;
+  const next = { ...(styles ?? {}) };
+  if (link.href) next.link = link.href;
+  if (link.tooltip !== undefined) next.linkTooltip = link.tooltip;
+  if (link.history !== undefined) next.linkHistory = link.history;
+  if (link.docLocation !== undefined) next.linkDocLocation = link.docLocation;
+  return next;
+}
 
 function appendNative(
   runs: ImportedRun[],
   native: NativeRun,
   styles?: EditorTextStyle,
-  inheritedLink?: string | null,
+  inheritedLink?: ImportedHyperlink,
 ): void {
   const { text, image, textBox, innerBookmarks, innerComments, sym } = native;
   if (sym && !styles?.fontFamily) {
     (styles ??= {}).fontFamily = sym.font;
   }
-  if (inheritedLink) (styles ??= {}).link = inheritedLink;
+  styles = applyInheritedHyperlink(styles, inheritedLink);
   if (styles?.link) {
     // An enclosing `w:hyperlink` around the run wins over a drawing's own click.
     if (image?.hyperlink) delete image.hyperlink;
@@ -242,7 +259,7 @@ export async function appendInlineRun(
   element: XmlElement,
   context: RunImportContext,
   fields: RunFields,
-  inheritedLink?: string | null,
+  inheritedLink?: ImportedHyperlink,
 ): Promise<void> {
   const wordChildren = getMarkupCompatibleChildren(element).filter(
     (child) => child.namespaceURI === WORD_NS,
@@ -264,7 +281,7 @@ export async function appendInlineRun(
       projected,
       context,
       fields,
-      inheritedLink ? { ...styles, link: inheritedLink } : styles,
+      applyInheritedHyperlink(styles, inheritedLink),
     );
     return;
   }

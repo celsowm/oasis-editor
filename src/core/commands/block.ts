@@ -1,4 +1,7 @@
-import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
+import {
+  isDocumentTextLocked,
+  isFormattingRestricted,
+} from "@/core/document/documentProtection.js";
 import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import {
   fieldSelectionProtected,
@@ -470,6 +473,15 @@ function setParagraphStyleImpl<K extends ValueParagraphStyleKey>(
   value: EditorParagraphStyle[K] | null,
 ): EditorState {
   if (isDocumentTextLocked(state)) return state;
+  if (isFormattingRestricted(state)) {
+    if (key !== "styleId") return state;
+    if (
+      typeof value === "string" &&
+      state.document.styles?.[value]?.locked === true
+    ) {
+      return state;
+    }
+  }
   const normalized = normalizeSelection(state);
   const paragraphs = getParagraphs(state);
   const startIndex = normalized.startIndex;

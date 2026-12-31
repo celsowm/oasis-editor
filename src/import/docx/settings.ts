@@ -29,6 +29,7 @@ export interface DocxSettings {
   documentProtection?: {
     edit?: string;
     enforcement: boolean;
+    formatting?: boolean;
     sourceXml: string;
   };
   adjustLineHeightInTable: boolean;
@@ -170,10 +171,19 @@ export function parseSettings(
   );
   if (protection) {
     const enforcement = getAttributeValue(protection, "enforcement");
+    const formatting = getAttributeValue(protection, "formatting");
     settings.documentProtection = {
       edit: getAttributeValue(protection, "edit") ?? undefined,
       enforcement:
         enforcement === "1" || enforcement === "true" || enforcement === "on",
+      ...(formatting !== null
+        ? {
+            formatting:
+              formatting === "1" ||
+              formatting === "true" ||
+              formatting === "on",
+          }
+        : {}),
       sourceXml: new XMLSerializer().serializeToString(protection),
     };
   }

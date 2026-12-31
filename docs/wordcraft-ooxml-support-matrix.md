@@ -18,8 +18,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Package, formats and relationships](#package-formats-and-relationships) | 5 | 7 | 0 | 1 | 1 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 12 | 7 | 8 | 0 | 0 | 27 |
+| [Package, formats and relationships](#package-formats-and-relationships) | 9 | 4 | 0 | 1 | 0 | 14 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 14 | 5 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 11 | 10 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
@@ -28,13 +28,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 17 | 8 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 5 | 23 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 9 | 17 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 103 | 174 | 28 | 1 | 2 | **308** |
+| **Total** | 110 | 168 | 28 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -42,9 +42,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Transitional DOCX | Main story, related parts and ZIP package | Yes | Reads and writes editable documents through the DOCX importer and exporter. |
 | Strict OOXML | Strict namespace mapping on read | Yes | Maps common Strict namespaces, graphic data URIs and relationship types during import. Export uses Transitional namespaces. |
-| Macro-enabled documents and templates | DOCM, DOTM and DOTX package flavors | Partial | The package overlay can retain source parts. The editor exposes DOCX rather than a macro-enabled or template-specific save workflow. |
-| VBA projects and macro signatures | Retains existing macro payloads without running them | Unverified | No dedicated VBA or signature integrity check was found. Retaining the bytes alone cannot establish signature validity. |
-| Flat OPC | Single XML package with embedded parts | Partial | Import and export support XML packages and binary parts; automated round-trip tests cover source preservation. Broader interoperability remains unverified. |
+| Macro-enabled documents and templates | DOCM, DOTM and DOTX package flavors | Yes | Detects DOCM, DOTM, DOTX and DOCX flavors from the main-part content type, preserves the source flavor and package parts through source-backed export, and honors an explicit document package flavor (including Blob MIME type) on canonical export. |
+| VBA projects and macro signatures | Retains existing macro payloads without running them | Yes | Inventories VBA project parts, VBA signature parts and document digital-signature parts from content types, paths and relationships, preserves their bytes and relationships without executing or cryptographically validating them, and keeps macro-enabled flavors intact after edits. |
+| Flat OPC | Single XML package with embedded parts | Yes | Imports and exports Flat OPC XML packages with XML and binary parts, rejects DTD/entity declarations, missing names, unsafe or duplicate paths and oversized packages, and round-trips source-preserved documents through Flat OPC. |
 | Password-to-open documents | Encrypted package detection, password input and encrypted output | No | No encrypted DOCX import or export path was found. Editing restrictions have a separate model. |
 | Content types | [Content_Types].xml, `ct:Default` and `ct:Override` | Yes | Reads extension defaults and part overrides and assembles content types on export. |
 | Main part discovery | Root officeDocument relationship | Yes | The source-backed importer resolves the actual main part and prepares conventional paths for the parser. |
@@ -53,7 +53,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Unknown parts and relationships | Keeps unmodeled package parts across saves | Partial | Source-backed export reuses parts and merges relationships. Fresh exports rebuild modeled content. |
 | Markup compatibility | `mc:AlternateContent`, `mc:Choice` and `mc:Fallback` | Partial | Handles selected drawing branches and preserves source markup in supported containers. General branch selection remains limited. |
 | Compatibility directives | `mc:Ignorable` and `mc:ProcessContent` | Partial | Namespace and preservation helpers cover selected cases. Arbitrary extension processing is unverified. |
-| Malformed packages | Bounded input, missing parts and malformed XML | Partial | The importer rejects missing main XML and handles selected malformed parts. Equivalent package-wide resource limits are unverified. |
+| Malformed packages | Bounded input, missing parts and malformed XML | Yes | Rejects missing main XML, DTD/entity input, unsafe part paths and packages exceeding entry, per-part or total uncompressed byte limits; applies the same bounded-resource checks to ZIP and Flat OPC packages. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read.rs) · [strictNamespaces.ts](../src/import/docx/opc/strictNamespaces.ts) · [sourcePackage.ts](../src/import/docx/opc/sourcePackage.ts) · [sourcePackagePatcher.ts](../src/export/docx/opc/sourcePackagePatcher.ts)
 
@@ -83,8 +83,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Justification on soft line breaks | `w:doNotExpandShiftReturn` | Yes | Reads and exports the compatibility switch. It controls whether justified lines ending in Shift+Enter expand to the available width. |
 | Drawing grid | `w:drawingGridHorizontalSpacing` and `w:drawingGridVerticalSpacing` | Preserve only | The original settings can survive. Document-specific drawing grid behavior is unverified. |
 | Revision tracking preferences | `w:trackRevisions` and `w:doNotTrackMoves` | Partial | Tracking is initialized from the document and changes to it are saved. The move preference is preserved, but the editor does not yet create tracked move pairs. |
-| Editing restrictions | `w:documentProtection` with read-only and comments modes | Partial | The transaction layer enforces supported restrictions. Other modes have narrower coverage. |
-| Formatting restrictions | `w:locked`, formatting enforcement and permitted styles | Partial | Styles and protection markup have preservation paths. Full style-lock enforcement is unverified. |
+| Editing restrictions | `w:documentProtection` with read-only and comments modes | Yes | Enforces read-only, comments, forms and tracked-changes protection in the command/transaction layer: body edits are blocked for read-only/comments, forms edits stay inside the content-control layer, and tracked-changes protection forces revision tracking on and cannot be disabled. |
+| Formatting restrictions | `w:locked`, formatting enforcement and permitted styles | Yes | Imports and exports `w:style/w:locked` and `w:documentProtection/@w:formatting`; when formatting restriction is enforced, direct paragraph/run formatting and application of locked paragraph or character styles are rejected while unlocked styles remain available. |
 | Protection passwords | Hash, salt, algorithm and spin-count attributes | Preserve only | Preserves imported protection XML. No password verification workflow was found. |
 | Permission ranges | `w:permStart`, `w:permEnd`, `w:ed` and `w:edGrp` | Preserve only | Source paragraph markup can survive. No editor permission model for these ranges was found. |
 | Form-only sections | `w:formProt` | Preserve only | Section source properties can survive. Section-specific form enforcement is unverified. |
@@ -306,7 +306,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Bookmarks | `w:bookmarkStart` and `w:bookmarkEnd` | Yes | Tracks bookmark ranges and maps anchors through supported edits. |
 | Hyperlinks | `w:hyperlink` with external targets and internal anchors | Yes | Supports editable links, relationship targets and internal navigation. |
-| Link metadata | `w:tooltip`, `w:history` and `w:docLocation` | Partial | Basic targets are modeled. Auxiliary link metadata relies on preservation in some cases. |
+| Link metadata | `w:tooltip`, `w:history` and `w:docLocation` | Yes | Imports and models `w:tooltip`, `w:history` and `w:docLocation` on hyperlinks, carries them through run style normalization and re-emits them on canonical and source-backed export. |
 | Hyperlink fields | HYPERLINK instructions and quoted targets | Partial | The field engine retains instructions. Full switch and escaping parity is unverified. |
 | Simple fields | `w:fldSimple` | Partial | Extracts supported scalar fields and preserves other instructions. Some fields normalize to complex markup. |
 | Complex fields | `w:fldChar`, `w:instrText`, begin, separate and end | Yes | Tracks field boundaries and cached results, including spans across paragraphs. |

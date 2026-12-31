@@ -1,5 +1,8 @@
 import { fieldInlineSelectionProtected } from "@/core/document/fieldMutation.js";
-import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
+import {
+  isDocumentTextLocked,
+  isFormattingRestricted,
+} from "@/core/document/documentProtection.js";
 import { applyCoreContentControlEdit } from "@/core/document/contentControlTransactions.js";
 import type {
   EditorBorderStyle,
@@ -69,6 +72,7 @@ function toggleTextStyleImpl(
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
   }
+  if (isFormattingRestricted(state)) return state;
 
   const paragraphs = getParagraphs(state);
   const touchedParagraphs = paragraphs.slice(
@@ -166,6 +170,7 @@ function clearSelectedTextFormattingImpl(state: EditorState): EditorState {
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
   }
+  if (isFormattingRestricted(state)) return state;
 
   const paragraphs = getParagraphs(state);
   const nextParagraphs = paragraphs.map(
@@ -274,6 +279,15 @@ export function setTextStyleValue<K extends ValueTextStyleKey>(
   key: K,
   value: EditorTextStyle[K] | null,
 ): EditorState {
+  if (isFormattingRestricted(state)) {
+    if (key !== "styleId") return state;
+    if (
+      typeof value === "string" &&
+      state.document.styles?.[value]?.locked === true
+    ) {
+      return state;
+    }
+  }
   return updateTextStyleValue(state, key, () => value);
 }
 
@@ -308,6 +322,20 @@ function updateTextStyleValueImpl<K extends ValueTextStyleKey>(
   const normalized = normalizeSelection(state);
   if (normalized.isCollapsed || fieldInlineSelectionProtected(state)) {
     return state;
+  }
+  if (isFormattingRestricted(state)) {
+    if (key !== "styleId") return state;
+    const paragraphs = getParagraphs(state);
+    const run = paragraphs[normalized.startIndex]?.runs[0];
+    if (run) {
+      const next = update(run.styles?.[key], run);
+      if (
+        typeof next === "string" &&
+        state.document.styles?.[next]?.locked === true
+      ) {
+        return state;
+      }
+    }
   }
 
   const paragraphs = getParagraphs(state);

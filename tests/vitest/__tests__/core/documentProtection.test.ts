@@ -8,8 +8,10 @@ import { paragraphOffsetToPosition } from "@/core/model.js";
 import {
   isDocumentReadOnly,
   isDocumentTextLocked,
+  isTrackChangesEnforced,
   UNENFORCED_PROTECTION_MODES,
 } from "@/core/document/documentProtection.js";
+import { toggleTrackChanges } from "@/core/commands/history.js";
 import { insertTextAtSelection } from "@/core/commands/textEditing.js";
 import { deleteBackward } from "@/core/commands/textDeletion.js";
 import { toggleTextStyle } from "@/core/commands/textFormatting.js";
@@ -46,6 +48,23 @@ describe("document protection enforcement (OX-024 slice A)", () => {
     expect(isDocumentTextLocked(protectedState("readOnly", false))).toBe(false);
     expect(isDocumentTextLocked(protectedState("forms"))).toBe(false);
     expect(isDocumentTextLocked(protectedState("trackedChanges"))).toBe(false);
-    expect(UNENFORCED_PROTECTION_MODES).toContain("trackedChanges");
+    expect(UNENFORCED_PROTECTION_MODES).toEqual([]);
+  });
+
+  it("forces tracked changes on and prevents disabling tracking in trackedChanges mode", () => {
+    const state = protectedState("trackedChanges");
+    expect(isTrackChangesEnforced(state)).toBe(true);
+    expect(state.trackChangesEnabled).toBe(true);
+    expect(toggleTrackChanges(state)).toBe(state);
+    const inserted = insertTextAtSelection(state, "X");
+    const paragraph = inserted.document.sections![0]!.blocks[0] as ReturnType<
+      typeof createEditorParagraph
+    >;
+    expect(
+      paragraph.runs.some((run) => run.text === "X" && run.revision?.type === "insert"),
+    ).toBe(true);
+    expect(
+      isTrackChangesEnforced(protectedState("trackedChanges", false)),
+    ).toBe(false);
   });
 });

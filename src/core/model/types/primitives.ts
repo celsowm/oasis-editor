@@ -112,6 +112,12 @@ export interface EditorTextStyle {
   shading?: string | null;
   language?: EditorTextLanguage | null;
   link?: string | null;
+  /** `w:hyperlink/@w:tooltip`: screen tip shown for the hyperlink. */
+  linkTooltip?: string | null;
+  /** `w:hyperlink/@w:history`: mark the link as visited when followed. */
+  linkHistory?: boolean | null;
+  /** `w:hyperlink/@w:docLocation`: location within the target document. */
+  linkDocLocation?: string | null;
   /** Previous direct run properties from `w:rPrChange`. */
   propertyRevision?: EditorPropertyRevision<EditorTextStyle>;
 }

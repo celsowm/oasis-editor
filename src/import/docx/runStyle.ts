@@ -305,6 +305,9 @@ export function normalizeImportedRunStyle(
     shading: dd(effective.shading, defaultEffective.shading),
     language: dd(effective.language, defaultEffective.language),
     link: dd(effective.link, defaultEffective.link),
+    linkTooltip: style.linkTooltip ?? effective.linkTooltip,
+    linkHistory: style.linkHistory ?? effective.linkHistory,
+    linkDocLocation: style.linkDocLocation ?? effective.linkDocLocation,
     propertyRevision: style.propertyRevision
       ? {
           ...style.propertyRevision,

@@ -36,15 +36,26 @@ export { parseRunElement } from "./runs/runElement.js";
 function hyperlinkTarget(
   element: XmlElement,
   relsMap: Map<string, string>,
-): string | null {
+): import("./runs/types.js").ImportedHyperlink {
   const id =
     element.getAttribute("r:id") ??
     element.getAttributeNS(OFFICE_REL_NS, "id") ??
     "";
   const href = relsMap.get(id);
-  if (href) return href;
   const anchor = getAttributeValue(element, "anchor");
-  return anchor ? `#${anchor}` : (href ?? null);
+  const tooltip = getAttributeValue(element, "tooltip") ?? undefined;
+  const docLocation = getAttributeValue(element, "docLocation") ?? undefined;
+  const historyRaw = getAttributeValue(element, "history");
+  const history =
+    historyRaw == null
+      ? undefined
+      : historyRaw === "1" || historyRaw === "true" || historyRaw === "on";
+  return {
+    href: href ?? (anchor ? `#${anchor}` : null),
+    ...(tooltip ? { tooltip } : {}),
+    ...(history !== undefined ? { history } : {}),
+    ...(docLocation ? { docLocation } : {}),
+  };
 }
 
 // Keep the positional import API used by the paragraph parser.
@@ -61,14 +72,14 @@ export async function parseRunsContainer(
   return parseContainer(
     container,
     { zip, relsMap, assets, theme, parseNestedBlocks },
-    inheritedLink,
+    inheritedLink ? { href: inheritedLink } : undefined,
   );
 }
 
 async function parseContainer(
   container: XmlElement,
   context: RunImportContext,
-  inheritedLink?: string | null,
+  inheritedLink?: import("./runs/types.js").ImportedHyperlink,
 ): Promise<ImportedRun[]> {
   const runs: ImportedRun[] = [];
   const fields = new RunFields(runs);

@@ -114,6 +114,7 @@ export function parseImportedStyles(
     const qFormat = parseOnOffProperty(styleElement, "qFormat");
     const semiHidden = parseOnOffProperty(styleElement, "semiHidden");
     const unhideWhenUsed = parseOnOffProperty(styleElement, "unhideWhenUsed");
+    const locked = parseOnOffProperty(styleElement, "locked");
     const rawUiPriority = getAttributeValue(
       getFirstChildByTagNameNS(styleElement, WORD_NS, "uiPriority"),
       "val",
@@ -270,6 +271,7 @@ export function parseImportedStyles(
       uiPriority,
       semiHidden,
       unhideWhenUsed,
+      ...(locked !== undefined ? { locked } : {}),
       ...(isDefaultParagraph
         ? {
             docDefaultParagraphKeys: (

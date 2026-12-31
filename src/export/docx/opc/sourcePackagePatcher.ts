@@ -298,11 +298,25 @@ function mergeContentTypes(
   rebuiltXml: string,
   aliases: ReadonlyMap<string, string>,
   deletedPartPaths: ReadonlySet<string>,
+  sourceMainPartPath?: string,
 ): string {
   const rebuilt = parseOpcContentTypes(rebuiltXml);
   const remappedOverrides: Record<string, string> = {};
   for (const [path, contentType] of Object.entries(rebuilt.overrides)) {
-    remappedOverrides[aliases.get(path) ?? path] = contentType;
+    const actualPath = aliases.get(path) ?? path;
+    const sourceContentType = source.overrides[actualPath];
+    // Keep a source-backed macro-enabled/template main part flavor instead of
+    // downgrading it to the canonical `.document.main+xml` content type.
+    if (
+      actualPath === sourceMainPartPath &&
+      sourceContentType &&
+      sourceContentType !==
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+    ) {
+      remappedOverrides[actualPath] = sourceContentType;
+      continue;
+    }
+    remappedOverrides[actualPath] = contentType;
   }
 
   const preservedSourceOverrides = Object.fromEntries(
@@ -594,6 +608,7 @@ export async function patchRebuiltDocxWithSourcePackage(
         rebuiltContentTypesXml,
         aliases,
         deletedPartPaths,
+        sourcePackage.mainDocumentPart,
       ),
     );
   }

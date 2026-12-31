@@ -72,6 +72,16 @@ export interface EditorDocxOpaqueObject {
 
 export interface EditorDocxSourcePackage {
   format: "docx";
+  /** Macro-enabled/template package flavor detected from the main part content type. */
+  flavor?: "docx" | "docm" | "dotx" | "dotm";
+  /** Preservation-only macro and signature inventory; payloads are never executed or validated. */
+  macroInspection?: {
+    flavor: "docx" | "docm" | "dotx" | "dotm";
+    macroEnabled: boolean;
+    vbaProjectPaths: string[];
+    vbaSignaturePaths: string[];
+    documentSignaturePaths: string[];
+  };
   mainDocumentPart: string;
   contentTypes: EditorOpcContentTypes;
   rootRelationships: EditorOpcRelationship[];

@@ -58,6 +58,39 @@ describe("hyperlink round-trip", () => {
     expect(relsXml).toContain('TargetMode="External"');
   });
 
+  it("imports and exports hyperlink tooltip, history and docLocation metadata", async () => {
+    const docx = await buildHyperlinkDocx(
+      `<w:p>
+        <w:hyperlink r:id="rId1" w:tooltip="Open example" w:history="1" w:docLocation="intro">
+          <w:r><w:t>Metadata link</w:t></w:r>
+        </w:hyperlink>
+      </w:p>`,
+      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com/doc" TargetMode="External"/>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const run = getDocumentParagraphs(document)[0]!.runs[0]!;
+    expect(run.styles).toMatchObject({
+      link: "https://example.com/doc",
+      linkTooltip: "Open example",
+      linkHistory: true,
+      linkDocLocation: "intro",
+    });
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const zip = await JSZip.loadAsync(exported);
+    const xml = (await zip.file("word/document.xml")?.async("string")) ?? "";
+    expect(xml).toContain('w:tooltip="Open example"');
+    expect(xml).toContain('w:history="1"');
+    expect(xml).toContain('w:docLocation="intro"');
+    const reopened = await importDocxToEditorDocument(exported);
+    expect(getDocumentParagraphs(reopened)[0]!.runs[0]!.styles).toMatchObject({
+      link: "https://example.com/doc",
+      linkTooltip: "Open example",
+      linkHistory: true,
+      linkDocLocation: "intro",
+    });
+  });
+
   it("imports anchor-only hyperlink as #-prefixed link", async () => {
     const docx = await buildHyperlinkDocx(
       `<w:p>

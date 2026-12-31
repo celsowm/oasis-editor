@@ -167,7 +167,12 @@ function serializeNamedStyle(
   // ST_OnOff supports several equivalent lexemes. Use presence for true
   // and the explicit transitional "off" token for false; the SDK rejects
   // numeric/boolean true lexemes on these gallery metadata elements.
-  for (const name of ["qFormat", "semiHidden", "unhideWhenUsed"] as const) {
+  for (const name of [
+    "qFormat",
+    "semiHidden",
+    "unhideWhenUsed",
+    "locked",
+  ] as const) {
     const value = style[name];
     if (value !== undefined) {
       parts.push(value ? `<w:${name}/>` : `<w:${name} w:val="off"/>`);

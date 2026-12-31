@@ -8,6 +8,7 @@ import { exportEditorDocumentToDocxPreservingSource } from "@/export/docx/export
 import {
   isFlatOpcBuffer,
   loadDocxZip,
+  parseFlatOpcPackage,
   serializeZipAsFlatOpc,
 } from "@/ooxml/opc/flatOpc.js";
 
@@ -74,5 +75,45 @@ describe("Flat OPC packages", () => {
     await expect(
       importDocxToEditorDocument(new TextEncoder().encode(xml).buffer),
     ).rejects.toThrow(/DTD|Flat OPC/);
+  });
+});
+
+describe("Flat OPC package validation", () => {
+  it("rejects missing names, unsafe paths and duplicate parts", () => {
+    const wrap = (partXml: string) =>
+      `<pkg:package xmlns:pkg="${pkg}">${partXml}</pkg:package>`;
+    expect(() =>
+      parseFlatOpcPackage(wrap("<pkg:part/>")),
+    ).toThrow(/missing pkg:name/);
+    expect(() =>
+      parseFlatOpcPackage(
+        wrap(
+          `<pkg:part pkg:name="/word/../escape.xml" pkg:contentType="application/xml"><pkg:xmlData><x/></pkg:xmlData></pkg:part>`,
+        ),
+      ),
+    ).toThrow(/Unsafe Flat OPC part path/);
+    expect(() =>
+      parseFlatOpcPackage(
+        wrap(
+          `<pkg:part pkg:name="/word/a.xml" pkg:contentType="application/xml"><pkg:xmlData><a/></pkg:xmlData></pkg:part><pkg:part pkg:name="/word/a.xml" pkg:contentType="application/xml"><pkg:xmlData><b/></pkg:xmlData></pkg:part>`,
+        ),
+      ),
+    ).toThrow(/Duplicate/);
+  });
+
+  it("round-trips empty XML parts and binary payloads", async () => {
+    const zip = new JSZip();
+    zip.file("word/empty.xml", "");
+    zip.file("word/data.bin", new Uint8Array([0, 255, 1]));
+    zip.file(
+      "[Content_Types].xml",
+      `<Types xmlns="${ct}"><Default Extension="bin" ContentType="application/octet-stream"/><Override PartName="/word/empty.xml" ContentType="application/xml"/></Types>`,
+    );
+    const xml = await serializeZipAsFlatOpc(zip);
+    const parsed = parseFlatOpcPackage(xml);
+    expect(await parsed.file("word/empty.xml")?.async("string")).toBe("");
+    expect(
+      Array.from(await parsed.file("word/data.bin")!.async("uint8array")),
+    ).toEqual([0, 255, 1]);
   });
 });

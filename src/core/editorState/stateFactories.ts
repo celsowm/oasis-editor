@@ -116,7 +116,11 @@ export function createEditorStateFromDocument(
 
   const result = {
     document: normalizedDocument,
-    trackChangesEnabled: normalizedDocument.settings?.trackRevisions ?? false,
+    trackChangesEnabled:
+      normalizedDocument.settings?.trackRevisions === true ||
+      (normalizedDocument.settings?.documentProtection?.enforcement === true &&
+        normalizedDocument.settings.documentProtection.edit ===
+          "trackedChanges"),
     selection: createCollapsedSelection(position),
     activeSectionIndex,
     activeZone,
