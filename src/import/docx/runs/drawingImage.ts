@@ -275,9 +275,9 @@ export async function parseDrawingImage(
     if (cy) height = Math.round(parseInt(cy, 10) / EMU_PER_PX);
   }
 
-  const alt = docPr
-    ? (getAttributeValue(docPr, "descr") ?? getAttributeValue(docPr, "title"))
-    : null;
+  const description = docPr ? getAttributeValue(docPr, "descr") : null;
+  const title = docPr ? getAttributeValue(docPr, "title") : null;
+  const alt = description ?? title;
 
   const crop = parseSrcRect(drawing);
   const cropShape = parseImageCropShape(drawing);
@@ -298,6 +298,7 @@ export async function parseDrawingImage(
     width,
     height,
     ...(alt !== null ? { alt } : {}),
+    ...(title ? { title } : {}),
     ...(crop ? { crop } : {}),
     ...(cropShape ? { cropShape, cropFit: "fill" as const } : {}),
     ...(fillMode ? { fillMode } : {}),

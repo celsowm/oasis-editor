@@ -105,6 +105,8 @@ export interface EditorTextBoxData {
   name?: string;
   /** `wp:docPr/@descr` or `@title`. */
   alt?: string;
+  /** Separate `wp:docPr/@title` when it differs from the description. */
+  title?: string;
   shape?: EditorTextBoxShape;
   body?: EditorTextBoxBody;
   /** `wp:docPr/@hidden`: kept in the file but not laid out, drawn or hit-tested. */

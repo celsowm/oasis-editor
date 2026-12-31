@@ -148,9 +148,9 @@ export async function parseTextBox(
 
   const docPr = findElementDeep(drawingBox, "docPr");
   const name = docPr ? getAttributeValue(docPr, "name") : null;
-  const alt = docPr
-    ? (getAttributeValue(docPr, "descr") ?? getAttributeValue(docPr, "title"))
-    : null;
+  const description = docPr ? getAttributeValue(docPr, "descr") : null;
+  const title = docPr ? getAttributeValue(docPr, "title") : null;
+  const alt = description ?? title;
 
   const floating =
     container?.kind === "anchor"
@@ -175,6 +175,7 @@ export async function parseTextBox(
     ...(rotation !== undefined ? { rotation } : {}),
     ...(name ? { name } : {}),
     ...(alt ? { alt } : {}),
+    ...(title ? { title } : {}),
     ...(shape ? { shape } : {}),
     ...(body ? { body } : {}),
     ...(textWarp ? { textWarp } : {}),

@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 5 | 13 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 12 | 16 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 9 | 17 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 142 | 137 | 27 | 1 | 1 | **308** |
+| **Total** | 143 | 136 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -374,7 +374,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Anchor stacking | behindDoc, relativeHeight, allowOverlap and layoutInCell | Partial | Models selected layers and collision behavior. Full stacking parity is unverified. |
 | Picture transforms | `a:xfrm`, rotation, flipH and flipV | Yes | Imports and writes rotation and flips and supports editable transforms. |
 | Crop and fill | `a:srcRect`, `a:stretch` and `a:fillRect` | Partial | Supports common crop and stretch. Complex fills and clipping vary. |
-| Drawing descriptions | `wp:docPr` and `pic:cNvPr` title and description | Partial | Supports picture alternative text. Metadata on nested objects is less complete. |
+| Drawing descriptions | `wp:docPr` and `pic:cNvPr` title and description | Yes | Imports and exports separate description and title attributes for pictures and text boxes, keeps alternative-text fallbacks, and retains opaque nested-object metadata through source preservation. |
 | Decorative drawings | `adec:decorative` | Yes | Imports and exports the flag, clears alt text when marked decorative, and excludes decorative drawings from accessible names, canvas metadata and PDF marked-content tagging. |
 | Drawing hyperlinks | `a:hlinkClick` on pictures and shapes | Yes | Imports and exports direct drawing links. Ctrl/Cmd-click follows links on the canvas, and PDF export adds URI or internal GoTo annotations over drawing bounds. |
 | Shape presets | `wps:wsp`, `a:prstGeom` and adjustment values | Partial | Supports a preset subset and shape editing. Unsupported geometries can become opaque. |

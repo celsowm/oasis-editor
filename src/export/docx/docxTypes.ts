@@ -102,6 +102,7 @@ export interface DocContext {
     cx: number;
     cy: number;
     alt?: string;
+    title?: string;
     crop?: EditorImageCrop;
     cropShape?: EditorImageCropShape;
     cropFit?: EditorImageCropFit;

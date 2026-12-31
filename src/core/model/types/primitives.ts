@@ -414,6 +414,8 @@ export interface EditorImageRunData {
   intrinsicWidth?: number;
   intrinsicHeight?: number;
   alt?: string;
+  /** Separate `wp:docPr/@title` when it differs from the description. */
+  title?: string;
   linkedSrc?: string;
   crop?: EditorImageCrop;
   cropFit?: EditorImageCropFit;

@@ -146,10 +146,15 @@ export function serializeTextBoxRun(
   const docPrId = context.textBoxDocPrIds.get(run.id) ?? 1;
   const metadata = context.textBoxDrawingMetadata?.get(run.id);
   const docPrName = textBox.name ?? "Text Box";
-  const altAttr =
-    textBox.alt !== undefined
-      ? ` descr="${escapeXml(textBox.alt)}" title="${escapeXml(textBox.alt)}"`
-      : "";
+  const altAttr = `${
+    textBox.alt !== undefined ? ` descr="${escapeXml(textBox.alt)}"` : ""
+  }${
+    textBox.title !== undefined
+      ? ` title="${escapeXml(textBox.title)}"`
+      : textBox.alt !== undefined
+        ? ` title="${escapeXml(textBox.alt)}"`
+        : ""
+  }`;
   const graphicXml = buildTextBoxGraphicXml(
     textBox,
     cx,

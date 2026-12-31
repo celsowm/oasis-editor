@@ -36,10 +36,15 @@ export function serializeImageRun(
   }
 
   const docPrId = (parseInt(rId.replace(/\D+/g, ""), 10) || 0) + 1;
-  const altAttr =
-    img.alt !== undefined
-      ? ` descr="${escapeXml(img.alt)}" title="${escapeXml(img.alt)}"`
-      : "";
+  const altAttr = `${
+    img.alt !== undefined ? ` descr="${escapeXml(img.alt)}"` : ""
+  }${
+    img.title !== undefined
+      ? ` title="${escapeXml(img.title)}"`
+      : img.alt !== undefined
+        ? ` title="${escapeXml(img.alt)}"`
+        : ""
+  }`;
   const xfrmAttrs = buildXfrmAttrs(img);
   const srcRect = buildSrcRect(img.crop);
   const lnXml = buildImageLnXml(img.border);

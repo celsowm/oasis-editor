@@ -227,6 +227,7 @@ function buildPartContext(
         cx: Math.round(run.image.width * EMU_PER_PX),
         cy: Math.round(run.image.height * EMU_PER_PX),
         alt: run.image.alt,
+        title: run.image.title,
         hidden: run.image.hidden,
         decorative: run.image.decorative,
         hyperlink: effectiveLink,
