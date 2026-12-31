@@ -13,7 +13,7 @@ import {
   type NumberFormatToken,
 } from "@/ooxml/word/numberFormat.js";
 
-import { countingFormats } from "./numberFormatCounting.js";
+import { countingFormats, thaiCounting } from "./numberFormatCounting.js";
 import { sequenceFormats } from "./numberFormatSequences.js";
 import { enOrdinal, lookupFormatters } from "./numberFormatLocales.js";
 
@@ -109,6 +109,14 @@ const formats: Record<
     lookupFormatters(locale).cardinal?.(value) ?? String(value),
   chicago: (value, locale) =>
     lookupFormatters(locale).chicago?.(value) ?? String(value),
+  custom: String,
+  bahtText: (value) => `${thaiCounting(value)}บาทถ้วน`,
+  dollarText: (value) => {
+    const words = lookupFormatters("en-US").cardinal?.(value);
+    const text = words ?? String(value);
+    const capitalized = text.charAt(0).toUpperCase() + text.slice(1);
+    return `${capitalized} Dollar${Math.abs(value) === 1 ? "" : "s"}`;
+  },
 };
 
 /** Render one value under one ST_NumberFormat token. Never returns null. */

@@ -279,9 +279,25 @@ export function resolveEffectiveTableCellFormatting(options: {
     ? mergeTableStyles(named.tableStyle, row.propertyExceptions)
     : named.tableStyle;
   const cell = row?.cells[cellIndex];
+  const cellSpan = Math.max(1, Math.floor(cell?.colSpan ?? 1));
+  const rowGridBefore = Math.min(
+    columnCount - 1,
+    Math.max(0, Math.floor(row?.style?.gridBefore ?? 0)),
+  );
+  const rowGridAfter = Math.min(
+    columnCount,
+    Math.max(0, Math.floor(row?.style?.gridAfter ?? 0)),
+  );
+  const rowFirstColumn = visualColumnIndex === rowGridBefore;
+  const rowLastColumn =
+    visualColumnIndex + cellSpan >= columnCount - rowGridAfter;
+  const logicalColumnIndex =
+    table.style?.bidiVisual === true
+      ? columnCount - visualColumnIndex - cellSpan
+      : visualColumnIndex;
   const keys = conditionalKeys({
     rowIndex: sourceRow,
-    columnIndex: visualColumnIndex,
+    columnIndex: logicalColumnIndex,
     rowCount,
     columnCount,
     tableStyle: baseTableStyle,
@@ -321,16 +337,14 @@ export function resolveEffectiveTableCellFormatting(options: {
       : sourceRow < rowCount - 1 && baseTableStyle.borders?.borderInsideH
         ? { borderBottom: baseTableStyle.borders.borderInsideH }
         : {}),
-    ...(visualColumnIndex === 0 && baseTableStyle.borders?.borderLeft
+    ...(rowFirstColumn && baseTableStyle.borders?.borderLeft
       ? { borderLeft: baseTableStyle.borders.borderLeft }
-      : visualColumnIndex > 0 && baseTableStyle.borders?.borderInsideV
+      : !rowFirstColumn && baseTableStyle.borders?.borderInsideV
         ? { borderLeft: baseTableStyle.borders.borderInsideV }
         : {}),
-    ...(visualColumnIndex === columnCount - 1 &&
-    baseTableStyle.borders?.borderRight
+    ...(rowLastColumn && baseTableStyle.borders?.borderRight
       ? { borderRight: baseTableStyle.borders.borderRight }
-      : visualColumnIndex < columnCount - 1 &&
-          baseTableStyle.borders?.borderInsideV
+      : !rowLastColumn && baseTableStyle.borders?.borderInsideV
         ? { borderRight: baseTableStyle.borders.borderInsideV }
         : {}),
     ...(conditional.cellStyle ?? {}),

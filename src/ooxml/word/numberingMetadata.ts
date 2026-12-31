@@ -38,6 +38,10 @@ export interface EditorListOoxmlNumberingMetadata {
   styleLink?: string;
   /** `w:abstractNum/w:multiLevelType/@w:val`. */
   multiLevelType?: "singleLevel" | "multilevel" | "hybridMultilevel";
+  /** `w:abstractNum/w:nsid/@w:val`. */
+  nsid?: string;
+  /** `w:abstractNum/w:tmpl/@w:val`. */
+  tmpl?: string;
 }
 
 type EditorListWithOoxmlMetadata = EditorParagraphListStyle & {

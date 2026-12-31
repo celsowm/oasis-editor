@@ -190,6 +190,97 @@ describe("table style resolver", () => {
     expect(body.rowStyle.height).toBeUndefined();
   });
 
+  it("applies first-column and last-column conditionals to logical RTL columns", () => {
+    const table = createEditorTable([
+      createEditorTableRow([
+        createEditorTableCell([createEditorParagraph("A")]),
+        createEditorTableCell([createEditorParagraph("B")]),
+        createEditorTableCell([createEditorParagraph("C")]),
+      ]),
+    ]);
+    table.style = {
+      bidiVisual: true,
+      tblLook: {
+        firstRow: true,
+        lastRow: false,
+        firstCol: true,
+        lastCol: true,
+        noHBand: false,
+        noVBand: false,
+      },
+      conditionalFormats: {
+        firstCol: { cellStyle: { shading: "#FF0000" } },
+        lastCol: { cellStyle: { shading: "#0000FF" } },
+      },
+    };
+    // In a three-column RTL table the first logical column is the rightmost
+    // visual column (visual index 2), and the last logical column is index 0.
+    const logicalFirst = resolveEffectiveTableCellFormatting({
+      table,
+      rowIndex: 0,
+      cellIndex: 0,
+      visualColumnIndex: 2,
+      columnCount: 3,
+    });
+    const logicalLast = resolveEffectiveTableCellFormatting({
+      table,
+      rowIndex: 0,
+      cellIndex: 2,
+      visualColumnIndex: 0,
+      columnCount: 3,
+    });
+    expect(logicalFirst.cellStyle.shading).toBe("#FF0000");
+    expect(logicalLast.cellStyle.shading).toBe("#0000FF");
+  });
+
+  it("places outer side borders on a row's own first and last cells when grid columns are skipped", () => {
+    const full = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("A")]),
+      createEditorTableCell([createEditorParagraph("B")]),
+      createEditorTableCell([createEditorParagraph("C")]),
+    ]);
+    const shifted = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("D")]),
+      createEditorTableCell([createEditorParagraph("E")]),
+    ]);
+    shifted.style = { gridBefore: 1 };
+    const clipped = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("F")]),
+      createEditorTableCell([createEditorParagraph("G")]),
+    ]);
+    clipped.style = { gridAfter: 1 };
+    const table = createEditorTable([full, shifted, clipped]);
+    table.style = {
+      borders: {
+        borderLeft: { width: 3, type: "solid", color: "#111111" },
+        borderRight: { width: 3, type: "solid", color: "#222222" },
+        borderInsideV: { width: 1, type: "solid", color: "#999999" },
+      },
+    };
+    const shiftedFirst = resolveEffectiveTableCellFormatting({
+      table,
+      rowIndex: 1,
+      cellIndex: 0,
+      visualColumnIndex: 1,
+      columnCount: 3,
+    });
+    const clippedLast = resolveEffectiveTableCellFormatting({
+      table,
+      rowIndex: 2,
+      cellIndex: 1,
+      visualColumnIndex: 1,
+      columnCount: 3,
+    });
+    expect(shiftedFirst.cellStyle.borderLeft).toMatchObject({
+      width: 3,
+      color: "#111111",
+    });
+    expect(clippedLast.cellStyle.borderRight).toMatchObject({
+      width: 3,
+      color: "#222222",
+    });
+  });
+
   it("applies w:tblPrEx row exceptions over the table's own borders", () => {
     const table = createEditorTable([
       createEditorTableRow([

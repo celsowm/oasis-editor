@@ -17,7 +17,13 @@ import {
   type EditorTableNode,
 } from "@/core/model.js";
 import { resolveCachedTableCellParagraph } from "@/layoutProjection/tableCellParagraphCache.js";
-import { resolveAutoFitContentWidths } from "@/core/tableAutoFit.js";
+import {
+  distributeAutoFitWidths,
+  measureAutoFitColumns,
+  resolvePreferredAutoFitWidths,
+  type AutoFitColumn,
+} from "@/core/tableAutoFit.js";
+import { applyCellWidthPreferences } from "@/core/tablePreferredWidths.js";
 import {
   measureParagraphMinContentWidthPx,
   measureParagraphMaxContentWidthPx,
@@ -68,6 +74,64 @@ function resolveHorizontalCellBordersPx(cell: EditorTableCellNode): number {
   return leftPx + rightPx;
 }
 
+function rowGapWidthPx(
+  value: number | string | undefined,
+  tableWidth: number,
+): number {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return value * POINT_TO_PX;
+  }
+  if (typeof value === "string" && value.trim().endsWith("%")) {
+    const percent = Number.parseFloat(value.trim().slice(0, -1));
+    return Number.isFinite(percent) && percent > 0
+      ? (tableWidth * percent) / 100
+      : 0;
+  }
+  return 0;
+}
+
+/**
+ * `w:wBefore` / `w:wAfter` make the columns a row skips at least as wide as
+ * the row asks during AutoFit, shared across the skipped span.
+ */
+function applyRowGapWidthConstraints(
+  columns: AutoFitColumn[],
+  table: EditorTableNode,
+  count: number,
+  tableWidth: number,
+): void {
+  const apply = (start: number, span: number, width: number): void => {
+    const safeStart = Math.max(0, Math.min(count, start));
+    const safeSpan = Math.max(0, Math.min(span, count - safeStart));
+    if (safeSpan === 0 || !(width > 0)) return;
+    const covered = columns.slice(safeStart, safeStart + safeSpan);
+    for (const key of ["min", "max"] as const) {
+      const have = covered.reduce((total, column) => total + column[key], 0);
+      const deficit = width - have;
+      if (deficit <= 0) continue;
+      for (const column of covered) {
+        column[key] += deficit / safeSpan;
+        column.max = Math.max(column.min, column.max);
+      }
+    }
+  };
+  for (const row of table.rows) {
+    if (row.style?.hidden) continue;
+    const gridBefore = Math.max(0, Math.floor(row.style?.gridBefore ?? 0));
+    const gridAfter = Math.max(0, Math.floor(row.style?.gridAfter ?? 0));
+    if (gridBefore > 0) {
+      apply(0, gridBefore, rowGapWidthPx(row.style?.widthBefore, tableWidth));
+    }
+    if (gridAfter > 0) {
+      apply(
+        count - gridAfter,
+        gridAfter,
+        rowGapWidthPx(row.style?.widthAfter, tableWidth),
+      );
+    }
+  }
+}
+
 /** Shared width budget for pagination, painting and editing. */
 export function resolveTableColumnWidthsPx(
   table: EditorTableNode,
@@ -80,66 +144,156 @@ export function resolveTableColumnWidthsPx(
     effective,
     pageContentWidthPx,
   );
+  const grid = source.gridCols;
   const entries = buildTableCellLayout(source);
-  const count = Math.max(
+  let count = Math.max(
     1,
+    grid?.length ?? 0,
     ...entries.map((entry) => entry.visualColumnIndex + entry.colSpan),
   );
+  for (const row of source.rows) {
+    if (row.style?.hidden) continue;
+    const gridBefore = Math.max(0, Math.floor(row.style?.gridBefore ?? 0));
+    const gridAfter = Math.max(0, Math.floor(row.style?.gridAfter ?? 0));
+    const span = row.cells.reduce(
+      (total, cell): number => total + Math.max(1, cell.colSpan ?? 1),
+      0,
+    );
+    count = Math.max(count, gridBefore + span + gridAfter);
+  }
   const spacing = parseTableCellSpacingPx(effective.cellSpacing, tableWidth);
   const budget = Math.max(count, tableWidth - (count + 1) * spacing);
-  const grid = source.gridCols;
-  if (
-    effective.layout === "autofit" &&
-    (effective.width === undefined || effective.width === "auto")
-  ) {
-    return resolveAutoFitContentWidths(
+  const hasExplicitTableWidth =
+    typeof effective.width === "number" ||
+    (typeof effective.width === "string" &&
+      effective.width.trim().endsWith("%"));
+  const formattingByEntry = new Map<
+    (typeof entries)[number],
+    ReturnType<typeof resolveEffectiveTableCellFormatting>
+  >();
+  const formattingFor = (
+    entry: (typeof entries)[number],
+  ): ReturnType<typeof resolveEffectiveTableCellFormatting> => {
+    const cached = formattingByEntry.get(entry);
+    if (cached) return cached;
+    const formatting = resolveEffectiveTableCellFormatting({
+      table: source,
+      rowIndex: entry.rowIndex,
+      cellIndex: entry.cellIndex,
+      visualColumnIndex: entry.visualColumnIndex,
+      columnCount: count,
+      styles,
+    });
+    formattingByEntry.set(entry, formatting);
+    return formatting;
+  };
+  if (effective.layout === "autofit") {
+    const measureContent = (
+      entry: (typeof entries)[number],
+      includePreferred: boolean,
+    ): { min: number; max: number } => {
+      const cell = source.rows[entry.rowIndex]!.cells[entry.cellIndex]!;
+      const formatting = formattingFor(entry);
+      const styledCell = { ...cell, style: formatting.cellStyle };
+      const chrome =
+        resolveHorizontalCellPaddingPx(styledCell) +
+        resolveHorizontalCellBordersPx(styledCell);
+      const preferred = formatting.cellStyle.width;
+      const preferredPx = includePreferred
+        ? typeof preferred === "number"
+          ? toPx(preferred)
+          : preferred?.endsWith("%")
+            ? (tableWidth * Number.parseFloat(preferred)) / 100
+            : 0
+        : 0;
+      let min = chrome;
+      let max = Number.isFinite(preferredPx)
+        ? Math.max(chrome, preferredPx)
+        : chrome;
+      for (const block of cell.blocks) {
+        if (block.type !== "paragraph") continue;
+        const paragraph = resolveCachedTableCellParagraph(
+          block,
+          formatting,
+          styles,
+        );
+        const natural = measureParagraphMaxContentWidthPx(paragraph, styles);
+        const minimum = formatting.cellStyle.noWrap
+          ? natural
+          : measureParagraphMinContentWidthPx(paragraph, styles);
+        min = Math.max(min, minimum + chrome);
+        max = Math.max(max, natural + chrome);
+      }
+      return { min, max };
+    };
+
+    if (!hasExplicitTableWidth) {
+      // Automatic width: content widths and cell preferences size the table.
+      const columns = measureAutoFitColumns(
+        entries,
+        count,
+        grid,
+        spacing,
+        (entry) => measureContent(entry, true),
+      );
+      applyRowGapWidthConstraints(columns, source, count, tableWidth);
+      return distributeAutoFitWidths(columns, budget);
+    }
+
+    // Explicit AutoFit width: keep the preferred grid (cell widths and
+    // percentages, then table scaling), and expand columns whose longest
+    // unbreakable word does not fit at the expense of their neighbours.
+    const baseAvailable = Math.max(
+      count,
+      pageContentWidthPx - (count + 1) * spacing,
+    );
+    const baseGrid =
+      grid && grid.length >= count
+        ? grid.map((width) =>
+            Number.isFinite(width) && width > 0 ? width * POINT_TO_PX : 4,
+          )
+        : Array.from({ length: count }, () => baseAvailable / count);
+    const preferred = applyCellWidthPreferences(
+      baseGrid,
+      entries.map((entry) => ({
+        rowIndex: entry.rowIndex,
+        visualColumnIndex: entry.visualColumnIndex,
+        colSpan: entry.colSpan,
+        width: formattingFor(entry).cellStyle.width,
+      })),
+      budget,
+    );
+    let preferredGrid = preferred.widths;
+    const targetColumns = hasExplicitTableWidth
+      ? Math.max(count, tableWidth - (count + 1) * spacing)
+      : undefined;
+    const preferredTotal = preferredGrid.reduce(
+      (total, width) => total + width,
+      0,
+    );
+    if (targetColumns !== undefined && preferredTotal > 0) {
+      const scale = targetColumns / preferredTotal;
+      preferredGrid = preferredGrid.map((width) => width * scale);
+    } else if (preferredTotal > baseAvailable * 1.5 && preferredTotal > 0) {
+      const scale = baseAvailable / preferredTotal;
+      preferredGrid = preferredGrid.map((width) => width * scale);
+    }
+    const columns = measureAutoFitColumns(
       entries,
       count,
-      budget,
-      grid,
+      preferredGrid,
       spacing,
-      (entry) => {
-        const { rowIndex, cellIndex, visualColumnIndex } = entry;
-        const cell = source.rows[rowIndex]!.cells[cellIndex]!;
-        const formatting = resolveEffectiveTableCellFormatting({
-          table: source,
-          rowIndex,
-          cellIndex,
-          visualColumnIndex,
-          columnCount: count,
-          styles,
-        });
-        const styledCell = { ...cell, style: formatting.cellStyle };
-        const chrome =
-          resolveHorizontalCellPaddingPx(styledCell) +
-          resolveHorizontalCellBordersPx(styledCell);
-        const preferred = formatting.cellStyle.width;
-        const preferredPx =
-          typeof preferred === "number"
-            ? toPx(preferred)
-            : preferred?.endsWith("%")
-              ? (tableWidth * Number.parseFloat(preferred)) / 100
-              : 0;
-        let min = chrome;
-        let max = Number.isFinite(preferredPx)
-          ? Math.max(chrome, preferredPx)
-          : chrome;
-        for (const block of cell.blocks) {
-          if (block.type !== "paragraph") continue;
-          const paragraph = resolveCachedTableCellParagraph(
-            block,
-            formatting,
-            styles,
-          );
-          const natural = measureParagraphMaxContentWidthPx(paragraph, styles);
-          const minimum = formatting.cellStyle.noWrap
-            ? natural
-            : measureParagraphMinContentWidthPx(paragraph, styles);
-          min = Math.max(min, minimum + chrome);
-          max = Math.max(max, natural + chrome);
-        }
-        return { min, max };
-      },
+      (entry) => measureContent(entry, false),
+    );
+    applyRowGapWidthConstraints(columns, source, count, tableWidth);
+    return resolvePreferredAutoFitWidths(
+      columns,
+      preferredGrid,
+      Math.max(
+        baseAvailable,
+        preferredGrid.reduce((total, width) => total + width, 0),
+      ),
+      preferred.percentageCells,
     );
   }
   if (grid && grid.length >= count) {

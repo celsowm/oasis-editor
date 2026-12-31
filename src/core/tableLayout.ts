@@ -77,11 +77,24 @@ export function buildTableCellLayout(
   }
 
   if (table.style?.bidiVisual && entries.length > 0) {
-    const visualColumnCount = Math.max(
+    let visualColumnCount = Math.max(
+      table.gridCols?.length ?? 0,
       ...entries.map(
         (entry): number => entry.visualColumnIndex + entry.colSpan,
       ),
     );
+    for (const row of table.rows) {
+      const gridBefore = Math.max(0, Math.floor(row.style?.gridBefore ?? 0));
+      const gridAfter = Math.max(0, Math.floor(row.style?.gridAfter ?? 0));
+      const span = row.cells.reduce(
+        (total, cell): number => total + Math.max(1, cell.colSpan ?? 1),
+        0,
+      );
+      visualColumnCount = Math.max(
+        visualColumnCount,
+        gridBefore + span + gridAfter,
+      );
+    }
     for (const entry of entries) {
       entry.visualColumnIndex =
         visualColumnCount - entry.visualColumnIndex - entry.colSpan;

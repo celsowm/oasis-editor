@@ -21,12 +21,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 5 | 7 | 0 | 1 | 1 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 12 | 7 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 10 | 11 | 2 | 0 | 0 | 23 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 11 | 10 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
-| [Numbering and lists](#numbering-and-lists) | 9 | 1 | 1 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 13 | 12 | 0 | 0 | 0 | 25 |
+| [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
+| [Tables and cell layout](#tables-and-cell-layout) | 17 | 8 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 4 | 24 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 96 | 180 | 29 | 1 | 2 | **308** |
+| **Total** | 103 | 174 | 28 | 1 | 2 | **308** |
 
 ## Package, formats and relationships
 
@@ -127,7 +127,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Section bidi | `w:bidi` and right-to-left section layout | Partial | Reads and writes the section flag. Full section-level direction and column order are unverified. |
 | Columns | `w:cols` and `w:col`, spacing, widths and separators | Partial | Lays out multiple columns and supports explicit widths. Balancing and complex section transitions remain limited. |
 | Page numbering | `w:pgNumType`, start, format and chapter attributes | Partial | Resolves section starts, supported formats and numbered heading prefixes for PAGE, PAGEREF and TOC entries. Ambiguous continuous section restarts remain unresolved. |
-| Line numbering | `w:lnNumType`, countBy, distance, start and restart | Partial | Projects line numbers and exports section settings. An omitted countBy defaults to 1 in Oasis and disables numbering in WordCraft. |
+| Line numbering | `w:lnNumType`, countBy, distance, start and restart | Yes | Imports and exports `w:lnNumType`, treats an omitted or zero `countBy` as numbering off, applies `countBy`, `start`, `distance`, `restart` (`newPage`, `newSection`, `continuous`) and `w:suppressLineNumbers`, and paints labels consistently in canvas and PDF. |
 | Suppress line numbers | `w:suppressLineNumbers` | Yes | Imports and writes the paragraph flag and uses it in line numbering. |
 | Document grid | `w:docGrid`, type, linePitch and charSpace | Yes | Preserves explicit grids and applies line pitch and character cells. LinesAndChars snaps East Asian text and snapToChars also snaps Latin glyphs. Paragraph and run opt-outs affect placement. |
 | Grid snapping | `w:snapToGrid` on paragraphs, runs and styles | Partial | Paragraph-level snapping is modeled. Independent run and character-style behavior remains limited. |
@@ -236,9 +236,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Start and restart | `w:start`, `w:lvlRestart`, `w:startOverride` and `w:lvlOverride` | Yes | Imports and evaluates starts, level overrides and explicit start overrides with shared abstract counters, implicit parent counting and per-level `w:lvlRestart`; preserves source numbering markup and serializes starts/restarts on export. |
 | Restart after breaks | `w15:restartNumberingAfterBreak` | Yes | Restarts flagged list instances at section boundaries using the original level starts and preserves the flag in numbering.xml. |
 | Style-linked lists | `w:numPr` in paragraph styles, `w:styleLink` and `w:numStyleLink` | Yes | Imports style-based lists, follows `w:basedOn` inheritance and chained `w:styleLink`/`w:numStyleLink` definitions (including target styles linked through levels or style links), and applies level-only overrides and start overrides on borrowed abstract definitions. |
-| Number format vocabulary | `w:numFmt`, decimal, letters, Roman numerals, bullets and localized formats | Partial | Supports common formats and selected localized labels. Some counting systems fall back to decimal. |
+| Number format vocabulary | `w:numFmt`, decimal, letters, Roman numerals, bullets and localized formats | Yes | Implements the complete pinned `ST_NumberFormat` vocabulary, including Japanese legal, traditional legal, zodiac cycle, Arabic and Hindi alphabets/counting, Devanagari digits, Thai Baht and Dollar text, custom decimal fallback, enclosed numerals, CJK counting systems and localized textual labels. |
 | List formatting | Numbering-level rPr, paragraph indents and tab stops | Yes | Applies numbering-level run properties, paragraph indents, tab stops, suffix spacing and label alignment in canvas and PDF export. |
-| Definition metadata | `w:multiLevelType`, `w:nsid` and `w:tmpl` | Preserve only | Source-backed export retains these values. They are not fully editable. |
+| Definition metadata | `w:multiLevelType`, `w:nsid` and `w:tmpl` | Yes | Imports and models `w:multiLevelType`, `w:nsid` and `w:tmpl`, preserves them through source-backed export and emits them as schema-ordered child elements on canonical export. `w:multiLevelType` constrains level resolution and is no longer written as a non-schema attribute. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/write/styles.rs) · [numbering.ts](../src/import/docx/numbering.ts) · [docxImport.numberingAdvanced.test.ts](../tests/vitest/__tests__/import/docxImport.numberingAdvanced.test.ts)
 
@@ -249,7 +249,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Table structure | `w:tbl`, `w:tr`, `w:tc`, `w:tblGrid` and `w:gridCol` | Yes | Imports and exports rows, cells and grid columns with editable cell content. |
 | Hidden rows | `w:hidden` in `w:trPr` | Yes | Models hidden rows and excludes them from measured and painted table geometry. |
 | Nested tables | Tables inside `w:tc` | Yes | Supports recursive cell stories, selection and editing. Deep pagination remains a separate concern. |
-| Table widths | `w:tblW`, `w:tcW`, dxa, pct and auto | Partial | Explicit AutoFit tables with automatic width use content widths and cell preferences in points or percentages. Merged cells distribute extra width across their columns. Explicit table widths still use grid scaling. |
+| Table widths | `w:tblW`, `w:tcW`, dxa, pct and auto | Yes | Resolves table widths in points, percentages and auto; automatic-width AutoFit uses content and cell preferences, explicit-width AutoFit keeps the preferred grid then expands columns for unbreakable content, percentage cells follow Word column-share rules, consistent point-width rows replace stale grids, merged cells distribute deficits across covered columns, and fixed layouts scale the grid. |
 | Layout and alignment | `w:tblLayout`, `w:jc` and `w:tblInd` | Partial | Models layout mode, alignment and indentation. Exact fit and interaction with margins vary. |
 | Floating tables | `w:tblpPr`, anchors, offsets and distances | Partial | Places floating tables and reserves wrap space. Collision handling and positioning have limits. |
 | Table overlap | `w:tblOverlap` | Partial | Uses overlap settings for selected collision cases. Full stacking behavior is unverified. |
@@ -262,12 +262,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Repeated headings | `w:tblHeader` | Yes | Repeats eligible leading rows on subsequent pages. |
 | Row height | `w:trHeight` and `w:hRule` | Yes | Uses measured content for automatic and minimum heights. Exact heights fix the row size and clip overflowing cell content in canvas and PDF. |
 | Row splitting | `w:cantSplit` and multi-page cell content | Partial | Handles row groups, cantSplit, partial cell paragraphs, keep-with-next chains and widow control. Long tables can still break at different lines. |
-| Grid omissions | `w:gridBefore`, `w:gridAfter`, `w:wBefore` and `w:wAfter` | Partial | Models skipped grid positions and widths. Complex omitted-cell geometry is less complete. |
+| Grid omissions | `w:gridBefore`, `w:gridAfter`, `w:wBefore` and `w:wAfter` | Yes | Models skipped leading and trailing grid positions and widths, includes trailing grid columns in table geometry, applies `w:wBefore`/`w:wAfter` as AutoFit span constraints, places row cells on their shifted columns, mirrors columns for RTL tables, and assigns outer side borders to each row’s own first and last cells. |
 | Horizontal merges | `w:gridSpan` and `w:hMerge` | Partial | Supports spans and imports legacy merge forms. Original merge encoding may normalize. |
 | Vertical merges | `w:vMerge`, restart and continue | Yes | Models vertical spans and keeps merge groups together during pagination. |
 | Cell alignment | `w:vAlign` and per-cell alignment | Yes | Positions cell content using top, center and bottom alignment. |
-| Cell text direction | `w:textDirection` in `w:tcPr` | Partial | Supports selected rotated and stacked modes. This does not cover vertical section layout. |
-| Right-to-left tables | `w:bidiVisual` | Partial | Handles logical edges and selected visual ordering. Mixed-direction tables require review. |
+| Cell text direction | `w:textDirection` in `w:tcPr` | Yes | Imports, exports and lays out all cell direction tokens (`lrTb`, `tbRl`, `btLr`, `lrTbV`, `tbRlV`) in canvas, PDF, measurement and hit testing, including rotated columns, logical borders and cell content sizing. Vertical section layout remains a separate section feature. |
+| Right-to-left tables | `w:bidiVisual` | Yes | Mirrors table columns and cell ordering, resolves logical start/end borders, maps conditional first/last column styles to logical columns, and positions RTL tables from the right margin with mirrored indentation and alignment. |
 | No-wrap cells | `w:noWrap` | Partial | Uses the unwrapped width as the AutoFit minimum across all columns covered by the cell. Long unbreakable content can extend past the available width. |
 | End-of-cell marks | `w:hideMark` | Yes | Imports and exports the property. Hides the cell's empty last paragraph or closing line-break mark with its spacing, including rotated cells, row splitting and widow control. |
 | Table accessibility | `w:tblCaption` and `w:tblDescription` | Yes | Retains table caption and description metadata. |

@@ -195,6 +195,8 @@ export function buildNumberingContext(
         ...(sourceMetadata?.multiLevelType
           ? { multiLevelType: sourceMetadata.multiLevelType }
           : {}),
+        ...(sourceMetadata?.nsid ? { nsid: sourceMetadata.nsid } : {}),
+        ...(sourceMetadata?.tmpl ? { tmpl: sourceMetadata.tmpl } : {}),
         levels: [],
       };
       definitionMap.set(key, definition);
@@ -288,6 +290,8 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
         abstractNumId,
         levels,
         multiLevelType,
+        nsid,
+        tmpl,
         restartAfterBreak,
       }): string => {
         const levelsXml = levels
@@ -384,7 +388,14 @@ export function buildNumberingXml(definitions: NumberingDefinition[]): string {
         const restart = restartAfterBreak
           ? ' w15:restartNumberingAfterBreak="1"'
           : "";
-        return `<w:abstractNum w:abstractNumId="${abstractNumId}"${restart}${multiLevelType ? ` w:multiLevelType="${multiLevelType}"` : ""}>${linksXml}${levelsXml}</w:abstractNum>`;
+        const metadataXml = [
+          nsid ? `<w:nsid w:val="${escapeXml(nsid)}"/>` : "",
+          multiLevelType
+            ? `<w:multiLevelType w:val="${escapeXml(multiLevelType)}"/>`
+            : "",
+          tmpl ? `<w:tmpl w:val="${escapeXml(tmpl)}"/>` : "",
+        ].join("");
+        return `<w:abstractNum w:abstractNumId="${abstractNumId}"${restart}>${metadataXml}${linksXml}${levelsXml}</w:abstractNum>`;
       },
     )
     .join("");

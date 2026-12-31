@@ -164,7 +164,7 @@ const THAI_NUMBER_WORDS = [
   "เก้า",
 ];
 
-function thaiCounting(value: number): string {
+export function thaiCounting(value: number): string {
   if (!Number.isSafeInteger(value) || value < 0 || value >= 1_000_000_000) {
     return String(value);
   }
@@ -302,6 +302,230 @@ function fromSequenceRepeat(
   return result;
 }
 
+interface MyriadCountingConfig {
+  digits: readonly string[];
+  zero: string;
+  units: readonly [string, string, string];
+  myriads: readonly [string, string, string];
+  omitOne: "never" | "leadingTen" | "units";
+}
+
+/**
+ * Myriad-based counting (four-digit groups) shared by Japanese legal and
+ * traditional legal numerals. Supports values below one trillion.
+ */
+function formatMyriadCounting(
+  value: number,
+  config: MyriadCountingConfig,
+): string {
+  if (!Number.isSafeInteger(value) || value < 0 || value >= 1_000_000_000_000) {
+    return String(value);
+  }
+  if (value === 0) return config.zero;
+  const groups = [
+    Math.floor(value / 1_000_000_000) % 1000,
+    Math.floor(value / 100_000_000) % 10,
+    Math.floor(value / 10_000) % 10_000,
+    value % 10_000,
+  ];
+  // Use 10^12? Values are below 10^12 so top group is < 1000 at 10^9? Keep
+  // canonical four groups of 4 digits: 10^12 is excluded, so [10^8, 10^4, 1].
+  const fourGroups = [
+    Math.floor(value / 100_000_000) % 10_000,
+    Math.floor(value / 10_000) % 10_000,
+    value % 10_000,
+  ];
+  void groups;
+  const myriadLabels = [config.myriads[2], config.myriads[1], ""];
+  let out = "";
+  let zeroPending = false;
+  for (let gi = 0; gi < fourGroups.length; gi += 1) {
+    const group = fourGroups[gi]!;
+    if (group === 0) {
+      if (out) zeroPending = true;
+      continue;
+    }
+    const digits = [
+      Math.floor(group / 1000),
+      Math.floor(group / 100) % 10,
+      Math.floor(group / 10) % 10,
+      group % 10,
+    ];
+    for (let pos = 0; pos < 4; pos += 1) {
+      const digit = digits[pos]!;
+      if (digit === 0) {
+        if (out) zeroPending = true;
+        continue;
+      }
+      if (zeroPending && config.zero) {
+        out += config.zero;
+      }
+      zeroPending = false;
+      const unit =
+        pos === 0
+          ? config.units[2]
+          : pos === 1
+            ? config.units[1]
+            : pos === 2
+              ? config.units[0]
+              : undefined;
+      const omit =
+        digit === 1 &&
+        unit !== undefined &&
+        (config.omitOne === "units" ||
+          (config.omitOne === "leadingTen" && pos === 2 && out === ""));
+      if (!omit) out += config.digits[digit]!;
+      if (unit) out += unit;
+    }
+    zeroPending = false;
+    out += myriadLabels[gi] ?? "";
+  }
+  return out;
+}
+
+const JAPANESE_LEGAL: MyriadCountingConfig = {
+  digits: ["〇", "壱", "弐", "参", "四", "伍", "六", "七", "八", "九"],
+  zero: "〇",
+  units: ["拾", "百", "阡"],
+  myriads: ["", "萬", "億"],
+  omitOne: "never",
+};
+const TRADITIONAL_LEGAL: MyriadCountingConfig = {
+  digits: ["零", "壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖"],
+  zero: "零",
+  units: ["拾", "佰", "仟"],
+  myriads: ["", "萬", "億"],
+  omitOne: "never",
+};
+
+const DEVANAGARI_DIGITS = Array.from("०१२३४५६७८९");
+const HINDI_WORDS = [
+  "शून्य",
+  "एक",
+  "दो",
+  "तीन",
+  "चार",
+  "पाँच",
+  "छह",
+  "सात",
+  "आठ",
+  "नौ",
+  "दस",
+  "ग्यारह",
+  "बारह",
+  "तेरह",
+  "चौदह",
+  "पंद्रह",
+  "सोलह",
+  "सत्रह",
+  "अठारह",
+  "उन्नीस",
+  "बीस",
+  "इक्कीस",
+  "बाईस",
+  "तेईस",
+  "चौबीस",
+  "पच्चीस",
+  "छब्बीस",
+  "सत्ताईस",
+  "अट्ठाईस",
+  "उनतीस",
+  "तीस",
+  "इकतीस",
+  "बत्तीस",
+  "तैंतीस",
+  "चौंतीस",
+  "पैंतीस",
+  "छत्तीस",
+  "सैंतीस",
+  "अड़तीस",
+  "उनतालीस",
+  "चालीस",
+  "इकतालीस",
+  "बयालीस",
+  "तैंतालीस",
+  "चवालीस",
+  "पैंतालीस",
+  "छियालीस",
+  "सैंतालीस",
+  "अड़तालीस",
+  "उनचास",
+  "पचास",
+  "इक्यावन",
+  "बावन",
+  "तिरेपन",
+  "चौवन",
+  "पचपन",
+  "छप्पन",
+  "सत्तावन",
+  "अट्ठावन",
+  "उनसठ",
+  "साठ",
+  "इकसठ",
+  "बासठ",
+  "तिरेसठ",
+  "चौंसठ",
+  "पैंसठ",
+  "छियासठ",
+  "सड़सठ",
+  "अड़सठ",
+  "उनहत्तर",
+  "सत्तर",
+  "इकहत्तर",
+  "बहत्तर",
+  "तिहत्तर",
+  "चौहत्तर",
+  "पचहत्तर",
+  "छिहत्तर",
+  "सतहत्तर",
+  "अठहत्तर",
+  "उन्नासी",
+  "अस्सी",
+  "इक्यासी",
+  "बयासी",
+  "तिरासी",
+  "चौरासी",
+  "पचासी",
+  "छियासी",
+  "सत्तासी",
+  "अट्ठासी",
+  "नवासी",
+  "नब्बे",
+  "इक्यानवे",
+  "बानवे",
+  "तिरानवे",
+  "चौरानवे",
+  "पंचानवे",
+  "छियानवे",
+  "सत्तानवे",
+  "अट्ठानवे",
+  "निन्यानवे",
+];
+
+function hindiCounting(value: number): string {
+  if (!Number.isSafeInteger(value) || value < 0 || value >= 1_000_000_000_000) {
+    return String(value);
+  }
+  if (value < 100) return HINDI_WORDS[value]!;
+  const parts: string[] = [];
+  const scales: Array<[number, string]> = [
+    [10_000_000, "करोड़"],
+    [100_000, "लाख"],
+    [1_000, "हज़ार"],
+    [100, "सौ"],
+  ];
+  let remaining = value;
+  for (const [amount, label] of scales) {
+    const count = Math.floor(remaining / amount);
+    if (count > 0) {
+      parts.push(`${hindiCounting(count)} ${label}`);
+      remaining %= amount;
+    }
+  }
+  if (remaining > 0) parts.push(hindiCounting(remaining));
+  return parts.join(" ");
+}
+
 export const countingFormats = {
   ideographDigital: chineseNumeral,
   ideographTraditional: (n: number): string =>
@@ -326,6 +550,9 @@ export const countingFormats = {
   japaneseCounting: (n: number): string => formatCjkCounting(n, CJK_JAPANESE),
   japaneseDigitalTenThousand: (n: number): string =>
     formatCjkCounting(n, CJK_JAPANESE),
+  japaneseLegal: (n: number): string => formatMyriadCounting(n, JAPANESE_LEGAL),
+  ideographLegalTraditional: (n: number): string =>
+    formatMyriadCounting(n, TRADITIONAL_LEGAL),
   chineseLegalSimplified: (n: number): string =>
     formatCjkCounting(n, CJK_LEGAL),
   thaiNumbers: (n: number): string =>
@@ -333,4 +560,7 @@ export const countingFormats = {
   thaiLetters: (n: number): string => fromSequenceRepeat(THAI_LETTERS, n),
   thaiCounting,
   vietnameseCounting,
+  hindiNumbers: (n: number): string =>
+    formatPositionalDigits(n, DEVANAGARI_DIGITS, DEVANAGARI_DIGITS[0]!),
+  hindiCounting,
 };

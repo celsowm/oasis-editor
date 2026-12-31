@@ -11,6 +11,9 @@ async function buildUncommonNumberingDocx(): Promise<ArrayBuffer> {
     "word/numbering.xml",
     `<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
       <w:abstractNum w:abstractNumId="12">
+        <w:nsid w:val="1A2B3C4D"/>
+        <w:multiLevelType w:val="multilevel"/>
+        <w:tmpl w:val="CAFEBABE"/>
         <w:lvl w:ilvl="0">
           <w:start w:val="1"/>
           <w:numFmt w:val="chineseCounting"/>
@@ -58,6 +61,9 @@ describe("uncommon OOXML numbering metadata", () => {
       format: "chineseCounting",
       restartAfterLevel: 2,
       paragraphStyleId: "ListSpecial",
+      multiLevelType: "multilevel",
+      nsid: "1A2B3C4D",
+      tmpl: "CAFEBABE",
     });
 
     const xml = await exportedNumberingXml(document);
@@ -65,6 +71,19 @@ describe("uncommon OOXML numbering metadata", () => {
     expect(xml).toContain('<w:lvlRestart w:val="2"/>');
     expect(xml).toContain('<w:pStyle w:val="ListSpecial"/>');
     expect(xml).toContain('<w:lvlText w:val="%1、"/>');
+    // Canonical export writes the metadata as schema-ordered child elements,
+    // not as a non-schema `w:multiLevelType` attribute on `w:abstractNum`.
+    expect(xml).toContain('<w:nsid w:val="1A2B3C4D"/>');
+    expect(xml).toContain('<w:multiLevelType w:val="multilevel"/>');
+    expect(xml).toContain('<w:tmpl w:val="CAFEBABE"/>');
+    expect(xml).not.toContain('w:multiLevelType="');
+    expect(xml.indexOf("<w:nsid")).toBeLessThan(
+      xml.indexOf("<w:multiLevelType"),
+    );
+    expect(xml.indexOf("<w:multiLevelType")).toBeLessThan(
+      xml.indexOf("<w:tmpl"),
+    );
+    expect(xml.indexOf("<w:tmpl")).toBeLessThan(xml.indexOf("<w:lvl"));
   });
 
   it("lets an explicit editor format change override the preserved source token", async () => {

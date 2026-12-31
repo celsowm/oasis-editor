@@ -81,6 +81,10 @@ export interface NumberingMaps {
     string,
     "singleLevel" | "multilevel" | "hybridMultilevel"
   >;
+  /** `w:abstractNum/w:nsid/@w:val` per abstract definition. */
+  abstractNsid: Map<string, string>;
+  /** `w:abstractNum/w:tmpl/@w:val` per abstract definition. */
+  abstractTmpl: Map<string, string>;
   /** Raw picture bullet definitions by `w:numPicBulletId`. */
   parsedPictureBullets: Map<string, ParsedPictureBullet>;
   /** Asset-resolved picture bullets, filled by the DOCX importer. */
@@ -328,6 +332,8 @@ export function parseNumbering(
     styleNumbering: new Map(),
     styleNumPrReferences: new Map(),
     abstractMultiLevelType: new Map(),
+    abstractNsid: new Map(),
+    abstractTmpl: new Map(),
     parsedPictureBullets: new Map(),
     pictureBullets: new Map(),
     seenInstances: new Set(),
@@ -368,6 +374,16 @@ export function parseNumbering(
     ) {
       maps.abstractMultiLevelType.set(abstractId, multiLevelType);
     }
+    const nsid = getAttributeValue(
+      getFirstChildByTagNameNS(abstractNum, WORD_NS, "nsid"),
+      "val",
+    );
+    if (nsid) maps.abstractNsid.set(abstractId, nsid);
+    const tmpl = getAttributeValue(
+      getFirstChildByTagNameNS(abstractNum, WORD_NS, "tmpl"),
+      "val",
+    );
+    if (tmpl) maps.abstractTmpl.set(abstractId, tmpl);
     const numStyleLink = getAttributeValue(
       getFirstChildByTagNameNS(abstractNum, WORD_NS, "numStyleLink"),
       "val",
@@ -645,6 +661,13 @@ function buildListForNumbering(
   const multiLevelType = resolvedAbstractId
     ? numberingMaps.abstractMultiLevelType.get(resolvedAbstractId)
     : undefined;
+  const metadataAbstractId = resolvedAbstractId ?? originalAbstractId;
+  const nsid = metadataAbstractId
+    ? numberingMaps.abstractNsid.get(metadataAbstractId)
+    : undefined;
+  const tmpl = metadataAbstractId
+    ? numberingMaps.abstractTmpl.get(metadataAbstractId)
+    : undefined;
   const restartAfterBreak = Boolean(
     (originalAbstractId &&
       numberingMaps.restartAfterBreak.has(originalAbstractId)) ||
@@ -758,6 +781,8 @@ function buildListForNumbering(
       : {}),
     ...(styleLinks?.styleLink ? { styleLink: styleLinks.styleLink } : {}),
     ...(multiLevelType ? { multiLevelType } : {}),
+    ...(nsid ? { nsid } : {}),
+    ...(tmpl ? { tmpl } : {}),
     abstractLevelStarts,
     levelRestartStarts,
     levelStartOverrides,

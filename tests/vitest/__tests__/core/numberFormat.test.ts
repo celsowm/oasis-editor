@@ -9,6 +9,7 @@ import {
   NUMBER_FORMAT_TOKENS,
   classifyNumberFormat,
   isDeterministicNumberFormat,
+  isKnownNumberFormat,
 } from "@/ooxml/word/numberFormat.js";
 
 const DETERMINISTIC: ReadonlyArray<[string, number, string]> = [
@@ -244,5 +245,64 @@ describe("field switch mapping", () => {
     expect(fieldSwitchToNumberFormat("ARABIC")).toBe("decimal");
     expect(numberFormatToFieldSwitch("decimal")).toBeUndefined();
     expect(fieldSwitchToNumberFormat("unknown")).toBeUndefined();
+  });
+});
+
+describe("ST_NumberFormat complete schema vocabulary", () => {
+  const NEW_CASES: ReadonlyArray<[string, number, string]> = [
+    ["japaneseLegal", 10, "壱拾"],
+    ["japaneseLegal", 1000, "壱阡"],
+    ["ideographLegalTraditional", 1, "壹"],
+    ["ideographLegalTraditional", 20, "貳拾"],
+    ["ideographZodiacTraditional", 1, "甲子"],
+    ["ideographZodiacTraditional", 11, "甲戌"],
+    ["ideographZodiacTraditional", 60, "癸亥"],
+    ["numberInDash", 3, "- 3 -"],
+    ["arabicAlpha", 1, "أ"],
+    ["arabicAlpha", 29, "أأ"],
+    ["arabicAbjad", 1, "أ"],
+    ["arabicAbjad", 2, "ب"],
+    ["hindiVowels", 1, "अ"],
+    ["hindiVowels", 3, "इ"],
+    ["hindiConsonants", 1, "क"],
+    ["hindiConsonants", 2, "ख"],
+    ["hindiNumbers", 123, "१२३"],
+    ["hindiCounting", 1, "एक"],
+    ["hindiCounting", 21, "इक्कीस"],
+    ["hindiCounting", 100, "एक सौ"],
+    ["hindiCounting", 1000, "एक हज़ार"],
+    ["hindiCounting", 100000, "एक लाख"],
+    ["bahtText", 2, "สองบาทถ้วน"],
+    ["dollarText", 2, "Two Dollars"],
+    ["custom", 7, "7"],
+  ];
+
+  it("recognises every pinned schema token without unknown fallback", () => {
+    for (const token of [
+      "japaneseLegal",
+      "ideographZodiacTraditional",
+      "ideographLegalTraditional",
+      "numberInDash",
+      "arabicAlpha",
+      "arabicAbjad",
+      "hindiVowels",
+      "hindiConsonants",
+      "hindiNumbers",
+      "hindiCounting",
+      "bahtText",
+      "dollarText",
+      "custom",
+    ]) {
+      expect(isKnownNumberFormat(token)).toBe(true);
+      expect(classifyNumberFormat(token)).not.toBe("unknown");
+    }
+  });
+
+  it.each(NEW_CASES)("%s of %i renders %s", (format, value, expected) => {
+    expect(formatNumberValue(value, format, "en-US")).toBe(expected);
+  });
+
+  it("keeps the full schema vocabulary unique and complete", () => {
+    expect(new Set(NUMBER_FORMAT_TOKENS).size).toBe(66);
   });
 });

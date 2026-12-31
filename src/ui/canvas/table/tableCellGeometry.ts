@@ -229,9 +229,18 @@ export function resolveTableLeftOffset(
   contentWidth: number,
 ): number {
   const align = table.style?.align;
-  if (align === "center" || align === "right") {
-    const slack = Math.max(0, contentWidth - tableWidth);
-    return align === "center" ? slack / 2 : slack;
+  if (align === "center") {
+    return Math.max(0, contentWidth - tableWidth) / 2;
+  }
+  if (table.style?.bidiVisual === true) {
+    // In a right-to-left table the logical start edge is the right margin:
+    // left/undefined alignment starts from the right and indents leftwards,
+    // while right alignment anchors at the logical end (left edge).
+    if (align === "right") return 0;
+    return contentWidth - tableWidth - resolveTableIndentLeft(table);
+  }
+  if (align === "right") {
+    return Math.max(0, contentWidth - tableWidth);
   }
   return resolveTableIndentLeft(table);
 }

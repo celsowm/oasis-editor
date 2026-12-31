@@ -18,15 +18,14 @@ export interface AutoFitColumn {
   max: number;
 }
 
-/** Apply single-cell constraints first, then grow only the columns covered by each span. */
-export function resolveAutoFitContentWidths(
+/** Measure per-column content constraints before sharing or fitting the grid. */
+export function measureAutoFitColumns(
   entries: readonly TableCellLayoutEntry[],
   count: number,
-  available: number,
   grid: readonly number[] | undefined,
   spacing: number,
   measure: (entry: TableCellLayoutEntry) => AutoFitColumn,
-): number[] {
+): AutoFitColumn[] {
   const columns = Array.from({ length: count }, () => ({ min: 1, max: 1 }));
   const ordered = [...entries].sort((a, b) => a.colSpan - b.colSpan);
   for (const entry of ordered) {
@@ -49,7 +48,83 @@ export function resolveAutoFitContentWidths(
       });
     }
   }
-  return distributeAutoFitWidths(columns, available);
+  return columns;
+}
+
+/** Apply single-cell constraints first, then grow only the columns covered by each span. */
+export function resolveAutoFitContentWidths(
+  entries: readonly TableCellLayoutEntry[],
+  count: number,
+  available: number,
+  grid: readonly number[] | undefined,
+  spacing: number,
+  measure: (entry: TableCellLayoutEntry) => AutoFitColumn,
+): number[] {
+  return distributeAutoFitWidths(
+    measureAutoFitColumns(entries, count, grid, spacing, measure),
+    available,
+  );
+}
+
+/**
+ * Word's non-automatic AutoFit pass: keep the preferred grid, but no column
+ * may fall below its longest unbreakable word. Donors above their own minimum
+ * give up space proportionally (or equally across percentage-sized columns).
+ */
+export function resolvePreferredAutoFitWidths(
+  columns: readonly AutoFitColumn[],
+  preferred: readonly number[],
+  available: number,
+  percentageCells = false,
+): number[] {
+  if (columns.length !== preferred.length || !(available > 0)) {
+    return [...preferred];
+  }
+  const widths = preferred.map((width, index) =>
+    Math.max(1, finiteOr(width, columns[index]!.min)),
+  );
+  const minimums = columns.map((column) =>
+    Math.max(1, finiteOr(column.min, 1)),
+  );
+  const short = widths.reduce(
+    (total, width, index) => total + Math.max(0, minimums[index]! - width),
+    0,
+  );
+  if (short < 0.01) return widths;
+  if (percentageCells) {
+    const rooms = widths
+      .map((width, index) => width - minimums[index]!)
+      .filter((room) => room > 0)
+      .sort((a, b) => a - b);
+    let remaining = short;
+    let share = 0;
+    for (let index = 0; index < rooms.length; index += 1) {
+      share = remaining / (rooms.length - index);
+      if (share <= rooms[index]!) break;
+      remaining -= rooms[index]!;
+    }
+    return widths.map((width, index) =>
+      width < minimums[index]!
+        ? minimums[index]!
+        : width - Math.min(width - minimums[index]!, share),
+    );
+  }
+  const total = sum(widths);
+  const room = total - sum(minimums);
+  const more = widths.reduce(
+    (value, width, index) => value + Math.max(0, width - minimums[index]!),
+    0,
+  );
+  const scale = more > 0 ? Math.min(1, Math.max(0, room / more)) : 0;
+  const fitted = widths.map(
+    (width, index) =>
+      minimums[index]! + Math.max(0, width - minimums[index]!) * scale,
+  );
+  const fittedTotal = sum(fitted);
+  const cap = Math.max(available, total);
+  return fittedTotal > cap
+    ? fitted.map((width) => (width * cap) / fittedTotal)
+    : fitted;
 }
 
 export function distributeAutoFitWidths(

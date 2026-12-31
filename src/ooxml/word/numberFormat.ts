@@ -36,6 +36,8 @@ export type NumberFormatToken =
   | "ideographZodiac"
   | "ideographZodiac2"
   | "ideographZodiac3"
+  | "ideographZodiacTraditional"
+  | "ideographLegalTraditional"
   | "aiueo"
   | "aiueoFullWidth"
   | "iroha"
@@ -44,11 +46,19 @@ export type NumberFormatToken =
   | "ganada"
   | "hebrew1"
   | "hebrew2"
+  | "numberInDash"
+  | "arabicAlpha"
+  | "arabicAbjad"
+  | "hindiVowels"
+  | "hindiConsonants"
+  | "hindiNumbers"
+  | "hindiCounting"
   | "russianLower"
   | "russianUpper"
   | "koreanDigital"
   | "koreanDigital2"
   | "japaneseCounting"
+  | "japaneseLegal"
   | "japaneseDigitalTenThousand"
   | "chineseCounting"
   | "chineseCountingThousand"
@@ -62,6 +72,9 @@ export type NumberFormatToken =
   | "thaiLetters"
   | "thaiNumbers"
   | "vietnameseCounting"
+  | "bahtText"
+  | "dollarText"
+  | "custom"
   | "bullet"
   | "none";
 
@@ -107,6 +120,8 @@ export const NUMBER_FORMAT_TOKENS: readonly NumberFormatToken[] = [
   "ideographZodiac",
   "ideographZodiac2",
   "ideographZodiac3",
+  "ideographZodiacTraditional",
+  "ideographLegalTraditional",
   "aiueo",
   "aiueoFullWidth",
   "iroha",
@@ -115,11 +130,19 @@ export const NUMBER_FORMAT_TOKENS: readonly NumberFormatToken[] = [
   "ganada",
   "hebrew1",
   "hebrew2",
+  "numberInDash",
+  "arabicAlpha",
+  "arabicAbjad",
+  "hindiVowels",
+  "hindiConsonants",
+  "hindiNumbers",
+  "hindiCounting",
   "russianLower",
   "russianUpper",
   "koreanDigital",
   "koreanDigital2",
   "japaneseCounting",
+  "japaneseLegal",
   "japaneseDigitalTenThousand",
   "chineseCounting",
   "chineseCountingThousand",
@@ -133,6 +156,9 @@ export const NUMBER_FORMAT_TOKENS: readonly NumberFormatToken[] = [
   "thaiLetters",
   "thaiNumbers",
   "vietnameseCounting",
+  "bahtText",
+  "dollarText",
+  "custom",
   "bullet",
   "none",
 ];
@@ -144,6 +170,8 @@ const DECIMAL = new Set<NumberFormatToken>([
   "decimalFullWidth",
   "decimalFullWidth2",
   "decimalHalfWidth",
+  "numberInDash",
+  "custom",
 ]);
 const ENCLOSED = new Set<NumberFormatToken>([
   "decimalEnclosedCircle",
@@ -154,7 +182,11 @@ const ENCLOSED = new Set<NumberFormatToken>([
 const ALPHABETIC = new Set<NumberFormatToken>(["lowerLetter", "upperLetter"]);
 const ROMAN = new Set<NumberFormatToken>(["lowerRoman", "upperRoman"]);
 const ORDINAL = new Set<NumberFormatToken>(["ordinal", "ordinalText"]);
-const CARDINAL = new Set<NumberFormatToken>(["cardinalText"]);
+const CARDINAL = new Set<NumberFormatToken>([
+  "cardinalText",
+  "bahtText",
+  "dollarText",
+]);
 const CHICAGO = new Set<NumberFormatToken>(["chicago"]);
 const HEX = new Set<NumberFormatToken>(["hex"]);
 const IDEOGRAPHIC = new Set<NumberFormatToken>([
@@ -165,6 +197,8 @@ const IDEOGRAPHIC = new Set<NumberFormatToken>([
   "ideographZodiac",
   "ideographZodiac2",
   "ideographZodiac3",
+  "ideographZodiacTraditional",
+  "ideographLegalTraditional",
 ]);
 const ALPHABETIC_SEQUENCE = new Set<NumberFormatToken>([
   "aiueo",
@@ -175,6 +209,10 @@ const ALPHABETIC_SEQUENCE = new Set<NumberFormatToken>([
   "ganada",
   "hebrew1",
   "hebrew2",
+  "arabicAlpha",
+  "arabicAbjad",
+  "hindiVowels",
+  "hindiConsonants",
   "russianLower",
   "russianUpper",
 ]);
@@ -182,10 +220,12 @@ const COUNTING = new Set<NumberFormatToken>([
   "koreanDigital",
   "koreanDigital2",
   "japaneseCounting",
+  "japaneseLegal",
   "japaneseDigitalTenThousand",
   "chineseCounting",
   "chineseCountingThousand",
   "chineseLegalSimplified",
+  "ideographLegalTraditional",
   "koreanCounting",
   "koreanLegal",
   "taiwaneseCounting",
@@ -195,6 +235,8 @@ const COUNTING = new Set<NumberFormatToken>([
   "thaiLetters",
   "thaiNumbers",
   "vietnameseCounting",
+  "hindiNumbers",
+  "hindiCounting",
 ]);
 
 export function isKnownNumberFormat(

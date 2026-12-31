@@ -222,6 +222,44 @@ describe("buildCanvasTableLayout", () => {
     expect(rightLayout.left).toBeCloseTo(100 + (contentWidth - tableWidth), 6);
   });
 
+  it("positions right-to-left tables from the right margin and mirrors indentation", () => {
+    const make = (align?: "left" | "center" | "right", indentLeft?: number) => {
+      const row = createEditorTableRow([
+        createEditorTableCell([createEditorParagraph("A")]),
+        createEditorTableCell([createEditorParagraph("B")]),
+      ]);
+      const table = createEditorTable([row], [80, 80]);
+      table.style = {
+        width: 120,
+        bidiVisual: true,
+        ...(align ? { align } : {}),
+        ...(indentLeft !== undefined ? { indentLeft } : {}),
+      };
+      return table;
+    };
+    const layoutOf = (table: ReturnType<typeof make>) =>
+      buildCanvasTableLayout({
+        table,
+        state: createEditorStateFromDocument(createEditorDocument([table])),
+        pageIndex: 0,
+        originX: 100,
+        originY: 0,
+        contentWidth: 624,
+        estimatedHeight: 20,
+      });
+
+    expect(layoutOf(make()).left).toBeCloseTo(100 + 624 - 160, 5);
+    expect(layoutOf(make(undefined, 20)).left).toBeCloseTo(
+      100 + 624 - 160 - 20 * (96 / 72),
+      5,
+    );
+    expect(layoutOf(make("right")).left).toBeCloseTo(100, 5);
+    expect(layoutOf(make("center")).left).toBeCloseTo(
+      100 + (624 - 160) / 2,
+      5,
+    );
+  });
+
   it("does not shift a full-width table even when aligned center", () => {
     const row = createEditorTableRow([
       createEditorTableCell([createEditorParagraph("A")]),

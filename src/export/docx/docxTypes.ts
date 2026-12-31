@@ -48,6 +48,8 @@ export interface NumberingDefinition {
   abstractNumId: number;
   numId: number;
   multiLevelType?: "singleLevel" | "multilevel" | "hybridMultilevel";
+  nsid?: string;
+  tmpl?: string;
   restartAfterBreak?: boolean;
   levels: NumberingLevelDefinition[];
 }
