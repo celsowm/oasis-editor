@@ -612,6 +612,7 @@ async function buildDocx(
     document.settings?.linkStyles !== undefined ||
     document.settings?.themeFontLang !== undefined ||
     document.settings?.clrSchemeMapping !== undefined ||
+    document.settings?.math !== undefined ||
     document.footnotes?.settings !== undefined ||
     document.endnotes?.settings !== undefined ||
     (document.documentVariables !== undefined &&
@@ -847,6 +848,7 @@ async function buildDocx(
         document.settings?.themeFontLang,
         document.settings?.clrSchemeMapping,
         document.settings?.zoomFitMode,
+        document.settings?.math,
       ),
     );
     if (document.settings?.attachedTemplate) {

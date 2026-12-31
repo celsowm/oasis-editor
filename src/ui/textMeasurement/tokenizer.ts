@@ -1,5 +1,6 @@
 import type {
   EditorLayoutFragment,
+  EditorMathSettings,
   EditorNamedStyle,
   EditorParagraphNode,
   EditorParagraphStyle,
@@ -79,6 +80,7 @@ export function buildMeasuredChars(
   fragments: EditorLayoutFragment[],
   styles: Record<string, EditorNamedStyle> | undefined,
   paragraphStyle = resolveEffectiveParagraphStyle(paragraph.style, styles),
+  mathOptions: { mathSettings?: EditorMathSettings; maxWidth?: number } = {},
 ): MeasuredChar[] {
   const measured: MeasuredChar[] = [];
   const rubyGroups = new Map<string, MeasuredChar[]>();
@@ -162,7 +164,11 @@ export function buildMeasuredChars(
         objectHeight = fragment.nativeSmartArt.height;
       } else if (char.char === "\uFFFC" && fragment.math) {
         const fontSize = effectiveStyles.fontSize ?? fallbackFontSize;
-        const metrics = measureMathExpression(fragment.math, fontSize);
+        const metrics = measureMathExpression(
+          fragment.math,
+          fontSize,
+          mathOptions,
+        );
         width = Math.max(fontSize, metrics.width);
         objectHeight = metrics.height;
       } else {

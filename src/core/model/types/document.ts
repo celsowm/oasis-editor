@@ -418,6 +418,8 @@ export interface EditorDocument {
      * Not re-emitted; source-backed export keeps the original `w:compat`.
      */
     compatibilityMode?: number;
+    /** Document-wide equation options from `m:mathPr`. */
+    math?: import("./math.js").EditorMathSettings;
   };
   /**
    * Original OPC package snapshot for an imported DOCX. The object is shared

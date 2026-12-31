@@ -509,6 +509,8 @@ export async function drawFragmentText(
       baselineY: originY + line.top + line.height * TEXT_BASELINE_RATIO,
       fontSizePx: ptToPx(textStyleToFontSizePt(styles)),
       color: styles.color ?? "#000000",
+      mathSettings: document.settings?.math,
+      maxWidth: line.availableWidth,
     });
     return;
   }

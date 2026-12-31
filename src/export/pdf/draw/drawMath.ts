@@ -1,4 +1,4 @@
-import type { EditorMathExpression } from "@/core/model.js";
+import type { EditorMathExpression, EditorMathSettings } from "@/core/model.js";
 import { layoutMathExpression } from "@/core/math/mathLayout.js";
 import type { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import type { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
@@ -15,6 +15,8 @@ export interface DrawMathOptions {
   baselineY: number;
   fontSizePx: number;
   color: string;
+  mathSettings?: EditorMathSettings;
+  maxWidth?: number;
 }
 
 /** PDF backend for the same MathLayout ops the Canvas painter consumes. */
@@ -28,18 +30,37 @@ export function drawMathExpressionToPdf(options: DrawMathOptions): void {
     baselineY,
     fontSizePx,
     color,
+    mathSettings,
+    maxWidth,
   } = options;
   const layout = layoutMathExpression(expression, {
     fontSize: fontSizePx,
+    mathSettings,
+    maxWidth,
     ...mathFontLayoutDefaults(),
   });
-  const face = fonts.resolveFontFace({
-    fontFamily: "Cambria Math",
-    bold: false,
-    italic: false,
-  });
+  const faces = new Map<
+    string,
+    ReturnType<PdfFontRegistry["resolveFontFace"]>
+  >();
+  const faceFor = (
+    family: string | undefined,
+  ): ReturnType<PdfFontRegistry["resolveFontFace"]> => {
+    const key = family ?? "Cambria Math";
+    let face = faces.get(key);
+    if (!face) {
+      face = fonts.resolveFontFace({
+        fontFamily: key,
+        bold: false,
+        italic: false,
+      });
+      faces.set(key, face);
+    }
+    return face;
+  };
   for (const op of layout.ops) {
     if (op.kind === "glyph") {
+      const face = faceFor(op.style?.fontFamily);
       writer.drawText(pageIndex, {
         x: pxToPt(x + op.x),
         // Layout offsets grow downward; PDF baseline coordinates grow upward.

@@ -28,6 +28,7 @@ import {
 import { accentLayout, barLayout, boxLayout } from "./mathDecorationLayout.js";
 import { delimiterLayout } from "./mathDelimiterLayout.js";
 import { stackedGridLayout, equationArrayLayout } from "./mathGridLayout.js";
+import { PX_PER_POINT } from "@/core/units.js";
 
 export type {
   MathLayoutBox,
@@ -72,19 +73,17 @@ function layoutNode(
         node.kind === "text" && node.style?.fontSize
           ? node.style.fontSize
           : fontSize;
+      const baseStyle = node.kind === "text" ? node.style : undefined;
+      const mathFont = options.mathSettings?.mathFont;
+      const glyphStyle =
+        mathFont && !baseStyle?.fontFamily
+          ? { ...(baseStyle ?? {}), fontFamily: mathFont }
+          : baseStyle;
       return box(
         advance(text, { ...options, fontSize: runSize }),
         runSize,
         runSize * 0.8,
-        [
-          glyph(
-            text,
-            0,
-            0,
-            runSize,
-            node.kind === "text" ? node.style : undefined,
-          ),
-        ],
+        [glyph(text, 0, 0, runSize, glyphStyle)],
       );
     }
     case "group":
@@ -134,6 +133,142 @@ function layoutNode(
   }
 }
 
+const MATH_BINARY_OPERATORS = new Set([
+  "+",
+  "-",
+  "−",
+  "=",
+  "<",
+  ">",
+  "≤",
+  "≥",
+  "≠",
+  "≈",
+  "×",
+  "÷",
+  "±",
+  "∓",
+  "⋅",
+  "∗",
+  "·",
+]);
+
+function mathOperatorToken(node: EditorMathNode): string | undefined {
+  if (node.kind !== "text") return undefined;
+  const trimmed = node.value.trim();
+  return MATH_BINARY_OPERATORS.has(trimmed) ? trimmed : undefined;
+}
+
+function splitMathWrapSegments(
+  nodes: readonly EditorMathNode[],
+  settings: NonNullable<MathLayoutOptions["mathSettings"]>,
+): EditorMathNode[][] {
+  const mode = settings.brkBin ?? "before";
+  const segments: EditorMathNode[][] = [];
+  let current: EditorMathNode[] = [];
+  const flush = (): void => {
+    if (current.length > 0) {
+      segments.push(current);
+      current = [];
+    }
+  };
+  for (const node of nodes) {
+    const operator = mathOperatorToken(node);
+    if (operator && mode === "before" && current.length > 0) {
+      flush();
+      current.push(node);
+      continue;
+    }
+    current.push(node);
+    if (operator && mode === "after") {
+      flush();
+      continue;
+    }
+    if (operator && mode === "repeat") {
+      flush();
+      const pair =
+        operator === "-" || operator === "−"
+          ? (settings.brkBinSub ?? "--")
+          : operator + operator;
+      const start = pair[1] ?? operator;
+      if (node.kind === "text") {
+        current.push({ ...node, value: start });
+      }
+    }
+  }
+  flush();
+  return segments;
+}
+
+function layoutWrappedMathNodes(
+  nodes: readonly EditorMathNode[],
+  options: MathLayoutOptions,
+  maxWidth: number,
+): MathLayoutBox | undefined {
+  const settings = options.mathSettings ?? {};
+  const segments = splitMathWrapSegments(nodes, settings);
+  if (segments.length < 2) return undefined;
+  const boxes = segments.map((segment) => layoutMathNodes(segment, options));
+  const totalWidth = boxes.reduce((sum, item) => sum + item.width, 0);
+  if (totalWidth <= maxWidth) return undefined;
+
+  const wrapIndentPx = (settings.wrapIndent ?? 72) * PX_PER_POINT;
+  const wrapRight = settings.wrapRight === true;
+  const lines: Array<{ boxes: MathLayoutBox[]; width: number }> = [];
+  let currentLine: MathLayoutBox[] = [];
+  let currentWidth = 0;
+  let currentLimit = maxWidth;
+  for (const item of boxes) {
+    if (
+      currentLine.length > 0 &&
+      currentWidth + item.width > currentLimit + 0.01
+    ) {
+      lines.push({ boxes: currentLine, width: currentWidth });
+      currentLine = [];
+      currentWidth = 0;
+      currentLimit = wrapRight
+        ? maxWidth
+        : Math.max(1, maxWidth - wrapIndentPx);
+    }
+    currentLine.push(item);
+    currentWidth += item.width;
+  }
+  if (currentLine.length > 0) {
+    lines.push({ boxes: currentLine, width: currentWidth });
+  }
+  if (lines.length < 2) return undefined;
+  const lineAdvance = Math.max(options.fontSize * 1.2, options.fontSize);
+  const ops: MathLayoutOp[] = [];
+  let baseline = 0;
+  let maxExtent = 0;
+  let lastLineHeight = lineAdvance;
+  for (const [lineIndex, line] of lines.entries()) {
+    const lineHeight = Math.max(
+      lineAdvance,
+      ...line.boxes.map((item) => item.height),
+    );
+    const offsetX =
+      lineIndex === 0
+        ? 0
+        : wrapRight
+          ? Math.max(0, maxWidth - line.width)
+          : wrapIndentPx;
+    let x = offsetX;
+    for (const item of line.boxes) {
+      ops.push(...place(item, x, baseline));
+      x += item.width;
+    }
+    maxExtent = Math.max(maxExtent, x);
+    lastLineHeight = lineHeight;
+    if (lineIndex < lines.length - 1) {
+      baseline += lineHeight;
+    }
+  }
+  const height = baseline + lastLineHeight;
+  const width = wrapRight ? Math.max(maxWidth, maxExtent) : maxExtent;
+  return box(width, height, height * 0.8, ops);
+}
+
 export function layoutMathExpression(
   expression: EditorMathExpression,
   options: MathLayoutOptions,
@@ -152,6 +287,19 @@ export function layoutMathExpression(
     }
     const height = Math.max(0, y - gap);
     return box(width, height, height / 2, ops);
+  }
+  if (
+    expression.display &&
+    options.maxWidth !== undefined &&
+    Number.isFinite(options.maxWidth) &&
+    options.maxWidth > 0
+  ) {
+    const wrapped = layoutWrappedMathNodes(
+      expression.children,
+      options,
+      options.maxWidth,
+    );
+    if (wrapped) return wrapped;
   }
   return layoutMathNodes(expression.children, options);
 }

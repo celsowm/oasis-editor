@@ -1,9 +1,17 @@
-import type { EditorMathNode, EditorMathStyle } from "@/core/model.js";
+import type {
+  EditorMathNode,
+  EditorMathSettings,
+  EditorMathStyle,
+} from "@/core/model.js";
 import type { MathConstants } from "./mathConstants.js";
 import type { MathTable } from "./mathTable.js";
 
 export interface MathLayoutOptions {
   fontSize: number;
+  /** Document-wide `m:mathPr` options for display-equation wrapping. */
+  mathSettings?: EditorMathSettings;
+  /** Available line width in px; display equations wrap at binary operators. */
+  maxWidth?: number;
   /** Overridable deterministic advance; the default matches existing math metrics. */
   advanceWidth?: (text: string, fontSize: number) => number;
   /** Overrides for the deterministic MATH constants. */

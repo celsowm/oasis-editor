@@ -9,6 +9,7 @@ import type {
   EditorLayoutLine,
   EditorLayoutParagraph,
   EditorDocument,
+  EditorMathSettings,
   EditorNamedStyle,
   EditorPageSettings,
   EditorParagraphNode,
@@ -68,6 +69,8 @@ export interface LayoutProjectionContext {
   >;
   /** `w:mirrorMargins`: even pages mirror the left/right margins. */
   mirrorMargins?: boolean;
+  /** Document-wide equation options from `m:mathPr`. */
+  mathSettings?: EditorMathSettings;
 }
 
 export const EMPTY_PROJECTION_CONTEXT: LayoutProjectionContext = {
@@ -100,6 +103,7 @@ export function createDocumentProjectionContext(
   if (settings?.doNotUseHTMLParagraphAutoSpacing)
     context.sumParagraphSpacing = true;
   if (settings?.mirrorMargins) context.mirrorMargins = true;
+  if (settings?.math) context.mathSettings = settings.math;
   return context;
 }
 
@@ -418,6 +422,7 @@ export function projectParagraphLayout(
         contentWidth,
         defaultTabStop,
         hyphenation: context.hyphenation,
+        mathSettings: context.mathSettings,
         justifySpaceShrink: context.justifySpaceShrink,
         expandSoftBreaks: context.expandSoftBreaks,
       });
@@ -529,6 +534,7 @@ export function projectParagraphLayoutWithExclusions(
     expandSoftBreaks: context.expandSoftBreaks,
     justifySpaceShrink: context.justifySpaceShrink,
     hyphenation: context.hyphenation,
+    mathSettings: context.mathSettings,
   });
   const fragmentsByLine = sliceFragmentsToRanges(
     preliminary.fragments,

@@ -21,6 +21,7 @@ import type {
   EditorFootnoteRestart,
   EditorFootnoteSettings,
   EditorEndnoteSettings,
+  EditorMathSettings,
   EditorNotePosition,
 } from "@/core/model.js";
 
@@ -61,6 +62,7 @@ export interface DocxSettings {
   compatibilityMode?: number;
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
+  math?: EditorMathSettings;
 }
 
 const NOTE_NUMBER_FORMATS: Record<string, EditorFootnoteNumberFormat> = {
@@ -143,6 +145,104 @@ function getRelationshipIdAttribute(element: XmlElement): string | undefined {
     }
   }
   return element.getAttribute("r:id") || undefined;
+}
+
+const MATH_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+
+function mathValue(
+  element: XmlElement | null,
+  localName: string,
+): string | null {
+  const child = getFirstChildByTagNameNS(element, MATH_NS, localName);
+  if (!child) return null;
+  return (
+    child.getAttributeNS(MATH_NS, "val") ??
+    child.getAttribute("m:val") ??
+    child.getAttribute("val")
+  );
+}
+
+function mathOnOff(
+  element: XmlElement | null,
+  localName: string,
+): boolean | undefined {
+  const child = getFirstChildByTagNameNS(element, MATH_NS, localName);
+  if (!child) return undefined;
+  const raw = (
+    child.getAttributeNS(MATH_NS, "val") ??
+    child.getAttribute("m:val") ??
+    child.getAttribute("val") ??
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  return !(raw === "0" || raw === "false" || raw === "off");
+}
+
+function mathMeasurePoints(value: string | null): number | undefined {
+  if (value === null || value.trim() === "") return undefined;
+  const trimmed = value.trim();
+  const percent = trimmed.endsWith("%");
+  const amount = Number.parseFloat(percent ? trimmed.slice(0, -1) : trimmed);
+  if (!Number.isFinite(amount)) return undefined;
+  if (percent) return (amount / 100) * 72;
+  return amount / 20;
+}
+
+function parseMathSettings(
+  settings: XmlElement,
+): EditorMathSettings | undefined {
+  const mathPr = getFirstChildByTagNameNS(settings, MATH_NS, "mathPr");
+  if (!mathPr) return undefined;
+  const result: EditorMathSettings = {};
+  const mathFont = mathValue(mathPr, "mathFont");
+  if (mathFont?.trim()) result.mathFont = mathFont.trim();
+  const brkBin = mathValue(mathPr, "brkBin")?.trim();
+  if (brkBin === "before" || brkBin === "after" || brkBin === "repeat") {
+    result.brkBin = brkBin;
+  }
+  const brkBinSub = mathValue(mathPr, "brkBinSub")?.trim();
+  if (brkBinSub === "--" || brkBinSub === "-+" || brkBinSub === "+-") {
+    result.brkBinSub = brkBinSub;
+  }
+  const smallFrac = mathOnOff(mathPr, "smallFrac");
+  if (smallFrac !== undefined) result.smallFrac = smallFrac;
+  const dispDef = mathOnOff(mathPr, "dispDef");
+  if (dispDef !== undefined) result.dispDef = dispDef;
+  const defJc = mathValue(mathPr, "defJc")?.trim();
+  if (
+    defJc === "centerGroup" ||
+    defJc === "center" ||
+    defJc === "left" ||
+    defJc === "right"
+  ) {
+    result.defJc = defJc;
+  }
+  for (const key of [
+    "lMargin",
+    "rMargin",
+    "preSp",
+    "postSp",
+    "interSp",
+    "intraSp",
+    "wrapIndent",
+  ] as const) {
+    const value = mathMeasurePoints(mathValue(mathPr, key));
+    if (value === undefined) continue;
+    if (key === "wrapIndent")
+      result.wrapIndent = Math.min(1584, Math.max(0, value));
+    else result[key] = value;
+  }
+  const wrapRight = mathOnOff(mathPr, "wrapRight");
+  if (wrapRight !== undefined) {
+    result.wrapRight = wrapRight;
+    if (wrapRight) result.wrapIndent = undefined;
+  }
+  const intLim = mathValue(mathPr, "intLim")?.trim();
+  if (intLim === "subSup" || intLim === "undOvr") result.intLim = intLim;
+  const naryLim = mathValue(mathPr, "naryLim")?.trim();
+  if (naryLim === "subSup" || naryLim === "undOvr") result.naryLim = naryLim;
+  return Object.keys(result).length > 0 ? result : undefined;
 }
 
 export function parseSettings(
@@ -418,6 +518,10 @@ export function parseSettings(
       const mode = Number.parseInt(getAttributeValue(setting, "val") ?? "", 10);
       if (Number.isFinite(mode) && mode > 0) settings.compatibilityMode = mode;
     }
+  }
+  if (doc.documentElement) {
+    const math = parseMathSettings(doc.documentElement);
+    if (math) settings.math = math;
   }
   return settings;
 }

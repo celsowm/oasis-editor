@@ -2,6 +2,7 @@ import type {
   EditorLayoutLine,
   EditorNamedStyle,
   EditorParagraphNode,
+  EditorParagraphStyle,
 } from "@/core/model.js";
 import { resolveEffectiveParagraphStyle } from "@/core/model.js";
 import { getAvailableWidth } from "@/core/geometry/indentation.js";
@@ -202,6 +203,7 @@ export function applyParagraphAlignment(
   charByOffset: Map<number, string>,
   shrinkSpaces = false,
   expandSoftBreaks = false,
+  alignOverride?: EditorParagraphStyle["align"],
 ): EditorLayoutLine[] {
   if (lines.length === 0) {
     return lines;
@@ -210,7 +212,7 @@ export function applyParagraphAlignment(
     paragraph.style,
     styles,
   );
-  let align = paragraphStyle.align ?? "left";
+  let align = alignOverride ?? paragraphStyle.align ?? "left";
   if (align === "start") align = paragraphStyle.bidi ? "right" : "left";
   if (align === "end") align = paragraphStyle.bidi ? "left" : "right";
   if (align === "left") {

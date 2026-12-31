@@ -1,6 +1,7 @@
 import type {
   EditorLayoutLine,
   EditorLayoutFragment,
+  EditorMathSettings,
   EditorNamedStyle,
   EditorParagraphNode,
   EditorTextStyle,
@@ -45,6 +46,8 @@ export interface TextMeasureOptions {
   defaultTabStop?: number;
   exclusions?: FloatingExclusionRect[];
   hyphenation?: HyphenationLayoutOptions;
+  /** Document-wide equation options from `m:mathPr`. */
+  mathSettings?: EditorMathSettings;
   /**
    * Word 2013+ (compatibility mode 15): a justified line may shrink its spaces
    * by up to 20% to fit more text (never on lines with tabs).

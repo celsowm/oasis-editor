@@ -33,8 +33,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 21 | 5 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
-| [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 253 | 27 | 27 | 1 | 0 | **308** |
+| [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
+| **Total** | 254 | 26 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -451,7 +451,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Equation arrays | `m:eqArr` and alignment points | Yes | Supports multi-row arrays with `&` column splits, per-column justification metadata, `m:eqArrPr` alignment and spacing properties, and custom equation-number text after `#` with layout and DOCX round-trip. |
 | Other math structures | `m:func`, `m:groupChr`, `m:box`, `m:borderBox` and `m:phant` | Yes | Supports structured `m:func` names and arguments, `m:groupChr`, `m:box`, `m:borderBox` with diagonal strikes, and `m:phant` show and zero-dimension options through layout, painting, editing, linear and accessible representations. |
 | Manual equation breaks | `m:brk` and wrapping behavior | Preserve only | Source equation XML can survive. Manual math breaks have no verified semantic layout path. |
-| Equation settings | `m:mathPr`, font selection, justification and wrapping options | Partial | Uses selected equation properties and font metrics. Complete settings-part wrapping behavior is missing. |
+| Equation settings | `m:mathPr`, font selection, justification and wrapping options | Yes | Imports and exports `m:mathPr` font, binary-break, wrap indent/right, justification, spacing and limit options; applies the configured math font and default display justification; and wraps overflowing display equations at binary operators with `brkBin`/`brkBinSub`, indent or right alignment consistently across canvas and PDF. |
 | Equation paragraph alignment | `m:oMathParaPr` and `m:jc` | Yes | Applies display alignment in paragraph layout and supports multiple `m:oMath` children per display paragraph with vertical stacking and DOCX round-trip. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/math.rs) · [math.ts](../src/import/docx/math.ts) · [ooxml-math-font-execution.md](ooxml-math-font-execution.md)

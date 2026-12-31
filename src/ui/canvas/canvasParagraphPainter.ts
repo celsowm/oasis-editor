@@ -641,6 +641,10 @@ export function drawParagraph(
             baselineY + renderMetrics.baselineOffset,
             fontSize,
             styles.color ?? "#000000",
+            {
+              mathSettings: state.document.settings?.math,
+              maxWidth: line.availableWidth,
+            },
           );
         }
       } else if (fragment.image && !fragment.image.floating) {

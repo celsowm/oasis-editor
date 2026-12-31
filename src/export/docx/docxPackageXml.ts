@@ -6,7 +6,11 @@ import {
   type CommentMetadataKind,
   type CommentMetadataParts,
 } from "@/ooxml/word/commentMetadataParts.js";
-import type { EditorFontInfo, EditorFootnoteSettings } from "@/core/model.js";
+import type {
+  EditorFontInfo,
+  EditorFootnoteSettings,
+  EditorMathSettings,
+} from "@/core/model.js";
 import {
   isExportableZoomPercent,
   type EditorZoomFitMode,
@@ -326,6 +330,38 @@ export function buildSettingsRelationshipsXml(
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}"><Relationship Id="${ATTACHED_TEMPLATE_RELATIONSHIP_ID}" Type="${OFFICE_REL_NS}/attachedTemplate" Target="${escapeXml(attachedTemplate)}" TargetMode="External"/></Relationships>`;
 }
 
+function serializeMathSettings(math: EditorMathSettings): string {
+  const parts: string[] = [];
+  const val = (name: string, value: string): string =>
+    `<m:${name} m:val="${escapeXml(value)}"/>`;
+  if (math.mathFont) parts.push(val("mathFont", math.mathFont));
+  if (math.brkBin) parts.push(val("brkBin", math.brkBin));
+  if (math.brkBinSub) parts.push(val("brkBinSub", math.brkBinSub));
+  if (math.smallFrac !== undefined)
+    parts.push(val("smallFrac", math.smallFrac ? "1" : "0"));
+  if (math.dispDef !== undefined)
+    parts.push(val("dispDef", math.dispDef ? "1" : "0"));
+  const measure = (name: string, value: number | undefined): void => {
+    if (value === undefined || !Number.isFinite(value)) return;
+    parts.push(val(name, String(Math.round(value * 20))));
+  };
+  measure("lMargin", math.lMargin);
+  measure("rMargin", math.rMargin);
+  if (math.defJc) parts.push(val("defJc", math.defJc));
+  measure("preSp", math.preSp);
+  measure("postSp", math.postSp);
+  measure("interSp", math.interSp);
+  measure("intraSp", math.intraSp);
+  if (math.wrapRight) {
+    parts.push("<m:wrapRight/>");
+  } else {
+    measure("wrapIndent", math.wrapIndent);
+  }
+  if (math.intLim) parts.push(val("intLim", math.intLim));
+  if (math.naryLim) parts.push(val("naryLim", math.naryLim));
+  return parts.length > 0 ? `<m:mathPr>${parts.join("")}</m:mathPr>` : "";
+}
+
 export function buildSettingsXml(
   hasEvenAndOddHeaders: boolean,
   defaultTabStop?: number,
@@ -355,6 +391,7 @@ export function buildSettingsXml(
   themeFontLang?: { val?: string; eastAsia?: string; bidi?: string },
   clrSchemeMapping?: Record<string, string>,
   zoomFitMode?: EditorZoomFitMode,
+  math?: EditorMathSettings,
 ): string {
   const parts: string[] = [];
   const zoomAttrs: string[] = [];
@@ -477,7 +514,12 @@ export function buildSettingsXml(
   if (listSeparator) {
     parts.push(`<w:listSeparator w:val="${escapeXml(listSeparator)}"/>`);
   }
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}">${parts.join("")}</w:settings>`;
+  const mathXml = math ? serializeMathSettings(math) : "";
+  if (mathXml) parts.push(mathXml);
+  const mathNamespace = mathXml
+    ? ' xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
+    : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}"${mathNamespace}>${parts.join("")}</w:settings>`;
 }
 
 export function buildPartRelationshipsXml(

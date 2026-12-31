@@ -171,7 +171,10 @@ export function composeMeasuredParagraphLines(
         run.kind === "math" || (run.kind === "text" && run.text.trim() === ""),
     )
   ) {
-    const alignment = displayMath[0]!.math.displayAlignment ?? "centerGroup";
+    const alignment =
+      displayMath[0]!.math.displayAlignment ??
+      options.mathSettings?.defJc ??
+      "centerGroup";
     effectiveParagraphStyle.align =
       alignment === "left"
         ? "left"
@@ -185,16 +188,17 @@ export function composeMeasuredParagraphLines(
   const shrinkSpaces =
     options.justifySpaceShrink === true &&
     effectiveParagraphStyle.align === "justify";
+  const width =
+    contentWidth === undefined
+      ? Math.max(MIN_CONTENT_WIDTH, DEFAULT_CONTENT_WIDTH)
+      : Math.max(1, contentWidth);
   const measuredChars = buildMeasuredChars(
     paragraph,
     fragments,
     styles,
     effectiveParagraphStyle,
+    { mathSettings: options.mathSettings, maxWidth: width },
   );
-  const width =
-    contentWidth === undefined
-      ? Math.max(MIN_CONTENT_WIDTH, DEFAULT_CONTENT_WIDTH)
-      : Math.max(1, contentWidth);
 
   const tabLayout = prepareTabLayout(
     effectiveParagraphStyle.tabs ?? [],
@@ -746,5 +750,6 @@ export function composeMeasuredParagraphLines(
     charByOffset,
     shrinkSpaces,
     options.expandSoftBreaks,
+    effectiveParagraphStyle.align,
   );
 }

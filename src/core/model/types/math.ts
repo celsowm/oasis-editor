@@ -213,6 +213,30 @@ export interface EditorMathStyle {
     "roman" | "script" | "fraktur" | "doubleStruck" | "sansSerif" | "monospace";
 }
 
+/** Document-wide equation options (`m:mathPr` in settings.xml). */
+export interface EditorMathSettings {
+  mathFont?: string;
+  brkBin?: "before" | "after" | "repeat";
+  brkBinSub?: "--" | "-+" | "+-";
+  smallFrac?: boolean;
+  dispDef?: boolean;
+  /** Display-equation default justification. */
+  defJc?: "centerGroup" | "center" | "left" | "right";
+  /** Margins/spacing in points. */
+  lMargin?: number;
+  rMargin?: number;
+  preSp?: number;
+  postSp?: number;
+  interSp?: number;
+  intraSp?: number;
+  /** Continuation-line indent in points (`m:wrapIndent`). */
+  wrapIndent?: number;
+  /** Align continuation lines right instead of indenting. */
+  wrapRight?: boolean;
+  intLim?: "subSup" | "undOvr";
+  naryLim?: "subSup" | "undOvr";
+}
+
 export interface EditorMathExpression {
   version: 1;
   children: EditorMathNode[];

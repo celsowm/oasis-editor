@@ -1,4 +1,8 @@
-import type { EditorMathExpression, EditorMathNode } from "@/core/model.js";
+import type {
+  EditorMathExpression,
+  EditorMathNode,
+  EditorMathSettings,
+} from "@/core/model.js";
 import { serializeLinearMath } from "@/core/math/linear.js";
 import { layoutMathExpression } from "@/core/math/mathLayout.js";
 
@@ -11,11 +15,21 @@ export interface MathMeasure {
   height: number;
 }
 
+export interface MathPaintOptions {
+  mathSettings?: EditorMathSettings;
+  maxWidth?: number;
+}
+
 export function measureMathExpression(
   expression: EditorMathExpression,
   fontSize: number,
+  options: MathPaintOptions = {},
 ): MathMeasure {
-  const layout = layoutMathExpression(expression, { fontSize });
+  const layout = layoutMathExpression(expression, {
+    fontSize,
+    mathSettings: options.mathSettings,
+    maxWidth: options.maxWidth,
+  });
   return { width: layout.width, height: layout.height };
 }
 
@@ -27,8 +41,13 @@ export function drawMathExpression(
   baseline: number,
   fontSize: number,
   color: string,
+  options: MathPaintOptions = {},
 ): void {
-  const layout = layoutMathExpression(expression, { fontSize });
+  const layout = layoutMathExpression(expression, {
+    fontSize,
+    mathSettings: options.mathSettings,
+    maxWidth: options.maxWidth,
+  });
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = color;

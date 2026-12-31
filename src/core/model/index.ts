@@ -136,6 +136,7 @@ export type {
   EditorMathRaw,
   EditorMathStyle,
   EditorMathExpression,
+  EditorMathSettings,
 } from "./types/math.js";
 export {
   EMPTY_EDITOR_MATH_EXPRESSION,
