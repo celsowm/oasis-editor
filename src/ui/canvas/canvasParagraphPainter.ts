@@ -35,6 +35,7 @@ import {
   getAlignedListLabelInset,
   getListLabelInset,
   getListSuffixGapPx,
+  mirrorParagraphForPage,
 } from "@/core/geometry/indentation.js";
 import {
   applyCanvasTextFeatureHints,
@@ -352,7 +353,10 @@ export function drawParagraph(
       ctx.fillStyle = prefixFillStyle;
       const first = line.slots[0];
       const gap = ctx.measureText(`${listPrefix} `).width;
-      const labelInset = getListLabelInset(paragraph, state.document.styles);
+      const labelInset = getListLabelInset(
+        mirrorParagraphForPage(paragraph, state.document.styles, pageIndex),
+        state.document.styles,
+      );
       const labelWidth = ctx.measureText(listPrefix).width;
       const suffixGap = getListSuffixGapPx(
         paragraph,

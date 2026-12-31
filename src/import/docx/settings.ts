@@ -48,6 +48,8 @@ export interface DocxSettings {
   gutterAtTop?: boolean;
   attachedTemplate?: string;
   linkStyles?: boolean;
+  /** Raw `w:clrSchemeMapping` overrides (attribute local name → scheme token). */
+  clrSchemeMapping?: Record<string, string>;
   compatibilityMode?: number;
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
@@ -250,6 +252,26 @@ export function parseSettings(
     : undefined;
   if (linkStyles !== undefined) {
     settings.linkStyles = linkStyles;
+  }
+  const clrSchemeMapping = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "clrSchemeMapping",
+  );
+  if (clrSchemeMapping) {
+    const mapping: Record<string, string> = {};
+    for (
+      let index = 0;
+      index < clrSchemeMapping.attributes.length;
+      index += 1
+    ) {
+      const attribute = clrSchemeMapping.attributes.item(index);
+      if (!attribute) continue;
+      const name = attribute.localName ?? attribute.name.replace(/^w:/, "");
+      const value = attribute.value?.trim();
+      if (value && name !== "xmlns") mapping[name] = value;
+    }
+    if (Object.keys(mapping).length > 0) settings.clrSchemeMapping = mapping;
   }
   const doNotHyphenateCaps = getFirstChildByTagNameNS(
     doc.documentElement,

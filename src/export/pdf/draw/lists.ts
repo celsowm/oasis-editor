@@ -18,6 +18,7 @@ import {
   getAlignedListLabelInset,
   getListLabelInset,
   getListSuffixGapPx,
+  mirrorParagraphForPage,
 } from "@/core/geometry/indentation.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 
@@ -43,6 +44,11 @@ export async function drawListPrefix(
   ) {
     return;
   }
+  const pageParagraph = mirrorParagraphForPage(
+    paragraph,
+    document.styles,
+    pageIndex,
+  );
   const prefix = resolveListLabel(paragraph, listOrdinals);
   const firstSlot = line.slots[0];
   if (!firstSlot) {
@@ -65,7 +71,8 @@ export async function drawListPrefix(
       writer.drawImage(pageIndex, {
         resourceName,
         x: pxToPt(
-          originX + Math.max(0, getListLabelInset(paragraph, document.styles)),
+          originX +
+            Math.max(0, getListLabelInset(pageParagraph, document.styles)),
         ),
         y: pxToPt(
           originY + line.top + line.height * TEXT_BASELINE_RATIO - height,
@@ -95,7 +102,7 @@ export async function drawListPrefix(
   });
   // Label sits in the hanging area; the first-line text begins at the text
   // indent (advanced to the suffix tab stop), leaving the gap.
-  const labelInset = getListLabelInset(paragraph, document.styles);
+  const labelInset = getListLabelInset(pageParagraph, document.styles);
   const fontSizePt = textStyleToFontSizePt(styles);
   const measureStyles = { ...styles, fontFamily };
   const labelWidthPx = Array.from(prefix).reduce(
@@ -108,7 +115,7 @@ export async function drawListPrefix(
     measureCharacterWidth(" ", measureStyles, styles.fontSize ?? 16),
   );
   const alignedInset = getAlignedListLabelInset(
-    paragraph,
+    pageParagraph,
     document.styles,
     firstSlot.left,
     labelWidthPx,

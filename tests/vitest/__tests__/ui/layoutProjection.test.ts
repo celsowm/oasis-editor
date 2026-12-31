@@ -593,6 +593,35 @@ describe("layout projection", () => {
       ).toBe(true);
     });
 
+    it("stacks non-overlapping floating tables vertically when tblOverlap is never", () => {
+      const makeTable = (text: string) => {
+        const table = createEditorTable([
+          createEditorTableRow([
+            createEditorTableCell([createEditorParagraph(text)]),
+          ]),
+        ]);
+        table.style = {
+          width: 180,
+          tblOverlap: "never",
+          floating: {
+            horizontalAnchor: "margin",
+            verticalAnchor: "text",
+            x: 12,
+            y: 6,
+          },
+        };
+        return table;
+      };
+      const page = projectBlocksLayout({
+        blocks: [makeTable("first"), makeTable("second")],
+        pageSettings: A4,
+        maxPageHeight: 800,
+      })[0]!;
+      expect(page.blocks).toHaveLength(2);
+      expect(page.blocks[0]!.floatingTableOffsetY ?? 0).toBe(0);
+      expect(page.blocks[1]!.floatingTableOffsetY ?? 0).toBeGreaterThan(0);
+    });
+
     it("carries a floating image exclusion into following paragraphs", () => {
       const anchor = createEditorParagraphFromRuns([
         {

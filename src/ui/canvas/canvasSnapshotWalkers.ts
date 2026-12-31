@@ -1,8 +1,8 @@
 import { resolveParagraphSpacingBefore } from "@/core/model.js";
+import { resolveParagraphStyleForPage } from "@/core/geometry/indentation.js";
 import { collectInlineSmartArtPlacements } from "./canvasSmartArtPlacements.js";
 import {
   getParagraphText,
-  resolveEffectiveParagraphStyle,
   type EditorEditingZone,
   type EditorLayoutBlock,
   type EditorLayoutPage,
@@ -224,9 +224,10 @@ export function collectSnapshotParagraph(
   const paragraphNode = block.sourceBlock;
   const paragraphId = paragraphNode.id;
   const paragraphIndex = paragraphIndexById.get(paragraphId) ?? 0;
-  const paragraphStyle = resolveEffectiveParagraphStyle(
-    paragraphNode.style,
+  const paragraphStyle = resolveParagraphStyleForPage(
+    paragraphNode,
     state.document.styles,
+    page.index,
   );
   const spacingBefore =
     block.appliedSpacingBefore ??

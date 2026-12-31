@@ -41,6 +41,62 @@ function resolveIndentation(
   };
 }
 
+/** Effective paragraph style with `w:mirrorIndents` sides swapped on even pages. */
+export function resolveParagraphStyleForPage(
+  paragraph: EditorParagraphNode,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  pageIndex: number | undefined,
+): EditorParagraphStyle {
+  const style = resolveIndentation(paragraph, styles);
+  if (
+    style.mirrorIndents !== true ||
+    pageIndex === undefined ||
+    pageIndex % 2 === 0
+  ) {
+    return style;
+  }
+  const chars = style.indentChars
+    ? {
+        ...style.indentChars,
+        left: style.indentChars.right,
+        right: style.indentChars.left,
+      }
+    : style.indentChars;
+  return {
+    ...style,
+    indentLeft: style.indentRight,
+    indentRight: style.indentLeft,
+    ...(chars ? { indentChars: chars } : {}),
+  };
+}
+
+/** Clone a paragraph with mirrored indents applied for an even page. */
+export function mirrorParagraphForPage(
+  paragraph: EditorParagraphNode,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  pageIndex: number | undefined,
+): EditorParagraphNode {
+  const original = resolveIndentation(paragraph, styles);
+  const mirrored = resolveParagraphStyleForPage(paragraph, styles, pageIndex);
+  if (
+    mirrored.indentLeft === original.indentLeft &&
+    mirrored.indentRight === original.indentRight &&
+    mirrored.indentChars?.left === original.indentChars?.left &&
+    mirrored.indentChars?.right === original.indentChars?.right
+  ) {
+    return paragraph;
+  }
+  return {
+    ...paragraph,
+    style: {
+      ...(paragraph.style ?? {}),
+      indentLeft: mirrored.indentLeft,
+      indentRight: mirrored.indentRight,
+      ...(mirrored.indentChars ? { indentChars: mirrored.indentChars } : {}),
+    },
+  };
+}
+
 const DEFAULT_LIST_GUTTER = 24;
 // Extra horizontal indent added per nested list level, matching the
 // 0.25 inch "Define New Multilevel List" default step Word applies for the

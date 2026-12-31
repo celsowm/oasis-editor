@@ -30,6 +30,7 @@ import {
   loadPartRelationships,
 } from "./relationships.js";
 import { parseDocxTheme } from "./theme.js";
+import { setThemeColorMapping } from "./themeColors.js";
 import { parseSettings } from "./settings.js";
 import { readDocumentVariables } from "@/ooxml/word/documentVariables.js";
 import { parseNumbering } from "./numbering.js";
@@ -120,6 +121,7 @@ export async function importDocxToEditorDocument(
     (await zip.file("word/theme/theme1.xml")?.async("string")) ?? null;
   const importedThemePresent = themeXml !== null;
   const theme = { ...parseDocxTheme(themeXml), embeddedFontAliases };
+  setThemeColorMapping(theme.colors, docSettings.clrSchemeMapping);
   const importedStyles = parseImportedStyles(stylesXml, theme, numberingMaps);
   options.onProgress?.("parsing-document");
   const document = new DOMParser().parseFromString(
@@ -378,6 +380,16 @@ export async function importDocxToEditorDocument(
     }
   };
 
+  const inheritedHeader: {
+    default?: EditorBlockNode[];
+    first?: EditorBlockNode[];
+    even?: EditorBlockNode[];
+  } = {};
+  const inheritedFooter: {
+    default?: EditorBlockNode[];
+    first?: EditorBlockNode[];
+    even?: EditorBlockNode[];
+  } = {};
   for (let i = 0; i < sectionProps.length; i += 1) {
     const props = sectionProps[i]!;
     const blocks = sectionBlocks[i] ?? [];
@@ -385,9 +397,10 @@ export async function importDocxToEditorDocument(
 
     const loadHeaderFooterBlocks = async (
       rId: string | undefined,
+      inherited: EditorBlockNode[] | undefined,
     ): Promise<EditorBlockNode[]> => {
       if (!rId) {
-        return [];
+        return inherited ? inherited.map((block) => block) : [];
       }
       const target = relsMap.get(rId);
       if (!target) {
@@ -457,16 +470,36 @@ export async function importDocxToEditorDocument(
       return partBlocks;
     };
 
-    const header = await loadHeaderFooterBlocks(props.headerRIds.default);
+    const header = await loadHeaderFooterBlocks(
+      props.headerRIds.default,
+      inheritedHeader.default,
+    );
     const firstPageHeader = await loadHeaderFooterBlocks(
       props.headerRIds.first,
+      inheritedHeader.first,
     );
-    const evenPageHeader = await loadHeaderFooterBlocks(props.headerRIds.even);
-    const footer = await loadHeaderFooterBlocks(props.footerRIds.default);
+    const evenPageHeader = await loadHeaderFooterBlocks(
+      props.headerRIds.even,
+      inheritedHeader.even,
+    );
+    const footer = await loadHeaderFooterBlocks(
+      props.footerRIds.default,
+      inheritedFooter.default,
+    );
     const firstPageFooter = await loadHeaderFooterBlocks(
       props.footerRIds.first,
+      inheritedFooter.first,
     );
-    const evenPageFooter = await loadHeaderFooterBlocks(props.footerRIds.even);
+    const evenPageFooter = await loadHeaderFooterBlocks(
+      props.footerRIds.even,
+      inheritedFooter.even,
+    );
+    inheritedHeader.default = header;
+    inheritedHeader.first = firstPageHeader;
+    inheritedHeader.even = evenPageHeader;
+    inheritedFooter.default = footer;
+    inheritedFooter.first = firstPageFooter;
+    inheritedFooter.even = evenPageFooter;
 
     if (hasHeaderFooterReferences(props)) {
       reportHeaderFooterProgress();

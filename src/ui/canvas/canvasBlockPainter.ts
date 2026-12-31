@@ -6,7 +6,6 @@ import type {
   EditorParagraphStyle,
   EditorState,
 } from "@/core/model.js";
-import { resolveEffectiveParagraphStyle } from "@/core/model.js";
 import { findFootnoteReference } from "@/core/footnotes.js";
 import {
   FOOTNOTE_MARKER_GUTTER_PX,
@@ -31,6 +30,7 @@ import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
 import { resolveFloatingTableRect } from "@/layoutProjection/floatingObjects.js";
 import { drawFloatingTextBoxesForParagraph } from "./canvasTextBoxPainter.js";
 import { drawDropCapForParagraph } from "./canvasDropCapPainter.js";
+import { resolveParagraphStyleForPage } from "@/core/geometry/indentation.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
 import type { DragPreviewStore } from "./dragPreview.js";
 import { defaultDragPreviewStore } from "./dragPreview.js";
@@ -168,9 +168,10 @@ export function renderBlockList(
   for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
     const block = blocks[blockIndex]!;
     if (block.sourceBlock.type === "paragraph" && block.layout) {
-      const paragraphStyle = resolveEffectiveParagraphStyle(
-        block.sourceBlock.style,
+      const paragraphStyle = resolveParagraphStyleForPage(
+        block.sourceBlock,
         state.document.styles,
+        pageIndex,
       );
       const spacingBefore =
         block.appliedSpacingBefore ??
@@ -288,9 +289,10 @@ export function renderBlockList(
         nextBlock.layout &&
         nextBlock.sourceBlock.id !== block.sourceBlock.id
       ) {
-        const nextStyle = resolveEffectiveParagraphStyle(
-          nextBlock.sourceBlock.style,
+        const nextStyle = resolveParagraphStyleForPage(
+          nextBlock.sourceBlock,
           state.document.styles,
+          pageIndex,
         );
         if (paragraphBetweenBorderMatches(paragraphStyle, nextStyle)) {
           let linesHeight = 0;
@@ -418,9 +420,10 @@ export function renderFootnoteBlockList(
       markerDrawn.add(owningFootnoteId);
     }
     if (block.sourceBlock.type === "paragraph" && block.layout) {
-      const paragraphStyle = resolveEffectiveParagraphStyle(
-        block.sourceBlock.style,
+      const paragraphStyle = resolveParagraphStyleForPage(
+        block.sourceBlock,
         state.document.styles,
+        pageIndex,
       );
       const spacingBefore =
         block.appliedSpacingBefore ??

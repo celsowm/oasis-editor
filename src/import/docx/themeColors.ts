@@ -92,7 +92,59 @@ export function extractThemeColors(
  * default DOCX color map. The optional `w:clrSchemeMapping` override in
  * `settings.xml` (which can remap text1/background1) is not honored.
  */
-function themeTokenToSlot(token: string): keyof ThemeColorMap | undefined {
+const schemeSlotAliases: Readonly<Record<string, keyof ThemeColorMap>> = {
+  dark1: "dk1",
+  light1: "lt1",
+  dark2: "dk2",
+  light2: "lt2",
+  accent1: "accent1",
+  accent2: "accent2",
+  accent3: "accent3",
+  accent4: "accent4",
+  accent5: "accent5",
+  accent6: "accent6",
+  hyperlink: "hlink",
+  followedHyperlink: "folHlink",
+};
+
+const colorMappings = new WeakMap<ThemeColorMap, Record<string, string>>();
+
+/** Attach settings-level `w:clrSchemeMapping` overrides to a resolved scheme. */
+export function setThemeColorMapping(
+  colors: ThemeColorMap,
+  mapping: Record<string, string> | undefined,
+): void {
+  if (mapping && Object.keys(mapping).length > 0) {
+    colorMappings.set(colors, { ...mapping });
+  }
+}
+
+function themeTokenToSlot(
+  token: string,
+  colors?: ThemeColorMap,
+): keyof ThemeColorMap | undefined {
+  const mapping = colors ? colorMappings.get(colors) : undefined;
+  if (mapping) {
+    const attribute =
+      token === "text1"
+        ? "t1"
+        : token === "background1"
+          ? "bg1"
+          : token === "text2"
+            ? "t2"
+            : token === "background2"
+              ? "bg2"
+              : token === "hyperlink"
+                ? "hlink"
+                : token === "followedHyperlink"
+                  ? "folHlink"
+                  : token;
+    const mapped = mapping[attribute];
+    if (mapped) {
+      const slot = schemeSlotAliases[mapped] ?? schemeSlotAliases[token];
+      if (slot) return slot;
+    }
+  }
   switch (token) {
     case "dark1":
     case "text1":
@@ -156,12 +208,14 @@ export function resolveThemeColor(
   colorElement: XmlElement | null,
   colors: ThemeColorMap,
 ): string | undefined {
-  const token = getAttributeValue(colorElement, "themeColor");
+  const token =
+    getAttributeValue(colorElement, "themeColor") ??
+    getAttributeValue(colorElement, "themeFill");
   if (!token) {
     return undefined;
   }
 
-  const slot = themeTokenToSlot(token);
+  const slot = themeTokenToSlot(token, colors);
   const base = slot ? colors[slot] : undefined;
   if (!base) {
     return undefined;
@@ -171,14 +225,20 @@ export function resolveThemeColor(
   let g = Number.parseInt(base.slice(3, 5), 16);
   let b = Number.parseInt(base.slice(5, 7), 16);
 
-  const shade = parseThemeFactor(getAttributeValue(colorElement, "themeShade"));
+  const shade = parseThemeFactor(
+    getAttributeValue(colorElement, "themeShade") ??
+      getAttributeValue(colorElement, "themeFillShade"),
+  );
   if (shade !== undefined) {
     r *= shade;
     g *= shade;
     b *= shade;
   }
 
-  const tint = parseThemeFactor(getAttributeValue(colorElement, "themeTint"));
+  const tint = parseThemeFactor(
+    getAttributeValue(colorElement, "themeTint") ??
+      getAttributeValue(colorElement, "themeFillTint"),
+  );
   if (tint !== undefined) {
     const lift = 255 * (1 - tint);
     r = r * tint + lift;

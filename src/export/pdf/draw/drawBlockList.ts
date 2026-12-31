@@ -3,7 +3,7 @@ import type {
   EditorLayoutBlock,
   EditorPageSettings,
 } from "@/core/model.js";
-import { resolveEffectiveParagraphStyle } from "@/core/model.js";
+import { resolveParagraphStyleForPage } from "@/core/geometry/indentation.js";
 import { assertNever } from "@/core/assertNever.js";
 import {
   getParagraphBorderInsets,
@@ -77,9 +77,10 @@ export async function drawBlockList(
         if (!block.layout) {
           break;
         }
-        const paragraphStyle = resolveEffectiveParagraphStyle(
-          block.sourceBlock.style,
+        const paragraphStyle = resolveParagraphStyleForPage(
+          block.sourceBlock,
           document.styles,
+          pageIndex,
         );
         const spacingBefore =
           block.appliedSpacingBefore ??
@@ -230,13 +231,15 @@ export async function drawBlockList(
         nextBlock.layout &&
         nextBlock.sourceBlock.id !== block.sourceBlock.id
       ) {
-        const curStyle = resolveEffectiveParagraphStyle(
-          block.sourceBlock.style,
+        const curStyle = resolveParagraphStyleForPage(
+          block.sourceBlock,
           document.styles,
+          pageIndex,
         );
-        const nextStyle = resolveEffectiveParagraphStyle(
-          nextBlock.sourceBlock.style,
+        const nextStyle = resolveParagraphStyleForPage(
+          nextBlock.sourceBlock,
           document.styles,
+          pageIndex,
         );
         if (paragraphBetweenBorderMatches(curStyle, nextStyle)) {
           const spacingBefore =

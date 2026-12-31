@@ -28,6 +28,7 @@ import {
 } from "@/core/model.js";
 import { measureLinesFromRects, type CharRect } from "@/ui/caretGeometry.js";
 import { getParagraphBorderInsets } from "./paragraphBorders.js";
+import { mirrorParagraphForPage } from "@/core/geometry/indentation.js";
 import type { ITextMeasurer, HyphenationLayoutOptions } from "@/core/engine.js";
 import {
   applyLineRule,
@@ -314,9 +315,10 @@ export function projectParagraphLayout(
 ): EditorLayoutParagraph {
   const { dependsOnPageIndex, dependsOnTotalPages } =
     getParagraphFieldDependence(paragraph);
+  const pageParagraph = mirrorParagraphForPage(paragraph, styles, pageIndex);
   const cacheKey = `${dependsOnPageIndex ? (pageIndex ?? "") : ""}:${
     dependsOnTotalPages ? (totalPages ?? "") : ""
-  }:${contentWidth ?? ""}:${defaultTabStop ?? ""}:${context.hyphenationSignature}:${context.expandSoftBreaks ? "expand" : ""}:${context.cachedPageFields ? "cached-fields" : ""}`;
+  }:${pageParagraph === paragraph ? "" : "mirror"}:${contentWidth ?? ""}:${defaultTabStop ?? ""}:${context.hyphenationSignature}:${context.expandSoftBreaks ? "expand" : ""}:${context.cachedPageFields ? "cached-fields" : ""}`;
   const charts = context.floatingCharts?.get(paragraph.id);
   const hasCharts = Boolean(charts?.size);
   let cacheForParagraph = hasCharts
@@ -410,7 +412,7 @@ export function projectParagraphLayout(
         styles,
       );
       const composedLines = measurer.composeMeasuredParagraphLines({
-        paragraph,
+        paragraph: pageParagraph,
         fragments,
         styles,
         contentWidth,
@@ -518,7 +520,7 @@ export function projectParagraphLayoutWithExclusions(
     return preliminary;
   }
   const composedLines = measurer.composeMeasuredParagraphLines({
-    paragraph,
+    paragraph: mirrorParagraphForPage(paragraph, styles, pageIndex),
     fragments: preliminary.fragments,
     styles,
     contentWidth,

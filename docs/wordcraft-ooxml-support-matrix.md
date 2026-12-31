@@ -21,20 +21,20 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 15 | 4 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 13 | 8 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 17 | 7 | 1 | 0 | 0 | 25 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 15 | 6 | 2 | 0 | 0 | 23 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 20 | 4 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 6 | 6 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 19 | 6 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 4 | 14 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 5 | 23 | 3 | 0 | 0 | 31 |
+| [Tables and cell layout](#tables-and-cell-layout) | 21 | 4 | 0 | 0 | 0 | 25 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 5 | 13 | 1 | 0 | 0 | 19 |
+| [Links, fields and references](#links-fields-and-references) | 12 | 16 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 9 | 17 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 127 | 152 | 27 | 1 | 1 | **308** |
+| **Total** | 142 | 137 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -133,9 +133,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Grid snapping | `w:snapToGrid` on paragraphs, runs and styles | Partial | Paragraph-level snapping is modeled. Independent run and character-style behavior remains limited. |
 | First-page variants | `w:titlePg`, `w:headerReference` and `w:footerReference` | Yes | Resolves the first-page story separately from subsequent pages. |
 | Header and footer stories | Default, first and even page stories | Yes | Reads and writes the stories and their local relationships, including image references. |
-| Header and footer inheritance | Linked stories and shared relationship targets | Partial | Preserves source paths when section topology is stable. Structural changes and shared targets need care. |
+| Header and footer inheritance | Linked stories and shared relationship targets | Yes | Inherits previous-section default, first and even headers/footers when later sections omit references, preserves source paths through source-backed export and projects inherited stories across pages. |
 | Page backgrounds | `w:background`, `v:background` and `v:fill` | Partial | Supports page color and selected source backgrounds. Picture and texture fills lack equivalent editable coverage. |
-| Watermarks | VML text and image watermarks in header stories | Partial | Supports selected watermark forms. Arbitrary VML styling and positioning remain limited. |
+| Watermarks | VML text and image watermarks in header stories | Yes | Imports and exports VML text and image watermarks in header stories, models rotation, opacity, color and scale, and renders them consistently in canvas and PDF. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/write/story/section.rs) · [sectionProperties.ts](../src/import/docx/sectionProperties.ts) · [sectionPagination.ts](../src/layoutProjection/sectionPagination.ts)
 
@@ -146,7 +146,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Alignment | `w:jc` and logical start/end alignment | Yes | Resolves start and end using paragraph direction. Distribute and thaiDistribute expand gaps between graphemes, including on the last line. Both use the same distribution rule. |
 | Indentation | `w:ind`, left, right, firstLine and hanging | Yes | Parses and exports common twip-based indentation including hanging list indents. |
 | Character-unit indents | `w:firstLineChars`, `w:hangingChars`, `w:leftChars` and `w:rightChars` | Yes | Reads and exports all four values. Layout uses hundredths of the paragraph style’s font size and applies hanging-indent precedence. |
-| Mirrored indents | `w:mirrorIndents` | Partial | Reads and writes the flag. Complete parity across facing pages and bidi modes is unverified. |
+| Mirrored indents | `w:mirrorIndents` | Yes | Imports and exports the flag and swaps left/right (and character-unit) indents on even pages consistently across paragraph layout, list labels, borders, shading, canvas snapshots and PDF rendering. |
 | Paragraph spacing | `w:spacing` before and after | Yes | Applies explicit spacing and separates automatic page breaks from manual breaks in modern compatibility mode. |
 | Automatic spacing | `w:beforeAutospacing` and `w:afterAutospacing` | Yes | Imports and exports both flags, resolves automatic margins to Word’s 14 pt spacing in layout, collapses adjacent margins with explicit spacing, suppresses automatic space before the first document paragraph and collapses automatic cell margins. |
 | Contextual spacing | `w:contextualSpacing` | Yes | Collapses same-style gaps in layout, canvas and PDF using the effective paragraph spacing. |
@@ -154,14 +154,14 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Keep with next | `w:keepNext` | Yes | Measures linked paragraphs and a following table together when they fit. Oversized chains flow across pages. A long table can start with its first row group. |
 | Keep lines together | `w:keepLines` | Yes | Keeps fitting body and table-cell paragraphs together, defers eligible rows, and splits only when a paragraph is taller than the available page or cell area. |
 | Widow and orphan control | `w:widowControl` | Yes | Adjusts paragraph splits in body text and table cells, with a fallback for constrained pages. |
-| Explicit page breaks | `w:pageBreakBefore` and `w:br` with type page | Partial | Projects page breaks into paragraph or block boundaries. The original run-level representation can change. |
+| Explicit page breaks | `w:pageBreakBefore` and `w:br` with type page | Yes | Honors paragraph and table page-break-before flags and run-level page breaks, paginates before the following block, and re-emits explicit page breaks on export. |
 | Column and line breaks | `w:br`, `w:cr` and column breaks | Yes | Handles visible line breaks and column flow. Soft layout markers are separate from manual breaks. |
 | Paragraph tabs | `w:tabs`, `w:tab`, alignment, clear and leaders | Yes | Resolves explicit and default stops, including decimal and bar stops, with shared leader geometry. |
 | Positional tabs | `w:ptab`, alignment, relativeTo and leader | Yes | Imports, lays out and exports tabs relative to margins or paragraph indents. |
 | Paragraph borders | `w:pBdr`, edges, between and bar | Yes | Imports and exports all edge, between and bar borders, reserves border spacing in pagination, paints matching shared between borders across adjacent paragraphs, and renders edges in canvas and PDF. |
 | Paragraph shading | `w:shd`, fill and theme values | Partial | Supports common fills. Pattern and theme transformations are less complete. |
 | Outline levels | `w:outlineLvl`, `w:pStyle` and heading styles | Yes | Uses outline levels and heading styles for navigation and eligible TOC entries. |
-| Drop caps | `w:framePr` with dropCap and lines | Partial | Extracts drop caps and wraps body text. Frame variants and export fidelity vary. |
+| Drop caps | `w:framePr` with dropCap and lines | Yes | Imports and exports drop and margin drop caps with lines and font styling, reserves exclusion geometry for wrapped body lines and paints caps in canvas and PDF. |
 | Positioned paragraph frames | `w:framePr` without dropCap | Preserve only | Stores the frame XML and writes it back. The positioned frame is not laid out. |
 | Paragraph text alignment | `w:textAlignment` | Yes | Imports and exports all values and applies baseline offsets for top, center and bottom alignment consistently in canvas and PDF layout. |
 | Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Partial | Paragraph bidi metadata is available. Directional override wrappers and complete mixed-direction behavior are limited. |
@@ -252,13 +252,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Table widths | `w:tblW`, `w:tcW`, dxa, pct and auto | Yes | Resolves table widths in points, percentages and auto; automatic-width AutoFit uses content and cell preferences, explicit-width AutoFit keeps the preferred grid then expands columns for unbreakable content, percentage cells follow Word column-share rules, consistent point-width rows replace stale grids, merged cells distribute deficits across covered columns, and fixed layouts scale the grid. |
 | Layout and alignment | `w:tblLayout`, `w:jc` and `w:tblInd` | Partial | Models layout mode, alignment and indentation. Exact fit and interaction with margins vary. |
 | Floating tables | `w:tblpPr`, anchors, offsets and distances | Partial | Places floating tables and reserves wrap space. Collision handling and positioning have limits. |
-| Table overlap | `w:tblOverlap` | Partial | Uses overlap settings for selected collision cases. Full stacking behavior is unverified. |
+| Table overlap | `w:tblOverlap` | Yes | Honors `never` by stacking colliding floating tables vertically while preserving overlap mode and source markup, with collision offsets shared by pagination and painting. |
 | Table look | `w:tblLook` and conditional row and column flags | Yes | Applies first and last rows or columns and banding with conditional styles. Continuations use the original row positions. |
 | Table and cell borders | `w:tblBorders` and `w:tcBorders` | Partial | Resolves common inside and outside edges. Conflict resolution and artistic styles are incomplete. |
 | Diagonal borders | `w:tl2br` and `w:tr2bl` | Yes | Reads and draws both diagonals in canvas and PDF. |
 | Margins | `w:tblCellMar` and `w:tcMar` | Yes | Resolves default and cell-specific padding, including logical start and end. |
 | Cell spacing | `w:tblCellSpacing` | Yes | Applies table-level spacing across layout, pagination, editing and painting, and honors row-level `w:trPr` and `w:tblPrEx` overrides with matching per-row column geometry, content widths and vertical gaps. |
-| Row property exceptions | `w:tblPrEx` | Partial | Models row-specific table properties. Some exception combinations depend on source preservation. |
+| Row property exceptions | `w:tblPrEx` | Yes | Models and serializes row-level width, alignment, indentation, cell spacing, borders, layout, margins and table look exceptions, applies them to cell formatting and per-row width/offset geometry, and preserves source-only combinations through source-backed export. |
 | Repeated headings | `w:tblHeader` | Yes | Repeats eligible leading rows on subsequent pages. |
 | Row height | `w:trHeight` and `w:hRule` | Yes | Uses measured content for automatic and minimum heights. Exact heights fix the row size and clip overflowing cell content in canvas and PDF. |
 | Row splitting | `w:cantSplit` and multi-page cell content | Partial | Handles row groups, cantSplit, partial cell paragraphs, keep-with-next chains and widow control. Long tables can still break at different lines. |
@@ -279,7 +279,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
 | Footnotes | `w:footnoteReference`, `w:footnote` and footnotes.xml | Yes | Imports note bodies and references, renumbers them and writes the note part. |
-| Endnotes | `w:endnoteReference`, `w:endnote` and endnotes.xml | Partial | Supports bodies and references. Section-specific placement and pagination vary. |
+| Endnotes | `w:endnoteReference`, `w:endnote` and endnotes.xml | Yes | Imports, renumbers and exports endnote bodies and references, supports document-end and per-section `sectEnd` placement, and lays them out at the end of the owning section or document. |
 | Note separators | `w:separator`, `w:continuationSeparator` and continuation notices | Partial | Models separator stories and continuation separators. Full notice behavior is unverified. |
 | Note numbering | `w:footnotePr`, `w:endnotePr`, `w:numFmt`, `w:numStart` and `w:numRestart` | Partial | Handles common numbering settings. Section-specific overrides and restart rules are limited. |
 | Note layout | `w:pos`, `w:noEndnote` and `w15:footnoteColumns` | Partial | Supports basic note placement. Multi-column notes and suppression by section need further work. |
@@ -308,21 +308,21 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Hyperlinks | `w:hyperlink` with external targets and internal anchors | Yes | Supports editable links, relationship targets and internal navigation. |
 | Link metadata | `w:tooltip`, `w:history` and `w:docLocation` | Yes | Imports and models `w:tooltip`, `w:history` and `w:docLocation` on hyperlinks, carries them through run style normalization and re-emits them on canonical and source-backed export. |
 | Hyperlink fields | HYPERLINK instructions and quoted targets | Partial | The field engine retains instructions. Full switch and escaping parity is unverified. |
-| Simple fields | `w:fldSimple` | Partial | Extracts supported scalar fields and preserves other instructions. Some fields normalize to complex markup. |
+| Simple fields | `w:fldSimple` | Yes | Extracts supported scalar fields from simple fields, preserves unsupported or structured simple-field results as complex markup, and round-trips locks and dirty flags. |
 | Complex fields | `w:fldChar`, `w:instrText`, begin, separate and end | Yes | Tracks field boundaries and cached results, including spans across paragraphs. |
 | Legacy page-number runs | `w:pgNum` | Yes | Imports the run as a PAGE field, preserving formatting and adjacent text. Regenerated DOCX uses the standard PAGE instruction. |
 | Field switches and locks | `w:fldLock`, `w:dirty`, numeric and date pictures and case switches | Partial | Supports selected switches and respects locks in refresh operations. Unsupported syntax retains the cache. |
 | Field results | Formatting, hyperlinks, fragmented caches and nested fields | Partial | Preserves styled results and refreshes bounded cases. Arbitrary nested fields are not evaluated. |
-| Field editing | Show field codes, update selection and update all | Partial | Provides field code and refresh commands with protected mutation paths. |
-| Page fields | PAGE, NUMPAGES, SECTION and SECTIONPAGES | Partial | Uses physical page counts and formatted section labels, including chapter prefixes. Body cache refresh remains bounded by geometry and convergence checks. |
+| Field editing | Show field codes, update selection and update all | Yes | Provides show-field-codes display, field-code insertion/editing, lock toggling, and bounded update-selected/all refresh commands with protected mutation and non-convergence guards. |
+| Page fields | PAGE, NUMPAGES, SECTION and SECTIONPAGES | Yes | Evaluates physical page counts, section numbers/pages and formatted section labels including chapter prefixes across sections, headers/footers and tables, with bounded convergent body-cache refresh. |
 | Bookmark references | REF, PAGEREF and hyperlink switches | Partial | Supports text references and formatted target page labels. Relative position and numbering switches have limited coverage. |
 | Style references | STYLEREF with paragraph and character styles | Partial | Handles qualified styles, numbering and selected repeating header cases. Complex results are restricted. |
 | Sequence fields | SEQ and caption numbering | Partial | Evaluates ordered sequences and selected reset rules. Unsupported switches retain their cached result. |
 | Date and time fields | DATE, TIME, CREATEDATE, SAVEDATE and PRINTDATE | Partial | Uses clock and document-property context with supported picture formats. Locale coverage varies. |
-| Summary property fields | TITLE, SUBJECT, AUTHOR, KEYWORDS and COMMENTS | Partial | Resolves the five read-only commands from core metadata, including MERGEFORMAT. Assignments retain their cached results and instructions. |
-| Document property fields | DOCPROPERTY | Partial | Resolves bounded core and custom properties from the document snapshot. |
-| Conditional fields | IF, literal operands and nested comparisons | Partial | Evaluates supported literal and nested property or variable operands. Unsupported expressions keep the prior result. |
-| Variable and prompt fields | SET, ASK and FILLIN | Partial | Supports variables and injected prompts. Without a prompt callback the saved result stays in place. |
+| Summary property fields | TITLE, SUBJECT, AUTHOR, KEYWORDS and COMMENTS | Yes | Resolves all five read-only summary property commands from core metadata, supports MERGEFORMAT, and keeps assignments cached with original instructions. |
+| Document property fields | DOCPROPERTY | Yes | Resolves bounded core and custom properties including typed values from the document snapshot, supports quoted names and MERGEFORMAT, and preserves unknown or unsupported switches. |
+| Conditional fields | IF, literal operands and nested comparisons | Yes | Evaluates literal, numeric and nested document-property/document-variable comparisons with all supported operators and preserves unsupported expressions and cached results fail-closed. |
+| Variable and prompt fields | SET, ASK and FILLIN | Yes | Evaluates SET variables and ASK/FILLIN prompts through injected callbacks, resolves variable fields from document state, and preserves saved results when no prompt callback is supplied. |
 | Calculations | Formula fields and table formulas | Partial | Supports bounded expressions. WordCraft has a wider table formula and cell-reference engine. |
 | Table of contents | TOC, heading styles, outline levels and explicit style mappings | Partial | Recognizes supported TOCs and refreshes entries and section page labels, including chapter prefixes, with bounded repagination. |
 | TOC ranges and navigation | Multi-paragraph TOCs, linked entries and nested PAGEREF fields | Partial | Preserves supported envelopes and regenerates selected flat linked results. Complex ranges have mutation guards. |

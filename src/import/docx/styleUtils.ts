@@ -29,8 +29,9 @@ export function parseShdFill(
   element: XmlElement | null,
   colors?: ThemeColorMap,
 ): string | undefined {
-  const fill = normalizeImportedHexColor(getAttributeValue(element, "fill"));
-  if (fill) return fill;
-  if (colors) return resolveThemeColor(element, colors);
-  return undefined;
+  if (colors) {
+    const themeFill = resolveThemeColor(element, colors);
+    if (themeFill) return themeFill;
+  }
+  return normalizeImportedHexColor(getAttributeValue(element, "fill"));
 }
