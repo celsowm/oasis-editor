@@ -31,6 +31,10 @@ export interface EditorParagraphStyle {
     | "thaiDistribute";
   spacingBefore?: number | null;
   spacingAfter?: number | null;
+  /** `w:beforeAutospacing`: HTML-style automatic spacing before (14 pt). */
+  beforeAutospacing?: boolean;
+  /** `w:afterAutospacing`: HTML-style automatic spacing after (14 pt). */
+  afterAutospacing?: boolean;
   contextualSpacing?: boolean;
   /**
    * Line spacing value. Interpretation depends on `lineRule`:

@@ -1,3 +1,4 @@
+import { resolveParagraphSpacingBefore } from "@/core/model.js";
 import type {
   EditorLayoutLine,
   EditorLayoutBlock,
@@ -174,7 +175,7 @@ export function renderBlockList(
       const spacingBefore =
         block.appliedSpacingBefore ??
         (block.layout.startOffset === 0
-          ? (paragraphStyle.spacingBefore ?? 0)
+          ? resolveParagraphSpacingBefore(paragraphStyle)
           : 0);
       const boxTop = cursorY + spacingBefore;
       const textTop = boxTop + getParagraphBorderInsets(paragraphStyle).top;
@@ -424,7 +425,7 @@ export function renderFootnoteBlockList(
       const spacingBefore =
         block.appliedSpacingBefore ??
         (block.layout.startOffset === 0
-          ? (paragraphStyle.spacingBefore ?? 0)
+          ? resolveParagraphSpacingBefore(paragraphStyle)
           : 0);
       const boxTop = cursorY + spacingBefore;
       const textTop = boxTop + getParagraphBorderInsets(paragraphStyle).top;

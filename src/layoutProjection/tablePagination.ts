@@ -1,3 +1,7 @@
+import {
+  resolveParagraphSpacingBefore,
+  resolveParagraphSpacingAfter,
+} from "@/core/model.js";
 import type {
   EditorBlockNode,
   EditorNamedStyle,
@@ -341,7 +345,7 @@ function estimateParagraphBlockHeightWithHideMark(
     );
   }
   const paragraphStyle = getEffectiveParagraphStyle(paragraph, styles);
-  const spacingBefore = paragraphStyle.spacingBefore ?? 0;
+  const spacingBefore = resolveParagraphSpacingBefore(paragraphStyle);
   const insets = getParagraphBorderInsets(paragraphStyle);
   const visibleLinesHeight = layout.lines
     .slice(0, -1)
@@ -398,8 +402,8 @@ function measureRotatedCellMetrics(options: {
       continue;
     }
     const paragraphStyle = getEffectiveParagraphStyle(block, styles);
-    const spacingBefore = paragraphStyle.spacingBefore ?? 0;
-    const spacingAfter = paragraphStyle.spacingAfter ?? 0;
+    const spacingBefore = resolveParagraphSpacingBefore(paragraphStyle);
+    const spacingAfter = resolveParagraphSpacingAfter(paragraphStyle);
     const layout = projectParagraphLayout(
       block,
       undefined,
@@ -655,10 +659,12 @@ export function estimateTableRowHeight(
       }
       // Adjacent paragraphs share a gap, just as in canvas table layout.
       if (block.type === "paragraph" && previous?.type === "paragraph") {
-        const after =
-          getEffectiveParagraphStyle(previous, styles).spacingAfter ?? 0;
-        const before =
-          getEffectiveParagraphStyle(block, styles).spacingBefore ?? 0;
+        const after = resolveParagraphSpacingAfter(
+          getEffectiveParagraphStyle(previous, styles),
+        );
+        const before = resolveParagraphSpacingBefore(
+          getEffectiveParagraphStyle(block, styles),
+        );
         blockHeights -=
           !context?.allowSpaceOfSameStyleInTable &&
           shouldCollapseContextualSpacing(previous, block, styles)

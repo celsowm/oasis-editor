@@ -21,20 +21,20 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 9 | 4 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 14 | 5 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 11 | 10 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 13 | 11 | 1 | 0 | 0 | 25 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 13 | 8 | 2 | 0 | 0 | 23 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 17 | 7 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 17 | 8 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 3 | 15 | 1 | 0 | 0 | 19 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 4 | 14 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 5 | 23 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 9 | 17 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 110 | 168 | 28 | 1 | 1 | **308** |
+| **Total** | 117 | 161 | 28 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -114,7 +114,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
 | Section boundaries | `w:sectPr` in paragraph properties and at body end | Yes | Recognizes intervening and final sections and serializes their properties. |
-| Section break types | Continuous, next page, odd page, even page and next column | Partial | Models break types and paginates sections. Complex continuous and column transitions remain sensitive to layout. |
+| Section break types | Continuous, next page, odd page, even page and next column | Yes | Models all section break types, paginates parity filler pages, next-column placement and continuous sections, and matches pinned WordCraft section-placement baselines. |
 | Paragraph identity metadata | `w14:paraId` and `w14:textId` | Partial | Uses source paragraph identity in preservation and anchoring. New editor node IDs are independent of Word IDs. |
 | Page dimensions | `w:pgSz`, orientation and custom paper dimensions | Yes | Reads dimensions, normalizes orientation and uses page geometry for layout and export. |
 | Page margins and gutter | `w:pgMar`, header and footer distances, gutter | Yes | Maps page geometry into the layout and preserves dimensions on save. |
@@ -125,7 +125,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Vertical page alignment | `w:vAlign` with top, center, bottom and both | Yes | Reads and writes all four values and adjusts body placement in section pagination. |
 | Section text direction | `w:textDirection` in `w:sectPr` | Preserve only | The section patcher can retain the property. Vertical cell text does not establish vertical section layout. |
 | Section bidi | `w:bidi` and right-to-left section layout | Partial | Reads and writes the section flag. Full section-level direction and column order are unverified. |
-| Columns | `w:cols` and `w:col`, spacing, widths and separators | Partial | Lays out multiple columns and supports explicit widths. Balancing and complex section transitions remain limited. |
+| Columns | `w:cols` and `w:col`, spacing, widths and separators | Yes | Lays out equal and explicit-width newspaper columns with separators, balances trailing columns, flows hard column breaks in-page and honors section column transitions. |
 | Page numbering | `w:pgNumType`, start, format and chapter attributes | Partial | Resolves section starts, supported formats and numbered heading prefixes for PAGE, PAGEREF and TOC entries. Ambiguous continuous section restarts remain unresolved. |
 | Line numbering | `w:lnNumType`, countBy, distance, start and restart | Yes | Imports and exports `w:lnNumType`, treats an omitted or zero `countBy` as numbering off, applies `countBy`, `start`, `distance`, `restart` (`newPage`, `newSection`, `continuous`) and `w:suppressLineNumbers`, and paints labels consistently in canvas and PDF. |
 | Suppress line numbers | `w:suppressLineNumbers` | Yes | Imports and writes the paragraph flag and uses it in line numbering. |
@@ -148,22 +148,22 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Character-unit indents | `w:firstLineChars`, `w:hangingChars`, `w:leftChars` and `w:rightChars` | Yes | Reads and exports all four values. Layout uses hundredths of the paragraph style’s font size and applies hanging-indent precedence. |
 | Mirrored indents | `w:mirrorIndents` | Partial | Reads and writes the flag. Complete parity across facing pages and bidi modes is unverified. |
 | Paragraph spacing | `w:spacing` before and after | Yes | Applies explicit spacing and separates automatic page breaks from manual breaks in modern compatibility mode. |
-| Automatic spacing | `w:beforeAutospacing` and `w:afterAutospacing` | Partial | Handles automatic margin collapsing in cells. General automatic spacing is more limited. |
+| Automatic spacing | `w:beforeAutospacing` and `w:afterAutospacing` | Yes | Imports and exports both flags, resolves automatic margins to Word’s 14 pt spacing in layout, collapses adjacent margins with explicit spacing, suppresses automatic space before the first document paragraph and collapses automatic cell margins. |
 | Contextual spacing | `w:contextualSpacing` | Yes | Collapses same-style gaps in layout, canvas and PDF using the effective paragraph spacing. |
 | Line spacing | `w:line`, `w:lineRule`, exact, atLeast and auto | Yes | Implements fixed, minimum and proportional line heights. |
 | Keep with next | `w:keepNext` | Yes | Measures linked paragraphs and a following table together when they fit. Oversized chains flow across pages. A long table can start with its first row group. |
-| Keep lines together | `w:keepLines` | Partial | Keeps fitting paragraphs together and handles eligible table paragraphs. Oversized paragraphs can split. |
+| Keep lines together | `w:keepLines` | Yes | Keeps fitting body and table-cell paragraphs together, defers eligible rows, and splits only when a paragraph is taller than the available page or cell area. |
 | Widow and orphan control | `w:widowControl` | Yes | Adjusts paragraph splits in body text and table cells, with a fallback for constrained pages. |
 | Explicit page breaks | `w:pageBreakBefore` and `w:br` with type page | Partial | Projects page breaks into paragraph or block boundaries. The original run-level representation can change. |
 | Column and line breaks | `w:br`, `w:cr` and column breaks | Yes | Handles visible line breaks and column flow. Soft layout markers are separate from manual breaks. |
 | Paragraph tabs | `w:tabs`, `w:tab`, alignment, clear and leaders | Yes | Resolves explicit and default stops, including decimal and bar stops, with shared leader geometry. |
 | Positional tabs | `w:ptab`, alignment, relativeTo and leader | Yes | Imports, lays out and exports tabs relative to margins or paragraph indents. |
-| Paragraph borders | `w:pBdr`, edges, between and bar | Partial | Models border properties and draws common edges. Shared borders and complex wrapping have limits. |
+| Paragraph borders | `w:pBdr`, edges, between and bar | Yes | Imports and exports all edge, between and bar borders, reserves border spacing in pagination, paints matching shared between borders across adjacent paragraphs, and renders edges in canvas and PDF. |
 | Paragraph shading | `w:shd`, fill and theme values | Partial | Supports common fills. Pattern and theme transformations are less complete. |
 | Outline levels | `w:outlineLvl`, `w:pStyle` and heading styles | Yes | Uses outline levels and heading styles for navigation and eligible TOC entries. |
 | Drop caps | `w:framePr` with dropCap and lines | Partial | Extracts drop caps and wraps body text. Frame variants and export fidelity vary. |
 | Positioned paragraph frames | `w:framePr` without dropCap | Preserve only | Stores the frame XML and writes it back. The positioned frame is not laid out. |
-| Paragraph text alignment | `w:textAlignment` | Partial | Models the property. Baseline placement across mixed scripts is unverified. |
+| Paragraph text alignment | `w:textAlignment` | Yes | Imports and exports all values and applies baseline offsets for top, center and bottom alignment consistently in canvas and PDF layout. |
 | Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Partial | Paragraph bidi metadata is available. Directional override wrappers and complete mixed-direction behavior are limited. |
 | East Asian line breaking | `w:kinsoku`, `w:overflowPunct`, `w:topLinePunct` and `w:wordWrap` | Partial | Respects common opening and closing punctuation rules and allows breaks within Latin words when wordWrap is off. Hanging punctuation and top-line punctuation remain limited. |
 | Automatic script spacing | `w:autoSpaceDE`, `w:autoSpaceDN` and `w:adjustRightInd` | Yes | Adds gaps at East Asian boundaries with Latin letters and digits independently, including across runs. Uses face metrics when available and removes the gap at a line break. Right-indent adjustment fits whole grid cells. |
@@ -285,7 +285,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Note layout | `w:pos`, `w:noEndnote` and `w15:footnoteColumns` | Partial | Supports basic note placement. Multi-column notes and suppression by section need further work. |
 | Custom note marks | `w:customMarkFollows` and explicit markers | Partial | Reads custom marker metadata. Automatic renumbering and custom text interactions are limited. |
 | Comments | `w:comment`, `w:commentRangeStart`, `w:commentRangeEnd` and `w:commentReference` | Yes | Models anchors and comment bodies, including local relationships. |
-| Comment threads | `w15:paraIdParent`, `w15:done` and commentsExtended.xml | Partial | Supports replies and resolution. Some metadata is preserved without semantic editing. |
+| Comment threads | `w15:paraIdParent`, `w15:done` and commentsExtended.xml | Yes | Imports and exports reply parent links and resolved state, supports nested reply authoring, resolution and deletion commands, and round-trips commentsExtended metadata. |
 | Modern comment metadata | Extended comment parts and related package data | Preserve only | Preserves people.xml, commentsIds.xml and commentsExtensible.xml under relationship and root validation gates. |
 | Rich comment bodies | Formatted text, images, tables and nested blocks | Partial | Imports rich blocks. The composer edits supported flat content and protects complex bodies. |
 | Comments in secondary stories | Comments in notes, headers and footers | Partial | Preserves supported story anchors. Full editing and positioning across stories are unverified. |

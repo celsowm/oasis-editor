@@ -257,6 +257,11 @@ export {
   resolveEffectiveParagraphStyle,
 } from "./styleResolution.js";
 export type { StyleMerger, Mergeable } from "./styleResolution.js";
+export {
+  AUTO_PARAGRAPH_SPACING_PX,
+  resolveParagraphSpacingBefore,
+  resolveParagraphSpacingAfter,
+} from "./paragraphSpacing.js";
 
 // ---- Assets ----
 export { resolveImageSrc } from "./assets.js";

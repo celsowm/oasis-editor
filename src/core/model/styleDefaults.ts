@@ -89,6 +89,8 @@ export const DEFAULT_PARAGRAPH_STYLE: Required<EditorParagraphStyle> =
     align: "left",
     spacingBefore: 0,
     spacingAfter: 8,
+    beforeAutospacing: false,
+    afterAutospacing: false,
     contextualSpacing: false,
     lineHeight: 1.15,
     lineRule: null as unknown as "auto" | "exact" | "atLeast" | null,

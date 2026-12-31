@@ -1,3 +1,4 @@
+import { resolveParagraphSpacingBefore } from "@/core/model.js";
 import type {
   EditorDocxSourcePackage,
   EditorDocument,
@@ -734,7 +735,9 @@ export function collectBlockListChartPaint(
       );
       const spacingBefore =
         block.appliedSpacingBefore ??
-        (block.layout.startOffset === 0 ? (style.spacingBefore ?? 0) : 0);
+        (block.layout.startOffset === 0
+          ? resolveParagraphSpacingBefore(style)
+          : 0);
       const textTop =
         cursorY + spacingBefore + getParagraphBorderInsets(style).top;
       entries.push(

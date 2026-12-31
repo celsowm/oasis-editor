@@ -44,7 +44,11 @@ interface NoteBody {
 /** Minimal shape of a note collection (footnotes/endnotes registry). */
 interface NoteCollection<TNote extends NoteBody> {
   items: Record<string, TNote>;
-  settings?: { numberFormat?: EditorFootnoteNumberFormat; startAt?: number };
+  settings?: {
+    numberFormat?: EditorFootnoteNumberFormat;
+    startAt?: number;
+    restart?: "continuous" | "eachSection";
+  };
 }
 
 /**
@@ -71,12 +75,16 @@ export function* iterateNoteReferenceRuns(
   document: EditorDocument,
   runKind: NoteReferenceRunKind,
 ): Generator<
-  { paragraph: EditorParagraphNode; run: EditorTextRun },
+  {
+    paragraph: EditorParagraphNode;
+    run: EditorTextRun;
+    sectionIndex: number;
+  },
   void,
   void
 > {
   const sections = getDocumentSectionsCanonical(document);
-  for (const section of sections) {
+  for (const [sectionIndex, section] of sections.entries()) {
     const zones: EditorBlockNode[][] = [
       section.header ?? [],
       section.firstPageHeader ?? [],
@@ -91,7 +99,7 @@ export function* iterateNoteReferenceRuns(
         for (const paragraph of getBlockParagraphs(block)) {
           for (const run of paragraph.runs) {
             if (run.kind === runKind) {
-              yield { paragraph, run };
+              yield { paragraph, run, sectionIndex };
             }
           }
         }
@@ -234,12 +242,21 @@ export function computeNoteRenumber<TNote extends NoteBody>(
 ): NoteRenumberResult<TNote> {
   const format = collection.settings?.numberFormat ?? "decimal";
   const startAt = collection.settings?.startAt ?? 1;
+  const restart = collection.settings?.restart ?? "continuous";
 
   // First pass: assign a marker text per referenced note in reading order.
   const referenced = new Set<string>();
   const markerById = new Map<string, string>();
   let autoCounter = startAt - 1;
-  for (const { run } of iterateNoteReferenceRuns(document, traversal.runKind)) {
+  let lastSectionIndex = -1;
+  for (const { run, sectionIndex } of iterateNoteReferenceRuns(
+    document,
+    traversal.runKind,
+  )) {
+    if (restart === "eachSection" && sectionIndex !== lastSectionIndex) {
+      autoCounter = startAt - 1;
+      lastSectionIndex = sectionIndex;
+    }
     const ref = traversal.getRef(run);
     if (!ref) continue;
     referenced.add(ref.id);

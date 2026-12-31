@@ -56,11 +56,16 @@ function collapseCellAutospacing(
   for (let index = 0; index < paragraphs.length; index += 1) {
     const flag = flags[index];
     if (!flag) continue;
+    const style = styleOf(paragraphs[index]!);
+    if (flag.before) style.beforeAutospacing = true;
+    if (flag.after) style.afterAutospacing = true;
     if (index === 0 && flag.before) {
-      styleOf(paragraphs[index]!).spacingBefore = 0;
+      style.spacingBefore = 0;
+      style.beforeAutospacing = false;
     }
     if (index === lastIndex && flag.after) {
-      styleOf(paragraphs[index]!).spacingAfter = 0;
+      style.spacingAfter = 0;
+      style.afterAutospacing = false;
     }
   }
 
@@ -70,8 +75,10 @@ function collapseCellAutospacing(
     const next = styleOf(paragraphs[index + 1]!);
     if ((previous.spacingAfter ?? 0) >= (next.spacingBefore ?? 0)) {
       next.spacingBefore = 0;
+      next.beforeAutospacing = false;
     } else {
       previous.spacingAfter = 0;
+      previous.afterAutospacing = false;
     }
   }
 }

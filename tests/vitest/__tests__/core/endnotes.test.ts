@@ -67,3 +67,38 @@ describe("core/endnotes", () => {
     expect(list.map((e) => e.index)).toEqual([1, 2]);
   });
 });
+
+describe("note numbering restart rules", () => {
+  it("restarts note markers in each section when numRestart is eachSect", async () => {
+    const { getDocumentSections } = await import("@/core/model.js");
+    const doc = buildDoc(["endnote:a"], ["endnote:a"]);
+    const secondParagraph = createEditorParagraph("second section");
+    const secondRef: EditorTextRun = {
+      id: "run:second-ref",
+      text: "?",
+      styles: { superscript: true },
+      kind: "endnoteReference",
+      endnoteReference: { endnoteId: "endnote:b" },
+    };
+    secondParagraph.runs.push(secondRef);
+    doc.endnotes!.items["endnote:b"] = {
+      id: "endnote:b",
+      blocks: [createEditorParagraph("b")],
+    };
+    const sections = getDocumentSections(doc);
+    doc.sections = [
+      sections[0]!,
+      { ...sections[0]!, id: "section:second", blocks: [secondParagraph] },
+    ];
+    doc.endnotes!.settings = { restart: "eachSection" };
+    const restarted = renumberEndnotes(doc);
+    const refs = collectEndnoteReferences(restarted);
+    expect(refs.map((entry) => entry.run.text)).toEqual(["1", "1"]);
+
+    doc.endnotes!.settings = { restart: "continuous" };
+    const continuous = renumberEndnotes(doc);
+    expect(
+      collectEndnoteReferences(continuous).map((entry) => entry.run.text),
+    ).toEqual(["1", "2"]);
+  });
+});

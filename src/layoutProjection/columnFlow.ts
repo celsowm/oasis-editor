@@ -1,3 +1,4 @@
+import { resolveParagraphSpacingBefore } from "@/core/model.js";
 import type {
   EditorBlockNode,
   EditorLayoutBlock,
@@ -228,7 +229,7 @@ export function tracksClearChartExclusions(
       );
       const textTop =
         top +
-        (block.appliedSpacingBefore ?? style.spacingBefore ?? 0) +
+        (block.appliedSpacingBefore ?? resolveParagraphSpacingBefore(style)) +
         getParagraphBorderInsets(style).top;
       for (const line of block.layout.lines) {
         const left = Math.min(...line.slots.map((slot) => slot.left));

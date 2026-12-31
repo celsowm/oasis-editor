@@ -55,6 +55,16 @@ export function normalizeImportedParagraphStyle(
     // happens to match the editor's blank-document defaults.
     spacingBefore: style.spacingBefore,
     spacingAfter: style.spacingAfter,
+    beforeAutospacing:
+      style.beforeAutospacing !== undefined ||
+      effective.beforeAutospacing !== defaultEffective.beforeAutospacing
+        ? effective.beforeAutospacing
+        : undefined,
+    afterAutospacing:
+      style.afterAutospacing !== undefined ||
+      effective.afterAutospacing !== defaultEffective.afterAutospacing
+        ? effective.afterAutospacing
+        : undefined,
     contextualSpacing:
       style.contextualSpacing !== undefined ||
       effective.contextualSpacing !== defaultEffective.contextualSpacing
@@ -331,8 +341,16 @@ export function parseParagraphStyle(
   );
   const before = getAttributeValue(spacing, "before");
   const after = getAttributeValue(spacing, "after");
+  const beforeAutospacing = getAttributeValue(spacing, "beforeAutospacing");
+  const afterAutospacing = getAttributeValue(spacing, "afterAutospacing");
   const line = getAttributeValue(spacing, "line");
   const lineRule = getAttributeValue(spacing, "lineRule");
+  if (beforeAutospacing !== null) {
+    style.beforeAutospacing = isWordTrue(beforeAutospacing);
+  }
+  if (afterAutospacing !== null) {
+    style.afterAutospacing = isWordTrue(afterAutospacing);
+  }
   if (before) {
     style.spacingBefore = twipsToPx(before, 0);
   }

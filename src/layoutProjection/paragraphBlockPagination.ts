@@ -1,3 +1,7 @@
+import {
+  resolveParagraphSpacingBefore,
+  resolveParagraphSpacingAfter,
+} from "@/core/model.js";
 import type {
   EditorBlockNode,
   EditorLayoutBlock,
@@ -233,9 +237,10 @@ function measureKeepChain(
         defaultTabStop,
         projectionContext,
       );
-    const after =
-      getEffectiveParagraphStyle(previous, styles).spacingAfter ?? 0;
-    const before = style.spacingBefore ?? 0;
+    const after = resolveParagraphSpacingAfter(
+      getEffectiveParagraphStyle(previous, styles),
+    );
+    const before = resolveParagraphSpacingBefore(style);
     height -= shouldCollapseContextualSpacing(previous, next, styles)
       ? after + before
       : projectionContext?.sumParagraphSpacing
@@ -352,7 +357,7 @@ export function paginateParagraphBlock(
     shouldCollapseContextualSpacing(previousParagraph, sourceBlock, styles);
   if (collapseWithPrevious && previousBlock && previousParagraph) {
     const previousStyle = getEffectiveParagraphStyle(previousParagraph, styles);
-    const collapsedSpacingAfter = previousStyle.spacingAfter ?? 0;
+    const collapsedSpacingAfter = resolveParagraphSpacingAfter(previousStyle);
     if (collapsedSpacingAfter > 0) {
       previousBlock.estimatedHeight = Math.max(
         0,
@@ -375,9 +380,11 @@ export function paginateParagraphBlock(
     collapseWithPrevious = false;
   }
 
-  const spacingBefore = paragraphStyle.spacingBefore ?? 0;
+  const spacingBefore = resolveParagraphSpacingBefore(paragraphStyle);
   const precedingSpacing = previousParagraph
-    ? (getEffectiveParagraphStyle(previousParagraph, styles).spacingAfter ?? 0)
+    ? resolveParagraphSpacingAfter(
+        getEffectiveParagraphStyle(previousParagraph, styles),
+      )
     : 0;
   const appliedSpacing = (): number => {
     if (
@@ -389,7 +396,10 @@ export function paginateParagraphBlock(
         !track.blocks.length)
     )
       return 0;
-    if (!track.blocks.length) return spacingBefore;
+    if (!track.blocks.length) {
+      if (paragraphStyle.beforeAutospacing && index === 0) return 0;
+      return spacingBefore;
+    }
     return params.projectionContext?.sumParagraphSpacing
       ? spacingBefore
       : Math.max(0, spacingBefore - precedingSpacing);

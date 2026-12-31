@@ -1,3 +1,4 @@
+import { resolveParagraphSpacingBefore } from "@/core/model.js";
 import { collectInlineSmartArtPlacements } from "./canvasSmartArtPlacements.js";
 import {
   getParagraphText,
@@ -229,7 +230,9 @@ export function collectSnapshotParagraph(
   );
   const spacingBefore =
     block.appliedSpacingBefore ??
-    (block.layout.startOffset === 0 ? (paragraphStyle.spacingBefore ?? 0) : 0);
+    (block.layout.startOffset === 0
+      ? resolveParagraphSpacingBefore(paragraphStyle)
+      : 0);
   const lineTopOffset = cursorY + spacingBefore;
   snapshotParagraphs.push({
     paragraph: paragraphNode,

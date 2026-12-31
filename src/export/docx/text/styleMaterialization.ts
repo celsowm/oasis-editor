@@ -19,6 +19,8 @@ export function materializeParagraphStyle(
     align: effective.align,
     spacingBefore: effective.spacingBefore,
     spacingAfter: effective.spacingAfter,
+    beforeAutospacing: effective.beforeAutospacing,
+    afterAutospacing: effective.afterAutospacing,
     contextualSpacing: effective.contextualSpacing,
     lineHeight: effective.lineHeight,
     lineRule: effective.lineRule,

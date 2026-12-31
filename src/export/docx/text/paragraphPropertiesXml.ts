@@ -187,11 +187,21 @@ export function serializeParagraphStyleXml(
   if (
     style.spacingBefore !== undefined ||
     style.spacingAfter !== undefined ||
+    style.beforeAutospacing !== undefined ||
+    style.afterAutospacing !== undefined ||
     style.lineHeight !== undefined
   ) {
     const attrs: string[] = [];
     const before = toTwips(style.spacingBefore);
     const after = toTwips(style.spacingAfter);
+    if (style.beforeAutospacing !== undefined) {
+      attrs.push(
+        `w:beforeAutospacing="${style.beforeAutospacing ? "1" : "0"}"`,
+      );
+    }
+    if (style.afterAutospacing !== undefined) {
+      attrs.push(`w:afterAutospacing="${style.afterAutospacing ? "1" : "0"}"`);
+    }
     const hasLineHeight =
       style.lineHeight !== undefined &&
       style.lineHeight !== null &&
@@ -270,6 +280,8 @@ export function serializeParagraphProperties(
     style.lineRule = paragraph.style?.lineRule;
     style.spacingBefore = paragraph.style?.spacingBefore;
     style.spacingAfter = paragraph.style?.spacingAfter;
+    style.beforeAutospacing = paragraph.style?.beforeAutospacing;
+    style.afterAutospacing = paragraph.style?.afterAutospacing;
   }
   const align = paragraph.style?.align ?? overrides?.align ?? style.align;
 
@@ -284,11 +296,21 @@ export function serializeParagraphProperties(
   if (
     style.spacingBefore !== undefined ||
     style.spacingAfter !== undefined ||
+    style.beforeAutospacing !== undefined ||
+    style.afterAutospacing !== undefined ||
     style.lineHeight !== undefined
   ) {
     const attrs: string[] = [];
     const before = toTwips(style.spacingBefore);
     const after = toTwips(style.spacingAfter);
+    if (style.beforeAutospacing !== undefined) {
+      attrs.push(
+        `w:beforeAutospacing="${style.beforeAutospacing ? "1" : "0"}"`,
+      );
+    }
+    if (style.afterAutospacing !== undefined) {
+      attrs.push(`w:afterAutospacing="${style.afterAutospacing ? "1" : "0"}"`);
+    }
     const hasLineHeight =
       style.lineHeight !== undefined &&
       style.lineHeight !== null &&

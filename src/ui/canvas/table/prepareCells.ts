@@ -1,3 +1,7 @@
+import {
+  resolveParagraphSpacingBefore,
+  resolveParagraphSpacingAfter,
+} from "@/core/model.js";
 import type {
   EditorParagraphNode,
   EditorState,
@@ -182,8 +186,8 @@ function projectRotatedCellParagraphs(options: {
       paragraph.style,
       state.document.styles,
     );
-    const spacingBefore = paragraphStyle.spacingBefore ?? 0;
-    const spacingAfter = paragraphStyle.spacingAfter ?? 0;
+    const spacingBefore = resolveParagraphSpacingBefore(paragraphStyle);
+    const spacingAfter = resolveParagraphSpacingAfter(paragraphStyle);
     const isLastBlock = blockIndex === cell.blocks.length - 1;
     if (hideMarkTail?.empty === true && isLastBlock) {
       const projected = projectParagraphLayout(
@@ -521,8 +525,8 @@ export function prepareCells(options: {
             paragraph.style,
             state.document.styles,
           );
-          const spacingBefore = paragraphStyle.spacingBefore ?? 0;
-          const spacingAfter = paragraphStyle.spacingAfter ?? 0;
+          const spacingBefore = resolveParagraphSpacingBefore(paragraphStyle);
+          const spacingAfter = resolveParagraphSpacingAfter(paragraphStyle);
           const isLastBlock = blockIndex === cell.blocks.length - 1;
           const hiddenEmptyLastParagraph =
             hideMarkTail?.empty === true && isLastBlock;

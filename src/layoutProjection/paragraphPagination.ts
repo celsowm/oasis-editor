@@ -1,3 +1,7 @@
+import {
+  resolveParagraphSpacingBefore,
+  resolveParagraphSpacingAfter,
+} from "@/core/model.js";
 import type {
   EditorCaretSlot,
   EditorLayoutFragment,
@@ -782,10 +786,12 @@ export function getParagraphSegmentHeight(
   const paragraphStyle = getEffectiveParagraphStyle(paragraph, styles);
   const spacingBefore =
     isFirstSegment && allowSpacingBefore
-      ? (paragraphStyle.spacingBefore ?? 0)
+      ? resolveParagraphSpacingBefore(paragraphStyle)
       : 0;
   const spacingAfter =
-    isLastSegment && allowSpacingAfter ? (paragraphStyle.spacingAfter ?? 0) : 0;
+    isLastSegment && allowSpacingAfter
+      ? resolveParagraphSpacingAfter(paragraphStyle)
+      : 0;
   const insets = getParagraphBorderInsets(paragraphStyle);
   const borderTop = isFirstSegment ? insets.top : 0;
   const borderBottom = isLastSegment ? insets.bottom : 0;
@@ -803,7 +809,10 @@ export function getParagraphSegmentFitHeight(
     return segmentHeight;
   }
   const paragraphStyle = getEffectiveParagraphStyle(paragraph, styles);
-  return Math.max(0, segmentHeight - (paragraphStyle.spacingAfter ?? 0));
+  return Math.max(
+    0,
+    segmentHeight - resolveParagraphSpacingAfter(paragraphStyle),
+  );
 }
 
 export function getProjectedParagraphBlockHeight(
@@ -989,11 +998,11 @@ export function estimateParagraphBlockHeight(
   const spacingBefore =
     options.allowSpacingBefore === false
       ? 0
-      : (paragraphStyle.spacingBefore ?? 0);
+      : resolveParagraphSpacingBefore(paragraphStyle);
   const spacingAfter =
     options.allowSpacingAfter === false
       ? 0
-      : (paragraphStyle.spacingAfter ?? 0);
+      : resolveParagraphSpacingAfter(paragraphStyle);
   const insets = getParagraphBorderInsets(paragraphStyle);
 
   return (
