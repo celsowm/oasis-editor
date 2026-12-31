@@ -1,4 +1,4 @@
-import type { EditorLayoutLine } from "@/core/model.js";
+import type { EditorLayoutLine, EditorTextOutline } from "@/core/model.js";
 import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import { parseHexColorToRgb255 } from "@/core/color.js";
 import { PX_PER_POINT } from "@/layoutProjection/constants.js";
@@ -23,7 +23,11 @@ export function resolveCanvasTextFill(
 ): string | CanvasGradient {
   const fill = styles.textFill;
   if (!fill) return styles.color ?? "#000000";
-  if (fill.type === "solid") return fill.color;
+  if (fill.type === "solid") {
+    return fill.alpha !== undefined && fill.alpha < 1
+      ? hexToRgba(fill.color, fill.alpha)
+      : fill.color;
+  }
   if (fill.stops.length < 2) return styles.color ?? "#000000";
   const bounds = resolveFragmentPaintBounds(line, fragment);
   if (!bounds) return fill.stops[0]!.color;
@@ -72,7 +76,7 @@ export function drawStyledText(
     shadow?: boolean;
     emboss?: boolean;
     imprint?: boolean;
-    textOutline?: { widthPt: number; color?: string } | null;
+    textOutline?: EditorTextOutline | null;
     textShadow?: {
       color: string;
       alpha?: number;
@@ -136,7 +140,19 @@ export function drawStyledText(
     ctx.shadowBlur = 1;
   }
   if (styles.textOutline) {
-    ctx.strokeStyle = styles.textOutline.color ?? (ctx.fillStyle as string);
+    const outlineFill = styles.textOutline.fill;
+    const outlineColor =
+      outlineFill?.type === "solid"
+        ? outlineFill.alpha !== undefined && outlineFill.alpha < 1
+          ? hexToRgba(outlineFill.color, outlineFill.alpha)
+          : outlineFill.color
+        : outlineFill?.type === "gradient" && outlineFill.stops[0]
+          ? outlineFill.stops[0].alpha !== undefined &&
+            outlineFill.stops[0].alpha! < 1
+            ? hexToRgba(outlineFill.stops[0].color, outlineFill.stops[0].alpha)
+            : outlineFill.stops[0].color
+          : (styles.textOutline.color ?? (ctx.fillStyle as string));
+    ctx.strokeStyle = outlineColor;
     ctx.lineWidth = styles.textOutline.widthPt * PX_PER_POINT;
     drawScaledText(ctx, text, x, y, scale);
     if (scale === 1) {

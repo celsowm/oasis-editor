@@ -1,5 +1,7 @@
 import { type Element as XmlElement, XMLSerializer } from "@xmldom/xmldom";
 import type {
+  EditorColorTransform,
+  EditorColorTransformType,
   EditorGlow,
   EditorGradientStop,
   EditorReflection,
@@ -8,6 +10,7 @@ import type {
   EditorTextShadow,
   EditorTextStyle,
 } from "@/core/model.js";
+import { applyEditorColorTransforms } from "@/core/colorTransforms.js";
 import { DEFAULT_EDITOR_STYLES } from "@/core/editorState.js";
 import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import {
@@ -40,18 +43,115 @@ import {
 } from "./styleUtils.js";
 import { parseRevisionMetadata } from "./revisionMetadata.js";
 
-function parseW14SolidFillColor(solidFillEl: XmlElement): string | null {
-  const srgbClr = getFirstChildByTagNameNS(solidFillEl, WORD14_NS, "srgbClr");
-  if (!srgbClr) return null;
+const W14_PERCENT_TRANSFORMS = new Set<EditorColorTransformType>([
+  "tint",
+  "shade",
+  "lumMod",
+  "lumOff",
+  "satMod",
+  "satOff",
+  "hueMod",
+  "red",
+  "green",
+  "blue",
+  "redMod",
+  "redOff",
+  "greenMod",
+  "greenOff",
+  "blueMod",
+  "blueOff",
+]);
+const W14_FLAG_TRANSFORMS = new Set<EditorColorTransformType>([
+  "comp",
+  "inv",
+  "gray",
+  "gamma",
+  "invGamma",
+]);
+
+interface W14ColorData {
+  color: string;
+  alpha?: number;
+  baseColor?: string;
+  transforms?: EditorColorTransform[];
+}
+
+function parseW14ColorTransforms(srgbClr: XmlElement): {
+  alpha?: number;
+  transforms?: EditorColorTransform[];
+} {
+  let alpha = 1;
+  let hasAlpha = false;
+  const transforms: EditorColorTransform[] = [];
+  for (let i = 0; i < srgbClr.childNodes.length; i += 1) {
+    const node = srgbClr.childNodes[i];
+    if (node?.nodeType !== node.ELEMENT_NODE) continue;
+    const child = node as XmlElement;
+    if (child.namespaceURI !== WORD14_NS) continue;
+    const name = child.localName;
+    const raw = getAttributeValue(child, "val");
+    if (name === "alpha" || name === "alphaMod" || name === "alphaOff") {
+      if (raw === null) continue;
+      const value = Number(raw) / OOXML_PERCENT_DENOMINATOR;
+      if (!Number.isFinite(value)) continue;
+      alpha = name === "alphaOff" ? alpha + value : alpha * Math.max(0, value);
+      alpha = Math.max(0, Math.min(1, alpha));
+      hasAlpha = true;
+      continue;
+    }
+    if (W14_FLAG_TRANSFORMS.has(name as EditorColorTransformType)) {
+      transforms.push({ type: name as EditorColorTransformType });
+      continue;
+    }
+    if (
+      name === "hueOff" ||
+      W14_PERCENT_TRANSFORMS.has(name as EditorColorTransformType)
+    ) {
+      if (raw === null) continue;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) continue;
+      transforms.push({
+        type: name as EditorColorTransformType,
+        value:
+          name === "hueOff"
+            ? value / OOXML_ROTATION_UNITS
+            : value / OOXML_PERCENT_DENOMINATOR,
+      });
+    }
+  }
+  return {
+    ...(hasAlpha ? { alpha } : {}),
+    ...(transforms.length ? { transforms } : {}),
+  };
+}
+
+function parseW14SrgbColorData(srgbClr: XmlElement): W14ColorData | null {
   const val = getAttributeValue(srgbClr, "val");
-  return val ? (normalizeImportedHexColor(val) ?? null) : null;
+  const base = val ? normalizeImportedHexColor(val) : null;
+  if (!base) return null;
+  const parsed = parseW14ColorTransforms(srgbClr);
+  const color = parsed.transforms
+    ? applyEditorColorTransforms(base, parsed.transforms)
+    : base;
+  return {
+    color,
+    ...(parsed.alpha !== undefined ? { alpha: parsed.alpha } : {}),
+    ...(parsed.transforms
+      ? { baseColor: base, transforms: parsed.transforms }
+      : {}),
+  };
+}
+
+function parseW14ColorData(container: XmlElement): W14ColorData | null {
+  const srgbClr = getFirstChildByTagNameNS(container, WORD14_NS, "srgbClr");
+  return srgbClr ? parseW14SrgbColorData(srgbClr) : null;
 }
 
 function parseW14TextFill(fillEl: XmlElement): EditorTextFill | null {
   const solidFill = getFirstChildByTagNameNS(fillEl, WORD14_NS, "solidFill");
   if (solidFill) {
-    const color = parseW14SolidFillColor(solidFill);
-    if (color) return { type: "solid", color };
+    const data = parseW14ColorData(solidFill);
+    if (data) return { type: "solid", ...data };
   }
   const gradFill = getFirstChildByTagNameNS(fillEl, WORD14_NS, "gradFill");
   if (gradFill) {
@@ -69,19 +169,9 @@ function parseW14TextFill(fillEl: XmlElement): EditorTextFill | null {
         if (!Number.isFinite(pos)) continue;
         const srgbClr = getFirstChildByTagNameNS(gs, WORD14_NS, "srgbClr");
         if (!srgbClr) continue;
-        const colorVal = getAttributeValue(srgbClr, "val");
-        if (!colorVal) continue;
-        const color = normalizeImportedHexColor(colorVal);
-        if (!color) continue;
-        const alphaEl = getFirstChildByTagNameNS(srgbClr, WORD14_NS, "alpha");
-        const alphaRaw = alphaEl ? getAttributeValue(alphaEl, "val") : null;
-        const alpha =
-          alphaRaw !== null
-            ? Number(alphaRaw) / OOXML_PERCENT_DENOMINATOR
-            : undefined;
-        const stop: EditorGradientStop = { position: pos, color };
-        if (alpha !== undefined && Number.isFinite(alpha)) stop.alpha = alpha;
-        stops.push(stop);
+        const data = parseW14SrgbColorData(srgbClr);
+        if (!data) continue;
+        stops.push({ position: pos, ...data });
       }
       if (stops.length > 0) {
         const linEl = getFirstChildByTagNameNS(gradFill, WORD14_NS, "lin");
@@ -97,21 +187,8 @@ function parseW14TextFill(fillEl: XmlElement): EditorTextFill | null {
   return null;
 }
 
-function parseW14ColorEl(
-  el: XmlElement,
-): { color: string; alpha?: number } | null {
-  const srgbClr = getFirstChildByTagNameNS(el, WORD14_NS, "srgbClr");
-  if (!srgbClr) return null;
-  const val = getAttributeValue(srgbClr, "val");
-  const color = val ? (normalizeImportedHexColor(val) ?? null) : null;
-  if (!color) return null;
-  const alphaEl = getFirstChildByTagNameNS(srgbClr, WORD14_NS, "alpha");
-  const alphaRaw = alphaEl ? getAttributeValue(alphaEl, "val") : null;
-  const alpha =
-    alphaRaw !== null && Number.isFinite(Number(alphaRaw))
-      ? Number(alphaRaw) / OOXML_PERCENT_DENOMINATOR
-      : undefined;
-  return { color, ...(alpha !== undefined ? { alpha } : {}) };
+function parseW14ColorEl(el: XmlElement): W14ColorData | null {
+  return parseW14ColorData(el);
 }
 
 function parseW14Shadow(el: XmlElement): EditorTextShadow | null {
@@ -124,8 +201,7 @@ function parseW14Shadow(el: XmlElement): EditorTextShadow | null {
   const distPt = distRaw ? Number(distRaw) / EMU_PER_PT : 0;
   const dirDeg = dirRaw ? Number(dirRaw) / OOXML_ROTATION_UNITS : 0;
   return {
-    color: colorData.color,
-    ...(colorData.alpha !== undefined ? { alpha: colorData.alpha } : {}),
+    ...colorData,
     blurPt,
     distPt,
     dirDeg,
@@ -138,8 +214,7 @@ function parseW14Glow(el: XmlElement): EditorGlow | null {
   const radRaw = el.getAttributeNS(WORD14_NS, "rad");
   const radiusPt = radRaw ? Number(radRaw) / EMU_PER_PT : 0;
   return {
-    color: colorData.color,
-    ...(colorData.alpha !== undefined ? { alpha: colorData.alpha } : {}),
+    ...colorData,
     radiusPt,
   };
 }

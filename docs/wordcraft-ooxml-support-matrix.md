@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 14 | 12 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 16 | 10 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 2 | 0 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 221 | 58 | 27 | 1 | 1 | **308** |
+| **Total** | 223 | 56 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -383,8 +383,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Shape outlines | `a:ln`, width, joins, caps and dash patterns | Yes | Imports, exports and renders outline color, width, caps, joins, miter limits and preset or custom dash patterns for shapes and picture borders in canvas and PDF. |
 | Arrowheads and connectors | `a:headEnd`, `a:tailEnd`, `a:stCxn` and `a:endCxn` | Partial | Supports selected line and arrow styles. Connection points and routing are incomplete. |
 | Drawing effects | `a:effectLst`, outer shadow, glow and soft edges | Partial | Selected effects have model or rendering support. Complete effect stacks are unverified. |
-| Modern text effects | `w14:textFill`, textOutline, shadow, glow and reflection | Partial | Models selected WordArt effects. Color transforms and PDF appearance vary. |
-| Text-effect colors | `w14:solidFill`, `w14:gradFill`, alpha and luminance transforms | Partial | Handles selected color and gradient forms. Full transform precedence and rendering are incomplete. |
+| Modern text effects | `w14:textFill`, textOutline, shadow, glow and reflection | Yes | Imports, exports, and renders `w14:textFill`, `w14:textOutline`, shadow, glow and reflection across canvas and PDF, including solid/gradient fills, outline fills, per-effect alpha and color transforms. |
+| Text-effect colors | `w14:solidFill`, `w14:gradFill`, alpha and luminance transforms | Yes | Resolves `w14:solidFill`/`w14:gradFill` colors with alpha, tint, shade, luminance, saturation, hue, complement, invert, grayscale, gamma and RGB channel transforms, renders the resolved colors and opacity in canvas and PDF, and round-trips the original color plus transform list. |
 | Warped text | `a:prstTxWarp` | Yes | Imports, exports, and renders all listed `a:prstTxWarp` presets, including arch, wave, slant, cascade, inflate/deflate, pour and per-glyph fade opacity, consistently in canvas and PDF. |
 | Text boxes | `wps:txbx`, `w:txbxContent` and nested stories | Yes | Imports and exports editable text-box content, including nested blocks. |
 | Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Yes | Applies insets, vertical anchor, autofit and vertical text flow in canvas and PDF export. |

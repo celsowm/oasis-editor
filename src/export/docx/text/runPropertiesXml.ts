@@ -2,6 +2,7 @@ import { docxTypeface } from "../typeface.js";
 import { R_PR_CHILD_ORDER } from "@/ooxml/schemaOrder.js";
 import { orderedPropertyFragments } from "../propertyFragmentOrder.js";
 import type {
+  EditorColorTransform,
   EditorGlow,
   EditorReflection,
   EditorTextFill,
@@ -31,28 +32,58 @@ import { serializeRevisionMetadataAttributes } from "./revisionXml.js";
 
 const MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
-function serializeW14SolidFillXml(color: string): string {
-  const hex = normalizeDocxColor(color);
-  return `<w14:solidFill><w14:srgbClr w14:val="${hex}"/></w14:solidFill>`;
+function serializeW14ColorTransforms(
+  alpha: number | undefined,
+  transforms: readonly EditorColorTransform[] | undefined,
+): string {
+  let xml = "";
+  for (const transform of transforms ?? []) {
+    if (transform.value === undefined) {
+      xml += `<w14:${transform.type}/>`;
+      continue;
+    }
+    const value =
+      transform.type === "hueOff"
+        ? Math.round(transform.value * OOXML_ROTATION_UNITS)
+        : Math.round(transform.value * OOXML_PERCENT_DENOMINATOR);
+    xml += `<w14:${transform.type} w14:val="${value}"/>`;
+  }
+  if (alpha !== undefined) {
+    xml += `<w14:alpha w14:val="${Math.round(alpha * OOXML_PERCENT_DENOMINATOR)}"/>`;
+  }
+  return xml;
+}
+
+function serializeW14SrgbClr(data: {
+  color: string;
+  alpha?: number;
+  baseColor?: string;
+  transforms?: readonly EditorColorTransform[];
+}): string {
+  const hex = normalizeDocxColor(data.baseColor ?? data.color);
+  const children = serializeW14ColorTransforms(data.alpha, data.transforms);
+  return children
+    ? `<w14:srgbClr w14:val="${hex}">${children}</w14:srgbClr>`
+    : `<w14:srgbClr w14:val="${hex}"/>`;
+}
+
+function serializeW14SolidFillXml(data: {
+  color: string;
+  alpha?: number;
+  baseColor?: string;
+  transforms?: readonly EditorColorTransform[];
+}): string {
+  return `<w14:solidFill>${serializeW14SrgbClr(data)}</w14:solidFill>`;
 }
 
 function serializeW14FillXml(fill: EditorTextFill): string {
   if (fill.type === "solid") {
-    return serializeW14SolidFillXml(fill.color);
+    return serializeW14SolidFillXml(fill);
   }
   const gsXml = fill.stops
     .map((s): string => {
-      const hex = normalizeDocxColor(s.color);
       const pos = Math.round(s.position * OOXML_PERCENT_DENOMINATOR);
-      const alphaXml =
-        s.alpha !== undefined
-          ? `<w14:alpha w14:val="${Math.round(s.alpha * OOXML_PERCENT_DENOMINATOR)}"/>`
-          : "";
-      return (
-        `<w14:gs w14:pos="${pos}">` +
-        `<w14:srgbClr w14:val="${hex}">${alphaXml}</w14:srgbClr>` +
-        `</w14:gs>`
-      );
+      return `<w14:gs w14:pos="${pos}">` + serializeW14SrgbClr(s) + `</w14:gs>`;
     })
     .join("");
   const angVal = Math.round((fill.angle ?? 0) * OOXML_ROTATION_UNITS);
@@ -81,7 +112,7 @@ function serializeTextOutlineMC(outline: EditorTextOutline): string {
   const fillXml = outline.fill
     ? serializeW14FillXml(outline.fill)
     : outline.color
-      ? serializeW14SolidFillXml(outline.color)
+      ? serializeW14SolidFillXml({ color: outline.color })
       : "";
   return (
     `<mc:AlternateContent xmlns:mc="${MC_NS}">` +
@@ -95,20 +126,20 @@ function serializeTextOutlineMC(outline: EditorTextOutline): string {
   );
 }
 
-function serializeW14ColorEl(color: string, alpha?: number): string {
-  const hex = normalizeDocxColor(color);
-  const alphaXml =
-    alpha !== undefined
-      ? `<w14:alpha w14:val="${Math.round(alpha * OOXML_PERCENT_DENOMINATOR)}"/>`
-      : "";
-  return `<w14:srgbClr w14:val="${hex}">${alphaXml}</w14:srgbClr>`;
+function serializeW14ColorEl(data: {
+  color: string;
+  alpha?: number;
+  baseColor?: string;
+  transforms?: readonly EditorColorTransform[];
+}): string {
+  return serializeW14SrgbClr(data);
 }
 
 function serializeTextShadowMC(shadow: EditorTextShadow): string {
   const blurEmu = Math.round(Math.max(0, shadow.blurPt) * EMU_PER_PT);
   const distEmu = Math.round(Math.max(0, shadow.distPt) * EMU_PER_PT);
   const dirVal = Math.round(shadow.dirDeg * OOXML_ROTATION_UNITS);
-  const colorXml = serializeW14ColorEl(shadow.color, shadow.alpha);
+  const colorXml = serializeW14ColorEl(shadow);
   return (
     `<mc:AlternateContent xmlns:mc="${MC_NS}">` +
     `<mc:Choice Requires="w14">` +
@@ -124,7 +155,7 @@ function serializeTextShadowMC(shadow: EditorTextShadow): string {
 
 function serializeGlowMC(glow: EditorGlow): string {
   const radEmu = Math.round(Math.max(0, glow.radiusPt) * EMU_PER_PT);
-  const colorXml = serializeW14ColorEl(glow.color, glow.alpha);
+  const colorXml = serializeW14ColorEl(glow);
   return (
     `<mc:AlternateContent xmlns:mc="${MC_NS}">` +
     `<mc:Choice Requires="w14">` +

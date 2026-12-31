@@ -788,6 +788,63 @@ describe("w14:textFill and w14:textOutline", () => {
     }
   });
 
+  it("imports and round-trips w14 color transforms on solid and gradient fills", async () => {
+    const solid = await importDocxToEditorDocument(
+      await buildW14Docx(
+        `<w14:textFill><w14:solidFill><w14:srgbClr w14:val="FF0000">` +
+          `<w14:lumMod w14:val="50000"/><w14:alpha w14:val="50000"/>` +
+          `</w14:srgbClr></w14:solidFill></w14:textFill>`,
+      ),
+    );
+    const solidRun = getDocumentParagraphs(solid)[0]!.runs[0]!;
+    expect(solidRun.styles?.textFill).toEqual({
+      type: "solid",
+      color: "#800000",
+      alpha: 0.5,
+      baseColor: "#FF0000",
+      transforms: [{ type: "lumMod", value: 0.5 }],
+    });
+    const solidXml = await (
+      await JSZip.loadAsync(await exportEditorDocumentToDocx(solid))
+    )
+      .file("word/document.xml")!
+      .async("string");
+    expect(solidXml).toContain('<w14:srgbClr w14:val="FF0000">');
+    expect(solidXml).toContain('<w14:lumMod w14:val="50000"/>');
+    expect(solidXml).toContain('<w14:alpha w14:val="50000"/>');
+
+    const gradient = await importDocxToEditorDocument(
+      await buildW14Docx(
+        `<w14:textFill><w14:gradFill><w14:gsLst>` +
+          `<w14:gs w14:pos="0"><w14:srgbClr w14:val="000000"><w14:tint w14:val="0"/></w14:srgbClr></w14:gs>` +
+          `<w14:gs w14:pos="100000"><w14:srgbClr w14:val="0000FF"><w14:alpha w14:val="25000"/></w14:srgbClr></w14:gs>` +
+          `</w14:gsLst><w14:lin w14:ang="0" w14:scaled="0"/></w14:gradFill></w14:textFill>`,
+      ),
+    );
+    const fill = getDocumentParagraphs(gradient)[0]!.runs[0]!.styles?.textFill;
+    expect(fill?.type).toBe("gradient");
+    if (fill?.type === "gradient") {
+      expect(fill.stops[0]).toEqual({
+        position: 0,
+        color: "#FFFFFF",
+        baseColor: "#000000",
+        transforms: [{ type: "tint", value: 0 }],
+      });
+      expect(fill.stops[1]).toEqual({
+        position: 1,
+        color: "#0000FF",
+        alpha: 0.25,
+      });
+    }
+    const gradientXml = await (
+      await JSZip.loadAsync(await exportEditorDocumentToDocx(gradient))
+    )
+      .file("word/document.xml")!
+      .async("string");
+    expect(gradientXml).toContain('<w14:srgbClr w14:val="000000">');
+    expect(gradientXml).toContain('<w14:tint w14:val="0"/>');
+  });
+
   it("imports w14:textFill wrapped in mc:AlternateContent/mc:Choice", async () => {
     const docx = await buildW14Docx(`
       <mc:AlternateContent>
@@ -903,6 +960,32 @@ describe("w14:shadow, w14:glow, w14:reflection", () => {
     expect(xml).toContain("<w14:glow");
     expect(xml).toContain('w14:val="FF0000"');
     expect(xml).toContain("<mc:Fallback/>");
+  });
+
+  it("imports and round-trips color transforms on w14:shadow and w14:glow", async () => {
+    const docx = await buildW14Docx(
+      `<w14:shadow w14:blurRad="25400" w14:dist="38100" w14:dir="5400000">` +
+        `<w14:srgbClr w14:val="FF0000"><w14:lumMod w14:val="50000"/></w14:srgbClr>` +
+        `</w14:shadow>` +
+        `<w14:glow w14:rad="101600"><w14:srgbClr w14:val="00FF00"><w14:shade w14:val="50000"/><w14:alpha w14:val="40000"/></w14:srgbClr></w14:glow>`,
+    );
+    const doc = await importDocxToEditorDocument(docx);
+    const run = getDocumentParagraphs(doc)[0]!.runs[0]!;
+    expect(run.styles?.textShadow).toMatchObject({
+      color: "#800000",
+      baseColor: "#FF0000",
+      transforms: [{ type: "lumMod", value: 0.5 }],
+    });
+    expect(run.styles?.glow).toMatchObject({
+      alpha: 0.4,
+      baseColor: "#00FF00",
+      transforms: [{ type: "shade", value: 0.5 }],
+    });
+    expect(run.styles?.glow?.color).not.toBe("#00FF00");
+    const rezip = await JSZip.loadAsync(await exportEditorDocumentToDocx(doc));
+    const xml = await rezip.file("word/document.xml")!.async("string");
+    expect(xml).toContain('<w14:srgbClr w14:val="FF0000"><w14:lumMod w14:val="50000"/></w14:srgbClr>');
+    expect(xml).toContain('<w14:srgbClr w14:val="00FF00"><w14:shade w14:val="50000"/><w14:alpha w14:val="40000"/></w14:srgbClr>');
   });
 
   it("imports w14:reflection and round-trips via mc:AlternateContent", async () => {

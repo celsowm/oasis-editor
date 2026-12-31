@@ -192,20 +192,63 @@ export interface EditorBorderStyle {
 export type EditorEmphasisMark =
   "dot" | "comma" | "circle" | "underDot" | "none";
 
+/** DrawingML/w14 color transform names. Values are normalized (percentages 0–1, angles degrees). */
+export type EditorColorTransformType =
+  | "tint"
+  | "shade"
+  | "lumMod"
+  | "lumOff"
+  | "satMod"
+  | "satOff"
+  | "hueMod"
+  | "hueOff"
+  | "comp"
+  | "inv"
+  | "gray"
+  | "gamma"
+  | "invGamma"
+  | "red"
+  | "redMod"
+  | "redOff"
+  | "green"
+  | "greenMod"
+  | "greenOff"
+  | "blue"
+  | "blueMod"
+  | "blueOff";
+
+export interface EditorColorTransform {
+  type: EditorColorTransformType;
+  value?: number;
+}
+
 /** One color stop in a `w14:gradFill` gradient. `position` is 0–1 (0 = start, 1 = end). */
 export interface EditorGradientStop {
   position: number;
   color: string;
   alpha?: number;
+  /** Original color before transforms, kept for round-trip. */
+  baseColor?: string;
+  transforms?: EditorColorTransform[];
 }
 
 /**
  * `w14:textFill` — rich glyph fill that supersedes the plain `w:color`.
- * Phase 2b: gradient canvas/PDF rendering is deferred; only solid is fully rendered now.
+ * Supports solid colors (with alpha/transforms) and linear gradients.
  */
 export type EditorTextFill =
-  | { type: "solid"; color: string }
-  | { type: "gradient"; stops: EditorGradientStop[]; angle?: number };
+  | {
+      type: "solid";
+      color: string;
+      alpha?: number;
+      baseColor?: string;
+      transforms?: EditorColorTransform[];
+    }
+  | {
+      type: "gradient";
+      stops: EditorGradientStop[];
+      angle?: number;
+    };
 
 /** `w14:textOutline` — real stroke on glyphs, supersedes the legacy boolean `w:outline`. */
 export interface EditorTextOutline {
@@ -218,6 +261,8 @@ export interface EditorTextOutline {
 export interface EditorTextShadow {
   color: string;
   alpha?: number;
+  baseColor?: string;
+  transforms?: EditorColorTransform[];
   blurPt: number;
   distPt: number;
   dirDeg: number;
@@ -227,6 +272,8 @@ export interface EditorTextShadow {
 export interface EditorGlow {
   color: string;
   alpha?: number;
+  baseColor?: string;
+  transforms?: EditorColorTransform[];
   radiusPt: number;
 }
 

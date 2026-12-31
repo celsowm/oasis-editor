@@ -4,7 +4,6 @@ import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { pxToPt } from "@/export/pdf/units.js";
 import { PX_PER_POINT } from "@/layoutProjection/constants.js";
 import type { FragmentSlot } from "../fragmentGeometry.js";
-import { blendColorWithWhite } from "./pdfColor.js";
 
 export interface TextChunkCtx {
   writer: OasisPdfWriter;
@@ -59,7 +58,8 @@ export function emitTextChunk(
   if (styles.glow) {
     const gl = styles.glow;
     const r = pxToPt(gl.radiusPt * PX_PER_POINT) * 0.5;
-    const glowColor = blendColorWithWhite(gl.color, (gl.alpha ?? 0.5) * 0.4);
+    const glowColor = gl.color;
+    const glowOpacity = gl.alpha ?? 0.7;
     const dirs: [number, number][] = [
       [r, 0],
       [-r, 0],
@@ -77,6 +77,7 @@ export function emitTextChunk(
         y: pxToPt(baselineY) + dy,
         text,
         color: glowColor,
+        opacity: glowOpacity,
       });
     }
   }
@@ -91,6 +92,7 @@ export function emitTextChunk(
       y: pxToPt(baselineY) + Math.sin(dirRad) * shadowOffsetPt,
       text,
       color: ts.color,
+      opacity: ts.alpha,
     });
   } else if (styles.shadow) {
     writer.drawText(pageIndex, {
@@ -105,17 +107,27 @@ export function emitTextChunk(
   if (styles.reflection) {
     const ref = styles.reflection;
     const avgAlpha = (ref.startAlpha + ref.endAlpha) / 2;
-    const refColor = blendColorWithWhite(mainColor, avgAlpha * 0.6);
     writer.drawText(pageIndex, {
       ...baseTextOptions,
       x: pxToPt(leftPx),
       y: pxToPt(baselineY) + pxToPt(ref.distPt * PX_PER_POINT) + fontSizePt,
       text,
-      color: refColor,
+      color: mainColor,
+      opacity: avgAlpha,
     });
   }
 
   const textOutline = styles.textOutline;
+  const outlineFill = textOutline?.fill;
+  const outlineColor = outlineFill
+    ? outlineFill.type === "solid"
+      ? outlineFill.color
+      : outlineFill.stops[0]?.color
+    : textOutline?.color;
+  const fillOpacity =
+    styles.textFill?.type === "solid" ? styles.textFill.alpha : undefined;
+  const outlineOpacity =
+    outlineFill?.type === "solid" ? outlineFill.alpha : undefined;
   writer.drawText(pageIndex, {
     ...baseTextOptions,
     x: pxToPt(leftPx),
@@ -123,14 +135,18 @@ export function emitTextChunk(
     text,
     color: mainColor,
     ...(gradientShadingName
-      ? { gradientShadingName }
+      ? { gradientShadingName, opacity: fillOpacity }
       : textOutline
         ? {
             renderMode: 2,
-            strokeColor: textOutline.color ?? mainColor,
+            strokeColor: outlineColor ?? mainColor,
             strokeWidth: textOutline.widthPt,
+            opacity: outlineOpacity ?? fillOpacity,
           }
-        : { renderMode: styles.outline ? 1 : 0 }),
+        : {
+            renderMode: styles.outline ? 1 : 0,
+            opacity: fillOpacity,
+          }),
   });
 }
 

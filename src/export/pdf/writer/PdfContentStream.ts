@@ -319,6 +319,14 @@ export class PdfContentStream {
     if (showCommand === null) {
       return;
     }
+    const opacity =
+      options.opacity !== undefined && options.opacity < 1
+        ? Math.max(0, options.opacity)
+        : undefined;
+    if (opacity !== undefined) {
+      this.saveGraphicsState();
+      this.setOpacity(opacity);
+    }
     if (options.gradientShadingName) {
       this.emitGradientTextBlock(
         fontResourceName,
@@ -326,9 +334,12 @@ export class PdfContentStream {
         options,
         options.gradientShadingName,
       );
-      return;
+    } else {
+      this.emitTextBlock(fontResourceName, showCommand, options);
     }
-    this.emitTextBlock(fontResourceName, showCommand, options);
+    if (opacity !== undefined) {
+      this.restoreGraphicsState();
+    }
   }
 
   private textSetupCommands(

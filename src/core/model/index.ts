@@ -68,6 +68,8 @@ export type {
   EditorTableLayout,
   EditorTableRowHeightRule,
   EditorGradientStop,
+  EditorColorTransform,
+  EditorColorTransformType,
   EditorTextFill,
   EditorTextOutline,
   EditorTextShadow,
