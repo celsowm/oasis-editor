@@ -210,6 +210,53 @@ function transformRow(
   let cellsChanged = false;
   for (let index = 0; index < next.cells.length; index += 1) {
     const cell = next.cells[index]!;
+    const mergeState = cell.mergeRevisionState;
+    if (
+      mergeState &&
+      mergeState.orientation === "horizontal" &&
+      matchesRevision(context, mergeState.revisionId)
+    ) {
+      markMatched(context);
+      if (context.action === "reject") {
+        markResolved(context, mergeState.revisionId);
+        index += Math.max(0, mergeState.currentCellCount - 1);
+        for (const previous of mergeState.previousCells) {
+          const restored = structuredClone(previous);
+          cells.push(
+            transformCell(
+              transformBlocks,
+              restored,
+              `${path}.cells[${index}]`,
+              context,
+            ),
+          );
+        }
+        cellsChanged = true;
+        continue;
+      }
+      markResolved(context, mergeState.revisionId);
+      let accepted: EditorTableCellNode = {
+        ...cell,
+        mergeRevisionState: undefined,
+      };
+      if (accepted.style?.revision?.id === mergeState.revisionId) {
+        const { revision: _revision, ...rest } = accepted.style;
+        accepted = {
+          ...accepted,
+          style: Object.keys(rest).length > 0 ? rest : undefined,
+        };
+      }
+      cells.push(
+        transformCell(
+          transformBlocks,
+          accepted,
+          `${path}.cells[${index}]`,
+          context,
+        ),
+      );
+      cellsChanged = true;
+      continue;
+    }
     if (shouldRemove(cell.style?.revision, context)) {
       cellsChanged = true;
       continue;
