@@ -20,6 +20,7 @@ export interface ReferencedFootnote {
   footnoteId: string;
   docxId: number;
   footnote: EditorFootnote;
+  customMark?: string;
 }
 
 /**
@@ -44,6 +45,7 @@ export function collectReferencedFootnotesForExport(
       footnoteId: ref.footnoteId,
       docxId: allocateDocxId(footnote),
       footnote,
+      ...(ref.customMark ? { customMark: ref.customMark } : {}),
     });
   }
   return Array.from(seen.values());
@@ -57,7 +59,38 @@ export function buildFootnoteIdMap(
   return map;
 }
 
-function withInjectedFootnoteRef(blocks: EditorBlockNode[]): EditorBlockNode[] {
+function paragraphStartsWithText(
+  paragraph: EditorParagraphNode,
+  text: string,
+): boolean {
+  const joined = paragraph.runs.map((run) => run.text).join("");
+  return joined.startsWith(text);
+}
+
+function withInjectedFootnoteRef(
+  blocks: EditorBlockNode[],
+  customMark?: string,
+): EditorBlockNode[] {
+  if (customMark) {
+    if (
+      blocks[0]?.type === "paragraph" &&
+      paragraphStartsWithText(blocks[0], customMark)
+    ) {
+      return blocks;
+    }
+    if (blocks.length === 0) {
+      return [createEmptyFootnoteBodyParagraph(true, customMark)];
+    }
+    const [first, ...rest] = blocks;
+    if (first.type !== "paragraph") {
+      return [
+        createEmptyFootnoteBodyParagraph(true, customMark),
+        first,
+        ...rest,
+      ];
+    }
+    return [prependFootnoteRefMarker(first, customMark), ...rest];
+  }
   if (blocks.length === 0) return [createEmptyFootnoteBodyParagraph()];
   const [first, ...rest] = blocks;
   if (first.type !== "paragraph") {
@@ -68,12 +101,13 @@ function withInjectedFootnoteRef(blocks: EditorBlockNode[]): EditorBlockNode[] {
 
 function createEmptyFootnoteBodyParagraph(
   withMarker = true,
+  customMark?: string,
 ): EditorParagraphNode {
   return {
     id: "synthetic:footnote-body-empty",
     type: "paragraph",
     runs: [
-      ...(withMarker ? [makeFootnoteRefMarkerRun()] : []),
+      ...(withMarker ? [makeFootnoteRefMarkerRun(customMark)] : []),
       { id: "synthetic:footnote-body-empty-text", text: "", kind: "text" },
     ],
     style: { styleId: "FootnoteText" },
@@ -82,17 +116,28 @@ function createEmptyFootnoteBodyParagraph(
 
 function prependFootnoteRefMarker(
   paragraph: EditorParagraphNode,
+  customMark?: string,
 ): EditorParagraphNode {
   return {
     ...paragraph,
-    runs: [makeFootnoteRefMarkerRun(), ...paragraph.runs],
+    runs: [makeFootnoteRefMarkerRun(customMark), ...paragraph.runs],
     style: paragraph.style?.styleId
       ? paragraph.style
       : { ...(paragraph.style ?? {}), styleId: "FootnoteText" },
   };
 }
 
-function makeFootnoteRefMarkerRun(): EditorParagraphNode["runs"][number] {
+function makeFootnoteRefMarkerRun(
+  customMark?: string,
+): EditorParagraphNode["runs"][number] {
+  if (customMark) {
+    return {
+      id: "synthetic:footnoteRefCustom",
+      text: customMark,
+      kind: "text",
+      styles: { styleId: "FootnoteReference", superscript: true },
+    };
+  }
   return {
     id: "synthetic:footnoteRef",
     text: "",
@@ -100,6 +145,30 @@ function makeFootnoteRefMarkerRun(): EditorParagraphNode["runs"][number] {
     styles: { styleId: "FootnoteReference", superscript: true },
     __isFootnoteRefMarker: true,
   } as EditorParagraphNode["runs"][number] & { __isFootnoteRefMarker: true };
+}
+
+function freeSpecialNoticeId(referenced: ReferencedFootnote[]): number {
+  const used = new Set(referenced.map((entry) => entry.docxId));
+  if (!used.has(1)) return 1;
+  let id = 2;
+  while (used.has(id)) id += 1;
+  return id;
+}
+
+function serializeSpecialEntry(
+  kind: "footnote",
+  type: "separator" | "continuationSeparator" | "continuationNotice",
+  id: number,
+  blocks: EditorBlockNode[] | undefined,
+  context: DocContext,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  defaultMarker?: "separator" | "continuationSeparator",
+): string {
+  const inner =
+    blocks && blocks.length > 0
+      ? serializeBlocksXml(blocks, context, styles)
+      : `<w:p><w:r><w:${defaultMarker ?? "separator"}/></w:r></w:p>`;
+  return `<w:${kind} w:type="${type}" w:id="${id}">${inner}</w:${kind}>`;
 }
 
 export interface FootnotesPartResult {
@@ -116,20 +185,54 @@ export function buildFootnotesXml(
   styles: Record<string, EditorNamedStyle> | undefined,
   footnoteIdMap: Map<string, number>,
 ): FootnotesPartResult {
-  const allBlocks = referenced.flatMap((entry): EditorBlockNode[] =>
-    withInjectedFootnoteRef(entry.footnote.blocks),
+  const footnoteStories = referenced.map((entry) =>
+    withInjectedFootnoteRef(entry.footnote.blocks, entry.customMark),
   );
+  const specialStories = [
+    _document.footnotes?.separator,
+    _document.footnotes?.continuationSeparator,
+    _document.footnotes?.continuationNotice,
+  ].filter((blocks): blocks is EditorBlockNode[] => Boolean(blocks?.length));
+  const allBlocks = [...footnoteStories.flat(), ...specialStories.flat()];
   const partContext = buildContext(allBlocks);
   partContext.footnoteIdMap = footnoteIdMap;
 
+  const notice = _document.footnotes?.continuationNotice;
+  const noticeId = notice?.length ? freeSpecialNoticeId(referenced) : 1;
   const specials =
-    `<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>` +
-    `<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`;
+    serializeSpecialEntry(
+      "footnote",
+      "separator",
+      -1,
+      _document.footnotes?.separator,
+      partContext,
+      styles,
+      "separator",
+    ) +
+    serializeSpecialEntry(
+      "footnote",
+      "continuationSeparator",
+      0,
+      _document.footnotes?.continuationSeparator,
+      partContext,
+      styles,
+      "continuationSeparator",
+    ) +
+    (notice?.length
+      ? serializeSpecialEntry(
+          "footnote",
+          "continuationNotice",
+          noticeId,
+          notice,
+          partContext,
+          styles,
+        )
+      : "");
 
   const footnoteEntries = referenced
-    .map((entry): string => {
+    .map((entry, index): string => {
       const innerXml = serializeBlocksXml(
-        withInjectedFootnoteRef(entry.footnote.blocks),
+        footnoteStories[index]!,
         partContext,
         styles,
       );

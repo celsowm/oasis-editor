@@ -190,7 +190,12 @@ export function serializeRun(
     opaque: (): string => {
       throw new Error("Unexpected opaque serializer dispatch");
     },
-    text: (): string => asText(),
+    text: (): string => {
+      if (run.noteSeparator) {
+        return `<w:r>${runProps()}<w:${run.noteSeparator}/></w:r>`;
+      }
+      return asText();
+    },
   });
 
   return mergeRunOoxmlSourceIntoGeneratedXml(run, generatedXml);

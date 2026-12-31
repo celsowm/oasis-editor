@@ -132,6 +132,8 @@ export interface EditorRunBase {
   id: string;
   text: string;
   styles?: EditorTextStyle;
+  /** `w:separator` / `w:continuationSeparator` marker inside a note separator story. */
+  noteSeparator?: "separator" | "continuationSeparator";
   revision?: EditorRevision;
   /** Zero-length move range boundary retained for lossless tracked-move round-trip. */
   revisionRangeMarker?: EditorMoveRangeMarker;

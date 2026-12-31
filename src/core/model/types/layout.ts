@@ -185,6 +185,8 @@ export interface EditorLayoutPage {
   headerBlocks?: EditorLayoutBlock[];
   footerBlocks?: EditorLayoutBlock[];
   footnoteBlocks?: EditorLayoutBlock[];
+  /** Custom separator/continuation-separator story blocks for this page. */
+  footnoteSeparatorBlocks?: EditorLayoutBlock[];
   footnoteReferenceIds?: string[];
   /** The first footnote block continues a note begun on the previous page. */
   footnoteContinuedFromPrevious?: boolean;
@@ -196,6 +198,10 @@ export interface EditorLayoutPage {
   footerTop?: number;
   footnoteTop?: number;
   footnoteSeparatorTop?: number;
+  /** False when a custom separator story replaced the default short rule. */
+  footnoteSeparatorLine?: boolean;
+  /** Number of independent footnote columns on this page (`w15:footnoteColumns`). */
+  footnoteColumns?: number;
 }
 
 export interface EditorLayoutDocument {

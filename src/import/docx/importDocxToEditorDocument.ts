@@ -14,7 +14,11 @@ import {
   createEditorDocument,
   createEditorParagraphFromRuns,
 } from "@/core/editorState.js";
-import { normalizePageSettings } from "@/core/model.js";
+import {
+  getRunEndnoteReference,
+  getRunFootnoteReference,
+  normalizePageSettings,
+} from "@/core/model.js";
 import {
   OFFICE_REL_NS,
   WORD_NS,
@@ -57,8 +61,12 @@ import { parseCustomXmlWrapper } from "./customXmlWrappers.js";
 import { parseHeaderFooterXml } from "./headerFooter.js";
 import { parseFootnotesXml } from "./footnotes.js";
 import { parseEndnotesXml } from "./endnotes.js";
-import { renumberFootnotes } from "@/core/footnotes.js";
-import { renumberEndnotes } from "@/core/endnotes.js";
+import { collectFootnoteReferences } from "@/core/footnotes.js";
+import { collectEndnoteReferences } from "@/core/endnotes.js";
+import {
+  renumberEndnotesForDocument,
+  renumberFootnotesForDocument,
+} from "@/core/document/noteRenumberLayout.js";
 import { extractBookmarksFromSections } from "./bookmarks.js";
 import { extractCommentRangesFromSections } from "./comments.js";
 import { parseCommentsXml } from "./commentsXml.js";
@@ -532,6 +540,10 @@ export async function importDocxToEditorDocument(
     const pageNumbering = props.pageNumbering;
     const lineNumbering = props.lineNumbering;
     const endnotePosition = props.endnotePosition;
+    const footnoteSettings = props.footnoteSettings;
+    const endnoteSettings = props.endnoteSettings;
+    const noEndnote = props.noEndnote;
+    const footnoteColumns = props.footnoteColumns;
     const lineGrid =
       props.docGridMode && props.docGridLinePitchPx
         ? {
@@ -572,6 +584,10 @@ export async function importDocxToEditorDocument(
       ...(pageNumbering ? { pageNumbering } : {}),
       ...(lineNumbering ? { lineNumbering } : {}),
       ...(endnotePosition ? { endnotePosition } : {}),
+      ...(footnoteSettings ? { footnoteSettings } : {}),
+      ...(endnoteSettings ? { endnoteSettings } : {}),
+      ...(noEndnote !== undefined ? { noEndnote } : {}),
+      ...(footnoteColumns !== undefined ? { footnoteColumns } : {}),
       ...(lineGrid ? { lineGrid } : {}),
       ...(verticalAlignment ? { verticalAlignment } : {}),
       ...(bidi ? { bidi } : {}),
@@ -603,6 +619,7 @@ export async function importDocxToEditorDocument(
     Object.keys(parsedFootnotes.footnotes.items).length > 0 ||
     parsedFootnotes.footnotes.separator ||
     parsedFootnotes.footnotes.continuationSeparator ||
+    parsedFootnotes.footnotes.continuationNotice ||
     parsedFootnotes.footnotes.settings
       ? parsedFootnotes.footnotes
       : undefined;
@@ -633,6 +650,7 @@ export async function importDocxToEditorDocument(
     Object.keys(parsedEndnotes.endnotes.items).length > 0 ||
     parsedEndnotes.endnotes.separator ||
     parsedEndnotes.endnotes.continuationSeparator ||
+    parsedEndnotes.endnotes.continuationNotice ||
     parsedEndnotes.endnotes.settings
       ? parsedEndnotes.endnotes
       : undefined;
@@ -652,9 +670,11 @@ export async function importDocxToEditorDocument(
     ...Object.values(editorFootnotes?.items ?? {}).map((note) => note.blocks),
     editorFootnotes?.separator,
     editorFootnotes?.continuationSeparator,
+    editorFootnotes?.continuationNotice,
     ...Object.values(editorEndnotes?.items ?? {}).map((note) => note.blocks),
     editorEndnotes?.separator,
     editorEndnotes?.continuationSeparator,
+    editorEndnotes?.continuationNotice,
   ];
   const commentRanges = extractCommentRangesFromSections(sections, noteStories);
   const commentsXml =
@@ -690,11 +710,95 @@ export async function importDocxToEditorDocument(
         section.pageNumbering !== undefined ||
         section.lineNumbering !== undefined ||
         section.endnotePosition !== undefined ||
+        section.footnoteSettings !== undefined ||
+        section.endnoteSettings !== undefined ||
+        section.noEndnote !== undefined ||
+        section.footnoteColumns !== undefined ||
         section.lineGrid !== undefined ||
         section.verticalAlignment !== undefined ||
         section.bidi !== undefined ||
         section.pageBorder !== undefined,
     );
+
+  const trimLeadingCustomMark = (
+    blocks: EditorBlockNode[],
+    customMark: string,
+  ): EditorBlockNode[] => {
+    const first = blocks[0];
+    if (first?.type !== "paragraph") return blocks;
+    let remaining = customMark;
+    let changed = false;
+    const runs = first.runs.map((run) => {
+      if (!remaining || !run.text) return run;
+      if (run.text.startsWith(remaining)) {
+        changed = true;
+        const nextText = run.text.slice(remaining.length);
+        remaining = "";
+        return nextText === run.text ? run : { ...run, text: nextText };
+      }
+      if (remaining.startsWith(run.text)) {
+        changed = true;
+        remaining = remaining.slice(run.text.length);
+        return { ...run, text: "" };
+      }
+      return run;
+    });
+    return changed ? [{ ...first, runs }, ...blocks.slice(1)] : blocks;
+  };
+  const normalizeCustomNoteMarks = (
+    document: EditorDocument,
+  ): EditorDocument => {
+    const marks = new Map<string, string>();
+    for (const { run } of collectFootnoteReferences(document)) {
+      const ref = getRunFootnoteReference(run);
+      if (ref?.customMark)
+        marks.set(`footnote:${ref.footnoteId}`, ref.customMark);
+    }
+    for (const { run } of collectEndnoteReferences(document)) {
+      const ref = getRunEndnoteReference(run);
+      if (ref?.customMark)
+        marks.set(`endnote:${ref.endnoteId}`, ref.customMark);
+    }
+    if (marks.size === 0) return document;
+    let footnotesChanged = false;
+    let endnotesChanged = false;
+    const footnotes = document.footnotes
+      ? {
+          ...document.footnotes,
+          items: Object.fromEntries(
+            Object.entries(document.footnotes.items).map(([id, note]) => {
+              const mark = marks.get(`footnote:${id}`);
+              if (!mark) return [id, note];
+              const blocks = trimLeadingCustomMark(note.blocks, mark);
+              if (blocks === note.blocks) return [id, note];
+              footnotesChanged = true;
+              return [id, { ...note, blocks }];
+            }),
+          ),
+        }
+      : undefined;
+    const endnotes = document.endnotes
+      ? {
+          ...document.endnotes,
+          items: Object.fromEntries(
+            Object.entries(document.endnotes.items).map(([id, note]) => {
+              const mark = marks.get(`endnote:${id}`);
+              if (!mark) return [id, note];
+              const blocks = trimLeadingCustomMark(note.blocks, mark);
+              if (blocks === note.blocks) return [id, note];
+              endnotesChanged = true;
+              return [id, { ...note, blocks }];
+            }),
+          ),
+        }
+      : undefined;
+    if (!footnotesChanged && !endnotesChanged) return document;
+    return {
+      ...document,
+      ...(footnotesChanged ? { footnotes } : {}),
+      ...(endnotesChanged ? { endnotes } : {}),
+    };
+  };
 
   const hasAssets = Object.keys(assets.assets).length > 0;
 
@@ -786,14 +890,19 @@ export async function importDocxToEditorDocument(
     let result = doc;
     if (editorFootnotes) {
       result.footnotes = editorFootnotes;
-      // Materialize markers ("1", "2", ...) from references in document order
-      // and prune any footnote body that ends up unreferenced.
-      result = renumberFootnotes(result);
     }
     if (editorEndnotes) {
       result.endnotes = editorEndnotes;
-      result = renumberEndnotes(result);
     }
+    if (editorFootnotes) {
+      // Materialize markers ("1", "2", ...) from references in document order
+      // and prune any footnote body that ends up unreferenced.
+      result = renumberFootnotesForDocument(result);
+    }
+    if (editorEndnotes) {
+      result = renumberEndnotesForDocument(result);
+    }
+    result = normalizeCustomNoteMarks(result);
     if (editorBookmarks) {
       result.bookmarks = editorBookmarks;
     }

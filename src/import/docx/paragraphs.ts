@@ -143,6 +143,7 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
   const base: EditorRunBase = {
     id: createEditorNodeId("run"),
     text: run.text,
+    ...(run.noteSeparator ? { noteSeparator: run.noteSeparator } : {}),
   };
   if (run.styles) {
     base.styles = { ...run.styles };
@@ -193,8 +194,16 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
   }
 
   const withMarkers = editorRun as EditorTextRun & {
-    __importedFootnoteRef?: { docxId: string; customMark?: string };
-    __importedEndnoteRef?: { docxId: string; customMark?: string };
+    __importedFootnoteRef?: {
+      docxId: string;
+      customMark?: string;
+      customMarkFollows?: true;
+    };
+    __importedEndnoteRef?: {
+      docxId: string;
+      customMark?: string;
+      customMarkFollows?: true;
+    };
     __importedBookmark?: ImportedBookmarkMarker;
     __importedComment?: ImportedCommentMarker;
   };
@@ -284,7 +293,8 @@ function splitRunsAtPageBreaks(runs: ImportedRun[]): {
       !run.bookmark &&
       !run.comment &&
       !run.revisionRangeMarker &&
-      !run.sdtWrappers?.length
+      !run.sdtWrappers?.length &&
+      !run.noteSeparator
     ) {
       return;
     }
@@ -325,8 +335,51 @@ function paragraphHasVisibleContent(runs: ImportedRun[]): boolean {
       run.bookmark ||
       run.comment ||
       run.revisionRangeMarker ||
+      run.noteSeparator ||
       run.text.replace(/\s/g, "").length > 0,
   );
+}
+
+/** Resolve `w:customMarkFollows` markers against the following run's text. */
+function resolveImportedCustomNoteMarks(runs: ImportedRun[]): ImportedRun[] {
+  for (let index = 0; index < runs.length; index += 1) {
+    const run = runs[index]!;
+    const ref = run.footnoteReference ?? run.endnoteReference;
+    if (!ref?.customMarkFollows || ref.customMark) continue;
+    const next = runs[index + 1];
+    if (!next || !next.text || next.image || next.textBox || next.math)
+      continue;
+    const mark = next.text;
+    if (mark.length === 0 || mark.length > 64) continue;
+    if (run.footnoteReference) {
+      run.footnoteReference = {
+        ...run.footnoteReference,
+        customMark: mark,
+        customMarkFollows: undefined,
+      };
+    } else if (run.endnoteReference) {
+      run.endnoteReference = {
+        ...run.endnoteReference,
+        customMark: mark,
+        customMarkFollows: undefined,
+      };
+    }
+    const remaining = { ...next, text: "" };
+    if (
+      remaining.styles === undefined &&
+      remaining.revision === undefined &&
+      remaining.field === undefined &&
+      remaining.fieldChar === undefined &&
+      remaining.fieldInstruction === undefined &&
+      remaining.bookmark === undefined &&
+      remaining.comment === undefined
+    ) {
+      runs.splice(index + 1, 1);
+    } else {
+      runs[index + 1] = remaining;
+    }
+  }
+  return runs;
 }
 
 export async function parseParagraphNodes(
@@ -348,15 +401,17 @@ export async function parseParagraphNodes(
     WORD_NS,
     "pPr",
   );
-  const runs = await parseRunsContainer(
-    paragraphNode,
-    numberingMaps,
-    zip,
-    relsMap,
-    assets,
-    theme,
-    undefined,
-    parseNestedBlocks,
+  const runs = resolveImportedCustomNoteMarks(
+    await parseRunsContainer(
+      paragraphNode,
+      numberingMaps,
+      zip,
+      relsMap,
+      assets,
+      theme,
+      undefined,
+      parseNestedBlocks,
+    ),
   );
   const parsedStyle = parseParagraphStyle(paragraphProperties, theme.colors);
   const markRunStyle = parseRunStyle(

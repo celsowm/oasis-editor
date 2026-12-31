@@ -17,6 +17,7 @@ import type {
   EditorFootnoteRestart,
   EditorFootnoteSettings,
   EditorEndnoteSettings,
+  EditorNotePosition,
 } from "@/core/model.js";
 
 export interface DocxSettings {
@@ -69,14 +70,29 @@ const NOTE_NUMBER_FORMATS: Record<string, EditorFootnoteNumberFormat> = {
 const NOTE_RESTARTS: Record<string, EditorFootnoteRestart> = {
   continuous: "continuous",
   eachSect: "eachSection",
+  eachPage: "eachPage",
 };
 
-function parseNoteSettings(
+const NOTE_POSITIONS: Record<string, EditorNotePosition> = {
+  pageBottom: "pageBottom",
+  beneathText: "beneathText",
+  sectEnd: "sectEnd",
+  docEnd: "docEnd",
+};
+
+export function parseNoteSettings(
   element: XmlElement | null,
 ): EditorFootnoteSettings | undefined {
   if (!element) return undefined;
 
   const settings: EditorFootnoteSettings = {};
+  const position = getAttributeValue(
+    getFirstChildByTagNameNS(element, WORD_NS, "pos"),
+    "val",
+  );
+  if (position && NOTE_POSITIONS[position]) {
+    settings.position = NOTE_POSITIONS[position];
+  }
   const numFmt = getAttributeValue(
     getFirstChildByTagNameNS(element, WORD_NS, "numFmt"),
     "val",

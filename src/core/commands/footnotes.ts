@@ -20,8 +20,8 @@ import {
   findFootnoteReference,
   getFootnoteDisplayMarker,
   iterateFootnoteReferenceRuns,
-  renumberFootnotes,
 } from "@/core/footnotes.js";
+import { renumberFootnotesForDocument } from "@/core/document/noteRenumberLayout.js";
 import {
   createCollapsedSelection,
   isSelectionCollapsed,
@@ -116,7 +116,8 @@ export function insertFootnote(state: EditorState): EditorState {
   };
 
   // Renumber so markers stay in sync if a later note already exists.
-  const documentWithRenumber = renumberFootnotes(documentWithFootnote);
+  const documentWithRenumber =
+    renumberFootnotesForDocument(documentWithFootnote);
 
   // Move selection into the footnote body's first paragraph.
   const bodyFirstParagraph = footnote.blocks
@@ -205,7 +206,7 @@ export function deleteFootnote(
   const removedRegistry = removeFootnoteFromRegistry(intermediate, footnoteId);
   return {
     ...removedRegistry,
-    document: renumberFootnotes(removedRegistry.document),
+    document: renumberFootnotesForDocument(removedRegistry.document),
     activeZone:
       savedZone === "footnote" && savedFootnoteId === footnoteId
         ? "main"

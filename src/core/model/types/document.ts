@@ -153,6 +153,10 @@ export interface EditorSectionPropertiesSnapshot {
   pageSettings: EditorPageSettings;
   pageBorder?: EditorPageBorder | null;
   pageNumbering?: EditorPageNumbering;
+  footnoteSettings?: EditorFootnoteSettings;
+  endnoteSettings?: EditorEndnoteSettings;
+  noEndnote?: boolean;
+  footnoteColumns?: number;
   verticalAlignment?: EditorSectionVerticalAlign;
   bidi?: boolean;
   /** Previous `w:type`: how that section began. */
@@ -186,6 +190,14 @@ export interface EditorSection {
    * Absent means the document-end default.
    */
   endnotePosition?: "sectEnd";
+  /** Section-level `w:footnotePr` overrides (numbering, start, restart, position). */
+  footnoteSettings?: EditorFootnoteSettings;
+  /** Section-level `w:endnotePr` overrides (numbering, start, restart, position). */
+  endnoteSettings?: EditorEndnoteSettings;
+  /** `w:noEndnote`: suppress endnotes referenced in this section. */
+  noEndnote?: boolean;
+  /** `w15:footnoteColumns/@w:val`: independent footnote column count (1..31). */
+  footnoteColumns?: number;
   /**
    * `w:docGrid` line grid (`type="lines"`/`"linesAndChars"`): the pitch in px.
    * Layout applies it to grid-eligible paragraphs that carry no pitch of their
@@ -237,10 +249,15 @@ export interface EditorFontInfo {
   sig?: Record<string, string>;
 }
 
+export type EditorNotePosition =
+  "pageBottom" | "beneathText" | "sectEnd" | "docEnd";
+
 export interface EditorFootnoteSettings {
   numberFormat?: EditorFootnoteNumberFormat;
   restart?: EditorFootnoteRestart;
   startAt?: number;
+  /** `w:pos/@w:val` placement for footnotes (`pageBottom`/`beneathText`) or endnotes (`sectEnd`/`docEnd`). */
+  position?: EditorNotePosition;
 }
 
 export interface EditorFootnotes {
@@ -248,6 +265,7 @@ export interface EditorFootnotes {
   settings?: EditorFootnoteSettings;
   separator?: EditorBlockNode[];
   continuationSeparator?: EditorBlockNode[];
+  continuationNotice?: EditorBlockNode[];
 }
 
 /**
@@ -258,6 +276,7 @@ export interface EditorEndnoteSettings {
   numberFormat?: EditorFootnoteNumberFormat;
   restart?: EditorFootnoteRestart;
   startAt?: number;
+  position?: EditorNotePosition;
 }
 
 export interface EditorEndnotes {
@@ -265,6 +284,7 @@ export interface EditorEndnotes {
   settings?: EditorEndnoteSettings;
   separator?: EditorBlockNode[];
   continuationSeparator?: EditorBlockNode[];
+  continuationNotice?: EditorBlockNode[];
 }
 
 /** How divergent edits to controls sharing one custom-XML binding resolve. */

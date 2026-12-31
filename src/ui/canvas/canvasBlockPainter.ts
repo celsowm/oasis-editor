@@ -383,8 +383,15 @@ export function renderFootnoteBlockList(
   onUpdate: () => void,
   /** Editor-scoped preview store (Engine 3.0); absent = shared store. */
   dragPreviewStore?: DragPreviewStore,
+  columnCount = 1,
 ): void {
-  let cursorY = originY;
+  const columnCursor = new Map<number, number>();
+  const columns = Math.max(1, Math.floor(columnCount));
+  const columnGap = 18;
+  const columnWidth =
+    columns > 1
+      ? Math.max(24, (contentWidth - columnGap * (columns - 1)) / columns)
+      : contentWidth;
   const markerDrawn = new Set<string>();
   const markerByFootnoteId = new Map(
     footnoteReferenceIds.map((footnoteId): [string, string] => [
@@ -393,6 +400,9 @@ export function renderFootnoteBlockList(
     ]),
   );
   for (const block of blocks) {
+    const column = Math.max(0, Math.min(columns - 1, block.columnIndex ?? 0));
+    const cursorY = columnCursor.get(column) ?? originY;
+    const blockOriginX = originX + column * (columnWidth + columnGap);
     const owningFootnoteId = footnoteReferenceIds.find((footnoteId): boolean =>
       block.blockId.startsWith(`${footnoteId}:`),
     );
@@ -412,7 +422,7 @@ export function renderFootnoteBlockList(
         ctx.fillStyle = "#000000";
         ctx.fillText(
           marker,
-          originX,
+          blockOriginX,
           cursorY + 12 + markerMetrics.baselineOffset,
         );
         ctx.restore();
@@ -436,16 +446,16 @@ export function renderFootnoteBlockList(
         ctx,
         paragraphStyle,
         block.layout.lines,
-        originX + FOOTNOTE_MARKER_GUTTER_PX,
+        blockOriginX + FOOTNOTE_MARKER_GUTTER_PX,
         boxTop,
-        Math.max(24, contentWidth - FOOTNOTE_MARKER_GUTTER_PX),
+        Math.max(24, columnWidth - FOOTNOTE_MARKER_GUTTER_PX),
       );
       drawParagraph(
         ctx,
         block.sourceBlock,
         block.layout.lines,
         state,
-        originX + FOOTNOTE_MARKER_GUTTER_PX,
+        blockOriginX + FOOTNOTE_MARKER_GUTTER_PX,
         textTop,
         onUpdate,
         canvasBlockPainters,
@@ -458,15 +468,15 @@ export function renderFootnoteBlockList(
         block.sourceBlock,
         block.tableSegment,
         state,
-        originX + FOOTNOTE_MARKER_GUTTER_PX,
+        blockOriginX + FOOTNOTE_MARKER_GUTTER_PX,
         cursorY,
-        Math.max(24, contentWidth - FOOTNOTE_MARKER_GUTTER_PX),
+        Math.max(24, columnWidth - FOOTNOTE_MARKER_GUTTER_PX),
         block.estimatedHeight,
         pageIndex,
         onUpdate,
         canvasBlockPainters,
       );
     }
-    cursorY += Math.max(0, block.estimatedHeight) + 2;
+    columnCursor.set(column, cursorY + Math.max(0, block.estimatedHeight) + 2);
   }
 }

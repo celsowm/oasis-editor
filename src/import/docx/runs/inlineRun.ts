@@ -38,7 +38,15 @@ function appendNative(
   styles?: EditorTextStyle,
   inheritedLink?: ImportedHyperlink,
 ): void {
-  const { text, image, textBox, innerBookmarks, innerComments, sym } = native;
+  const {
+    text,
+    image,
+    textBox,
+    innerBookmarks,
+    innerComments,
+    sym,
+    noteSeparator,
+  } = native;
   if (sym && !styles?.fontFamily) {
     (styles ??= {}).fontFamily = sym.font;
   }
@@ -71,12 +79,13 @@ function appendNative(
     if (tail) runs.push({ text: tail, ...(styles ? { styles } : {}) });
     return;
   }
-  if (!text && !image && !textBox) return;
+  if (!text && !image && !textBox && !noteSeparator) return;
   runs.push({
     text,
     ...(image ? { image } : {}),
     ...(textBox ? { textBox } : {}),
     ...(sym ? { sym } : {}),
+    ...(noteSeparator ? { noteSeparator } : {}),
     ...(styles ? { styles } : {}),
   });
   for (const inner of innerBookmarks ?? []) {
@@ -87,11 +96,18 @@ function appendNative(
 function noteReference(
   element: XmlElement,
   styles: EditorTextStyle = {},
+  customMark?: string,
 ): ImportedRun | undefined {
   const docxId = getAttributeValue(element, "id");
   if (!docxId) return;
-  const customMark = getAttributeValue(element, "customMarkFollows");
-  const reference = { docxId, ...(customMark ? { customMark } : {}) };
+  const customMarkFollows = getAttributeValue(element, "customMarkFollows");
+  const reference = {
+    docxId,
+    ...(customMark ? { customMark } : {}),
+    ...(customMarkFollows && !customMark
+      ? { customMarkFollows: true as const }
+      : {}),
+  };
   const footnote = element.localName === "footnoteReference";
   styles.styleId ??= footnote ? "footnoteReference" : "endnoteReference";
   if (styles.superscript === undefined) styles.superscript = true;
@@ -298,7 +314,22 @@ export async function appendInlineRun(
     wordChildren.find((child) => child.localName === "footnoteReference") ??
     wordChildren.find((child) => child.localName === "endnoteReference");
   if (note) {
-    const reference = noteReference(note, styles);
+    const follows = getAttributeValue(note, "customMarkFollows");
+    const sameRunMark = follows
+      ? children
+          .filter(
+            (child) =>
+              child !== note &&
+              !(child.namespaceURI === WORD_NS && child.localName === "rPr"),
+          )
+          .map((child) => readRunText(child) ?? "")
+          .join("")
+      : "";
+    const reference = noteReference(
+      note,
+      styles,
+      sameRunMark.length > 0 ? sameRunMark : undefined,
+    );
     if (reference) runs.push(reference);
     return;
   }

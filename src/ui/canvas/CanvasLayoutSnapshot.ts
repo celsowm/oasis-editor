@@ -194,6 +194,7 @@ export function buildCanvasLayoutSnapshot(
         contentLeft?: number;
         contentWidth?: number;
         blockGap?: number;
+        columnRects?: { left: number; width: number }[];
       } = {},
     ): void => {
       let cursorY = startTop;
@@ -206,8 +207,15 @@ export function buildCanvasLayoutSnapshot(
       // through this single placement change.
       const columnRects = getPageColumnRects(page.pageSettings);
       let lastColumnIndex: number | undefined;
+      const explicitColumnCursors = new Map<number, number>();
       for (const block of blocks) {
-        if (
+        if (options.columnRects && block.columnIndex !== undefined) {
+          const rect =
+            options.columnRects[block.columnIndex] ?? options.columnRects[0]!;
+          blockContentLeft = rect.left;
+          blockContentWidth = rect.width;
+          cursorY = explicitColumnCursors.get(block.columnIndex) ?? startTop;
+        } else if (
           block.columnIndex !== undefined &&
           block.columnIndex !== lastColumnIndex
         ) {
@@ -233,7 +241,17 @@ export function buildCanvasLayoutSnapshot(
         } else if (block.sourceBlock.type === "table") {
           collectSnapshotTable(walkContext, walkArgs);
         }
-        cursorY += Math.max(0, block.estimatedHeight) + (options.blockGap ?? 0);
+        if (options.columnRects && block.columnIndex !== undefined) {
+          explicitColumnCursors.set(
+            block.columnIndex,
+            cursorY +
+              Math.max(0, block.estimatedHeight) +
+              (options.blockGap ?? 0),
+          );
+        } else {
+          cursorY +=
+            Math.max(0, block.estimatedHeight) + (options.blockGap ?? 0);
+        }
       }
     };
 
@@ -245,6 +263,41 @@ export function buildCanvasLayoutSnapshot(
     collectParagraphBlock("main", page.blocks, pageRect.top + bodyTop);
     if (page.footnoteBlocks && page.footnoteTop !== undefined) {
       const footnoteReferenceIds = page.footnoteReferenceIds ?? [];
+      const footnoteColumnCount = Math.max(1, page.footnoteColumns ?? 1);
+      const footnoteColumnGap = 18;
+      const footnoteColumnWidth =
+        footnoteColumnCount > 1
+          ? Math.max(
+              24,
+              (contentWidth - footnoteColumnGap * (footnoteColumnCount - 1)) /
+                footnoteColumnCount,
+            )
+          : contentWidth;
+      const footnoteColumnRects =
+        footnoteColumnCount > 1
+          ? Array.from({ length: footnoteColumnCount }, (_, column) => ({
+              left:
+                contentLeft +
+                column * (footnoteColumnWidth + footnoteColumnGap) +
+                FOOTNOTE_MARKER_GUTTER_PX,
+              width: Math.max(
+                24,
+                footnoteColumnWidth - FOOTNOTE_MARKER_GUTTER_PX,
+              ),
+            }))
+          : undefined;
+      if (page.footnoteSeparatorBlocks?.length) {
+        collectParagraphBlock(
+          "footnote",
+          page.footnoteSeparatorBlocks,
+          pageRect.top + (page.footnoteSeparatorTop ?? page.footnoteTop),
+          {
+            contentLeft,
+            contentWidth,
+            blockGap: 2,
+          },
+        );
+      }
       collectParagraphBlock(
         "footnote",
         page.footnoteBlocks,
@@ -257,6 +310,7 @@ export function buildCanvasLayoutSnapshot(
           contentLeft: contentLeft + FOOTNOTE_MARKER_GUTTER_PX,
           contentWidth: Math.max(24, contentWidth - FOOTNOTE_MARKER_GUTTER_PX),
           blockGap: 2,
+          ...(footnoteColumnRects ? { columnRects: footnoteColumnRects } : {}),
         },
       );
     }

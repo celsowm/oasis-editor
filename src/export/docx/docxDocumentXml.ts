@@ -9,6 +9,7 @@ import type {
 import { getDocumentSections } from "@/core/model.js";
 import type { DocContext, SectionReferenceDefinition } from "./docxTypes.js";
 import { pxToTwips, DOCUMENT_XMLNS, escapeXml } from "./xmlUtils.js";
+import { serializeNoteSettings } from "./docxPackageXml.js";
 import { serializeBlocksXml } from "./textXml.js";
 import { serializeRevisionMetadataAttributes } from "./text/revisionXml.js";
 
@@ -24,6 +25,18 @@ function sectionFromSnapshot(
       : {}),
     ...(snapshot.pageNumbering
       ? { pageNumbering: snapshot.pageNumbering }
+      : {}),
+    ...(snapshot.footnoteSettings
+      ? { footnoteSettings: snapshot.footnoteSettings }
+      : {}),
+    ...(snapshot.endnoteSettings
+      ? { endnoteSettings: snapshot.endnoteSettings }
+      : {}),
+    ...(snapshot.noEndnote !== undefined
+      ? { noEndnote: snapshot.noEndnote }
+      : {}),
+    ...(snapshot.footnoteColumns !== undefined
+      ? { footnoteColumns: snapshot.footnoteColumns }
       : {}),
     ...(snapshot.verticalAlignment
       ? { verticalAlignment: snapshot.verticalAlignment }
@@ -110,9 +123,24 @@ function serializeSectionPropertiesWithReferences(
     }
   }
 
+  const mergedFootnoteSettings = section.footnoteSettings
+    ? { ...section.footnoteSettings }
+    : undefined;
+  const mergedEndnoteSettings = section.endnoteSettings
+    ? { ...section.endnoteSettings }
+    : section.endnotePosition === "sectEnd"
+      ? { position: "sectEnd" as const }
+      : undefined;
+  const footnotePrXml =
+    serializeNoteSettings("footnotePr", mergedFootnoteSettings) ?? "";
   const endnotePrXml =
-    section.endnotePosition === "sectEnd"
-      ? `<w:endnotePr><w:pos w:val="sectEnd"/></w:endnotePr>`
+    serializeNoteSettings("endnotePr", mergedEndnoteSettings) ?? "";
+  const noEndnoteXml = section.noEndnote ? "<w:noEndnote/>" : "";
+  const footnoteColumnsXml =
+    section.footnoteColumns !== undefined &&
+    section.footnoteColumns >= 1 &&
+    section.footnoteColumns <= 31
+      ? `<w15:footnoteColumns xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" w:val="${section.footnoteColumns}"/>`
       : "";
   const lineNumbering = section.lineNumbering;
   const lnNumTypeXml = lineNumbering
@@ -152,7 +180,7 @@ function serializeSectionPropertiesWithReferences(
       )}</w:sectPrChange>`
     : "";
 
-  return `<w:sectPr>${referencesXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${bidiXml}${borderXml}${docGridXml}${propertyRevisionXml}</w:sectPr>`;
+  return `<w:sectPr>${referencesXml}${footnotePrXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${noEndnoteXml}${bidiXml}${borderXml}${docGridXml}${footnoteColumnsXml}${propertyRevisionXml}</w:sectPr>`;
 }
 
 export function buildDocumentXml(

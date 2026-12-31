@@ -187,6 +187,7 @@ export type {
   EditorSectionVerticalAlign,
   EditorFontInfo,
   EditorFootnoteSettings,
+  EditorNotePosition,
   EditorFootnotes,
   EditorEndnoteSettings,
   EditorEndnotes,

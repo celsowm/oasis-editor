@@ -27,14 +27,14 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 7 | 11 | 1 | 0 | 0 | 19 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 18 | 10 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 11 | 4 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 178 | 101 | 27 | 1 | 1 | **308** |
+| **Total** | 182 | 97 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -280,10 +280,10 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Footnotes | `w:footnoteReference`, `w:footnote` and footnotes.xml | Yes | Imports note bodies and references, renumbers them and writes the note part. |
 | Endnotes | `w:endnoteReference`, `w:endnote` and endnotes.xml | Yes | Imports, renumbers and exports endnote bodies and references, supports document-end and per-section `sectEnd` placement, and lays them out at the end of the owning section or document. |
-| Note separators | `w:separator`, `w:continuationSeparator` and continuation notices | Partial | Models separator stories and continuation separators. Full notice behavior is unverified. |
-| Note numbering | `w:footnotePr`, `w:endnotePr`, `w:numFmt`, `w:numStart` and `w:numRestart` | Partial | Handles common numbering settings. Section-specific overrides and restart rules are limited. |
-| Note layout | `w:pos`, `w:noEndnote` and `w15:footnoteColumns` | Partial | Supports basic note placement. Multi-column notes and suppression by section need further work. |
-| Custom note marks | `w:customMarkFollows` and explicit markers | Partial | Reads custom marker metadata. Automatic renumbering and custom text interactions are limited. |
+| Note separators | `w:separator`, `w:continuationSeparator` and continuation notices | Yes | Imports, models and exports separator, continuationSeparator and continuationNotice stories for footnotes and endnotes, preserves separator markers and source attributes, and renders custom separator/continuation-separator stories and continuation notices in footnote layout. |
+| Note numbering | `w:footnotePr`, `w:endnotePr`, `w:numFmt`, `w:numStart` and `w:numRestart` | Yes | Resolves document defaults and per-section note overrides for number format, start and restart, supports continuous, each-section and layout-aware each-page restarts, and renumbers footnote and endnote references in reading order. |
+| Note layout | `w:pos`, `w:noEndnote` and `w15:footnoteColumns` | Yes | Applies page-bottom and beneath-text footnote placement, document-end and section-end endnote placement, section noEndnote suppression and multi-column footnote layout consistently across layout, canvas snapshots and PDF, and round-trips the section properties. |
+| Custom note marks | `w:customMarkFollows` and explicit markers | Yes | Extracts the following custom mark text into footnote and endnote references, excludes custom marks from automatic counters, normalizes matching note-body marks, re-emits custom mark text and preserves both custom and automatic marks through renumbering and DOCX round-trip. |
 | Comments | `w:comment`, `w:commentRangeStart`, `w:commentRangeEnd` and `w:commentReference` | Yes | Models anchors and comment bodies, including local relationships. |
 | Comment threads | `w15:paraIdParent`, `w15:done` and commentsExtended.xml | Yes | Imports and exports reply parent links and resolved state, supports nested reply authoring, resolution and deletion commands, and round-trips commentsExtended metadata. |
 | Modern comment metadata | Extended comment parts and related package data | Preserve only | Preserves people.xml, commentsIds.xml and commentsExtensible.xml under relationship and root validation gates. |

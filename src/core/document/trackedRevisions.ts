@@ -264,7 +264,11 @@ function transformNoteStories(
         context,
       );
     }
-    for (const separator of ["separator", "continuationSeparator"] as const) {
+    for (const separator of [
+      "separator",
+      "continuationSeparator",
+      "continuationNotice",
+    ] as const) {
       const blocks = notes[separator];
       if (blocks)
         notes[separator] = transformBlocks(

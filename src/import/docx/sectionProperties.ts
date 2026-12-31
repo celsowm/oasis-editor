@@ -12,6 +12,8 @@ import type {
   EditorSectionVerticalAlign,
   EditorSectionPropertiesSnapshot,
   EditorPropertyRevision,
+  EditorFootnoteSettings,
+  EditorEndnoteSettings,
 } from "@/core/model.js";
 import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
 import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
@@ -22,9 +24,10 @@ import {
   getFirstChildByTagNameNS,
   getAttributeValue,
   parseOnOffProperty,
+  WORD15_NS,
 } from "./xmlHelpers.js";
 import { twipsToExactPx, twipsToPx } from "./units.js";
-import type { DocxSettings } from "./settings.js";
+import { parseNoteSettings, type DocxSettings } from "./settings.js";
 import { parseRevisionMetadata } from "./revisionMetadata.js";
 
 export interface SectionProperties {
@@ -46,6 +49,10 @@ export interface SectionProperties {
   pageNumbering?: EditorPageNumbering;
   lineNumbering?: EditorLineNumbering;
   endnotePosition?: "sectEnd";
+  footnoteSettings?: EditorFootnoteSettings;
+  endnoteSettings?: EditorEndnoteSettings;
+  noEndnote?: boolean;
+  footnoteColumns?: number;
   /** `w:vAlign` — vertical justification of page contents. */
   verticalAlignment?: EditorSectionVerticalAlign;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
@@ -80,6 +87,18 @@ function sectionPropertiesSnapshot(
     ...(properties.pageBorder ? { pageBorder: properties.pageBorder } : {}),
     ...(properties.pageNumbering
       ? { pageNumbering: properties.pageNumbering }
+      : {}),
+    ...(properties.footnoteSettings
+      ? { footnoteSettings: properties.footnoteSettings }
+      : {}),
+    ...(properties.endnoteSettings
+      ? { endnoteSettings: properties.endnoteSettings }
+      : {}),
+    ...(properties.noEndnote !== undefined
+      ? { noEndnote: properties.noEndnote }
+      : {}),
+    ...(properties.footnoteColumns !== undefined
+      ? { footnoteColumns: properties.footnoteColumns }
       : {}),
     ...(properties.verticalAlignment
       ? { verticalAlignment: properties.verticalAlignment }
@@ -252,16 +271,32 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     }
   }
 
-  // w:endnotePr/w:pos — only `sectEnd` changes placement (docEnd is the default).
-  const endnotePr = getFirstChildByTagNameNS(sectPr, WORD_NS, "endnotePr");
-  const endnotePos = endnotePr
-    ? getAttributeValue(
-        getFirstChildByTagNameNS(endnotePr, WORD_NS, "pos"),
-        "val",
-      )
-    : null;
+  // Section-level note overrides (`w:footnotePr` / `w:endnotePr`).
+  const footnoteSettings = parseNoteSettings(
+    getFirstChildByTagNameNS(sectPr, WORD_NS, "footnotePr"),
+  );
+  const endnoteSettings = parseNoteSettings(
+    getFirstChildByTagNameNS(sectPr, WORD_NS, "endnotePr"),
+  );
+  const endnotePos = endnoteSettings?.position;
   const endnotePosition =
     endnotePos === "sectEnd" ? ("sectEnd" as const) : undefined;
+  const noEndnote = parseOnOffProperty(sectPr, "noEndnote");
+  const footnoteColumnsEl = getFirstChildByTagNameNS(
+    sectPr,
+    WORD15_NS,
+    "footnoteColumns",
+  );
+  const footnoteColumnsRaw = Number.parseInt(
+    getAttributeValue(footnoteColumnsEl, "val") ?? "",
+    10,
+  );
+  const footnoteColumns =
+    Number.isFinite(footnoteColumnsRaw) &&
+    footnoteColumnsRaw >= 1 &&
+    footnoteColumnsRaw <= 31
+      ? footnoteColumnsRaw
+      : undefined;
 
   // w:lnNumType — line numbering. `countBy` is required to activate numbering:
   // Word (and WordCraft) treat an omitted or zero countBy as line numbering
@@ -361,6 +396,10 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     pageNumbering,
     lineNumbering,
     endnotePosition,
+    ...(footnoteSettings ? { footnoteSettings } : {}),
+    ...(endnoteSettings ? { endnoteSettings } : {}),
+    ...(noEndnote !== undefined ? { noEndnote } : {}),
+    ...(footnoteColumns !== undefined ? { footnoteColumns } : {}),
     verticalAlignment,
     bidi,
     propertyRevision,

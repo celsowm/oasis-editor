@@ -583,7 +583,7 @@ export type EditorFootnoteNumberFormat =
   | "upperLetter"
   | "symbol";
 
-export type EditorFootnoteRestart = "continuous" | "eachSection";
+export type EditorFootnoteRestart = "continuous" | "eachSection" | "eachPage";
 
 /**
  * A DOCX width-like value.

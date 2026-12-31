@@ -19,6 +19,8 @@ export interface ParsedFootnotes {
   separator?: EditorBlockNode[];
   /** Imported "continuationSeparator" part, if any. */
   continuationSeparator?: EditorBlockNode[];
+  /** Imported "continuationNotice" part, if any. */
+  continuationNotice?: EditorBlockNode[];
 }
 
 export async function parseFootnotesXml(
@@ -45,5 +47,6 @@ export async function parseFootnotesXml(
     footnotes: parsed.notes,
     separator: parsed.separator,
     continuationSeparator: parsed.continuationSeparator,
+    continuationNotice: parsed.continuationNotice,
   };
 }

@@ -406,7 +406,10 @@ export function createCanvasPageRenderer(options: {
       ctx.beginPath();
       ctx.rect(0, clipTop, width, clipBottom - clipTop);
       ctx.clip();
-      if (page.footnoteSeparatorTop !== undefined) {
+      if (
+        page.footnoteSeparatorTop !== undefined &&
+        page.footnoteSeparatorLine !== false
+      ) {
         ctx.strokeStyle = "#64748b";
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -416,6 +419,20 @@ export function createCanvasPageRenderer(options: {
           page.footnoteSeparatorTop + 0.5,
         );
         ctx.stroke();
+      }
+      if (page.footnoteSeparatorBlocks?.length) {
+        renderBlockList(
+          ctx,
+          state,
+          page.footnoteSeparatorBlocks,
+          marginX,
+          page.footnoteSeparatorTop ?? page.footnoteTop,
+          bodyWidth,
+          page.index,
+          onUpdate,
+          page.pageSettings,
+          options.dragPreviewStore,
+        );
       }
       renderFootnoteBlockList(
         ctx,
@@ -428,6 +445,7 @@ export function createCanvasPageRenderer(options: {
         page.index,
         onUpdate,
         options.dragPreviewStore,
+        page.footnoteColumns ?? 1,
       );
       ctx.restore();
     }

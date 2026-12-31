@@ -6,6 +6,7 @@ import {
 } from "@xmldom/xmldom";
 
 const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const WORD15_NS = "http://schemas.microsoft.com/office/word/2012/wordml";
 
 const MODELED_SECTION_PROPERTY_NAMES = new Set([
   "headerReference",
@@ -15,7 +16,9 @@ const MODELED_SECTION_PROPERTY_NAMES = new Set([
   "pgMar",
   "pgNumType",
   "lnNumType",
+  "footnotePr",
   "endnotePr",
+  "noEndnote",
   "cols",
   "vAlign",
   "bidi",
@@ -85,8 +88,10 @@ function copyMissingAttributes(source: XmlElement, target: XmlElement): void {
 
 function isModeledSectionProperty(element: XmlElement): boolean {
   return (
-    element.namespaceURI === WORD_NS &&
-    MODELED_SECTION_PROPERTY_NAMES.has(elementLocalName(element))
+    (element.namespaceURI === WORD_NS &&
+      MODELED_SECTION_PROPERTY_NAMES.has(elementLocalName(element))) ||
+    (element.namespaceURI === WORD15_NS &&
+      elementLocalName(element) === "footnoteColumns")
   );
 }
 

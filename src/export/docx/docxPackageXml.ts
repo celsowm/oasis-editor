@@ -260,14 +260,28 @@ const NOTE_RESTARTS: Record<
 > = {
   continuous: "continuous",
   eachSection: "eachSect",
+  eachPage: "eachPage",
 };
 
-function serializeNoteSettings(
+const NOTE_POSITIONS: Record<
+  NonNullable<EditorFootnoteSettings["position"]>,
+  string
+> = {
+  pageBottom: "pageBottom",
+  beneathText: "beneathText",
+  sectEnd: "sectEnd",
+  docEnd: "docEnd",
+};
+
+export function serializeNoteSettings(
   tagName: "footnotePr" | "endnotePr",
   settings: EditorFootnoteSettings | undefined,
 ): string | null {
   if (!settings) return null;
   const parts: string[] = [];
+  if (settings.position) {
+    parts.push(`<w:pos w:val="${NOTE_POSITIONS[settings.position]}"/>`);
+  }
   if (settings.numberFormat) {
     parts.push(
       `<w:numFmt w:val="${NOTE_NUMBER_FORMATS[settings.numberFormat]}"/>`,

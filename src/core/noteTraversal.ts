@@ -20,6 +20,7 @@ import type {
   EditorBlockNode,
   EditorDocument,
   EditorFootnoteNumberFormat,
+  EditorFootnoteRestart,
   EditorParagraphNode,
   EditorSection,
   EditorTextRun,
@@ -47,7 +48,30 @@ interface NoteCollection<TNote extends NoteBody> {
   settings?: {
     numberFormat?: EditorFootnoteNumberFormat;
     startAt?: number;
-    restart?: "continuous" | "eachSection";
+    restart?: EditorFootnoteRestart;
+  };
+}
+
+function effectiveNoteSettings(
+  document: EditorDocument,
+  collection: NoteCollection<NoteBody>,
+  traversal: NoteTraversal,
+  sectionIndex: number,
+): {
+  numberFormat: EditorFootnoteNumberFormat;
+  startAt: number;
+  restart: EditorFootnoteRestart;
+} {
+  const section = getDocumentSectionsCanonical(document)[sectionIndex];
+  const override =
+    traversal.runKind === "footnoteReference"
+      ? section?.footnoteSettings
+      : section?.endnoteSettings;
+  return {
+    numberFormat:
+      override?.numberFormat ?? collection.settings?.numberFormat ?? "decimal",
+    startAt: override?.startAt ?? collection.settings?.startAt ?? 1,
+    restart: override?.restart ?? collection.settings?.restart ?? "continuous",
   };
 }
 
@@ -79,6 +103,7 @@ export function* iterateNoteReferenceRuns(
     paragraph: EditorParagraphNode;
     run: EditorTextRun;
     sectionIndex: number;
+    offset: number;
   },
   void,
   void
@@ -97,10 +122,12 @@ export function* iterateNoteReferenceRuns(
     for (const blocks of zones) {
       for (const block of blocks) {
         for (const paragraph of getBlockParagraphs(block)) {
+          let offset = 0;
           for (const run of paragraph.runs) {
             if (run.kind === runKind) {
-              yield { paragraph, run, sectionIndex };
+              yield { paragraph, run, sectionIndex, offset };
             }
+            offset += run.text.length;
           }
         }
       }
@@ -162,17 +189,42 @@ export function listReferencedNotes(
   document: EditorDocument,
   traversal: NoteTraversal,
 ): NoteReferenceInfo[] {
+  const sections = getDocumentSectionsCanonical(document);
+  const collection: NoteCollection<NoteBody> =
+    traversal.runKind === "footnoteReference"
+      ? (document.footnotes ?? { items: {} })
+      : (document.endnotes ?? { items: {} });
   const seen = new Set<string>();
   const result: NoteReferenceInfo[] = [];
   let counter = 0;
-  for (const { run } of iterateNoteReferenceRuns(document, traversal.runKind)) {
+  let lastSection = -1;
+  let lastPage: number | undefined;
+  for (const { run, sectionIndex } of iterateNoteReferenceRuns(
+    document,
+    traversal.runKind,
+  )) {
     const ref = traversal.getRef(run);
     if (!ref) continue;
+    const settings = effectiveNoteSettings(
+      document,
+      collection,
+      traversal,
+      sectionIndex,
+    );
+    if (sectionIndex !== lastSection) {
+      if (settings.restart === "eachSection") {
+        counter = settings.startAt - 1;
+      }
+      lastSection = sectionIndex;
+      lastPage = undefined;
+    }
     if (seen.has(ref.id)) continue;
     seen.add(ref.id);
     if (!ref.customMark) {
       counter += 1;
     }
+    void lastPage;
+    void sections;
     result.push({
       id: ref.id,
       customMark: ref.customMark,
@@ -239,35 +291,59 @@ export function computeNoteRenumber<TNote extends NoteBody>(
   document: EditorDocument,
   collection: NoteCollection<TNote>,
   traversal: NoteTraversal,
+  options: {
+    pageFor?: (paragraphId: string, offset: number) => number | undefined;
+  } = {},
 ): NoteRenumberResult<TNote> {
-  const format = collection.settings?.numberFormat ?? "decimal";
-  const startAt = collection.settings?.startAt ?? 1;
-  const restart = collection.settings?.restart ?? "continuous";
-
-  // First pass: assign a marker text per referenced note in reading order.
+  // First pass: assign a marker text per referenced note in reading order,
+  // honoring document defaults and per-section overrides.
   const referenced = new Set<string>();
   const markerById = new Map<string, string>();
-  let autoCounter = startAt - 1;
+  let autoCounter = 0;
   let lastSectionIndex = -1;
-  for (const { run, sectionIndex } of iterateNoteReferenceRuns(
-    document,
-    traversal.runKind,
-  )) {
-    if (restart === "eachSection" && sectionIndex !== lastSectionIndex) {
-      autoCounter = startAt - 1;
+  let lastPageIndex: number | undefined;
+  for (const {
+    paragraph,
+    run,
+    sectionIndex,
+    offset,
+  } of iterateNoteReferenceRuns(document, traversal.runKind)) {
+    const settings = effectiveNoteSettings(
+      document,
+      collection,
+      traversal,
+      sectionIndex,
+    );
+    if (sectionIndex !== lastSectionIndex) {
+      if (lastSectionIndex === -1 || settings.restart === "eachSection") {
+        autoCounter = settings.startAt - 1;
+      }
       lastSectionIndex = sectionIndex;
+      if (settings.restart !== "eachPage") lastPageIndex = undefined;
     }
+    const pageIndex = options.pageFor?.(paragraph.id, offset);
+    if (
+      settings.restart === "eachPage" &&
+      pageIndex !== undefined &&
+      lastPageIndex !== undefined &&
+      pageIndex !== lastPageIndex
+    ) {
+      autoCounter = settings.startAt - 1;
+    }
+    if (pageIndex !== undefined) lastPageIndex = pageIndex;
     const ref = traversal.getRef(run);
     if (!ref) continue;
     referenced.add(ref.id);
+    if (markerById.has(ref.id)) continue;
     if (ref.customMark) {
       markerById.set(ref.id, ref.customMark);
       continue;
     }
-    if (!markerById.has(ref.id)) {
-      autoCounter += 1;
-      markerById.set(ref.id, traversal.formatMarker(autoCounter, format));
-    }
+    autoCounter += 1;
+    markerById.set(
+      ref.id,
+      traversal.formatMarker(autoCounter, settings.numberFormat),
+    );
   }
 
   // Second pass: rewrite run.text for reference markers when they differ.

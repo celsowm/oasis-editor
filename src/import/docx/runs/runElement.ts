@@ -28,11 +28,13 @@ export async function parseRunElement(
   innerBookmarks?: Array<{ offset: number; marker: ImportedBookmarkMarker }>;
   innerComments?: Array<{ offset: number; marker: ImportedCommentMarker }>;
   sym?: { font: string; char: string };
+  noteSeparator?: "separator" | "continuationSeparator";
 }> {
   const textParts: string[] = [];
   let image: EditorImageRunData | undefined;
   let textBox: EditorTextBoxData | undefined;
   let sym: { font: string; char: string } | undefined;
+  let noteSeparator: "separator" | "continuationSeparator" | undefined;
   let textLength = 0;
   const innerBookmarks: Array<{
     offset: number;
@@ -111,6 +113,11 @@ export async function parseRunElement(
           pushText("\uFFFC");
           image = vmlResult;
         }
+      } else if (
+        element.localName === "separator" ||
+        element.localName === "continuationSeparator"
+      ) {
+        noteSeparator = element.localName;
       } else if (element.localName === "sym") {
         const font = getAttributeValue(element, "font") ?? "";
         const charHex = getAttributeValue(element, "char") ?? "";
@@ -145,5 +152,6 @@ export async function parseRunElement(
     ...(innerBookmarks.length > 0 ? { innerBookmarks } : {}),
     ...(innerComments.length > 0 ? { innerComments } : {}),
     ...(sym ? { sym } : {}),
+    ...(noteSeparator ? { noteSeparator } : {}),
   };
 }

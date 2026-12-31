@@ -1,4 +1,5 @@
 import type {
+  EditorBlockNode,
   EditorDocument,
   EditorLayoutBlock,
   EditorLayoutPage,
@@ -7,6 +8,7 @@ import type {
 } from "@/core/model.js";
 import {
   getBlockParagraphs,
+  getDocumentSections,
   getPageBodyBottom,
   getPageBodyTop,
   getPageContentWidth,
@@ -24,6 +26,7 @@ import {
 
 export const FOOTNOTE_SEPARATOR_HEIGHT = 10;
 export const FOOTNOTE_BLOCK_GAP = 2;
+export const FOOTNOTE_COLUMN_GAP = 18;
 export const MAX_FOOTNOTE_LAYOUT_ITERATIONS = 6;
 const MAX_FOOTNOTE_OVERFLOW_PAGES = 50;
 
@@ -86,6 +89,24 @@ export function collectPageFootnoteReferenceIds(
   return ids;
 }
 
+function effectiveFootnoteOptions(
+  document: EditorDocument,
+  page: EditorLayoutPage,
+): { position: "pageBottom" | "beneathText"; columns: number } {
+  const section =
+    page.sectionIndex !== undefined
+      ? getDocumentSections(document)[page.sectionIndex]
+      : undefined;
+  const position =
+    section?.footnoteSettings?.position ??
+    document.footnotes?.settings?.position ??
+    "pageBottom";
+  return {
+    position: position === "beneathText" ? "beneathText" : "pageBottom",
+    columns: Math.max(1, Math.min(31, section?.footnoteColumns ?? 1)),
+  };
+}
+
 function projectFootnoteBlocksForPage(
   document: EditorDocument,
   footnoteReferenceIds: string[],
@@ -95,11 +116,9 @@ function projectFootnoteBlocksForPage(
   measuredParagraphLayouts: Record<string, EditorLayoutParagraph> | undefined,
   measurer: ITextMeasurer,
   projectBlocks: HeaderFooterBlockProjector,
+  columnWidth: number,
 ): EditorLayoutBlock[] {
-  const contentWidth = Math.max(
-    24,
-    getPageContentWidth(page.pageSettings) - FOOTNOTE_MARKER_GUTTER_PX,
-  );
+  const contentWidth = Math.max(24, columnWidth - FOOTNOTE_MARKER_GUTTER_PX);
   const blocks: EditorLayoutBlock[] = [];
   for (const footnoteId of footnoteReferenceIds) {
     const footnote = document.footnotes?.items?.[footnoteId];
@@ -124,6 +143,43 @@ function projectFootnoteBlocksForPage(
   return blocks;
 }
 
+function projectNoteStoryBlocks(
+  blocks: EditorBlockNode[] | undefined,
+  prefix: string,
+  page: EditorLayoutPage,
+  context: FootnotePaginationContext,
+  contentWidth: number,
+): EditorLayoutBlock[] {
+  if (!blocks?.length) return [];
+  const projected = context.projectBlocks(blocks, {
+    pageIndex: page.index,
+    totalPages: context.totalPages,
+    measuredHeights: context.measuredHeights,
+    measuredParagraphLayouts: context.measuredParagraphLayouts,
+    styles: context.document.styles,
+    contentWidth: Math.max(24, contentWidth - FOOTNOTE_MARKER_GUTTER_PX),
+    measurer: context.measurer,
+    defaultTabStop: context.document.settings?.defaultTabStop,
+  });
+  return projected.map((block) => ({
+    ...block,
+    blockId: `${prefix}:${block.blockId}`,
+  }));
+}
+
+function isDefaultSeparatorStory(
+  blocks: EditorBlockNode[] | undefined,
+  marker: "separator" | "continuationSeparator",
+): boolean {
+  if (!blocks?.length) return true;
+  if (blocks.length !== 1) return false;
+  const block = blocks[0]!;
+  if (block.type !== "paragraph") return false;
+  if (block.runs.length !== 1) return false;
+  const run = block.runs[0]!;
+  return run.kind === "text" && run.text === "" && run.noteSeparator === marker;
+}
+
 export interface FootnotePaginationContext {
   document: EditorDocument;
   totalPages?: number;
@@ -135,11 +191,16 @@ export interface FootnotePaginationContext {
 
 export interface PageFootnotePlan {
   blocks: EditorLayoutBlock[];
+  separatorBlocks: EditorLayoutBlock[];
   referenceIds: string[];
   /** Separator plus note blocks and gaps: the height reserved above the footer. */
   height: number;
   continuedFromPrevious: boolean;
   continuesOnNextPage: boolean;
+  separatorTop: number;
+  separatorHeight: number;
+  separatorLine: boolean;
+  columns: number;
 }
 
 /**
@@ -221,6 +282,84 @@ function splitNoteBlockAtHeight(
   };
 }
 
+function fillFootnoteColumns(
+  inputQueue: EditorLayoutBlock[],
+  columns: number,
+  availablePerColumn: number,
+  styles: EditorDocument["styles"],
+): {
+  shown: EditorLayoutBlock[];
+  carry: EditorLayoutBlock[];
+  usedHeight: number;
+} {
+  const queue = [...inputQueue];
+  const shown: EditorLayoutBlock[] = [];
+  let column = 0;
+  let usedInColumn = 0;
+  let maxUsed = 0;
+  let index = 0;
+  while (index < queue.length && column < columns) {
+    const block = queue[index]!;
+    const gap = usedInColumn > 0 ? FOOTNOTE_BLOCK_GAP : 0;
+    if (usedInColumn + gap + block.estimatedHeight <= availablePerColumn) {
+      shown.push({
+        ...block,
+        ...(columns > 1 ? { columnIndex: column } : {}),
+      });
+      usedInColumn += gap + block.estimatedHeight;
+      maxUsed = Math.max(maxUsed, usedInColumn);
+      index += 1;
+      continue;
+    }
+    const split = splitNoteBlockAtHeight(
+      block,
+      availablePerColumn - usedInColumn - gap,
+      styles,
+      usedInColumn === 0,
+    );
+    if (split) {
+      shown.push({
+        ...split.head,
+        ...(columns > 1 ? { columnIndex: column } : {}),
+      });
+      usedInColumn += gap + split.head.estimatedHeight;
+      maxUsed = Math.max(maxUsed, usedInColumn);
+      if (columns > 1 && column < columns - 1) {
+        queue[index] = split.tail;
+        column += 1;
+        usedInColumn = 0;
+        continue;
+      }
+      return {
+        shown,
+        carry: [split.tail, ...queue.slice(index + 1)],
+        usedHeight: maxUsed,
+      };
+    }
+    if (usedInColumn === 0) {
+      // Progress guarantee: never leave a column with notes but none shown.
+      shown.push({
+        ...block,
+        ...(columns > 1 ? { columnIndex: column } : {}),
+      });
+      usedInColumn += block.estimatedHeight;
+      maxUsed = Math.max(maxUsed, usedInColumn);
+      return {
+        shown,
+        carry: queue.slice(index + 1),
+        usedHeight: maxUsed,
+      };
+    }
+    column += 1;
+    usedInColumn = 0;
+  }
+  return {
+    shown,
+    carry: queue.slice(index),
+    usedHeight: maxUsed,
+  };
+}
+
 /**
  * Lays footnotes out page by page. A note that does not fit continues on the
  * next page at a line boundary (its first line stays with the reference); the
@@ -235,6 +374,16 @@ export function planFootnotes(
   let carry: EditorLayoutBlock[] = [];
   for (const page of pages) {
     const referenceIds = collectPageFootnoteReferenceIds(page);
+    const options = effectiveFootnoteOptions(context.document, page);
+    const columns = options.columns;
+    const pageContentWidth = getPageContentWidth(page.pageSettings);
+    const columnWidth =
+      columns > 1
+        ? Math.max(
+            24,
+            (pageContentWidth - FOOTNOTE_COLUMN_GAP * (columns - 1)) / columns,
+          )
+        : pageContentWidth;
     const own = projectFootnoteBlocksForPage(
       context.document,
       referenceIds,
@@ -244,6 +393,7 @@ export function planFootnotes(
       context.measuredParagraphLayouts,
       context.measurer,
       context.projectBlocks,
+      columnWidth,
     );
     const queue = [...carry, ...own];
     const continuedFromPrevious = carry.length > 0;
@@ -251,47 +401,102 @@ export function planFootnotes(
     if (queue.length === 0) continue;
 
     const bodyTop = page.bodyTop ?? getPageBodyTop(page.pageSettings);
+    const bodyBottom = page.bodyBottom ?? getPageBodyBottom(page.pageSettings);
     const bodyHeight = Math.max(
       0,
       getPageBodyBottom(page.pageSettings) - bodyTop,
     );
-    const available = Math.max(
-      0,
-      bodyHeight -
-        getMinimumBodyHeight(page, referenceIds) -
-        FOOTNOTE_SEPARATOR_HEIGHT,
-    );
+    const notes = context.document.footnotes;
+    const customSeparator = !continuedFromPrevious
+      ? !isDefaultSeparatorStory(notes?.separator, "separator")
+      : !isDefaultSeparatorStory(
+          notes?.continuationSeparator,
+          "continuationSeparator",
+        );
+    const separatorStory = !continuedFromPrevious
+      ? notes?.separator
+      : notes?.continuationSeparator;
+    const separatorBlocks = customSeparator
+      ? projectNoteStoryBlocks(
+          separatorStory,
+          continuedFromPrevious ? "continuationSeparator" : "separator",
+          page,
+          context,
+          pageContentWidth,
+        )
+      : [];
+    const separatorHeight = customSeparator
+      ? Math.max(
+          2,
+          separatorBlocks.reduce(
+            (sum, block) => sum + block.estimatedHeight,
+            0,
+          ) + 2,
+        )
+      : FOOTNOTE_SEPARATOR_HEIGHT;
+    const separatorLine = !customSeparator;
 
-    const shown: EditorLayoutBlock[] = [];
-    let used = 0;
-    for (let index = 0; index < queue.length; index += 1) {
-      const block = queue[index]!;
-      const gap = shown.length > 0 ? FOOTNOTE_BLOCK_GAP : 0;
-      if (used + gap + block.estimatedHeight <= available) {
-        shown.push(block);
-        used += gap + block.estimatedHeight;
-        continue;
-      }
-      const split = splitNoteBlockAtHeight(
-        block,
-        available - used - gap,
-        context.document.styles,
-        shown.length === 0,
+    let separatorTop: number;
+    let available: number;
+    if (options.position === "beneathText") {
+      const contentBottom =
+        bodyTop +
+        page.blocks.reduce((sum, block) => sum + block.estimatedHeight, 0);
+      separatorTop = Math.max(bodyTop, Math.min(bodyBottom, contentBottom));
+      const footerLimit =
+        page.footerTop ?? getPageBodyBottom(page.pageSettings);
+      available = Math.max(0, footerLimit - separatorTop - separatorHeight);
+    } else {
+      separatorTop = Math.max(bodyTop, bodyBottom);
+      available = Math.max(
+        0,
+        bodyHeight - getMinimumBodyHeight(page, referenceIds) - separatorHeight,
       );
-      if (split) {
-        shown.push(split.head);
-        used += gap + split.head.estimatedHeight;
-        carry = [split.tail, ...queue.slice(index + 1)];
-      } else if (shown.length === 0) {
-        // Progress guarantee: never leave a page with notes but none shown.
-        shown.push(block);
-        used += block.estimatedHeight;
-        carry = queue.slice(index + 1);
-      } else {
-        carry = queue.slice(index);
-      }
-      break;
     }
+
+    const noticeStory = notes?.continuationNotice;
+    const noticeBlocks = noticeStory?.length
+      ? projectNoteStoryBlocks(
+          noticeStory,
+          "notice",
+          page,
+          context,
+          columnWidth,
+        )
+      : [];
+    const noticeHeight =
+      noticeBlocks.reduce((sum, block) => sum + block.estimatedHeight, 0) +
+      (noticeBlocks.length > 0 ? FOOTNOTE_BLOCK_GAP * noticeBlocks.length : 0);
+
+    let filled = fillFootnoteColumns(
+      queue,
+      columns,
+      available,
+      context.document.styles,
+    );
+    let noticeShown: EditorLayoutBlock[] = [];
+    if (filled.carry.length > 0 && noticeBlocks.length > 0) {
+      const withNotice = fillFootnoteColumns(
+        queue,
+        columns,
+        Math.max(0, available - noticeHeight),
+        context.document.styles,
+      );
+      if (withNotice.carry.length > 0) {
+        filled = withNotice;
+        noticeShown = noticeBlocks.map((block) => ({
+          ...block,
+          ...(columns > 1 ? { columnIndex: columns - 1 } : {}),
+        }));
+      }
+    }
+    const shown = [...filled.shown, ...noticeShown];
+    carry = filled.carry;
+    const usedHeight = Math.max(
+      filled.usedHeight,
+      noticeShown.length > 0 ? filled.usedHeight + noticeHeight : 0,
+    );
+    const blocks = shown;
     // Owners of continued blocks must be resolvable too (painting, caret).
     const noteIds = Object.keys(context.document.footnotes?.items ?? {});
     const ownerIds = [...referenceIds];
@@ -302,11 +507,16 @@ export function planFootnotes(
       if (owner && !ownerIds.includes(owner)) ownerIds.push(owner);
     }
     plans.set(page.index, {
-      blocks: shown,
+      blocks,
+      separatorBlocks,
       referenceIds: ownerIds,
-      height: FOOTNOTE_SEPARATOR_HEIGHT + used,
+      height: separatorHeight + usedHeight,
       continuedFromPrevious,
       continuesOnNextPage: carry.length > 0,
+      separatorTop,
+      separatorHeight,
+      separatorLine,
+      columns,
     });
   }
   return { plans, overflow: carry };
@@ -347,6 +557,9 @@ function createOverflowPage(
     footnoteContinuesOnNextPage: undefined,
     footnoteTop: undefined,
     footnoteSeparatorTop: undefined,
+    footnoteSeparatorLine: undefined,
+    footnoteSeparatorBlocks: undefined,
+    footnoteColumns: undefined,
   };
 }
 
@@ -382,22 +595,27 @@ export function applyFootnotesToPages(
         footnoteContinuesOnNextPage: undefined,
         footnoteTop: undefined,
         footnoteSeparatorTop: undefined,
+        footnoteSeparatorLine: undefined,
+        footnoteSeparatorBlocks: undefined,
+        footnoteColumns: undefined,
       };
     }
     const bodyBottom = page.bodyBottom ?? getPageBodyBottom(page.pageSettings);
-    const footnoteSeparatorTop = Math.max(
-      page.bodyTop ?? getPageBodyTop(page.pageSettings),
-      bodyBottom,
-    );
-    const footnoteTop = footnoteSeparatorTop + FOOTNOTE_SEPARATOR_HEIGHT;
+    const footnoteSeparatorTop = plan.separatorTop;
+    const footnoteTop = footnoteSeparatorTop + plan.separatorHeight;
     return {
       ...page,
       footnoteBlocks: plan.blocks,
+      footnoteSeparatorBlocks: plan.separatorBlocks.length
+        ? plan.separatorBlocks
+        : undefined,
       footnoteReferenceIds: plan.referenceIds,
       footnoteContinuedFromPrevious: plan.continuedFromPrevious || undefined,
       footnoteContinuesOnNextPage: plan.continuesOnNextPage || undefined,
       footnoteSeparatorTop,
       footnoteTop,
+      footnoteSeparatorLine: plan.separatorLine,
+      footnoteColumns: plan.columns > 1 ? plan.columns : undefined,
       bodyBottom,
     };
   });

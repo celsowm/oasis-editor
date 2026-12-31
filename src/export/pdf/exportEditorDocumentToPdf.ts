@@ -271,7 +271,10 @@ export async function exportEditorDocumentToPdf(
       page.footnoteBlocks.length > 0 &&
       page.footnoteTop !== undefined
     ) {
-      if (page.footnoteSeparatorTop !== undefined) {
+      if (
+        page.footnoteSeparatorTop !== undefined &&
+        page.footnoteSeparatorLine !== false
+      ) {
         writer.drawLine(pageIndex, {
           x1: pxToPt(originX),
           y1: pxToPt(page.footnoteSeparatorTop + 0.5),
@@ -280,6 +283,20 @@ export async function exportEditorDocumentToPdf(
           stroke: "#64748b",
           lineWidth: pxToPt(1),
         });
+      }
+      if (page.footnoteSeparatorBlocks?.length) {
+        await drawBlockList(
+          writer,
+          pageIndex,
+          page.footnoteSeparatorBlocks,
+          document,
+          originX,
+          page.footnoteSeparatorTop ?? page.footnoteTop,
+          contentWidth,
+          fontRegistry,
+          listOrdinals,
+          page.pageSettings,
+        );
       }
       await drawFootnoteBlockList(
         writer,
@@ -292,6 +309,7 @@ export async function exportEditorDocumentToPdf(
         contentWidth,
         fontRegistry,
         listOrdinals,
+        page.footnoteColumns ?? 1,
       );
     }
   }
@@ -332,8 +350,15 @@ async function drawFootnoteBlockList(
   contentWidth: number,
   fontRegistry: PdfFontRegistry,
   listOrdinals: Map<string, string>,
+  columnCount = 1,
 ): Promise<void> {
-  let cursorY = originY;
+  const columnCursor = new Map<number, number>();
+  const columns = Math.max(1, Math.floor(columnCount));
+  const columnGap = 18;
+  const columnWidth =
+    columns > 1
+      ? Math.max(24, (contentWidth - columnGap * (columns - 1)) / columns)
+      : contentWidth;
   const markerDrawn = new Set<string>();
   const markerByFootnoteId = new Map(
     footnoteReferenceIds.map((footnoteId): [string, string] => [
@@ -343,6 +368,9 @@ async function drawFootnoteBlockList(
   );
 
   for (const block of blocks) {
+    const column = Math.max(0, Math.min(columns - 1, block.columnIndex ?? 0));
+    const cursorY = columnCursor.get(column) ?? originY;
+    const blockOriginX = originX + column * (columnWidth + columnGap);
     const owningFootnoteId = footnoteReferenceIds.find((footnoteId): boolean =>
       block.blockId.startsWith(`${footnoteId}:`),
     );
@@ -368,7 +396,7 @@ async function drawFootnoteBlockList(
           italic: styles.italic,
         });
         writer.drawText(pageIndex, {
-          x: pxToPt(originX),
+          x: pxToPt(blockOriginX),
           y: pxToPt(cursorY + 12),
           text: marker,
           fontSize: textStyleToFontSizePt(styles),
@@ -386,12 +414,15 @@ async function drawFootnoteBlockList(
       pageIndex,
       [block],
       document,
-      originX + FOOTNOTE_MARKER_GUTTER_PX,
+      blockOriginX + FOOTNOTE_MARKER_GUTTER_PX,
       cursorY,
-      Math.max(24, contentWidth - FOOTNOTE_MARKER_GUTTER_PX),
+      Math.max(24, columnWidth - FOOTNOTE_MARKER_GUTTER_PX),
       fontRegistry,
       listOrdinals,
     );
-    cursorY += Math.max(0, block.estimatedHeight) + FOOTNOTE_BLOCK_GAP_PX;
+    columnCursor.set(
+      column,
+      cursorY + Math.max(0, block.estimatedHeight) + FOOTNOTE_BLOCK_GAP_PX,
+    );
   }
 }

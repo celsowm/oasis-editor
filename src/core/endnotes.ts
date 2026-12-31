@@ -118,13 +118,18 @@ export function listReferencedEndnotes(
  *
  * Returns a new document only if anything actually changed.
  */
-export function renumberEndnotes(document: EditorDocument): EditorDocument {
+export function renumberEndnotes(
+  document: EditorDocument,
+  options: {
+    pageFor?: (paragraphId: string, offset: number) => number | undefined;
+  } = {},
+): EditorDocument {
   const endnotes = document.endnotes;
   if (!endnotes || Object.keys(endnotes.items).length === 0) {
     return document;
   }
   const { sections, sectionsChanged, nextItems, itemsChanged } =
-    computeNoteRenumber(document, endnotes, endnoteTraversal);
+    computeNoteRenumber(document, endnotes, endnoteTraversal, options);
 
   if (!sectionsChanged && !itemsChanged) {
     return document;

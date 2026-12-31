@@ -143,13 +143,18 @@ export function listReferencedFootnotes(
  *
  * Returns a new document only if anything actually changed.
  */
-export function renumberFootnotes(document: EditorDocument): EditorDocument {
+export function renumberFootnotes(
+  document: EditorDocument,
+  options: {
+    pageFor?: (paragraphId: string, offset: number) => number | undefined;
+  } = {},
+): EditorDocument {
   const footnotes = document.footnotes;
   if (!footnotes || Object.keys(footnotes.items).length === 0) {
     return document;
   }
   const { sections, sectionsChanged, nextItems, itemsChanged } =
-    computeNoteRenumber(document, footnotes, footnoteTraversal);
+    computeNoteRenumber(document, footnotes, footnoteTraversal, options);
 
   if (!sectionsChanged && !itemsChanged) {
     return document;

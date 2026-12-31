@@ -20,6 +20,7 @@ export interface ReferencedEndnote {
   endnoteId: string;
   docxId: number;
   endnote: EditorEndnote;
+  customMark?: string;
 }
 
 /**
@@ -44,6 +45,7 @@ export function collectReferencedEndnotesForExport(
       endnoteId: ref.endnoteId,
       docxId: allocateDocxId(endnote),
       endnote,
+      ...(ref.customMark ? { customMark: ref.customMark } : {}),
     });
   }
   return Array.from(seen.values());
@@ -57,7 +59,38 @@ export function buildEndnoteIdMap(
   return map;
 }
 
-function withInjectedEndnoteRef(blocks: EditorBlockNode[]): EditorBlockNode[] {
+function paragraphStartsWithText(
+  paragraph: EditorParagraphNode,
+  text: string,
+): boolean {
+  const joined = paragraph.runs.map((run) => run.text).join("");
+  return joined.startsWith(text);
+}
+
+function withInjectedEndnoteRef(
+  blocks: EditorBlockNode[],
+  customMark?: string,
+): EditorBlockNode[] {
+  if (customMark) {
+    if (
+      blocks[0]?.type === "paragraph" &&
+      paragraphStartsWithText(blocks[0], customMark)
+    ) {
+      return blocks;
+    }
+    if (blocks.length === 0) {
+      return [createEmptyEndnoteBodyParagraph(true, customMark)];
+    }
+    const [first, ...rest] = blocks;
+    if (first.type !== "paragraph") {
+      return [
+        createEmptyEndnoteBodyParagraph(true, customMark),
+        first,
+        ...rest,
+      ];
+    }
+    return [prependEndnoteRefMarker(first, customMark), ...rest];
+  }
   if (blocks.length === 0) return [createEmptyEndnoteBodyParagraph()];
   const [first, ...rest] = blocks;
   if (first.type !== "paragraph") {
@@ -68,12 +101,13 @@ function withInjectedEndnoteRef(blocks: EditorBlockNode[]): EditorBlockNode[] {
 
 function createEmptyEndnoteBodyParagraph(
   withMarker = true,
+  customMark?: string,
 ): EditorParagraphNode {
   return {
     id: "synthetic:endnote-body-empty",
     type: "paragraph",
     runs: [
-      ...(withMarker ? [makeEndnoteRefMarkerRun()] : []),
+      ...(withMarker ? [makeEndnoteRefMarkerRun(customMark)] : []),
       { id: "synthetic:endnote-body-empty-text", text: "", kind: "text" },
     ],
     style: { styleId: "EndnoteText" },
@@ -82,17 +116,28 @@ function createEmptyEndnoteBodyParagraph(
 
 function prependEndnoteRefMarker(
   paragraph: EditorParagraphNode,
+  customMark?: string,
 ): EditorParagraphNode {
   return {
     ...paragraph,
-    runs: [makeEndnoteRefMarkerRun(), ...paragraph.runs],
+    runs: [makeEndnoteRefMarkerRun(customMark), ...paragraph.runs],
     style: paragraph.style?.styleId
       ? paragraph.style
       : { ...(paragraph.style ?? {}), styleId: "EndnoteText" },
   };
 }
 
-function makeEndnoteRefMarkerRun(): EditorParagraphNode["runs"][number] {
+function makeEndnoteRefMarkerRun(
+  customMark?: string,
+): EditorParagraphNode["runs"][number] {
+  if (customMark) {
+    return {
+      id: "synthetic:endnoteRefCustom",
+      text: customMark,
+      kind: "text",
+      styles: { styleId: "EndnoteReference", superscript: true },
+    };
+  }
   return {
     id: "synthetic:endnoteRef",
     text: "",
@@ -100,6 +145,30 @@ function makeEndnoteRefMarkerRun(): EditorParagraphNode["runs"][number] {
     styles: { styleId: "EndnoteReference", superscript: true },
     __isEndnoteRefMarker: true,
   } as EditorParagraphNode["runs"][number] & { __isEndnoteRefMarker: true };
+}
+
+function freeSpecialNoticeId(referenced: ReferencedEndnote[]): number {
+  const used = new Set(referenced.map((entry) => entry.docxId));
+  if (!used.has(1)) return 1;
+  let id = 2;
+  while (used.has(id)) id += 1;
+  return id;
+}
+
+function serializeSpecialEntry(
+  kind: "endnote",
+  type: "separator" | "continuationSeparator" | "continuationNotice",
+  id: number,
+  blocks: EditorBlockNode[] | undefined,
+  context: DocContext,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  defaultMarker?: "separator" | "continuationSeparator",
+): string {
+  const inner =
+    blocks && blocks.length > 0
+      ? serializeBlocksXml(blocks, context, styles)
+      : `<w:p><w:r><w:${defaultMarker ?? "separator"}/></w:r></w:p>`;
+  return `<w:${kind} w:type="${type}" w:id="${id}">${inner}</w:${kind}>`;
 }
 
 export interface EndnotesPartResult {
@@ -116,20 +185,54 @@ export function buildEndnotesXml(
   styles: Record<string, EditorNamedStyle> | undefined,
   endnoteIdMap: Map<string, number>,
 ): EndnotesPartResult {
-  const allBlocks = referenced.flatMap((entry): EditorBlockNode[] =>
-    withInjectedEndnoteRef(entry.endnote.blocks),
+  const endnoteStories = referenced.map((entry) =>
+    withInjectedEndnoteRef(entry.endnote.blocks, entry.customMark),
   );
+  const specialStories = [
+    _document.endnotes?.separator,
+    _document.endnotes?.continuationSeparator,
+    _document.endnotes?.continuationNotice,
+  ].filter((blocks): blocks is EditorBlockNode[] => Boolean(blocks?.length));
+  const allBlocks = [...endnoteStories.flat(), ...specialStories.flat()];
   const partContext = buildContext(allBlocks);
   partContext.endnoteIdMap = endnoteIdMap;
 
+  const notice = _document.endnotes?.continuationNotice;
+  const noticeId = notice?.length ? freeSpecialNoticeId(referenced) : 1;
   const specials =
-    `<w:endnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:endnote>` +
-    `<w:endnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:endnote>`;
+    serializeSpecialEntry(
+      "endnote",
+      "separator",
+      -1,
+      _document.endnotes?.separator,
+      partContext,
+      styles,
+      "separator",
+    ) +
+    serializeSpecialEntry(
+      "endnote",
+      "continuationSeparator",
+      0,
+      _document.endnotes?.continuationSeparator,
+      partContext,
+      styles,
+      "continuationSeparator",
+    ) +
+    (notice?.length
+      ? serializeSpecialEntry(
+          "endnote",
+          "continuationNotice",
+          noticeId,
+          notice,
+          partContext,
+          styles,
+        )
+      : "");
 
   const endnoteEntries = referenced
-    .map((entry): string => {
+    .map((entry, index): string => {
       const innerXml = serializeBlocksXml(
-        withInjectedEndnoteRef(entry.endnote.blocks),
+        endnoteStories[index]!,
         partContext,
         styles,
       );

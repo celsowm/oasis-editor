@@ -70,8 +70,8 @@ const PARTIAL_SETTINGS_CONTAINERS = new Map<string, ReadonlySet<string>>([
       "doNotExpandShiftReturn",
     ]),
   ],
-  ["footnotePr", new Set(["numFmt", "numStart", "numRestart"])],
-  ["endnotePr", new Set(["numFmt", "numStart", "numRestart"])],
+  ["footnotePr", new Set(["pos", "numFmt", "numStart", "numRestart"])],
+  ["endnotePr", new Set(["pos", "numFmt", "numStart", "numRestart"])],
 ]);
 
 function filterSettingsXml(xml: string): string | undefined {

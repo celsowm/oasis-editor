@@ -155,6 +155,7 @@ export function cloneFootnotes(
     settings: footnotes.settings ? { ...footnotes.settings } : undefined,
     separator: footnotes.separator?.map(cloneBlock),
     continuationSeparator: footnotes.continuationSeparator?.map(cloneBlock),
+    continuationNotice: footnotes.continuationNotice?.map(cloneBlock),
   };
 }
 
@@ -178,6 +179,7 @@ export function cloneEndnotes(
     settings: endnotes.settings ? { ...endnotes.settings } : undefined,
     separator: endnotes.separator?.map(cloneBlock),
     continuationSeparator: endnotes.continuationSeparator?.map(cloneBlock),
+    continuationNotice: endnotes.continuationNotice?.map(cloneBlock),
   };
 }
 

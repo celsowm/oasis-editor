@@ -235,8 +235,8 @@ function mergeSettingsXml(sourceXml: string, rebuiltXml: string): string {
         "doNotExpandShiftReturn",
       ]),
     ],
-    ["footnotePr", new Set(["numFmt", "numStart", "numRestart"])],
-    ["endnotePr", new Set(["numFmt", "numStart", "numRestart"])],
+    ["footnotePr", new Set(["pos", "numFmt", "numStart", "numRestart"])],
+    ["endnotePr", new Set(["pos", "numFmt", "numStart", "numRestart"])],
   ]);
   const sourceChildren = elementChildren(sourceRoot);
   const targetByKey = new Map(

@@ -251,13 +251,7 @@ function mergeNotePart(
     const type = attr(sourceEntry, "type");
 
     if (targetEntry) {
-      if (type && SPECIAL_TYPES.has(type)) {
-        // Separator stories are not currently editable/serialized from their
-        // imported model, so source is the authoritative preservation copy.
-        rebuiltRoot.replaceChild(sourceEntry.cloneNode(true), targetEntry);
-      } else {
-        mergeRegularEntry(sourceEntry, targetEntry);
-      }
+      mergeRegularEntry(sourceEntry, targetEntry);
       continue;
     }
 

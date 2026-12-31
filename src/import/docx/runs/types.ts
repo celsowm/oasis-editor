@@ -81,8 +81,18 @@ export interface ImportedRun {
   };
   /** Preserved `w:instrText` / `w:delInstrText`. Zero-length marker. */
   fieldInstruction?: string;
-  footnoteReference?: { docxId: string; customMark?: string };
-  endnoteReference?: { docxId: string; customMark?: string };
+  footnoteReference?: {
+    docxId: string;
+    customMark?: string;
+    customMarkFollows?: true;
+  };
+  endnoteReference?: {
+    docxId: string;
+    customMark?: string;
+    customMarkFollows?: true;
+  };
+  /** `w:separator` / `w:continuationSeparator` marker inside a note separator story. */
+  noteSeparator?: "separator" | "continuationSeparator";
   bookmark?: ImportedBookmarkMarker;
   comment?: ImportedCommentMarker;
   sym?: { font: string; char: string };

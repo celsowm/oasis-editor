@@ -29,11 +29,14 @@ export interface ParsedDocxNotes<TNote extends DocxNoteBody> {
     items: Record<string, TNote>;
     separator?: EditorBlockNode[];
     continuationSeparator?: EditorBlockNode[];
+    continuationNotice?: EditorBlockNode[];
   };
   /** Imported "separator" part, if any. */
   separator?: EditorBlockNode[];
   /** Imported "continuationSeparator" part, if any. */
   continuationSeparator?: EditorBlockNode[];
+  /** Imported "continuationNotice" part, if any. */
+  continuationNotice?: EditorBlockNode[];
 }
 
 const SPECIAL_TYPES = new Set([
@@ -76,6 +79,7 @@ export async function parseDocxNotesXml<TNote extends DocxNoteBody>(
   const byDocxId = new Map<string, TNote>();
   let separator: EditorBlockNode[] | undefined;
   let continuationSeparator: EditorBlockNode[] | undefined;
+  let continuationNotice: EditorBlockNode[] | undefined;
 
   const noteElements = getChildrenByTagNameNS(root, WORD_NS, kind);
   let counter = 0;
@@ -133,7 +137,7 @@ export async function parseDocxNotesXml<TNote extends DocxNoteBody>(
     if (SPECIAL_TYPES.has(type)) {
       if (type === "separator") separator = blocks;
       else if (type === "continuationSeparator") continuationSeparator = blocks;
-      // continuationNotice: discarded for MVP.
+      else if (type === "continuationNotice") continuationNotice = blocks;
       continue;
     }
 
@@ -160,8 +164,9 @@ export async function parseDocxNotesXml<TNote extends DocxNoteBody>(
 
   return {
     byDocxId,
-    notes: { items, separator, continuationSeparator },
+    notes: { items, separator, continuationSeparator, continuationNotice },
     separator,
     continuationSeparator,
+    continuationNotice,
   };
 }
