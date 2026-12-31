@@ -18,15 +18,15 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Package, formats and relationships](#package-formats-and-relationships) | 9 | 4 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 14 | 5 | 8 | 0 | 0 | 27 |
+| [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 15 | 4 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 13 | 8 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 17 | 7 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 7 | 17 | 1 | 0 | 0 | 25 |
-| [Styles, fonts and themes](#styles-fonts-and-themes) | 3 | 8 | 3 | 0 | 0 | 14 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 6 | 6 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 17 | 8 | 0 | 0 | 0 | 25 |
+| [Tables and cell layout](#tables-and-cell-layout) | 19 | 6 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 4 | 14 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 5 | 23 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 117 | 161 | 28 | 1 | 1 | **308** |
+| **Total** | 127 | 152 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -49,10 +49,10 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Content types | [Content_Types].xml, `ct:Default` and `ct:Override` | Yes | Reads extension defaults and part overrides and assembles content types on export. |
 | Main part discovery | Root officeDocument relationship | Yes | The source-backed importer resolves the actual main part and prepares conventional paths for the parser. |
 | Part relationships | .rels, `r:id`, relative and absolute package targets | Yes | Resolves internal relationships and maintains the package graph during source-backed export. |
-| External relationships | External link and image targets | Partial | Hyperlinks are modeled. External media and other dependencies have narrower handling than embedded media. |
-| Unknown parts and relationships | Keeps unmodeled package parts across saves | Partial | Source-backed export reuses parts and merges relationships. Fresh exports rebuild modeled content. |
-| Markup compatibility | `mc:AlternateContent`, `mc:Choice` and `mc:Fallback` | Partial | Handles selected drawing branches and preserves source markup in supported containers. General branch selection remains limited. |
-| Compatibility directives | `mc:Ignorable` and `mc:ProcessContent` | Partial | Namespace and preservation helpers cover selected cases. Arbitrary extension processing is unverified. |
+| External relationships | External link and image targets | Yes | Models hyperlinks, linked images and attached-template targets without fetching external resources, emits external relationships on export and preserves unknown external relationships through source-backed export. |
+| Unknown parts and relationships | Keeps unmodeled package parts across saves | Yes | Source-backed export retains unmodeled parts, content types and relationships, merges modeled relationship updates and keeps opaque payload bytes untouched across edits. Fresh exports intentionally rebuild modeled content. |
+| Markup compatibility | `mc:AlternateContent`, `mc:Choice` and `mc:Fallback` | Yes | Evaluates the first supported `mc:Choice` using complete `Requires` namespace lists, falls back to `mc:Fallback` when none match, and preserves original alternative markup through source-backed export. |
+| Compatibility directives | `mc:Ignorable` and `mc:ProcessContent` | Yes | Applies inherited `mc:Ignorable` filtering and `mc:ProcessContent` unwrapping during semantic import and preserves `mc:Ignorable`, `mc:ProcessContent`, `mc:PreserveElements` and `mc:PreserveAttributes` through source-backed export. |
 | Malformed packages | Bounded input, missing parts and malformed XML | Yes | Rejects missing main XML, DTD/entity input, unsafe part paths and packages exceeding entry, per-part or total uncompressed byte limits; applies the same bounded-resource checks to ZIP and Flat OPC packages. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read.rs) · [strictNamespaces.ts](../src/import/docx/opc/strictNamespaces.ts) · [sourcePackage.ts](../src/import/docx/opc/sourcePackage.ts) · [sourcePackagePatcher.ts](../src/export/docx/opc/sourcePackagePatcher.ts)
@@ -63,7 +63,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Core properties | docProps/core.xml, authorship, title and timestamps | Yes | Reads and writes core properties and timestamps. Field evaluation can use imported snapshots. |
 | Extended application properties | docProps/app.xml and application statistics | Preserve only | Source-backed export can retain the original part, including page counts that may be stale after edits. |
-| Custom properties | docProps/custom.xml and typed property values | Partial | Reads and writes supported property types and resolves bounded DOCPROPERTY queries. |
+| Custom properties | docProps/custom.xml and typed property values | Yes | Reads and writes text, boolean, integer and floating-point custom property values, retains non-text value types through canonical export, preserves original parts on source-backed export and resolves bounded DOCPROPERTY queries. |
 | Document variables | `w:docVars` and `w:docVar` retained with settings | Yes | Imports and exports document variables and supports variable fields. |
 | Attached templates | `w:attachedTemplate` and `w:linkStyles` | Yes | Reads and writes the attached template target through the settings external relationship and round-trips `w:linkStyles`. Source-backed export merges unrelated settings, updates or removes the template relationship with the preference, and does not resurrect disabled values. No template synchronization workflow is provided. |
 | Document view and zoom | `w:zoom` and saved view preferences | Partial | Restores compatible `w:zoom` percentages on open and writes editor zoom changes back to settings. Fit modes and out-of-range values are preserved through the settings overlay but are not applied. |
@@ -209,11 +209,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Document defaults | `w:docDefaults`, `w:pPrDefault` and `w:rPrDefault` | Partial | Applies defaults through the default paragraph style. An omitted container and an explicit empty container can normalize differently. |
 | Named styles | `w:style`, `w:styleId`, `w:name`, `w:type` and `w:default` | Yes | Models paragraph, character and table styles with default selection. |
-| Inheritance | `w:basedOn` and `w:next` | Partial | Resolves style chains and retains next-style metadata. Complex or cyclic inheritance needs care. |
+| Inheritance | `w:basedOn` and `w:next` | Yes | Resolves paragraph, character and table style chains with cycle protection, retains `w:next` metadata and merges inherited properties in the documented cascade order. |
 | Linked styles | `w:link` and linked paragraph and character styles | Preserve only | Source-backed export can retain the style link. Numbering links have a separate implementation. |
-| Style gallery metadata | `w:qFormat`, `w:uiPriority`, `w:semiHidden`, `w:unhideWhenUsed` and `w:customStyle` | Partial | Imports gallery metadata. Full Word gallery behavior is not established. |
+| Style gallery metadata | `w:qFormat`, `w:uiPriority`, `w:semiHidden`, `w:unhideWhenUsed` and `w:customStyle` | Yes | Imports, models and exports all listed gallery and visibility metadata with explicit on/off values and round-trips it through DOCX. |
 | Latent styles | `w:latentStyles` and `w:lsdException` | Preserve only | Preserves source metadata without a latent-style editor. |
-| Style locks | `w:locked` | Preserve only | Preserves source style properties. Lock enforcement is separate from document protection. |
+| Style locks | `w:locked` | Yes | Imports and exports `w:style/w:locked` and enforces locked paragraph/character styles when document formatting restriction is enabled. |
 | Table styles | `w:tblStylePr`, row and column band sizes | Yes | Applies conditional formatting and table-level inheritance to cell layout. |
 | Font declarations | `w:font`, `w:altName`, family, pitch, charset, panose1 and sig | Yes | Reads and writes the font table. Font availability still affects rendering. |
 | Embedded fonts | `w:embedRegular`, `w:embedBold`, `w:embedItalic` and `w:embedBoldItalic` | Partial | Decodes supported obfuscated fonts and preserves the font relationships. Coverage depends on the font program and variant. |
@@ -263,12 +263,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Row height | `w:trHeight` and `w:hRule` | Yes | Uses measured content for automatic and minimum heights. Exact heights fix the row size and clip overflowing cell content in canvas and PDF. |
 | Row splitting | `w:cantSplit` and multi-page cell content | Partial | Handles row groups, cantSplit, partial cell paragraphs, keep-with-next chains and widow control. Long tables can still break at different lines. |
 | Grid omissions | `w:gridBefore`, `w:gridAfter`, `w:wBefore` and `w:wAfter` | Yes | Models skipped leading and trailing grid positions and widths, includes trailing grid columns in table geometry, applies `w:wBefore`/`w:wAfter` as AutoFit span constraints, places row cells on their shifted columns, mirrors columns for RTL tables, and assigns outer side borders to each row’s own first and last cells. |
-| Horizontal merges | `w:gridSpan` and `w:hMerge` | Partial | Supports spans and imports legacy merge forms. Original merge encoding may normalize. |
+| Horizontal merges | `w:gridSpan` and `w:hMerge` | Yes | Supports `w:gridSpan`, collapses legacy `w:hMerge` runs into anchor colspan geometry, preserves legacy merge markup when source-backed and exports/reimports merged spans correctly. |
 | Vertical merges | `w:vMerge`, restart and continue | Yes | Models vertical spans and keeps merge groups together during pagination. |
 | Cell alignment | `w:vAlign` and per-cell alignment | Yes | Positions cell content using top, center and bottom alignment. |
 | Cell text direction | `w:textDirection` in `w:tcPr` | Yes | Imports, exports and lays out all cell direction tokens (`lrTb`, `tbRl`, `btLr`, `lrTbV`, `tbRlV`) in canvas, PDF, measurement and hit testing, including rotated columns, logical borders and cell content sizing. Vertical section layout remains a separate section feature. |
 | Right-to-left tables | `w:bidiVisual` | Yes | Mirrors table columns and cell ordering, resolves logical start/end borders, maps conditional first/last column styles to logical columns, and positions RTL tables from the right margin with mirrored indentation and alignment. |
-| No-wrap cells | `w:noWrap` | Partial | Uses the unwrapped width as the AutoFit minimum across all columns covered by the cell. Long unbreakable content can extend past the available width. |
+| No-wrap cells | `w:noWrap` | Yes | Uses the unwrapped width as the AutoFit minimum across all columns covered by the cell, keeps content on one line, distributes span minima across covered columns and allows unbreakable content to exceed the available width as Word does. |
 | End-of-cell marks | `w:hideMark` | Yes | Imports and exports the property. Hides the cell's empty last paragraph or closing line-break mark with its spacing, including rotated cells, row splitting and widow control. |
 | Table accessibility | `w:tblCaption` and `w:tblDescription` | Yes | Retains table caption and description metadata. |
 

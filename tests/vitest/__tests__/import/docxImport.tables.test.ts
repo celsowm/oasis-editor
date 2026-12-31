@@ -159,6 +159,16 @@ describe("DOCX table import", () => {
     expect(row.cells).toHaveLength(2);
     expect(row.cells[0]!.colSpan).toBe(2);
     expect(row.cells[1]!.colSpan ?? 1).toBe(1);
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const outZip = await JSZip.loadAsync(exported);
+    const xml = (await outZip.file("word/document.xml")?.async("string")) ?? "";
+    expect(xml).toMatch(/<w:hMerge(?:\s|\/|>)/);
+    const reopened = await importDocxToEditorDocument(exported);
+    const reopenedRow = getDocumentTables(reopened)[0]!.rows[0]!;
+    expect(reopenedRow.cells).toHaveLength(2);
+    expect(reopenedRow.cells[0]!.colSpan).toBe(2);
+    expect(reopenedRow.cells[1]!.colSpan ?? 1).toBe(1);
   });
 
   it("preserves complex document table cell shading, widths, and cell font sizes", async () => {

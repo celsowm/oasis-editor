@@ -130,14 +130,16 @@ export function resolveDefaultParagraphStyleId(
 export function resolveNamedTextStyle(
   styleId: string | undefined,
   styles: Record<string, EditorNamedStyle> | undefined,
+  seen: Set<string> = new Set(),
 ): EditorTextStyle {
-  if (!styleId || !styles || !styles[styleId]) {
+  if (!styleId || !styles || !styles[styleId] || seen.has(styleId)) {
     return {};
   }
+  seen.add(styleId);
 
   const namedStyle = styles[styleId];
   const baseStyle = namedStyle.basedOn
-    ? resolveNamedTextStyle(namedStyle.basedOn, styles)
+    ? resolveNamedTextStyle(namedStyle.basedOn, styles, seen)
     : {};
 
   return {
@@ -149,14 +151,16 @@ export function resolveNamedTextStyle(
 export function resolveNamedParagraphStyle(
   styleId: string | undefined,
   styles: Record<string, EditorNamedStyle> | undefined,
+  seen: Set<string> = new Set(),
 ): EditorParagraphStyle {
-  if (!styleId || !styles || !styles[styleId]) {
+  if (!styleId || !styles || !styles[styleId] || seen.has(styleId)) {
     return {};
   }
+  seen.add(styleId);
 
   const namedStyle = styles[styleId];
   const baseStyle = namedStyle.basedOn
-    ? resolveNamedParagraphStyle(namedStyle.basedOn, styles)
+    ? resolveNamedParagraphStyle(namedStyle.basedOn, styles, seen)
     : {};
 
   return mergeParagraphStyles(baseStyle, namedStyle.paragraphStyle);

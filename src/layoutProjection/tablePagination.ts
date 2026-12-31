@@ -26,6 +26,7 @@ import {
   parseTableCellSpacingPx,
   resolveTableHeightFromRowOffsets,
   resolveTableRowCellSpacingsPx,
+  resolveTableRowTableWidthPx,
   resolveTableWidthFromStylePx,
 } from "@/core/tableCellSpacing.js";
 import {
@@ -250,10 +251,19 @@ function getCachedTableColumnGeometry(
     tableStyle: effectiveTable,
     tableWidthPx: nominalTableWidth,
   });
+  const rowTableWidths = table.rows.map((_, rowIndex) =>
+    resolveTableRowTableWidthPx({
+      table,
+      rowIndex,
+      contentWidthPx,
+      fallbackTableWidthPx: tableWidth,
+    }),
+  );
   const rowGeometry = buildRowColumnGeometry({
     baseColumnWidths: columnWidths,
     tableWidthPx: tableWidth,
     rowSpacingsPx: rowSpacings,
+    rowTableWidthsPx: rowTableWidths,
   });
   const entries = getCachedTableLayoutIndex(table).entries;
   const cellColumnWidth = new Map<string, number>();

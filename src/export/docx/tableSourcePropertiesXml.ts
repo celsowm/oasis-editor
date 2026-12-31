@@ -55,6 +55,7 @@ const MODELED_TABLE_PROPERTY_EXCEPTION_NAMES = new Set([
   "tblBorders",
   "tblLayout",
   "tblCellMar",
+  "tblLook",
   "tblPrExChange",
 ]);
 

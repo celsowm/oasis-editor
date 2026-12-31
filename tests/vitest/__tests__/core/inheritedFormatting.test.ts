@@ -143,3 +143,37 @@ describe("formatting overrides inherited appearance", () => {
     ).toBeUndefined();
   });
 });
+
+describe("cyclic style inheritance", () => {
+  it("terminates and keeps each style's direct properties in a cycle", async () => {
+    const { resolveEffectiveParagraphStyle, resolveEffectiveTextStyle } =
+      await import("@/core/model.js");
+    const styles = {
+      A: {
+        id: "A",
+        name: "A",
+        type: "paragraph" as const,
+        basedOn: "B",
+        paragraphStyle: { spacingBefore: 10 },
+        textStyle: { bold: true },
+      },
+      B: {
+        id: "B",
+        name: "B",
+        type: "paragraph" as const,
+        basedOn: "A",
+        paragraphStyle: { spacingAfter: 20 },
+        textStyle: { italic: true },
+      },
+    };
+    const paragraph = resolveEffectiveParagraphStyle(
+      { styleId: "A" },
+      styles,
+    );
+    expect(paragraph.spacingBefore).toBe(10);
+    expect(paragraph.spacingAfter).toBe(20);
+    const text = resolveEffectiveTextStyle({ styleId: "A" }, styles);
+    expect(text.bold).toBe(true);
+    expect(text.italic).toBe(true);
+  });
+});

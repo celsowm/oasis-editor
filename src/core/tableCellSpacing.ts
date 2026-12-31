@@ -88,6 +88,19 @@ export function resolveTableRowCellSpacingsPx(options: {
   });
 }
 
+export function resolveTableRowTableWidthPx(options: {
+  table: EditorTableNode;
+  rowIndex: number;
+  contentWidthPx: number;
+  fallbackTableWidthPx: number;
+}): number {
+  const { table, rowIndex, contentWidthPx, fallbackTableWidthPx } = options;
+  const exceptionWidth = table.rows[rowIndex]?.propertyExceptions?.width;
+  return exceptionWidth !== undefined
+    ? resolveTableWidthFromStylePx({ width: exceptionWidth }, contentWidthPx)
+    : fallbackTableWidthPx;
+}
+
 export interface RowColumnGeometry {
   columnWidths: number[];
   columnOffsets: number[];
@@ -102,15 +115,18 @@ export function buildRowColumnGeometry(options: {
   baseColumnWidths: readonly number[];
   tableWidthPx: number;
   rowSpacingsPx: readonly number[];
+  rowTableWidthsPx?: readonly number[];
 }): RowColumnGeometry[] {
-  const { baseColumnWidths, tableWidthPx, rowSpacingsPx } = options;
+  const { baseColumnWidths, tableWidthPx, rowSpacingsPx, rowTableWidthsPx } =
+    options;
   const count = baseColumnWidths.length;
   const baseSum = baseColumnWidths.reduce(
     (total, width): number => total + width,
     0,
   );
-  return rowSpacingsPx.map((spacing): RowColumnGeometry => {
-    const budget = Math.max(count, tableWidthPx - (count + 1) * spacing);
+  return rowSpacingsPx.map((spacing, rowIndex): RowColumnGeometry => {
+    const targetWidth = rowTableWidthsPx?.[rowIndex] ?? tableWidthPx;
+    const budget = Math.max(count, targetWidth - (count + 1) * spacing);
     const scale =
       baseSum > 0 && Math.abs(budget - baseSum) > 1e-6 ? budget / baseSum : 1;
     const columnWidths = baseColumnWidths.map((width): number => width * scale);

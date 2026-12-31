@@ -16,6 +16,7 @@ export function assembleCellEntries(options: {
   rowOffsets: number[];
   columnOffsets: number[];
   rowColumnOffsets?: number[][];
+  rowLeftOffsets?: number[];
   tableLeft: number;
   originY: number;
   table: EditorTableNode;
@@ -26,6 +27,7 @@ export function assembleCellEntries(options: {
     rowOffsets,
     columnOffsets,
     rowColumnOffsets,
+    rowLeftOffsets,
     tableLeft,
     originY,
     table,
@@ -47,7 +49,10 @@ export function assembleCellEntries(options: {
     } = cellEntry;
 
     const rowOffsetsForRow = rowColumnOffsets?.[rowIndex] ?? columnOffsets;
-    const left = tableLeft + (rowOffsetsForRow[visualCol] ?? 0);
+    const left =
+      tableLeft +
+      (rowLeftOffsets?.[rowIndex] ?? 0) +
+      (rowOffsetsForRow[visualCol] ?? 0);
     const top = originY + (rowOffsets[rowIndex] ?? 0);
     const lastSpannedRow = Math.min(
       rowHeights.length - 1,

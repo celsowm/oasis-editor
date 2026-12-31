@@ -22,6 +22,7 @@ import {
   parseTableCellSpacingPx,
   resolveTableHeightFromRowOffsets,
   resolveTableRowCellSpacingsPx,
+  resolveTableRowTableWidthPx,
   resolveTableWidthFromStylePx,
 } from "@/core/tableCellSpacing.js";
 import type { CanvasTableLayoutResult } from "./table/types.js";
@@ -126,14 +127,40 @@ export function buildCanvasTableLayout(options: {
     tableStyle: table.style,
     tableWidthPx: nominalTableWidth,
   });
+  const rowTableWidthsPx = table.rows.map((_, rowIndex) =>
+    resolveTableRowTableWidthPx({
+      table,
+      rowIndex,
+      contentWidthPx: contentWidth,
+      fallbackTableWidthPx: tableWidth,
+    }),
+  );
   const rowColumnGeometry = buildRowColumnGeometry({
     baseColumnWidths: resolvedColumnWidths,
     tableWidthPx: tableWidth,
     rowSpacingsPx,
+    rowTableWidthsPx,
   });
   const rowColumnOffsets = rowColumnGeometry.map(
     (geometry) => geometry.columnOffsets,
   );
+  const rowLeftOffsets = table.rows.map((row, rowIndex): number => {
+    if (!row.propertyExceptions) return 0;
+    const rowStyle = { ...table.style, ...row.propertyExceptions };
+    const rowWidth =
+      rowColumnGeometry[rowIndex]?.columnWidths.reduce(
+        (sum, width) => sum + width,
+        0,
+      ) ?? tableWidth;
+    const totalRowWidth =
+      rowWidth + (visualColumnCount + 1) * (rowSpacingsPx[rowIndex] ?? 0);
+    const rowLeft = resolveTableLeftOffset(
+      { ...table, style: rowStyle },
+      totalRowWidth,
+      contentWidth,
+    );
+    return rowLeft - resolveTableLeftOffset(table, tableWidth, contentWidth);
+  });
   const columnOffsets = rowColumnOffsets[0] ?? [0];
 
   // Effective row styles used in all three passes.
@@ -187,16 +214,23 @@ export function buildCanvasTableLayout(options: {
     rowOffsets,
     columnOffsets,
     rowColumnOffsets,
+    rowLeftOffsets,
     tableLeft,
     originY,
     table,
   });
 
+  const maxRowWidth = Math.max(
+    0,
+    ...rowTableWidthsPx.map(
+      (width, rowIndex) => width + (rowLeftOffsets[rowIndex] ?? 0),
+    ),
+  );
   return {
     tableId: table.id,
     left: tableLeft,
     top: originY,
-    width: tableWidth,
+    width: Math.max(tableWidth, maxRowWidth),
     height: resolveTableHeightFromRowOffsets(
       rowHeights,
       rowOffsets,

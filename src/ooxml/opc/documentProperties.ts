@@ -18,10 +18,14 @@ import {
   serializeOpcContentTypes,
 } from "./packageXml.js";
 
+export type CustomPropertyValueType = "text" | "bool" | "integer" | "float";
+
 /** Only directly-authenticated OPC metadata parts qualify as DOCPROPERTY data. */
 export interface DocumentPropertyValues {
   core?: Record<string, string>;
   custom?: Record<string, string>;
+  /** Non-text custom property value kinds retained for canonical export. */
+  customTypes?: Record<string, CustomPropertyValueType>;
 }
 const DC = "http://purl.org/dc/elements/1.1/";
 const CORE = CORE_PROPERTIES_NS;
@@ -92,20 +96,24 @@ const simpleValue = (e: XmlElement): string | undefined => {
   const text = e.textContent ?? "";
   return goodText(text) ? text : undefined;
 };
-const validTypedValue = (node: XmlElement): string | undefined => {
+const validTypedValue = (
+  node: XmlElement,
+): { value: string; type: CustomPropertyValueType } | undefined => {
   if (node.namespaceURI !== VT) return undefined;
   const value = simpleValue(node);
   if (value === undefined) return undefined;
   switch (node.localName) {
     case "lpwstr":
     case "lpstr":
-      return value;
-    case "bool":
-      return /^(true|1)$/i.test(value)
+      return { value, type: "text" };
+    case "bool": {
+      const normalized = /^(true|1)$/i.test(value)
         ? "true"
         : /^(false|0)$/i.test(value)
           ? "false"
           : undefined;
+      return normalized ? { value: normalized, type: "bool" } : undefined;
+    }
     case "i4":
     case "int":
     case "i8":
@@ -113,13 +121,13 @@ const validTypedValue = (node: XmlElement): string | undefined => {
     case "ui8":
       return /^-?(0|[1-9]\d{0,15})$/.test(value) &&
         Number.isSafeInteger(Number(value))
-        ? value
+        ? { value, type: "integer" }
         : undefined;
     case "r8":
     case "r4":
       return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d{1,3})?$/.test(value) &&
         Number.isFinite(Number(value))
-        ? value
+        ? { value, type: "float" }
         : undefined;
     default:
       return undefined;
@@ -139,14 +147,20 @@ export function parseCoreDocumentProperties(
   }
   return Object.keys(values).length ? values : undefined;
 }
-export function parseCustomDocumentProperties(
-  xml: string,
-): Record<string, string> | undefined {
+function parseCustomDocumentPropertiesDetailed(xml: string):
+  | {
+      values: Record<string, string>;
+      types: Record<string, CustomPropertyValueType>;
+    }
+  | undefined {
   const root = safeRoot(xml, CUSTOM, "Properties")?.root;
   if (!root) return undefined;
   const entries = children(root, CUSTOM, "property");
   if (entries.length > MAX_PROPERTIES) return undefined;
-  const values = new Map<string, { name: string; value: string } | null>();
+  const values = new Map<
+    string,
+    { name: string; value: string; type: CustomPropertyValueType } | null
+  >();
   const seenPid = new Set<string>();
   for (const e of entries) {
     const name = e.getAttribute("name");
@@ -165,16 +179,26 @@ export function parseCustomDocumentProperties(
     for (let i = 0; i < e.childNodes.length; i++)
       if (e.childNodes[i]?.nodeType === 1)
         candidates.push(e.childNodes[i] as XmlElement);
-    const value =
+    const typed =
       candidates.length === 1 ? validTypedValue(candidates[0]!) : undefined;
     const key = name.toLowerCase();
     if (values.has(key)) values.set(key, null);
-    else values.set(key, value === undefined ? null : { name, value });
+    else values.set(key, typed === undefined ? null : { name, ...typed });
   }
   const result: Record<string, string> = Object.create(null);
-  for (const value of values.values())
-    if (value) result[value.name] = value.value;
-  return Object.keys(result).length ? result : undefined;
+  const types: Record<string, CustomPropertyValueType> = Object.create(null);
+  for (const value of values.values()) {
+    if (!value) continue;
+    result[value.name] = value.value;
+    if (value.type !== "text") types[value.name] = value.type;
+  }
+  return Object.keys(result).length ? { values: result, types } : undefined;
+}
+
+export function parseCustomDocumentProperties(
+  xml: string,
+): Record<string, string> | undefined {
+  return parseCustomDocumentPropertiesDetailed(xml)?.values;
 }
 function getPart(
   rels: EditorOpcRelationship[],
@@ -204,11 +228,20 @@ export async function readPackageDocumentProperties(
     customPath ? zip.file(customPath)?.async("string") : undefined,
   ]);
   const core = coreXml ? parseCoreDocumentProperties(coreXml) : undefined;
-  const custom = customXml
-    ? parseCustomDocumentProperties(customXml)
+  const customParsed = customXml
+    ? parseCustomDocumentPropertiesDetailed(customXml)
     : undefined;
+  const custom = customParsed?.values;
+  const customTypes =
+    customParsed && Object.keys(customParsed.types).length > 0
+      ? customParsed.types
+      : undefined;
   return core || custom
-    ? { ...(core ? { core } : {}), ...(custom ? { custom } : {}) }
+    ? {
+        ...(core ? { core } : {}),
+        ...(custom ? { custom } : {}),
+        ...(customTypes ? { customTypes } : {}),
+      }
     : undefined;
 }
 /** Reject shadowed or ambiguous keys across built-in and custom spaces. */
@@ -293,6 +326,7 @@ function writeCustom(
   zip: JSZip,
   rels: EditorOpcRelationship[],
   custom: Record<string, string> | undefined,
+  customTypes?: Record<string, CustomPropertyValueType>,
 ): boolean {
   if (!custom || !Object.keys(custom).length) return false;
   if (
@@ -313,8 +347,18 @@ function writeCustom(
     entry.setAttribute("name", name);
     entry.setAttribute("pid", String(pid++));
     entry.setAttribute("fmtid", "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}");
-    const text = doc.createElementNS(VT, "vt:lpwstr");
-    text.textContent = value;
+    const type = customTypes?.[name] ?? "text";
+    const text = doc.createElementNS(
+      VT,
+      type === "bool"
+        ? "vt:bool"
+        : type === "integer"
+          ? "vt:i4"
+          : type === "float"
+            ? "vt:r8"
+            : "vt:lpwstr",
+    );
+    text.textContent = type === "bool" ? (value === "true" ? "1" : "0") : value;
     entry.appendChild(text);
     root.appendChild(entry);
   }
@@ -338,7 +382,7 @@ export async function applyCanonicalDocumentProperties(
   const zip = await JSZip.loadAsync(buffer);
   const rels = await rootRelationships(zip);
   const core = writeCore(zip, rels, values.core);
-  const custom = writeCustom(zip, rels, values.custom);
+  const custom = writeCustom(zip, rels, values.custom, values.customTypes);
   if (!core && !custom) return buffer;
   const existingIds = new Set(rels.map((r) => r.id));
   const nextId = (label: string): string => {

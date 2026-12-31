@@ -3,7 +3,7 @@ import {describe,expect,it} from "vitest";
 import {parseCoreDocumentProperties,parseCustomDocumentProperties,
   readPackageDocumentProperties,resolveDocumentProperty} from "@/ooxml/opc/documentProperties.js";
 import {compileFieldInstruction,evaluateFieldInstruction} from "@/core/document/fieldEvaluation.js";
-import {createEditorDocument,createEditorStateFromDocument} from "@/core/editorState.js";
+import {createEditorDocument,createEditorParagraphFromRuns,createEditorStateFromDocument} from "@/core/editorState.js";
 import {getDocumentSections,type EditorParagraphNode} from "@/core/model.js";
 import {refreshBodyFieldCaches} from "@/layoutProjection/bodyFieldCacheRefresh.js";
 import {exportEditorDocumentToDocx} from "@/export/docx/exportEditorDocumentToDocx.js";
@@ -97,6 +97,38 @@ describe("F2B DOC PROPERTY source snapshots",()=>{
       .toEqual(["Processo & Parecer","RJ-567","true"]);
     expect(JSON.stringify(imported)).toBe(before);
     expect(refreshBodyFieldCaches(refreshed.state).status).toBe("unchanged");
+  });
+  it("retains non-text custom property types through canonical export and reopen",async()=>{
+    const xml='<Properties xmlns="'+custom+'" xmlns:vt="'+vt+'">'+
+      '<property name="Enabled" pid="2"><vt:bool>1</vt:bool></property>'+
+      '<property name="Count" pid="3"><vt:i4>42</vt:i4></property>'+
+      '<property name="Ratio" pid="4"><vt:r8>12.5</vt:r8></property>'+
+      '</Properties>';
+    const zip=new JSZip();
+    zip.file("docProps/custom.xml",xml);
+    zip.file("_rels/.rels",
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      '<Relationship Id="rIdCustom" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/>'+
+      '</Relationships>');
+    const parsed=await readPackageDocumentProperties(zip);
+    expect(parsed?.custom).toEqual({Enabled:"true",Count:"42",Ratio:"12.5"});
+    expect(parsed?.customTypes).toEqual({Enabled:"bool",Count:"integer",Ratio:"float"});
+
+    const doc=createEditorDocument([createEditorParagraphFromRuns([{text:"typed"}])]);
+    doc.documentProperties=parsed;
+    const bytes=await exportEditorDocumentToDocx(doc);
+    const reopened=await importDocxToEditorDocument(bytes);
+    expect(reopened.documentProperties?.custom).toEqual({
+      Enabled:"true",Count:"42",Ratio:"12.5",
+    });
+    expect(reopened.documentProperties?.customTypes).toEqual({
+      Enabled:"bool",Count:"integer",Ratio:"float",
+    });
+    const out=await JSZip.loadAsync(bytes);
+    const customXml=(await out.file("docProps/custom.xml")?.async("string"))??"";
+    expect(customXml).toContain("<vt:bool>1</vt:bool>");
+    expect(customXml).toContain("<vt:i4>42</vt:i4>");
+    expect(customXml).toContain("<vt:r8>12.5</vt:r8>");
   });
   it("preserves original property parts in source-backed round trip",async()=>{
     const original=createEditorDocument([field("id","DOCPROPERTY Title")]);

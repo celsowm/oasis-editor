@@ -440,6 +440,7 @@ export interface EditorDocument {
   documentProperties?: {
     core?: Record<string, string>;
     custom?: Record<string, string>;
+    customTypes?: Record<string, "text" | "bool" | "integer" | "float">;
   };
   /** Imported w:docVars plain-text values. */
   documentVariables?: Record<string, string>;

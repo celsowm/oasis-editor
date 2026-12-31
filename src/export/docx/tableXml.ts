@@ -609,6 +609,12 @@ function serializeTablePropertyExceptions(
   if (marginsXml) {
     parts.push(marginsXml);
   }
+  if (exceptions?.tblLook) {
+    const l = exceptions.tblLook;
+    parts.push(
+      `<w:tblLook w:firstRow="${l.firstRow ? "1" : "0"}" w:lastRow="${l.lastRow ? "1" : "0"}" w:firstColumn="${l.firstCol ? "1" : "0"}" w:lastColumn="${l.lastCol ? "1" : "0"}" w:noHBand="${l.noHBand ? "1" : "0"}" w:noVBand="${l.noVBand ? "1" : "0"}"/>`,
+    );
+  }
   if (tblPrExChangeXml) {
     parts.push(tblPrExChangeXml);
   } else if (revision) {

@@ -35,6 +35,7 @@ import {
   buildRowColumnGeometry,
   parseTableCellSpacingPx,
   resolveTableRowCellSpacingsPx,
+  resolveTableRowTableWidthPx,
   resolveTableWidthFromStylePx,
 } from "@/core/tableCellSpacing.js";
 const MIN_TABLE_CELL_CONTENT_WIDTH_PX = 24;
@@ -401,9 +402,15 @@ function resolveCellContentWidthPx(
     tableWidthPx: nominalTableWidth,
   });
   const rowSpacing = rowSpacings[rowIndex] ?? 0;
+  const rowTableWidth = resolveTableRowTableWidthPx({
+    table,
+    rowIndex,
+    contentWidthPx: parentContentWidthPx,
+    fallbackTableWidthPx: tableWidth,
+  });
   const rowGeometry = buildRowColumnGeometry({
     baseColumnWidths: columnWidths,
-    tableWidthPx: tableWidth,
+    tableWidthPx: rowTableWidth,
     rowSpacingsPx: [rowSpacing],
   })[0];
   if (!rowGeometry) return null;

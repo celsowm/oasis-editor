@@ -435,6 +435,96 @@ describe("buildCanvasTableLayout", () => {
     }
   });
 
+  it("applies row-level tblPrEx width, alignment and indentation to geometry and measurement", () => {
+    const firstRow = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("A")]),
+      createEditorTableCell([createEditorParagraph("B")]),
+    ]);
+    const secondRow = createEditorTableRow([
+      createEditorTableCell([createEditorParagraph("C")]),
+      createEditorTableCell([createEditorParagraph("D")]),
+    ]);
+    secondRow.propertyExceptions = {
+      width: 150,
+      align: "right",
+    };
+    const table = createEditorTable([firstRow, secondRow], [150, 150]);
+    table.style = { width: 300, layout: "fixed" };
+    const state = createEditorStateFromDocument(createEditorDocument([table]));
+    const layout = buildCanvasTableLayout({
+      table,
+      state,
+      pageIndex: 0,
+      originX: 0,
+      originY: 0,
+      contentWidth: 600,
+      estimatedHeight: 40,
+    });
+    const firstCells = layout.cells.filter((cell) => cell.rowIndex === 0);
+    const secondCells = layout.cells.filter((cell) => cell.rowIndex === 1);
+    const firstWidth = firstCells[0]!.width + firstCells[1]!.width;
+    const secondWidth = secondCells[0]!.width + secondCells[1]!.width;
+    expect(firstWidth).toBeCloseTo(300 * (96 / 72), 3);
+    expect(secondWidth).toBeCloseTo(150 * (96 / 72), 3);
+    expect(secondCells[0]!.left).toBeCloseTo(
+      600 - secondWidth,
+      3,
+    );
+    expect(secondCells[1]!.left).toBeCloseTo(
+      secondCells[0]!.left + secondCells[0]!.width,
+      3,
+    );
+    for (const [rowIndex, row] of table.rows.entries()) {
+      for (const [cellIndex, cell] of row.cells.entries()) {
+        const measure = resolveCellMeasurement(
+          cell,
+          cellIndex,
+          state.document.styles,
+          600,
+          table,
+          rowIndex,
+        );
+        const cellLayout = layout.cells.find(
+          (candidate) =>
+            candidate.rowIndex === rowIndex &&
+            candidate.cellIndex === cellIndex,
+        );
+        expect(measure.cellContentWidth).toBeCloseTo(
+          cellLayout!.contentWidth,
+          5,
+        );
+      }
+    }
+  });
+
+  it("uses the unwrapped width as the AutoFit minimum across covered columns", () => {
+    const merged = createEditorTableCell([
+      createEditorParagraph("UnbreakableLongCellContentWithoutSpaces"),
+    ], 2);
+    merged.style = { noWrap: true };
+    const tail = createEditorTableCell([createEditorParagraph("tail")]);
+    const table = createEditorTable(
+      [createEditorTableRow([merged, tail])],
+      [100, 100, 100],
+    );
+    table.style = { layout: "autofit", width: "auto" };
+    const state = createEditorStateFromDocument(createEditorDocument([table]));
+    const layout = buildCanvasTableLayout({
+      table,
+      state,
+      pageIndex: 0,
+      originX: 0,
+      originY: 0,
+      contentWidth: 180,
+      estimatedHeight: 20,
+    });
+    const mergedLayout = layout.cells[0]!;
+    expect(mergedLayout.paragraphs[0]!.lines).toHaveLength(1);
+    expect(mergedLayout.width).toBeGreaterThan(mergedLayout.contentWidth);
+    expect(layout.width).toBeGreaterThan(180);
+    expect(mergedLayout.width).toBeGreaterThan(layout.cells[1]!.width);
+  });
+
   it("keeps the gap-free layout when w:tblCellSpacing is absent", () => {
     const row = createEditorTableRow([
       createEditorTableCell([createEditorParagraph("A")]),
