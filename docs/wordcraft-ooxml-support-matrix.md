@@ -27,14 +27,14 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 24 | 1 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 12 | 6 | 1 | 0 | 0 | 19 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 16 | 2 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 18 | 8 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 234 | 46 | 27 | 1 | 0 | **308** |
+| **Total** | 238 | 42 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -291,12 +291,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Comments in secondary stories | Comments in notes, headers and footers | Yes | Extracts and re-emits comment anchors in body, headers, footers, footnotes, endnotes and text boxes, preserving comment bodies and note text through canonical and source-backed round-trip. |
 | Tracked text | `w:ins`, `w:del` and `w:delText` | Yes | Supports tracked insertions and deletions with accept and reject operations. |
 | Paragraph-mark changes | Tracked paragraph breaks and paragraph marks | Partial | Models selected paragraph changes. Complex break replacement and mixed revisions need checks. |
-| Tracked moves | `w:moveFrom`, `w:moveTo` and both start and end range pairs | Partial | Links move pairs and supports revision operations. Nested ranges are preservation-oriented. |
-| Formatting revisions | `w:rPrChange`, `w:pPrChange` and `w:sectPrChange` | Partial | Models property histories. Rejecting complex concurrent changes is restricted. |
-| Table formatting revisions | `w:tblPrChange`, `w:trPrChange`, `w:tcPrChange` and `w:tblPrExChange` | Partial | Models previous properties and preserves additional XML. Structural edits can limit reconstruction. |
+| Tracked moves | `w:moveFrom`, `w:moveTo` and both start and end range pairs | Yes | Links move pairs, accepts move destinations and rejects move sources, preserves nested move-range markers, and creates paired move revisions for tracked paragraph moves. |
+| Formatting revisions | `w:rPrChange`, `w:pPrChange` and `w:sectPrChange` | Yes | Imports and exports `w:rPrChange`, `w:pPrChange` and `w:sectPrChange`, projects final and original views, resolves accept/reject, and reports incomplete when a previous property snapshot is unavailable. |
+| Table formatting revisions | `w:tblPrChange`, `w:trPrChange`, `w:tcPrChange` and `w:tblPrExChange` | Yes | Models previous `w:tblPrChange`, `w:trPrChange`, `w:tcPrChange` and `w:tblPrExChange` properties, applies accept/reject, and preserves undecodable change XML as a fallback. |
 | Cell revisions | `w:cellIns`, `w:cellDel` and `w:cellMerge` | Partial | Handles selected structural revisions with guarded restoration of previous cells. |
 | Numbering revisions | `w:numberingChange` | Yes | Imports, exports and round-trips `w:numberingChange` with revision metadata and original rendered text; accept clears it and original view reports the unavailable previous list state instead of inventing numbering. |
-| Tracked field instructions | `w:delInstrText` and field changes | Partial | Retains selected field and revision markup. Complex instruction changes have limited editing support. |
+| Tracked field instructions | `w:delInstrText` and field changes | Yes | Preserves deleted field instructions as `w:delInstrText`, carries field revision wrappers through canonical export, and keeps edited instruction text inside tracked deletions. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/meta.rs) · [notes.ts](../src/import/docx/notes.ts) · [ooxml-ox13-qualification.md](ooxml-ox13-qualification.md)
 
