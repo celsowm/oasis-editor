@@ -28,13 +28,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 24 | 1 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 26 | 2 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 18 | 8 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 242 | 38 | 27 | 1 | 0 | **308** |
+| **Total** | 248 | 32 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -324,12 +324,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Conditional fields | IF, literal operands and nested comparisons | Yes | Evaluates literal, numeric and nested document-property/document-variable comparisons with all supported operators and preserves unsupported expressions and cached results fail-closed. |
 | Variable and prompt fields | SET, ASK and FILLIN | Yes | Evaluates SET variables and ASK/FILLIN prompts through injected callbacks, resolves variable fields from document state, and preserves saved results when no prompt callback is supplied. |
 | Calculations | Formula fields and table formulas | Yes | Evaluates bounded arithmetic, comparison, logical and aggregate formula fields with variables, A1 cell references, cell ranges and ABOVE/BELOW/LEFT/RIGHT directional ranges; table formula commands accept general expressions, cell references and ranges, and formula fields refresh inside table cells with regional separators and numeric pictures. |
-| Table of contents | TOC, heading styles, outline levels and explicit style mappings | Partial | Recognizes supported TOCs and refreshes entries and section page labels, including chapter prefixes, with bounded repagination. |
-| TOC ranges and navigation | Multi-paragraph TOCs, linked entries and nested PAGEREF fields | Partial | Preserves supported envelopes and regenerates selected flat linked results. Complex ranges have mutation guards. |
-| Manual TOC entries | TC and mixed heading and TC sources | Partial | Supports bounded entry parsing and refresh. Unsupported structures remain cached. |
-| Captions and figures | Caption labels, SEQ and tables of figures or tables | Partial | Supports caption-based generation with selected field switches. |
-| Index | XE and INDEX | Partial | Supports index entries, refresh, bookmark scopes and multiple columns. Some switches remain unsupported. |
-| Table of authorities | TA and TOA | Partial | Supports category and bookmark-scoped entries and selected page ranges. |
+| Table of contents | TOC, heading styles, outline levels and explicit style mappings | Yes | Recognizes complete TOCs with heading styles, outline levels, custom style mappings, TC and caption sources; refreshes entries, nested PAGEREFs and section or chapter-prefixed page labels with bounded repagination, linked bookmarks and fail-closed guards. |
+| TOC ranges and navigation | Multi-paragraph TOCs, linked entries and nested PAGEREF fields | Yes | Recognizes multi-paragraph TOC spans and gallery SDT envelopes, refreshes nested PAGEREF caches and fragmented results, regenerates flat linked entries with hidden bookmarks, navigates internal TOC targets, and refuses ambiguous or unqualified spans without mutation. |
+| Manual TOC entries | TC and mixed heading and TC sources | Yes | Compiles TC markers with labels, levels, identifiers and page suppression, combines TC with heading, outline and style sources in source order for flat and linked TOCs, and preserves unsupported structures. |
+| Captions and figures | Caption labels, SEQ and tables of figures or tables | Yes | Parses caption TOC `\c`/`\a` switches, caption labels and SEQ fields, inventories figure and table captions, and generates convergent tables of figures or tables with custom separators, chapter prefixes, omitted pages, linked entries and DOCX round-trip. |
+| Index | XE and INDEX | Yes | Compiles XE entries and INDEX fields including type identifiers, hierarchy, page, cross-reference and range references, locale, columns, heading, run-in, letter ranges, sequence prefixes and yomi; refreshes convergently with bookmark scopes, authoring commands and DOCX round-trip. |
+| Table of authorities | TA and TOA | Yes | Compiles TA and TOA fields with categories, short and long citations, page emphasis, passim, headings, source-format stripping, separators, sequence prefixes and bookmark-scoped or range references; refreshes convergently with authoring commands and DOCX round-trip. |
 | Citations | CITATION, ADDIN and Word bibliography records | Preserve only | Field text and source parts can survive. No equivalent citation source manager or refresh engine was found. |
 | Bibliography | BIBLIOGRAPHY and bibliography source lists | Preserve only | Keeps supported cached results and source parts. No bibliography generator was found. |
 | Mail merge fields | MERGEFIELD, NEXT, NEXTIF, SKIPIF and IF rules | Yes | Parses MERGEFIELD formatting/prefix/suffix/mapping switches and NEXT/NEXTIF/SKIPIF rules, projects records into merged documents, groups record breaks, skips documents and preserves source instructions. |
