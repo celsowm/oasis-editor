@@ -24,17 +24,17 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 23 | 1 | 1 | 0 | 0 | 25 |
-| [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 12 | 0 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 26 | 2 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 20 | 6 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 21 | 5 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 251 | 29 | 27 | 1 | 0 | **308** |
+| **Total** | 253 | 27 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -220,7 +220,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Theme color scheme | `a:clrScheme`, accent colors, hyperlink and followed-link colors | Yes | Resolves all scheme slots, honors `w:clrSchemeMapping` overrides, applies theme tint/shade transforms to text and shading fills, and renders resolved colors in canvas and PDF. |
 | Theme fonts | `a:fontScheme`, majorFont, minorFont, latin, ea and cs | Yes | Resolves major/minor latin, ea and cs theme slots per script, falls back from empty `a:ea`/`a:cs` slots to supplemental `a:font` script entries matched through `w:themeFontLang`, and applies the resolved fonts per character. |
 | Theme language and mapping | `w:themeFontLang` and `w:clrSchemeMapping` | Yes | Imports, exports and applies `w:clrSchemeMapping` to theme color resolution and round-trips `w:themeFontLang` language attributes through canonical and source-backed settings. |
-| Theme effects | `a:fmtScheme` and style references | Partial | Preserves theme data and applies selected effects. Full editable effect lists are missing. |
+| Theme effects | `a:fmtScheme` and style references | Yes | Parses `a:fmtScheme` fill, line, effect and background fill style lists, preserves source theme XML, exposes typed effect styles on theme data, and writes typed or selected preset effect style lists on export. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/styles.rs) · [stylesXml.ts](../src/import/docx/stylesXml.ts) · [fontTable.ts](../src/import/docx/fontTable.ts)
 
@@ -378,7 +378,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Decorative drawings | `adec:decorative` | Yes | Imports and exports the flag, clears alt text when marked decorative, and excludes decorative drawings from accessible names, canvas metadata and PDF marked-content tagging. |
 | Drawing hyperlinks | `a:hlinkClick` on pictures and shapes | Yes | Imports and exports direct drawing links. Ctrl/Cmd-click follows links on the canvas, and PDF export adds URI or internal GoTo annotations over drawing bounds. |
 | Shape presets | `wps:wsp`, `a:prstGeom` and adjustment values | Yes | Supports the full 187-name DrawingML preset catalog across canvas and PDF, shape editing and custom geometry or freeforms, imports and exports `a:prstGeom` adjustment values, and keeps unknown preset names editable with rectangle fallback geometry. |
-| Shape style references | `wps:style`, `a:fillRef`, `a:lnRef` and `a:fontRef` | Partial | Supports selected theme and SmartArt references. General inherited shape styles are less complete. |
+| Shape style references | `wps:style`, `a:fillRef`, `a:lnRef` and `a:fontRef` | Yes | Imports `wps:style` fillRef, lnRef, effectRef and fontRef references, resolves them against theme fill, line, effect and font schemes (including `phClr` overrides), applies text defaults from fontRef, and preserves the original style reference XML for round-trip. |
 | Shape fills | Solid, gradient, picture and pattern fills | Partial | Supports selected fills. Complex gradients, patterns and inherited theme styles have limited coverage. |
 | Shape outlines | `a:ln`, width, joins, caps and dash patterns | Yes | Imports, exports and renders outline color, width, caps, joins, miter limits and preset or custom dash patterns for shapes and picture borders in canvas and PDF. |
 | Arrowheads and connectors | `a:headEnd`, `a:tailEnd`, `a:stCxn` and `a:endCxn` | Partial | Supports selected line and arrow styles. Connection points and routing are incomplete. |

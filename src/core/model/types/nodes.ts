@@ -101,6 +101,8 @@ export interface EditorTextBoxShape {
   preset?: string;
   /** `a:prstGeom/a:avLst` adjustment values, keyed by `a:gd/@name`. */
   adjustments?: Record<string, number>;
+  /** Original `wps:style` reference element preserved for round-trip. */
+  styleXml?: string;
   /** Solid fill color (`a:solidFill/a:srgbClr`) as `#RRGGBB`. */
   fill?: string;
   /** Outline color (`a:ln/a:solidFill/a:srgbClr`) as `#RRGGBB`. */

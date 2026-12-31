@@ -41,6 +41,7 @@ export function buildEssentialsDesign(
             ...(state.document.design?.themeData ?? {}),
             sourceXml: undefined,
             effectsXml: undefined,
+            effectStyles: undefined,
           },
         }),
       ),

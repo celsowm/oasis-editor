@@ -45,7 +45,7 @@ function serializeShapeEffectColor(
     : `<a:srgbClr val="${hex}"/>`;
 }
 
-function serializeShapeEffectsXml(
+export function serializeShapeEffectsXml(
   effects: EditorShapeEffects | undefined,
 ): string {
   if (!effects) return "";
@@ -237,6 +237,7 @@ function buildTextBoxGraphicXml(
     lnXml +
     effectsXml +
     "</wps:spPr>" +
+    (shape?.styleXml ?? "") +
     txbxXml +
     `<wps:bodyPr ${bodyAttrs.join(" ")}>${warpXml}${autoFitXml}</wps:bodyPr>` +
     "</wps:wsp>" +

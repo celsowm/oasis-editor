@@ -1,6 +1,61 @@
-import type { EditorDocumentDesign } from "@/core/model.js";
+import type { EditorDocumentDesign, EditorShapeEffects } from "@/core/model.js";
 import { escapeXml } from "./xmlUtils.js";
 import { overlayThemeSourceWithEdits } from "./themeSourceOverlay.js";
+import { serializeShapeEffectsXml } from "./text/textBoxRunXml.js";
+
+function presetThemeEffects(
+  effectsId: string | undefined,
+): EditorShapeEffects[] {
+  const strength = effectsId === "flat" ? 0 : effectsId === "intense" ? 2 : 1;
+  if (effectsId === "flat") {
+    return [{}, {}, {}];
+  }
+  const blur = [2, 3, 5][strength]!;
+  const dist = [1, 2, 3][strength]!;
+  const alpha = [0.25, 0.35, 0.5][strength]!;
+  const glowRadius = [2, 4, 6][strength]!;
+  return [
+    {
+      outerShadow: {
+        color: "#000000",
+        alpha,
+        blurPt: blur,
+        distPt: dist,
+        dirDeg: 90,
+      },
+    },
+    {
+      outerShadow: {
+        color: "#000000",
+        alpha,
+        blurPt: blur * 2,
+        distPt: dist * 2,
+        dirDeg: 90,
+      },
+    },
+    {
+      outerShadow: {
+        color: "#000000",
+        alpha,
+        blurPt: blur * 3,
+        distPt: dist * 2,
+        dirDeg: 90,
+      },
+      glow: { color: "#4472C4", alpha: 0.35, radiusPt: glowRadius },
+    },
+  ];
+}
+
+function serializeEffectStyleList(
+  styles: readonly EditorShapeEffects[],
+): string {
+  return `<a:effectStyleLst>${styles
+    .map(
+      (style) =>
+        `<a:effectStyle>${serializeShapeEffectsXml(style) || "<a:effectLst/>"}</a:effectStyle>`,
+    )
+    .join("")}</a:effectStyleLst>`;
+}
 
 const themes: Record<
   string,
@@ -59,6 +114,12 @@ export function buildThemeXml(design?: EditorDocumentDesign): string {
   const name = escapeXml(themeName);
   const effects =
     data?.effectsXml ??
-    "<a:fillStyleLst/><a:lnStyleLst/><a:effectStyleLst/><a:bgFillStyleLst/>";
+    (data?.effectStyles?.length || design?.effectsId
+      ? `<a:fillStyleLst/><a:lnStyleLst/>${serializeEffectStyleList(
+          data?.effectStyles?.length
+            ? data.effectStyles
+            : presetThemeEffects(design?.effectsId),
+        )}<a:bgFillStyleLst/>`
+      : "<a:fillStyleLst/><a:lnStyleLst/><a:effectStyleLst/><a:bgFillStyleLst/>");
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="${name}"><a:themeElements><a:clrScheme name="${name}">${colorXml}</a:clrScheme><a:fontScheme name="${name}"><a:majorFont><a:latin typeface="${font("major", "majorHAnsi", "Aptos Display")}"/><a:ea typeface="${font("major", "majorEastAsia", "Aptos Display")}"/><a:cs typeface="${font("major", "majorBidi", "Aptos Display")}"/></a:majorFont><a:minorFont><a:latin typeface="${font("minor", "minorHAnsi", "Aptos")}"/><a:ea typeface="${font("minor", "minorEastAsia", "Aptos")}"/><a:cs typeface="${font("minor", "minorBidi", "Aptos")}"/></a:minorFont></a:fontScheme><a:fmtScheme name="${name}">${effects}</a:fmtScheme></a:themeElements></a:theme>`;
 }

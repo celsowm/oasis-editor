@@ -9,7 +9,7 @@ import type {
   EditorFootnoteRestart,
   EditorPropertyRevision,
 } from "./primitives.js";
-import type { EditorBlockNode } from "./nodes.js";
+import type { EditorBlockNode, EditorShapeEffects } from "./nodes.js";
 import type { EditorFootnote } from "./documentFootnotes.js";
 import type { EditorEndnote } from "./documentEndnotes.js";
 import type { EditorBookmarks } from "./documentBookmarks.js";
@@ -87,6 +87,8 @@ export interface EditorThemeData {
   };
   /** Theme format/effect markup retained for features not rendered by Oasis. */
   effectsXml?: string;
+  /** Parsed `a:fmtScheme/a:effectStyleLst` entries. */
+  effectStyles?: EditorShapeEffects[];
   /** Original theme XML, used until the user explicitly changes theme data. */
   sourceXml?: string;
 }

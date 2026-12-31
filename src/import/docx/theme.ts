@@ -7,6 +7,10 @@ import {
   type ThemeFontMap,
 } from "./themeFonts.js";
 import { extractThemeColors, type ThemeColorMap } from "./themeColors.js";
+import {
+  extractThemeFormatStyles,
+  type ThemeFormatStyles,
+} from "./themeStyles.js";
 
 /**
  * Resolved `word/theme/theme1.xml` data threaded through the importer: the font
@@ -16,6 +20,7 @@ export interface DocxImportTheme {
   fonts: ThemeFontMap;
   embeddedFontAliases?: ReadonlyMap<string, string>;
   colors: ThemeColorMap;
+  styles?: ThemeFormatStyles;
   data?: EditorThemeData;
   themeFontLang?: ThemeFontLang;
 }
@@ -41,9 +46,14 @@ export function parseDocxTheme(themeXml: string | null): DocxImportTheme {
   const fmtScheme = themeElements
     ? getChildrenByTagNameNS(themeElements, DRAWINGML_NS, "fmtScheme")[0]
     : undefined;
+  const styles = extractThemeFormatStyles(fmtScheme, colors);
+  const effectStyles = styles?.effects
+    .map((entry) => entry.effects)
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
   return {
     fonts,
     colors,
+    ...(styles ? { styles } : {}),
     data: {
       name: root?.getAttribute("name") || undefined,
       colors: { ...colors },
@@ -66,6 +76,7 @@ export function parseDocxTheme(themeXml: string | null): DocxImportTheme {
             .map((child) => new XMLSerializer().serializeToString(child))
             .join("")
         : undefined,
+      ...(effectStyles && effectStyles.length > 0 ? { effectStyles } : {}),
       sourceXml: themeXml,
     },
   };
