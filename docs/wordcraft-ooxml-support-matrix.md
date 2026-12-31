@@ -23,18 +23,18 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 7 | 4 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 17 | 4 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 21 | 3 | 1 | 0 | 0 | 25 |
-| [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
+| [Run content and typography](#run-content-and-typography) | 22 | 2 | 1 | 0 | 0 | 25 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 10 | 2 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 19 | 9 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
-| [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
+| [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 2 | 0 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 208 | 71 | 27 | 1 | 1 | **308** |
+| **Total** | 213 | 66 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -197,7 +197,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Right-to-left runs | `w:rtl` and complex-script properties | Partial | Preserves direction metadata. Mixed-direction ordering and shaping need more coverage. |
 | Legacy text effects | `w:outline`, `w:shadow`, `w:emboss` and `w:imprint` | Yes | Imports, authors and exports all four toggles and renders outline, shadow, emboss and imprint effects consistently in canvas and PDF export. |
 | OpenType ligatures | `w14:ligatures` | Partial | Reads and writes ligatures. Canvas uses a coarse text-rendering hint. |
-| Emphasis marks | `w:em`, dot, comma, circle and underDot | Partial | Paints marks in canvas and PDF. Line-height and vertical-script placement are not fully qualified. |
+| Emphasis marks | `w:em`, dot, comma, circle and underDot | Yes | Paints dot, comma, circle and underDot marks in canvas and PDF, reserves line-height space for them, keeps them inside line bounds and paints vertical stacked-text emphasis marks beside glyphs. |
 | Ruby annotations | `w:ruby`, `w:rubyPr`, `w:rt` and `w:rubyBase` | Yes | Imports, edits and exports simple guides and compatible multi-run formatting; unsupported source markup is preserved with editing restricted. Canvas and PDF show span fonts, colors, underlines and strikes in horizontal and stacked text, and compatible spans survive rich copy and paste. |
 | East Asian combined text | `w:eastAsianLayout`, combine, combineBrackets, vert and vertCompress | Preserve only | Source run properties can survive. Two-line and horizontal-in-vertical composition is missing. |
 
@@ -207,7 +207,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
-| Document defaults | `w:docDefaults`, `w:pPrDefault` and `w:rPrDefault` | Partial | Applies defaults through the default paragraph style. An omitted container and an explicit empty container can normalize differently. |
+| Document defaults | `w:docDefaults`, `w:pPrDefault` and `w:rPrDefault` | Yes | Applies paragraph and run defaults below the named-style cascade for all styles, normalizes omitted and explicitly empty defaults containers alike, and round-trips both `w:pPrDefault` and `w:rPrDefault` without duplicating defaults into Normal. |
 | Named styles | `w:style`, `w:styleId`, `w:name`, `w:type` and `w:default` | Yes | Models paragraph, character and table styles with default selection. |
 | Inheritance | `w:basedOn` and `w:next` | Yes | Resolves paragraph, character and table style chains with cycle protection, retains `w:next` metadata and merges inherited properties in the documented cascade order. |
 | Linked styles | `w:link` and linked paragraph and character styles | Preserve only | Source-backed export can retain the style link. Numbering links have a separate implementation. |
@@ -218,7 +218,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Font declarations | `w:font`, `w:altName`, family, pitch, charset, panose1 and sig | Yes | Reads and writes the font table. Font availability still affects rendering. |
 | Embedded fonts | `w:embedRegular`, `w:embedBold`, `w:embedItalic` and `w:embedBoldItalic` | Partial | Decodes supported obfuscated fonts and preserves the font relationships. Coverage depends on the font program and variant. |
 | Theme color scheme | `a:clrScheme`, accent colors, hyperlink and followed-link colors | Yes | Resolves all scheme slots, honors `w:clrSchemeMapping` overrides, applies theme tint/shade transforms to text and shading fills, and renders resolved colors in canvas and PDF. |
-| Theme fonts | `a:fontScheme`, majorFont, minorFont, latin, ea and cs | Partial | Uses theme font slots. Per-script selection and theme language matching are narrower. |
+| Theme fonts | `a:fontScheme`, majorFont, minorFont, latin, ea and cs | Yes | Resolves major/minor latin, ea and cs theme slots per script, falls back from empty `a:ea`/`a:cs` slots to supplemental `a:font` script entries matched through `w:themeFontLang`, and applies the resolved fonts per character. |
 | Theme language and mapping | `w:themeFontLang` and `w:clrSchemeMapping` | Yes | Imports, exports and applies `w:clrSchemeMapping` to theme color resolution and round-trips `w:themeFontLang` language attributes through canonical and source-backed settings. |
 | Theme effects | `a:fmtScheme` and style references | Partial | Preserves theme data and applies selected effects. Full editable effect lists are missing. |
 
@@ -399,9 +399,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
-| VML pictures | `w:pict`, `v:shape` and `v:imagedata` | Partial | Imports common legacy images. Canonical export can replace VML with DrawingML. |
+| VML pictures | `w:pict`, `v:shape` and `v:imagedata` | Yes | Imports legacy VML pictures with dimensions, crop, alt text, rotation and anchored positioning/wrap/stacking; canonical export converts them to editable DrawingML pictures and relationships. |
 | VML shapes | `v:rect`, `v:oval`, `v:roundrect`, `v:fill` and `v:stroke` | Preserve only | Source-backed export can retain eligible legacy shapes. Native DrawingML shape support is separate. |
-| VML text boxes | `v:textbox`, `w:txbxContent` and frame properties | Partial | Recognizes selected DrawingML and VML fallback pairs. Independent VML text-box layout is limited. |
+| VML text boxes | `v:textbox`, `w:txbxContent` and frame properties | Yes | Imports independent VML text boxes as editable text-box runs with nested blocks, geometry, anchored positioning, fill/stroke, rotation, insets and auto-fit, and canonical export converts them to DrawingML shapes while preserving text-box fallback pairs. |
 | VML freeforms and groups | `v:group`, `v:path`, formulas and shape types | Preserve only | Source-backed export can preserve opaque VML. No complete path or group engine was found. |
 | VML horizontal rules | `o:hr`, `o:hralign` and `o:hrpct` | Preserve only | Legacy rule markup can survive. A dedicated horizontal-rule renderer was not established. |
 | Signature lines | `o:signatureline` | Preserve only | Can retain the underlying source object. No signature-line workflow was found. |

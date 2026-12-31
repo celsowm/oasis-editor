@@ -279,6 +279,15 @@ export function parseImportedStyles(
                 defaultParagraphStyle,
               ) as (keyof EditorParagraphStyle)[]
             ).filter((key) => !(key in paragraphStyle)),
+            ...(defaultTextStyle
+              ? {
+                  docDefaultTextKeys: (
+                    Object.keys(
+                      defaultTextStyle,
+                    ) as (keyof typeof defaultTextStyle)[]
+                  ).filter((key) => !(key in (textStyle ?? {}))),
+                }
+              : {}),
           }
         : {}),
       paragraphStyle:
@@ -327,6 +336,13 @@ export function parseImportedStyles(
       docDefaultParagraphKeys: Object.keys(
         defaultParagraphStyle,
       ) as (keyof EditorParagraphStyle)[],
+      ...(defaultTextStyle
+        ? {
+            docDefaultTextKeys: Object.keys(
+              defaultTextStyle,
+            ) as (keyof typeof defaultTextStyle)[],
+          }
+        : {}),
       paragraphStyle: defaultParagraphStyle,
       textStyle: defaultTextStyle,
     };

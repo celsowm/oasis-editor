@@ -14,6 +14,7 @@ import {
   projectRotatedSlot,
   resolveVerticalMode,
 } from "@/ui/canvas/verticalText.js";
+import { resolveParagraphLineMetrics } from "@/ui/textMeasurement/paragraphLineHeight.js";
 
 function stateWith(text: string) {
   const paragraph = createEditorParagraph(text);
@@ -178,6 +179,48 @@ describe("layoutStackedGlyphs", () => {
     } as unknown as CanvasRenderingContext2D;
     drawStackedParagraph(context, paragraph, state, box, box.width);
     expect(context.stroke).toHaveBeenCalledTimes(2);
+  });
+
+  it("reserves line height and paints emphasis marks in stacked vertical text", () => {
+    const plain = createEditorParagraphFromRuns([{ text: "漢" }]);
+    const marked = createEditorParagraphFromRuns([
+      { text: "漢", styles: { emphasisMark: "dot" } },
+    ]);
+    const plainState = createEditorStateFromDocument(
+      createEditorDocument([plain]),
+    );
+    const markedState = createEditorStateFromDocument(
+      createEditorDocument([marked]),
+    );
+    const plainMetrics = resolveParagraphLineMetrics(
+      plain,
+      plainState.document.styles,
+      16,
+      {},
+    );
+    const markedMetrics = resolveParagraphLineMetrics(
+      marked,
+      markedState.document.styles,
+      16,
+      {},
+    );
+    expect(markedMetrics.lineHeight).toBeGreaterThan(plainMetrics.lineHeight);
+
+    const box = { x: 0, y: 0, width: 200, height: 200 };
+    const context = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      fillText: vi.fn(),
+      setLineDash: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    drawStackedParagraph(context, marked, markedState, box, box.width);
+    expect(
+      vi.mocked(context.fillText).mock.calls.map((call) => call[0]),
+    ).toContain("•");
   });
 
   it("reserves vertical space when the reading is longer than the base", () => {

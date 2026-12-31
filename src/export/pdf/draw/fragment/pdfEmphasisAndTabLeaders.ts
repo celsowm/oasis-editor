@@ -27,7 +27,7 @@ export function drawFragmentEmphasis(
   const below = mark === "underDot";
   const size = Math.max(4, line.height * 0.35);
   const y = below
-    ? originY + line.top + line.height + size
+    ? originY + line.top + line.height - size * 0.15
     : originY + line.top + size;
   for (let i = 0; i < slots.length; i += 1) {
     const slot = slots[i]!;

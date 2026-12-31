@@ -5,7 +5,11 @@ import type { AssetRegistry } from "../assetRegistry.js";
 import { WORD_NS, getAttributeValue } from "../xmlHelpers.js";
 import { parseDrawingImage } from "./drawingImage.js";
 import { parseVmlImage } from "./vmlImage.js";
-import { parseTextBox, resolveAlternateContentDrawing } from "./textBox.js";
+import {
+  parseTextBox,
+  parseVmlTextBox,
+  resolveAlternateContentDrawing,
+} from "./textBox.js";
 import { parseBookmarkMarker, parseCommentMarker } from "./markers.js";
 import { readRunText } from "./runText.js";
 import type {
@@ -112,6 +116,12 @@ export async function parseRunElement(
         if (vmlResult) {
           pushText("\uFFFC");
           image = vmlResult;
+        } else {
+          const vmlTextBox = await parseVmlTextBox(element, parseNestedBlocks);
+          if (vmlTextBox) {
+            pushText("\uFFFC");
+            textBox = vmlTextBox;
+          }
         }
       } else if (
         element.localName === "separator" ||

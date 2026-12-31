@@ -231,23 +231,41 @@ export function buildStylesXml(
   styles: Record<string, EditorNamedStyle>,
   styleNumbering?: ReadonlyMap<string, { numId: number; level: number }>,
 ): string {
-  let docDefaults = "";
+  let defaultPPr = "";
+  let defaultRPr = "";
   const styleElements = Object.values(styles)
     .map((style) => {
-      if (!style.docDefaultParagraphKeys?.length || !style.paragraphStyle) {
-        return serializeNamedStyle(style, styleNumbering);
+      let paragraphStyle = style.paragraphStyle;
+      let textStyle = style.textStyle;
+      if (style.docDefaultParagraphKeys?.length && paragraphStyle) {
+        paragraphStyle = { ...paragraphStyle };
+        const defaults = Object.fromEntries(
+          style.docDefaultParagraphKeys.map((key) => [
+            key,
+            paragraphStyle![key],
+          ]),
+        );
+        for (const key of style.docDefaultParagraphKeys)
+          delete paragraphStyle[key];
+        defaultPPr = serializeParagraphStyleXml(defaults);
       }
-      const paragraphStyle = { ...style.paragraphStyle };
-      const defaults = Object.fromEntries(
-        style.docDefaultParagraphKeys.map((key) => [key, paragraphStyle[key]]),
+      if (style.docDefaultTextKeys?.length && textStyle) {
+        textStyle = { ...textStyle };
+        const defaults = Object.fromEntries(
+          style.docDefaultTextKeys.map((key) => [key, textStyle![key]]),
+        );
+        for (const key of style.docDefaultTextKeys) delete textStyle[key];
+        defaultRPr = serializeRunProperties(defaults);
+      }
+      return serializeNamedStyle(
+        { ...style, paragraphStyle, textStyle },
+        styleNumbering,
       );
-      for (const key of style.docDefaultParagraphKeys)
-        delete paragraphStyle[key];
-      const pPr = serializeParagraphStyleXml(defaults);
-      if (pPr)
-        docDefaults = `<w:docDefaults><w:pPrDefault>${pPr}</w:pPrDefault></w:docDefaults>`;
-      return serializeNamedStyle({ ...style, paragraphStyle }, styleNumbering);
     })
     .join("");
+  const docDefaults =
+    defaultPPr || defaultRPr
+      ? `<w:docDefaults>${defaultPPr ? `<w:pPrDefault>${defaultPPr}</w:pPrDefault>` : ""}${defaultRPr ? `<w:rPrDefault>${defaultRPr}</w:rPrDefault>` : ""}</w:docDefaults>`
+      : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}">${docDefaults}${styleElements}</w:styles>`;
 }

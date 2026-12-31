@@ -326,6 +326,8 @@ export interface EditorNamedStyle {
   isDefault?: boolean;
   /** Properties inherited from DOCX docDefaults, below table styles in the cascade. */
   docDefaultParagraphKeys?: (keyof EditorParagraphStyle)[];
+  /** Run properties inherited from DOCX `w:rPrDefault`. */
+  docDefaultTextKeys?: (keyof EditorTextStyle)[];
   basedOn?: string;
   nextStyle?: string;
   /** Word quick-style gallery metadata (`w:qFormat`). */

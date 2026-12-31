@@ -261,6 +261,7 @@ export function getReusableEditorParagraphXml(
     options.hasOverrides ||
     options.hasBoundaryTokens ||
     hasRelationshipReference(source.xml) ||
+    /<w:pict\b/.test(source.xml) ||
     RUN_PROPERTIES_PATTERN.test(source.xml) ||
     PARAGRAPH_PROPERTIES_PATTERN.test(source.xml)
   ) {

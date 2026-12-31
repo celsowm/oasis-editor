@@ -411,7 +411,8 @@ export function serializeRunFromOoxmlSource(
   if (
     !source ||
     hasRelationshipReference(source.xml) ||
-    ooxmlSourceNeedsCanonicalRunSerialization(source.xml)
+    ooxmlSourceNeedsCanonicalRunSerialization(source.xml) ||
+    (run.kind === "textBox" && /<w:pict\b/.test(source.xml))
   ) {
     return undefined;
   }

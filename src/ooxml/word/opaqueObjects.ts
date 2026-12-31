@@ -47,7 +47,16 @@ function kindOf(e: XmlElement): EditorDocxOpaqueObject["kind"] | undefined {
   if (is(e, W, "object")) return "embedded";
   if (is(e, W, "pict")) {
     if (descendants(e, OFFICE, "OLEObject").length) return "embedded";
-    return descendants(e, VML, "imagedata").length ? undefined : "vml";
+    if (descendants(e, VML, "imagedata").length) return undefined;
+    if (
+      descendants(e, VML, "textbox").length > 0 &&
+      descendants(e, W, "txbxContent").length > 0 &&
+      descendants(e, W, "object").length === 0 &&
+      descendants(e, W, "drawing").length === 0
+    ) {
+      return undefined;
+    }
+    return "vml";
   }
   if (!is(e, W, "drawing")) return undefined;
   const data = descendants(e, A, "graphicData");

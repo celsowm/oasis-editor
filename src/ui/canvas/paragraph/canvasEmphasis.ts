@@ -17,14 +17,15 @@ export function drawFragmentEmphasis(
   const glyph = EMPHASIS_GLYPH[mark];
   if (!glyph) return;
   const below = mark === "underDot";
+  const markSize = Math.max(6, line.height * 0.35);
   const y = below
-    ? originY + line.top + line.height + 1
-    : originY + line.top + 2;
+    ? originY + line.top + line.height - markSize
+    : originY + line.top + markSize;
   ctx.save();
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = below ? "top" : "bottom";
-  ctx.font = `400 ${Math.max(6, line.height * 0.35)}px Calibri`;
+  ctx.font = `400 ${markSize}px Calibri`;
   for (const char of fragment.chars) {
     if (char.char === "\n" || char.char === "\t" || char.char === " ") continue;
     const slot = slotByOffset.get(char.paragraphOffset);

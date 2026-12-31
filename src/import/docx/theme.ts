@@ -1,7 +1,11 @@
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import type { EditorThemeData } from "@/core/model.js";
 import { DRAWINGML_NS, getChildrenByTagNameNS } from "./xmlHelpers.js";
-import { extractThemeFonts, type ThemeFontMap } from "./themeFonts.js";
+import {
+  extractThemeFonts,
+  type ThemeFontLang,
+  type ThemeFontMap,
+} from "./themeFonts.js";
 import { extractThemeColors, type ThemeColorMap } from "./themeColors.js";
 
 /**
@@ -13,6 +17,7 @@ export interface DocxImportTheme {
   embeddedFontAliases?: ReadonlyMap<string, string>;
   colors: ThemeColorMap;
   data?: EditorThemeData;
+  themeFontLang?: ThemeFontLang;
 }
 
 /**
@@ -44,11 +49,17 @@ export function parseDocxTheme(themeXml: string | null): DocxImportTheme {
       colors: { ...colors },
       fonts: {
         major: Object.fromEntries(
-          Object.entries(fonts).filter(([key]) => key.startsWith("major")),
-        ),
+          Object.entries(fonts).filter(
+            ([key, value]) =>
+              key.startsWith("major") && typeof value === "string",
+          ),
+        ) as Record<string, string>,
         minor: Object.fromEntries(
-          Object.entries(fonts).filter(([key]) => key.startsWith("minor")),
-        ),
+          Object.entries(fonts).filter(
+            ([key, value]) =>
+              key.startsWith("minor") && typeof value === "string",
+          ),
+        ) as Record<string, string>,
       },
       effectsXml: fmtScheme
         ? Array.from(fmtScheme.childNodes)

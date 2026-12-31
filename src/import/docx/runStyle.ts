@@ -641,16 +641,21 @@ export function parseRunStyle(
   const fonts = getFirstChildByTagNameNS(runProperties, WORD_NS, "rFonts");
   const asciiFamily =
     getAttributeValue(fonts, "ascii") ??
-    resolveThemeFontForSlot(fonts, theme.fonts, "ascii");
+    resolveThemeFontForSlot(fonts, theme.fonts, "ascii", theme.themeFontLang);
   const hAnsiFamily =
     getAttributeValue(fonts, "hAnsi") ??
-    resolveThemeFontForSlot(fonts, theme.fonts, "hAnsi");
+    resolveThemeFontForSlot(fonts, theme.fonts, "hAnsi", theme.themeFontLang);
   const eastAsiaFamily =
     getAttributeValue(fonts, "eastAsia") ??
-    resolveThemeFontForSlot(fonts, theme.fonts, "eastAsia");
+    resolveThemeFontForSlot(
+      fonts,
+      theme.fonts,
+      "eastAsia",
+      theme.themeFontLang,
+    );
   const csFamily =
     getAttributeValue(fonts, "cs") ??
-    resolveThemeFontForSlot(fonts, theme.fonts, "cs");
+    resolveThemeFontForSlot(fonts, theme.fonts, "cs", theme.themeFontLang);
   const normalizeFamily = (
     value: string | null | undefined,
   ): string | undefined =>

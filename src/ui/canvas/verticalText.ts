@@ -16,6 +16,7 @@ import {
 } from "@/ui/textMeasurement/rubyPlacement.js";
 import { rubySpanAtOffset } from "@/ui/textMeasurement/rubySpanStyles.js";
 import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
+import { EMPHASIS_GLYPH } from "@/core/textStyleMappings.js";
 
 /**
  * How a block of text should be painted given its OOXML flow direction.
@@ -506,6 +507,25 @@ export function drawStackedParagraph(
     ctx.font = glyph.font;
     ctx.fillStyle = glyph.color;
     ctx.fillText(glyph.char, glyph.centerX, glyph.top);
+    const mark = glyph.styles.emphasisMark;
+    if (mark && mark !== "none") {
+      const emphasisGlyph = EMPHASIS_GLYPH[mark];
+      if (emphasisGlyph) {
+        const markSize = Math.max(4, glyph.height * 0.35);
+        const side = mark === "underDot" ? -1 : 1;
+        ctx.save();
+        ctx.font = `400 ${markSize}px Calibri`;
+        ctx.fillStyle = glyph.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+          emphasisGlyph,
+          glyph.centerX + side * glyph.width * 0.35,
+          glyph.top + glyph.height / 2,
+        );
+        ctx.restore();
+      }
+    }
     paintStackedDecorations(
       ctx,
       glyph.styles,

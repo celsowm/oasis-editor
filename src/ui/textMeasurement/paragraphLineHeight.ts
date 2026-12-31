@@ -80,12 +80,16 @@ export function resolveParagraphLineMetrics(
       ? lineGridPitch
       : 0;
 
-  const naturalHeight = (style: EditorTextStyle): number =>
-    resolveRenderedLineHeightPx(
-      { ...style, fontSize: style.fontSize ?? fallbackFontSize },
-      multiplier,
-    ) +
-    Math.abs(style.baselineShift ?? 0) * PX_PER_POINT;
+  const naturalHeight = (style: EditorTextStyle): number => {
+    const fontSize = style.fontSize ?? fallbackFontSize;
+    const emphasisReserve =
+      style.emphasisMark && style.emphasisMark !== "none" ? fontSize * 0.35 : 0;
+    return (
+      resolveRenderedLineHeightPx({ ...style, fontSize }, multiplier) +
+      Math.abs(style.baselineShift ?? 0) * PX_PER_POINT +
+      emphasisReserve
+    );
+  };
 
   // Empty lines and inline objects use the paragraph mark's formatting.
   // For populated lines, the composer measures only the runs on that line.

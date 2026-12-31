@@ -6,38 +6,9 @@ import {
   findElementDeep,
 } from "@/import/docx/xmlHelpers.js";
 import { type AssetRegistry } from "@/import/docx/assetRegistry.js";
-import { VML_FRACTION_DENOMINATOR, parseCssLengthToPx } from "./units.js";
+import { VML_FRACTION_DENOMINATOR } from "./units.js";
 import { parseRelationshipId, loadEmbeddedImage } from "./relationships.js";
-
-function parseVmlStyleDimensions(style: string | null | undefined): {
-  width?: number;
-  height?: number;
-} {
-  const result: { width?: number; height?: number } = {};
-  if (!style) {
-    return result;
-  }
-  for (const declaration of style.split(";")) {
-    const colon = declaration.indexOf(":");
-    if (colon < 0) {
-      continue;
-    }
-    const property = declaration.slice(0, colon).trim().toLowerCase();
-    const value = declaration.slice(colon + 1).trim();
-    if (property === "width") {
-      const width = parseCssLengthToPx(value);
-      if (width !== null) {
-        result.width = width;
-      }
-    } else if (property === "height") {
-      const height = parseCssLengthToPx(value);
-      if (height !== null) {
-        result.height = height;
-      }
-    }
-  }
-  return result;
-}
+import { parseVmlStyle, vmlFloatingLayout } from "./vmlStyle.js";
 
 function parseVmlCropValue(
   value: string | null | undefined,
@@ -97,20 +68,29 @@ export async function parseVmlImage(
   if (!target) {
     return undefined;
   }
-  const shape = findElementDeep(pictElement, "shape");
-  const dimensions = parseVmlStyleDimensions(shape?.getAttribute("style"));
+  const shape =
+    findElementDeep(pictElement, "shape") ??
+    findElementDeep(pictElement, "rect") ??
+    findElementDeep(pictElement, "roundrect");
+  const style = parseVmlStyle(shape?.getAttribute("style"));
   const crop = parseVmlCrop(imageData);
   const alt =
-    getAttributeValue(imageData, "title") ?? imageData.getAttribute("o:title");
+    getAttributeValue(imageData, "title") ??
+    imageData.getAttribute("o:title") ??
+    shape?.getAttribute("alt") ??
+    undefined;
   const assetSrc = await loadEmbeddedImage(zip, assets, target);
   if (!assetSrc) {
     return undefined;
   }
+  const floating = vmlFloatingLayout(style);
   return {
     src: assetSrc,
-    width: dimensions.width ?? 300,
-    height: dimensions.height ?? 300,
+    width: style.width ?? 300,
+    height: style.height ?? 300,
     ...(alt ? { alt } : {}),
     ...(crop ? { crop } : {}),
+    ...(floating ? { floating } : {}),
+    ...(style.rotationDeg !== undefined ? { rotation: style.rotationDeg } : {}),
   };
 }

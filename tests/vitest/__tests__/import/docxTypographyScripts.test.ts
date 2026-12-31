@@ -19,7 +19,12 @@ import { exportEditorDocumentToHtml } from "@/export/html/exportEditorDocumentTo
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 
-async function buildDocx(body: string, styles?: string, theme?: string): Promise<ArrayBuffer> {
+async function buildDocx(
+  body: string,
+  styles?: string,
+  theme?: string,
+  settings?: string,
+): Promise<ArrayBuffer> {
   const zip = new JSZip();
   zip.file(
     "word/document.xml",
@@ -28,6 +33,7 @@ async function buildDocx(body: string, styles?: string, theme?: string): Promise
   );
   if (styles) zip.file("word/styles.xml", styles);
   if (theme) zip.file("word/theme/theme1.xml", theme);
+  if (settings) zip.file("word/settings.xml", settings);
   return zip.generateAsync({ type: "arraybuffer" });
 }
 
@@ -104,6 +110,49 @@ describe("DOCX script-specific typography", () => {
       16,
     );
     expect(widthCs).toBeGreaterThan(widthBase);
+  });
+  it("matches themeFontLang to supplemental a:font script fallbacks", async () => {
+    const theme = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:theme xmlns:a="${A}" name="Scripts"><a:themeElements>
+  <a:fontScheme name="Scripts">
+    <a:majorFont><a:latin typeface="Cambria"/><a:ea typeface=""/><a:cs typeface=""/>
+      <a:font script="Jpan" typeface="MS Gothic"/><a:font script="Hans" typeface="SimSun"/><a:font script="Arab" typeface="Dubai"/></a:majorFont>
+    <a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/>
+      <a:font script="Jpan" typeface="Yu Gothic"/><a:font script="Arab" typeface="Tahoma"/></a:minorFont>
+  </a:fontScheme>
+</a:themeElements></a:theme>`;
+    const settings = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="${W}"><w:themeFontLang w:val="en-US" w:eastAsia="ja-JP" w:bidi="ar-SA"/></w:settings>`;
+    const docx = await buildDocx(
+      `<w:p><w:r><w:rPr><w:rFonts w:eastAsiaTheme="majorEastAsia" w:cstheme="majorBidi"/></w:rPr><w:t>漢 ع</w:t></w:r></w:p>`,
+      undefined,
+      theme,
+      settings,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const run = getDocumentParagraphs(document)[0]!.runs[0]!;
+    expect(resolveTextStyleForChar(run.styles, "漢")?.fontFamily).toBe(
+      '"MS Gothic", sans-serif',
+    );
+    expect(resolveTextStyleForChar(run.styles, "ع")?.fontFamily).toBe(
+      "Dubai, sans-serif",
+    );
+
+    const chineseSettings = settings.replace("ja-JP", "zh-CN");
+    const chinese = await importDocxToEditorDocument(
+      await buildDocx(
+        `<w:p><w:r><w:rPr><w:rFonts w:eastAsiaTheme="majorEastAsia"/></w:rPr><w:t>漢</w:t></w:r></w:p>`,
+        undefined,
+        theme,
+        chineseSettings,
+      ),
+    );
+    expect(
+      resolveTextStyleForChar(
+        getDocumentParagraphs(chinese)[0]!.runs[0]!.styles,
+        "漢",
+      )?.fontFamily,
+    ).toBe("SimSun, sans-serif");
   });
 });
 

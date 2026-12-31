@@ -133,7 +133,11 @@ export async function importDocxToEditorDocument(
   const themeXml =
     (await zip.file("word/theme/theme1.xml")?.async("string")) ?? null;
   const importedThemePresent = themeXml !== null;
-  const theme = { ...parseDocxTheme(themeXml), embeddedFontAliases };
+  const theme = {
+    ...parseDocxTheme(themeXml),
+    embeddedFontAliases,
+    themeFontLang: docSettings.themeFontLang,
+  };
   setThemeColorMapping(theme.colors, docSettings.clrSchemeMapping);
   const importedStyles = parseImportedStyles(stylesXml, theme, numberingMaps);
   options.onProgress?.("parsing-document");

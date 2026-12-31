@@ -127,20 +127,53 @@ export function resolveDefaultParagraphStyleId(
   return undefined;
 }
 
+function documentDefaultParagraphStyle(
+  styles: Record<string, EditorNamedStyle> | undefined,
+): EditorParagraphStyle {
+  if (!styles) return {};
+  const defaultId = resolveDefaultParagraphStyleId(styles);
+  const defaultStyle = defaultId ? styles[defaultId] : undefined;
+  const keys = defaultStyle?.docDefaultParagraphKeys;
+  if (!defaultStyle?.paragraphStyle || !keys?.length) return {};
+  return Object.fromEntries(
+    keys
+      .filter((key) => defaultStyle.paragraphStyle?.[key] !== undefined)
+      .map((key) => [key, defaultStyle.paragraphStyle![key]]),
+  ) as EditorParagraphStyle;
+}
+
+function documentDefaultTextStyle(
+  styles: Record<string, EditorNamedStyle> | undefined,
+): EditorTextStyle {
+  if (!styles) return {};
+  const defaultId = resolveDefaultParagraphStyleId(styles);
+  const defaultStyle = defaultId ? styles[defaultId] : undefined;
+  const keys = defaultStyle?.docDefaultTextKeys;
+  if (!defaultStyle?.textStyle || !keys?.length) return {};
+  return Object.fromEntries(
+    keys
+      .filter((key) => defaultStyle.textStyle?.[key] !== undefined)
+      .map((key) => [key, defaultStyle.textStyle![key]]),
+  ) as EditorTextStyle;
+}
+
 export function resolveNamedTextStyle(
   styleId: string | undefined,
   styles: Record<string, EditorNamedStyle> | undefined,
   seen: Set<string> = new Set(),
 ): EditorTextStyle {
+  const isRoot = seen.size === 0;
   if (!styleId || !styles || !styles[styleId] || seen.has(styleId)) {
-    return {};
+    return isRoot ? documentDefaultTextStyle(styles) : {};
   }
   seen.add(styleId);
 
   const namedStyle = styles[styleId];
   const baseStyle = namedStyle.basedOn
     ? resolveNamedTextStyle(namedStyle.basedOn, styles, seen)
-    : {};
+    : isRoot
+      ? documentDefaultTextStyle(styles)
+      : {};
 
   return {
     ...baseStyle,
@@ -153,15 +186,18 @@ export function resolveNamedParagraphStyle(
   styles: Record<string, EditorNamedStyle> | undefined,
   seen: Set<string> = new Set(),
 ): EditorParagraphStyle {
+  const isRoot = seen.size === 0;
   if (!styleId || !styles || !styles[styleId] || seen.has(styleId)) {
-    return {};
+    return isRoot ? documentDefaultParagraphStyle(styles) : {};
   }
   seen.add(styleId);
 
   const namedStyle = styles[styleId];
   const baseStyle = namedStyle.basedOn
     ? resolveNamedParagraphStyle(namedStyle.basedOn, styles, seen)
-    : {};
+    : isRoot
+      ? documentDefaultParagraphStyle(styles)
+      : {};
 
   return mergeParagraphStyles(baseStyle, namedStyle.paragraphStyle);
 }

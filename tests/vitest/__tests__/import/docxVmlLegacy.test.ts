@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
+import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
+import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
+import { getDocumentParagraphs, getRunImage, getRunTextBox } from "@/core/model.js";
+
+const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG = "http://schemas.openxmlformats.org/package/2006/relationships";
+const V = "urn:schemas-microsoft-com:vml";
+const O = "urn:schemas-microsoft-com:office:office";
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+async function buildDocx(body: string, withImage = false): Promise<ArrayBuffer> {
+  const zip = new JSZip();
+  zip.file(
+    "word/document.xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:v="${V}" xmlns:o="${O}"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+  );
+  if (withImage) {
+    zip.file(
+      "word/_rels/document.xml.rels",
+      `<Relationships xmlns="${PKG}"><Relationship Id="rIdImg" Type="${R}/image" Target="media/image1.png"/></Relationships>`,
+    );
+    zip.file("word/media/image1.png", PNG_BASE64, { base64: true });
+  }
+  return zip.generateAsync({ type: "arraybuffer" });
+}
+
+async function documentXml(buffer: ArrayBuffer): Promise<string> {
+  return (
+    (await (await JSZip.loadAsync(buffer)).file("word/document.xml")!.async("string")) ?? ""
+  );
+}
+
+describe("legacy VML import and canonical DrawingML conversion", () => {
+  it("imports anchored VML pictures with position, wrap, stacking and rotation", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:shape id="Legacy Pic" alt="legacy anchored" type="#_x0000_t75" style="position:absolute;margin-left:36pt;margin-top:18pt;width:72pt;height:36pt;rotation:30;z-index:-2;mso-position-horizontal-relative:page;mso-position-vertical-relative:page"><v:imagedata r:id="rIdImg"/></v:shape></w:pict></w:r></w:p>`,
+      true,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const imageRun = getDocumentParagraphs(document)[0]!.runs.find((run) => getRunImage(run))!;
+    const image = getRunImage(imageRun)!;
+    expect(image).toMatchObject({
+      width: 96,
+      height: 48,
+      alt: "legacy anchored",
+      rotation: 30,
+    });
+    expect(image.floating).toMatchObject({
+      type: "floating",
+      behindDoc: true,
+      wrap: "none",
+      relativeHeight: 0,
+      positionH: { relativeFrom: "page", offset: 457200 },
+      positionV: { relativeFrom: "page", offset: 228600 },
+    });
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const xml = await documentXml(exported);
+    expect(xml).toContain("<wp:anchor");
+    expect(xml).toContain('behindDoc="1"');
+    expect(xml).toContain("<wp:wrapNone/>");
+    expect(xml).not.toContain("<w:pict");
+    const reopened = await importDocxToEditorDocument(exported);
+    const reopenedImage = getRunImage(
+      getDocumentParagraphs(reopened)[0]!.runs.find((run) => getRunImage(run))!,
+    )!;
+    expect(reopenedImage.floating).toMatchObject({
+      behindDoc: true,
+      wrap: "none",
+      positionH: { relativeFrom: "page", offset: 457200 },
+      positionV: { relativeFrom: "page", offset: 228600 },
+    });
+  });
+
+  it("imports independent VML text boxes and exports them as editable DrawingML shapes", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:shape id="LegacyBox" alt="legacy box" style="position:absolute;margin-left:12pt;margin-top:6pt;width:120pt;height:60pt;z-index:2;mso-position-horizontal-relative:margin;mso-position-vertical-relative:page" fillcolor="#ffeeaa" strokecolor="#112233" strokeweight="1.5pt"><v:textbox inset="2mm,3mm,4mm,5mm" style="mso-fit-shape-to-text:t"><w:txbxContent><w:p><w:r><w:t>Legacy inside</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const boxRun = getDocumentParagraphs(document)[0]!.runs.find((run) => getRunTextBox(run))!;
+    const box = getRunTextBox(boxRun)!;
+    expect(box.width).toBe(160);
+    expect(box.height).toBe(80);
+    expect(box.name).toBe("LegacyBox");
+    expect(box.alt).toBe("legacy box");
+    expect(box.floating).toMatchObject({
+      type: "floating",
+      behindDoc: false,
+      wrap: "square",
+      positionH: { relativeFrom: "margin", offset: 152400 },
+      positionV: { relativeFrom: "page", offset: 76200 },
+    });
+    expect(box.shape).toMatchObject({
+      preset: "rect",
+      fill: "#ffeeaa",
+      borderColor: "#112233",
+      borderWidthPt: 1.5,
+    });
+    expect(box.body?.autoFit).toBe(true);
+    expect(box.body?.paddingTop).toBe(8);
+    expect(box.blocks[0]).toMatchObject({ type: "paragraph" });
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const xml = await documentXml(exported);
+    expect(xml).toContain("<wps:wsp>");
+    expect(xml).toContain("Legacy inside");
+    expect(xml).not.toContain("<w:pict");
+    const reopened = await importDocxToEditorDocument(exported);
+    const reopenedRun = getDocumentParagraphs(reopened)[0]!.runs.find((run) =>
+      getRunTextBox(run),
+    )!;
+    expect(reopenedRun).toBeDefined();
+    const reopenedBox = getRunTextBox(reopenedRun)!;
+    expect(
+      reopenedBox.blocks.flatMap((block) =>
+        block.type === "paragraph" ? block.runs.map((run) => run.text).join("") : "",
+      ),
+    ).toContain("Legacy inside");
+  });
+});

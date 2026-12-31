@@ -27,6 +27,12 @@ import type {
   EditorTextWarp,
 } from "@/core/model.js";
 import { roundTo } from "@/utils/round.js";
+import {
+  parseVmlStyle,
+  vmlFloatingLayout,
+  vmlShapeFill,
+  vmlShapeStroke,
+} from "./vmlStyle.js";
 
 const EMU_DEFAULT_TEXTBOX_SIZE_PX = 300;
 
@@ -203,4 +209,106 @@ export function resolveAlternateContentDrawing(
     }
   }
   return firstChoiceDrawing;
+}
+
+/** Parse an independent legacy VML text box (`w:pict` > `v:shape`/`v:rect`
+ * with `v:textbox` > `w:txbxContent`), converting it into the shared editable
+ * text-box model so canonical export can serialize DrawingML. */
+export async function parseVmlTextBox(
+  pictElement: XmlElement,
+  parseNestedBlocks: ParseNestedBlocks | undefined,
+): Promise<EditorTextBoxData | undefined> {
+  const txbxContent = findElementDeep(pictElement, "txbxContent");
+  if (!txbxContent) return undefined;
+  const shape =
+    findElementDeep(pictElement, "shape") ??
+    findElementDeep(pictElement, "rect") ??
+    findElementDeep(pictElement, "roundrect");
+  const style = parseVmlStyle(shape?.getAttribute("style"));
+  const blocks = parseNestedBlocks ? await parseNestedBlocks(txbxContent) : [];
+  const floating = vmlFloatingLayout(style);
+  const name =
+    shape?.getAttribute("id") ?? shape?.getAttribute("o:spid") ?? undefined;
+  const alt = shape?.getAttribute("alt") ?? undefined;
+  const shapeStyle: EditorTextBoxShape = {};
+  if (shape) {
+    const fill = vmlShapeFill(shape);
+    if (fill) shapeStyle.fill = fill;
+    const stroke = vmlShapeStroke(shape);
+    if (stroke) {
+      if (stroke.color) shapeStyle.borderColor = stroke.color;
+      if (stroke.widthPt !== undefined)
+        shapeStyle.borderWidthPt = stroke.widthPt;
+    }
+    const preset = shape.getAttribute("type")?.includes("_t202")
+      ? "rect"
+      : shape.localName === "roundrect"
+        ? "roundRect"
+        : "rect";
+    shapeStyle.preset = preset;
+  }
+  const textbox = findElementDeep(pictElement, "textbox");
+  const textboxStyle = textbox?.getAttribute("style") ?? "";
+  const body: EditorTextBoxBody = {};
+  if (/mso-fit-shape-to-text\s*:\s*t/i.test(textboxStyle)) {
+    body.autoFit = true;
+  }
+  const inset = textbox?.getAttribute("inset");
+  if (inset) {
+    const parts = inset
+      .split(/[,\s]+/)
+      .map((part) => parseCssLength(part))
+      .filter((value): value is number => value !== undefined);
+    if (parts.length === 1) {
+      body.paddingLeft =
+        body.paddingTop =
+        body.paddingRight =
+        body.paddingBottom =
+          parts[0]!;
+    } else if (parts.length === 2) {
+      body.paddingTop = body.paddingBottom = parts[0]!;
+      body.paddingLeft = body.paddingRight = parts[1]!;
+    } else if (parts.length === 3) {
+      body.paddingTop = parts[0]!;
+      body.paddingLeft = body.paddingRight = parts[1]!;
+      body.paddingBottom = parts[2]!;
+    } else if (parts.length >= 4) {
+      body.paddingTop = parts[0]!;
+      body.paddingRight = parts[1]!;
+      body.paddingBottom = parts[2]!;
+      body.paddingLeft = parts[3]!;
+    }
+  }
+  return {
+    width: style.width ?? EMU_DEFAULT_TEXTBOX_SIZE_PX,
+    height: style.height ?? EMU_DEFAULT_TEXTBOX_SIZE_PX,
+    blocks,
+    ...(floating ? { floating } : {}),
+    ...(style.rotationDeg !== undefined ? { rotation: style.rotationDeg } : {}),
+    ...(name ? { name } : {}),
+    ...(alt ? { alt } : {}),
+    ...(Object.keys(shapeStyle).length > 0 ? { shape: shapeStyle } : {}),
+    ...(Object.keys(body).length > 0 ? { body } : {}),
+  };
+}
+
+function parseCssLength(value: string): number | undefined {
+  const match = /^(-?\d+(?:\.\d+)?)(pt|px|in|cm|mm|pc)?$/i.exec(value.trim());
+  if (!match) return undefined;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount)) return undefined;
+  const unit = (match[2] ?? "px").toLowerCase();
+  const factor =
+    unit === "pt"
+      ? 96 / 72
+      : unit === "in"
+        ? 96
+        : unit === "cm"
+          ? 96 / 2.54
+          : unit === "mm"
+            ? 96 / 25.4
+            : unit === "pc"
+              ? 16
+              : 1;
+  return Math.round(amount * factor);
 }
