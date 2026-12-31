@@ -23,10 +23,10 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 9 | 2 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 22 | 2 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
+| [Tables and cell layout](#tables-and-cell-layout) | 24 | 1 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 12 | 6 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 232 | 48 | 27 | 1 | 0 | **308** |
+| **Total** | 234 | 46 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -196,7 +196,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Language metadata | `w:lang`, eastAsia and bidi | Yes | Imports and exports all three language tags, resolves inherited run language for proofing, hyphenation, tab measurement and numbering locale, and retains per-script tags through source-backed edits. |
 | Right-to-left runs | `w:rtl` and complex-script properties | Partial | Preserves direction metadata. Mixed-direction ordering and shaping need more coverage. |
 | Legacy text effects | `w:outline`, `w:shadow`, `w:emboss` and `w:imprint` | Yes | Imports, authors and exports all four toggles and renders outline, shadow, emboss and imprint effects consistently in canvas and PDF export. |
-| OpenType ligatures | `w14:ligatures` | Partial | Reads and writes ligatures. Canvas uses a coarse text-rendering hint. |
+| OpenType ligatures | `w14:ligatures` | Yes | Imports and exports every `w14:ligatures` value, applies exact OpenType GSUB feature tags in PDF shaping, uses `font-variant-ligatures` in HTML, and applies the available Canvas 2D text-rendering hint. |
 | Emphasis marks | `w:em`, dot, comma, circle and underDot | Yes | Paints dot, comma, circle and underDot marks in canvas and PDF, reserves line-height space for them, keeps them inside line bounds and paints vertical stacked-text emphasis marks beside glyphs. |
 | Ruby annotations | `w:ruby`, `w:rubyPr`, `w:rt` and `w:rubyBase` | Yes | Imports, edits and exports simple guides and compatible multi-run formatting; unsupported source markup is preserved with editing restricted. Canvas and PDF show span fonts, colors, underlines and strikes in horizontal and stacked text, and compatible spans survive rich copy and paste. |
 | East Asian combined text | `w:eastAsianLayout`, combine, combineBrackets, vert and vertCompress | Preserve only | Source run properties can survive. Two-line and horizontal-in-vertical composition is missing. |
@@ -254,7 +254,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Floating tables | `w:tblpPr`, anchors, offsets and distances | Yes | Places floating tables from page/margin/text anchors with offsets, alignment and wrap distances, reserves square wrap space in body flow and stacks colliding tables when overlap is disabled. |
 | Table overlap | `w:tblOverlap` | Yes | Honors `never` by stacking colliding floating tables vertically while preserving overlap mode and source markup, with collision offsets shared by pagination and painting. |
 | Table look | `w:tblLook` and conditional row and column flags | Yes | Applies first and last rows or columns and banding with conditional styles. Continuations use the original row positions. |
-| Table and cell borders | `w:tblBorders` and `w:tcBorders` | Partial | Resolves common inside and outside edges. Conflict resolution and artistic styles are incomplete. |
+| Table and cell borders | `w:tblBorders` and `w:tcBorders` | Yes | Resolves table, style, row-exception and cell borders with adjacent-cell conflict resolution (wider then style precedence), preserves double/artistic source values, and paints matching solid/dashed/dotted borders in canvas and PDF. |
 | Diagonal borders | `w:tl2br` and `w:tr2bl` | Yes | Reads and draws both diagonals in canvas and PDF. |
 | Margins | `w:tblCellMar` and `w:tcMar` | Yes | Resolves default and cell-specific padding, including logical start and end. |
 | Cell spacing | `w:tblCellSpacing` | Yes | Applies table-level spacing across layout, pagination, editing and painting, and honors row-level `w:trPr` and `w:tblPrEx` overrides with matching per-row column geometry, content widths and vertical gaps. |

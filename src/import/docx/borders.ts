@@ -41,7 +41,20 @@ export function parseDocxBorder(
         ? "dashed"
         : "solid";
 
-  return { width, type, color };
+  const sourceStyle =
+    normalizedValue === "single" ||
+    normalizedValue === "dotted" ||
+    normalizedValue === "dashed" ||
+    normalizedValue === "nil" ||
+    normalizedValue === "none"
+      ? undefined
+      : (value ?? undefined);
+  return {
+    width,
+    type,
+    color,
+    ...(sourceStyle ? { sourceStyle } : {}),
+  };
 }
 
 export interface EditorBoxBorders {

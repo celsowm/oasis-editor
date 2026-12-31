@@ -17,11 +17,12 @@ export function serializeDocxBorderAttrs(
     return 'w:val="nil"/>';
   }
   const val =
-    border.type === "dotted"
+    border.sourceStyle ??
+    (border.type === "dotted"
       ? "dotted"
       : border.type === "dashed"
         ? "dashed"
-        : "single";
+        : "single");
   const size = Math.max(1, Math.round(border.width * 8));
   return `w:val="${val}" w:sz="${size}" w:space="0" w:color="${normalizeDocxColor(
     border.color,

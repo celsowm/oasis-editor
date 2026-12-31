@@ -186,6 +186,8 @@ export interface EditorBorderStyle {
   width: number; // in pt
   type: "solid" | "dashed" | "dotted" | "none";
   color: string;
+  /** Original `w:val` when a double/art/other border style maps to `type`. */
+  sourceStyle?: string;
 }
 
 /** `w:em/@w:val`: the emphasis mark drawn over each glyph of a run. */

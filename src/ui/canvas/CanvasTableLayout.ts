@@ -25,7 +25,10 @@ import {
   resolveTableRowTableWidthPx,
   resolveTableWidthFromStylePx,
 } from "@/core/tableCellSpacing.js";
-import type { CanvasTableLayoutResult } from "./table/types.js";
+import type {
+  CanvasTableCellLayoutEntry,
+  CanvasTableLayoutResult,
+} from "./table/types.js";
 
 // Re-export public types so existing importers keep working without path changes.
 export type {
@@ -36,6 +39,87 @@ export type {
   CanvasTableLayoutResult,
 } from "./table/types.js";
 export { resolveCanvasTableWidth } from "./table/tableCellGeometry.js";
+
+function borderPriority(
+  border: CanvasTableCellLayoutEntry["borders"]["top"],
+): number {
+  if (border.type === "none" || border.width <= 0) return -1;
+  return border.type === "solid" ? 3 : border.type === "dashed" ? 2 : 1;
+}
+
+function resolveSharedBorder(
+  first: CanvasTableCellLayoutEntry["borders"]["top"],
+  second: CanvasTableCellLayoutEntry["borders"]["top"],
+): CanvasTableCellLayoutEntry["borders"]["top"] {
+  const a = borderPriority(first);
+  const b = borderPriority(second);
+  if (a < 0) return { ...second };
+  if (b < 0) return { ...first };
+  if (first.width !== second.width)
+    return { ...(first.width > second.width ? first : second) };
+  if (a !== b) return { ...(a > b ? first : second) };
+  return { ...first };
+}
+
+function resolveAdjacentCellBorders(cells: CanvasTableCellLayoutEntry[]): void {
+  const tolerance = 0.75;
+  for (let i = 0; i < cells.length; i += 1) {
+    const first = cells[i]!;
+    for (let j = i + 1; j < cells.length; j += 1) {
+      const second = cells[j]!;
+      const firstRight = first.left + first.width;
+      const firstBottom = first.top + first.height;
+      const secondRight = second.left + second.width;
+      const secondBottom = second.top + second.height;
+      const verticalOverlap =
+        Math.min(firstBottom, secondBottom) - Math.max(first.top, second.top);
+      if (
+        verticalOverlap > tolerance &&
+        Math.abs(firstRight - second.left) <= tolerance
+      ) {
+        const resolved = resolveSharedBorder(
+          first.borders.right,
+          second.borders.left,
+        );
+        first.borders.right = { ...resolved };
+        second.borders.left = { ...resolved };
+      } else if (
+        verticalOverlap > tolerance &&
+        Math.abs(secondRight - first.left) <= tolerance
+      ) {
+        const resolved = resolveSharedBorder(
+          second.borders.right,
+          first.borders.left,
+        );
+        second.borders.right = { ...resolved };
+        first.borders.left = { ...resolved };
+      }
+      const horizontalOverlap =
+        Math.min(firstRight, secondRight) - Math.max(first.left, second.left);
+      if (
+        horizontalOverlap > tolerance &&
+        Math.abs(firstBottom - second.top) <= tolerance
+      ) {
+        const resolved = resolveSharedBorder(
+          first.borders.bottom,
+          second.borders.top,
+        );
+        first.borders.bottom = { ...resolved };
+        second.borders.top = { ...resolved };
+      } else if (
+        horizontalOverlap > tolerance &&
+        Math.abs(secondBottom - first.top) <= tolerance
+      ) {
+        const resolved = resolveSharedBorder(
+          second.borders.bottom,
+          first.borders.top,
+        );
+        second.borders.bottom = { ...resolved };
+        first.borders.top = { ...resolved };
+      }
+    }
+  }
+}
 
 export function buildCanvasTableLayout(options: {
   table: EditorTableNode;
@@ -219,6 +303,7 @@ export function buildCanvasTableLayout(options: {
     originY,
     table,
   });
+  resolveAdjacentCellBorders(cells);
 
   const maxRowWidth = Math.max(
     0,
