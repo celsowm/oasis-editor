@@ -1,5 +1,5 @@
 import { hasControlChars } from "@/core/controlChars.js";
-import type { PageNumberFormat } from "@/core/model.js";
+import type { EditorParagraphNode, PageNumberFormat } from "@/core/model.js";
 import {
   formatPageNumber,
   pageNumberFormatFromSwitch,
@@ -18,7 +18,7 @@ import {
   parseFieldFormatSwitches,
   type FieldFormatSwitches,
 } from "@/ooxml/word/fieldFormatSwitches.js";
-import type { FieldStorySpan } from "./fieldStoryGraph.js";
+import type { FieldStoryGraph, FieldStorySpan } from "./fieldStoryGraph.js";
 import { resolveDocumentVariable } from "@/ooxml/word/documentVariables.js";
 import {
   resolveDocumentProperty,
@@ -752,6 +752,10 @@ export function evaluateField(
         name: field.bookmark,
       },
     ];
+    const link =
+      field.type === "REF" && field.hyperlink
+        ? `#${field.bookmark}`
+        : undefined;
     const value =
       field.type === "REF"
         ? context.bookmarkText?.(field.bookmark)
@@ -772,7 +776,12 @@ export function evaluateField(
       );
       return formatted === undefined
         ? preserved(cachedText, "unsupported", dependencies)
-        : { status: "resolved", text: formatted, dependencies };
+        : {
+            status: "resolved",
+            text: formatted,
+            ...(link ? { link } : {}),
+            dependencies,
+          };
     }
     if (typeof value === "number" && validNumber(value)) {
       const formatted = applyFieldFormatting(
@@ -783,7 +792,12 @@ export function evaluateField(
       );
       return formatted === undefined
         ? preserved(cachedText, "unsupported", dependencies)
-        : { status: "resolved", text: formatted, dependencies };
+        : {
+            status: "resolved",
+            text: formatted,
+            ...(link ? { link } : {}),
+            dependencies,
+          };
     }
     return preserved(cachedText, "unresolved", dependencies);
   }
@@ -852,6 +866,93 @@ export function evaluateFieldInstruction(
   return field
     ? evaluateField(field, context, cachedText)
     : preserved(cachedText, "unsupported");
+}
+
+function spanCachedResultText(
+  span: FieldStorySpan,
+  graph: FieldStoryGraph,
+  paragraph: EditorParagraphNode,
+): string | undefined {
+  if (
+    !span.separator ||
+    !span.end ||
+    span.begin.paragraphIndex !== span.end.paragraphIndex
+  )
+    return undefined;
+  let text = "";
+  for (const part of span.result) {
+    if (part.kind === "instruction") return undefined;
+    if (part.kind === "run") {
+      const run = paragraph.runs[part.point.runIndex];
+      if (!run) return undefined;
+      text += run.text;
+      continue;
+    }
+    const child = graph.spans[part.fieldIndex];
+    if (!child) return undefined;
+    const childText = spanCachedResultText(child, graph, paragraph);
+    if (childText === undefined) return undefined;
+    text += childText;
+  }
+  return text;
+}
+
+function nestedInstructionCode(
+  span: FieldStorySpan,
+  graph: FieldStoryGraph,
+  paragraph: EditorParagraphNode,
+  context: FieldEvaluationContext,
+  depth: number,
+): string | undefined {
+  if (depth > 16) return undefined;
+  let raw = "";
+  for (const part of span.code) {
+    if (part.kind === "instruction") {
+      raw += part.raw;
+      continue;
+    }
+    if (part.kind === "run") return undefined;
+    const child = graph.spans[part.fieldIndex];
+    if (!child) return undefined;
+    const childCached = spanCachedResultText(child, graph, paragraph);
+    if (childCached === undefined) return undefined;
+    const childResult = evaluateNestedFieldSpan(
+      child,
+      graph,
+      paragraph,
+      context,
+      childCached,
+      depth + 1,
+    );
+    if (childResult.status === "error") return undefined;
+    raw += childResult.text;
+  }
+  return raw;
+}
+
+/** Evaluate a complex span whose instruction code contains nested fields by
+ * recursively evaluating each nested span and substituting its result text into
+ * the outer instruction before normal scalar evaluation. */
+export function evaluateNestedFieldSpan(
+  span: FieldStorySpan,
+  graph: FieldStoryGraph,
+  paragraph: EditorParagraphNode,
+  context: FieldEvaluationContext,
+  cachedText: string,
+  depth = 0,
+): FieldEvaluation {
+  if (span.beginMarker.fieldLock) return preserved(cachedText, "locked");
+  if (!span.end) return preserved(cachedText, "malformed");
+  if (
+    !span.separator ||
+    span.begin.paragraphIndex !== span.end.paragraphIndex ||
+    span.code.some((part) => part.kind === "run") ||
+    span.result.some((part) => part.kind === "instruction")
+  )
+    return preserved(cachedText, "structured");
+  const raw = nestedInstructionCode(span, graph, paragraph, context, depth);
+  if (raw === undefined) return preserved(cachedText, "structured");
+  return evaluateFieldInstruction(raw, context, cachedText);
 }
 
 /** Read-only evaluation of a scalar complex span. A caller must provide a

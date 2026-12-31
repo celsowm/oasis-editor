@@ -28,13 +28,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 26 | 2 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 27 | 1 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 21 | 5 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 16 | 1 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 270 | 10 | 27 | 1 | 0 | **308** |
+| **Total** | 271 | 9 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -312,7 +312,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Complex fields | `w:fldChar`, `w:instrText`, begin, separate and end | Yes | Tracks field boundaries and cached results, including spans across paragraphs. |
 | Legacy page-number runs | `w:pgNum` | Yes | Imports the run as a PAGE field, preserving formatting and adjacent text. Regenerated DOCX uses the standard PAGE instruction. |
 | Field switches and locks | `w:fldLock`, `w:dirty`, numeric and date pictures and case switches | Yes | Parses bounded `\*`, `\#` and `\@` formatting switches with command-specific profiles, applies capitalization, numeric-word, numeric-picture and date-picture formats, respects locks and dirty flags in refresh, and preserves unsupported syntax and caches. |
-| Field results | Formatting, hyperlinks, fragmented caches and nested fields | Partial | Preserves styled results and refreshes bounded cases. Arbitrary nested fields are not evaluated. |
+| Field results | Formatting, hyperlinks, fragmented caches and nested fields | Yes | Preserves styled and fragmented cached results, applies HYPERLINK and REF hyperlink targets, and evaluates nested scalar field operands by recursively substituting their results into outer field instructions during transactional refresh. |
 | Field editing | Show field codes, update selection and update all | Yes | Provides show-field-codes display, field-code insertion/editing, lock toggling, and bounded update-selected/all refresh commands with protected mutation and non-convergence guards. |
 | Page fields | PAGE, NUMPAGES, SECTION and SECTIONPAGES | Yes | Evaluates physical page counts, section numbers/pages and formatted section labels including chapter prefixes across sections, headers/footers and tables, with bounded convergent body-cache refresh. |
 | Bookmark references | REF, PAGEREF and hyperlink switches | Partial | Supports text references and formatted target page labels. Relative position and numbering switches have limited coverage. |

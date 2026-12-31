@@ -18,11 +18,9 @@ import {
   resolveBodySequences,
   sequenceOccurrenceKey,
 } from "@/core/document/sequenceFields.js";
+import type { TemporalFieldContext } from "@/core/document/fieldEvaluation.js";
 import {
-  evaluateField,
-  type TemporalFieldContext,
-} from "@/core/document/fieldEvaluation.js";
-import {
+  evaluateFieldCandidate,
   indexFieldStory,
   isPlainFieldRun,
   type FieldProjectionCandidate,
@@ -323,7 +321,9 @@ export function refreshBodyFieldCaches(
           offsets.push(offset);
           offset += run.text.length;
         }
-        for (const { runIndex, field } of group) {
+        for (const candidate of group) {
+          const { runIndex } = candidate;
+          const field = candidate.field;
           const run = p.runs[runIndex]!;
           const key = JSON.stringify([p.id, runIndex]);
           signature.push(
@@ -331,9 +331,9 @@ export function refreshBodyFieldCaches(
           );
           if (
             hasContinuousSection &&
-            field.type !== "PAGE" &&
-            field.type !== "NUMPAGES" &&
-            field.type !== "PAGEREF"
+            field?.type !== "PAGE" &&
+            field?.type !== "NUMPAGES" &&
+            field?.type !== "PAGEREF"
           )
             continue;
           const language = run.styles?.language?.value?.toLowerCase();
@@ -343,8 +343,9 @@ export function refreshBodyFieldCaches(
               : language?.startsWith("en")
                 ? "en-US"
                 : temporalSnapshot?.locale;
-          const result = evaluateField(
-            field,
+          const result = evaluateFieldCandidate(
+            candidate,
+            p,
             {
               ...fieldContext,
               styleRefText: (name, last, output) =>

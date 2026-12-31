@@ -10,12 +10,19 @@ import { getDocumentSections, getParagraphLength } from "@/core/model.js";
 import type { ITextMeasurer } from "@/core/engine.js";
 import { createDocumentFieldContext } from "@/core/document/fieldDocumentContext.js";
 import { createStyleRefIndex } from "@/core/document/styleReference.js";
-import { buildFieldStoryGraph } from "@/core/document/fieldStoryGraph.js";
+import {
+  buildFieldStoryGraph,
+  type FieldStoryGraph,
+  type FieldStorySpan,
+} from "@/core/document/fieldStoryGraph.js";
 import { compileNestedConditionalField } from "@/core/document/nestedConditionalFields.js";
 import {
   compileFieldInstruction,
   evaluateField,
+  evaluateNestedFieldSpan,
   type EvaluatableField,
+  type FieldEvaluation,
+  type FieldEvaluationContext,
 } from "@/core/document/fieldEvaluation.js";
 import {
   projectParagraphLayout,
@@ -25,7 +32,73 @@ import { buildDisplayOffsetMap } from "./fieldDisplayOffsetMap.js";
 
 export interface FieldProjectionCandidate {
   runIndex: number;
-  field: EvaluatableField;
+  field?: EvaluatableField;
+  nested?: {
+    span: FieldStorySpan;
+    graph: FieldStoryGraph;
+    paragraph: EditorParagraphNode;
+  };
+}
+
+function nestedFieldStructureValid(
+  span: FieldStorySpan,
+  graph: FieldStoryGraph,
+): boolean {
+  for (const dummy of [' "A" ', " 0 ", " A "]) {
+    let raw = "";
+    let valid = true;
+    for (const part of span.code) {
+      if (part.kind === "instruction") {
+        raw += part.raw;
+        continue;
+      }
+      if (part.kind !== "nested") {
+        valid = false;
+        break;
+      }
+      const child = graph.spans[part.fieldIndex];
+      if (
+        !child ||
+        !child.separator ||
+        !child.end ||
+        child.begin.paragraphIndex !== span.begin.paragraphIndex ||
+        child.end.paragraphIndex !== span.begin.paragraphIndex ||
+        child.code.some((item) => item.kind === "run") ||
+        child.result.some((item) => item.kind === "instruction")
+      ) {
+        valid = false;
+        break;
+      }
+      raw += dummy;
+    }
+    if (valid && compileFieldInstruction(raw)) return true;
+  }
+  return false;
+}
+
+export function evaluateFieldCandidate(
+  candidate: FieldProjectionCandidate,
+  paragraph: EditorParagraphNode,
+  context: FieldEvaluationContext,
+  cachedText: string,
+): FieldEvaluation {
+  if (candidate.field)
+    return evaluateField(candidate.field, context, cachedText);
+  if (candidate.nested) {
+    return evaluateNestedFieldSpan(
+      candidate.nested.span,
+      candidate.nested.graph,
+      candidate.nested.paragraph,
+      context,
+      cachedText,
+    );
+  }
+  return {
+    status: "preserved",
+    text: cachedText,
+    reason: "structured",
+    dependencies: [],
+  };
 }
 
 /** Only complete, flat stories are qualified. Never mistake nested or
@@ -76,14 +149,22 @@ export function indexFieldStory(
     if (result.kind !== "run") continue;
     const paragraph = ps[span.begin.paragraphIndex]!;
     if (paragraph.runs[result.point.runIndex]?.kind !== "text") continue;
-    const field = span.code.some((part) => part.kind === "nested")
+    const hasNested = span.code.some((part) => part.kind === "nested");
+    const field = hasNested
       ? compileNestedConditionalField(span, graph, paragraph)
       : compileFieldInstruction(
           span.code
             .map((p) => (p.kind === "instruction" ? p.raw : ""))
             .join(""),
         );
-    if (field) add(paragraph, { runIndex: result.point.runIndex, field });
+    if (field) {
+      add(paragraph, { runIndex: result.point.runIndex, field });
+    } else if (hasNested && nestedFieldStructureValid(span, graph)) {
+      add(paragraph, {
+        runIndex: result.point.runIndex,
+        nested: { span, graph, paragraph },
+      });
+    }
   }
   for (const [index, p] of ps.entries()) {
     if (covered.has(index)) continue;
@@ -243,10 +324,12 @@ export function refreshProjectedFields(
         let differs = false;
         let lengthChanging = false;
         for (const candidate of candidates.get(p.id)!) {
-          const { runIndex, field } = candidate;
+          const { runIndex } = candidate;
+          const field = candidate.field;
           const previous = texts[runIndex]!;
-          const evaluated = evaluateField(
-            field,
+          const evaluated = evaluateFieldCandidate(
+            candidate,
+            p,
             {
               ...fieldContext,
               documentVariables: document.documentVariables,
@@ -290,9 +373,9 @@ export function refreshProjectedFields(
           if (
             changesLength &&
             (body ||
-              (field.type !== "STYLEREF" &&
-                field.type !== "PAGE" &&
-                field.type !== "PAGEREF") ||
+              (field?.type !== "STYLEREF" &&
+                field?.type !== "PAGE" &&
+                field?.type !== "PAGEREF") ||
               !p.runs[runIndex]!.text.length ||
               old.lines.length !== 1)
           )

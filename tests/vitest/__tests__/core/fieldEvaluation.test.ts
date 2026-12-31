@@ -18,7 +18,7 @@ describe("bounded OOXML field evaluation", () => {
   });
   it("distinguishes empty, missing and unresolved bookmarks", () => {
     expect(evaluateFieldInstruction('REF "Target" \\h', context, "old")).toEqual({
-      status:"resolved",text:"Hello",dependencies:[{kind:"bookmark-text",name:"Target"}],
+      status:"resolved",text:"Hello",link:"#Target",dependencies:[{kind:"bookmark-text",name:"Target"}],
     });
     expect(evaluateFieldInstruction("PAGEREF Target",context,"old")).toEqual({
       status:"resolved",text:"9",dependencies:[{kind:"bookmark-page",name:"Target"}],
