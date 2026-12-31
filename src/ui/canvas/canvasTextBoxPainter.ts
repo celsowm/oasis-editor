@@ -23,7 +23,12 @@ import { isHiddenTextSuppressed } from "@/core/smallCaps.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
-import { resolveEffectiveTextStyleForParagraph } from "@/core/model.js";
+import {
+  resolveEffectiveTextStyleForParagraph,
+  resolveImageSrc,
+} from "@/core/model.js";
+import { buildShadingPatternPrimitives } from "@/core/shadingPattern.js";
+import { getCachedCanvasImage } from "./canvasImageCache.js";
 import {
   getTextBoxPadding as getPadding,
   resolveTextBoxRenderHeight,
@@ -36,6 +41,141 @@ import {
 } from "./verticalText.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
 
+function paintShapeFill(
+  ctx: CanvasRenderingContext2D,
+  textBox: EditorTextBoxData,
+  fillPath: Path2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  state?: EditorState,
+  onUpdate?: () => void,
+): void {
+  const shape = textBox.shape;
+  const fill = shape?.fillStyle;
+  if (fill?.type === "gradient" && fill.stops.length > 0) {
+    const angle = ((fill.angle ?? 0) * Math.PI) / 180;
+    const cx = x + width / 2;
+    const cy = y + height / 2;
+    const length = Math.hypot(width, height) / 2;
+    const dx = Math.cos(angle) * length;
+    const dy = Math.sin(angle) * length;
+    const gradient = ctx.createLinearGradient(
+      cx - dx,
+      cy - dy,
+      cx + dx,
+      cy + dy,
+    );
+    for (const stop of fill.stops) {
+      gradient.addColorStop(
+        Math.max(0, Math.min(1, stop.position)),
+        stop.alpha !== undefined
+          ? hexToRgba(stop.color, stop.alpha)
+          : stop.color,
+      );
+    }
+    ctx.fillStyle = gradient;
+    ctx.fill(fillPath);
+    return;
+  }
+  if (fill?.type === "pattern") {
+    const primitives = buildShadingPatternPrimitives(
+      { pattern: fill.preset, foreground: fill.fgColor },
+      width,
+      height,
+    );
+    ctx.save();
+    ctx.clip(fillPath);
+    if (fill.bgColor) {
+      ctx.fillStyle = fill.bgColor;
+      ctx.fillRect(x, y, width, height);
+    }
+    if (primitives) {
+      if (primitives.solidFill) {
+        ctx.fillStyle = primitives.solidFill;
+        ctx.fillRect(x, y, width, height);
+      }
+      ctx.fillStyle = fill.fgColor;
+      ctx.strokeStyle = fill.fgColor;
+      ctx.lineWidth = primitives.lineWidth;
+      for (const dot of primitives.dots) {
+        ctx.beginPath();
+        ctx.arc(x + dot.x, y + dot.y, dot.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (primitives.lines.length > 0) {
+        ctx.beginPath();
+        for (const segment of primitives.lines) {
+          ctx.moveTo(x + segment.x1, y + segment.y1);
+          ctx.lineTo(x + segment.x2, y + segment.y2);
+        }
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = fill.fgColor;
+      ctx.fillRect(x, y, width, height);
+    }
+    ctx.restore();
+    return;
+  }
+  if (fill?.type === "picture" && state && (fill.src || fill.linkedSrc)) {
+    const src = resolveImageSrc(state.document, fill.src || fill.linkedSrc);
+    if (src) {
+      const image = getCachedCanvasImage(src, onUpdate ?? ((): void => {}));
+      if (image.complete && image.naturalWidth > 0) {
+        ctx.save();
+        ctx.clip(fillPath);
+        const left = x + (fill.fillRect?.left ?? 0) * width;
+        const top = y + (fill.fillRect?.top ?? 0) * height;
+        const frameWidth = Math.max(
+          1,
+          width -
+            (fill.fillRect?.left ?? 0) * width -
+            (fill.fillRect?.right ?? 0) * width,
+        );
+        const frameHeight = Math.max(
+          1,
+          height -
+            (fill.fillRect?.top ?? 0) * height -
+            (fill.fillRect?.bottom ?? 0) * height,
+        );
+        if (fill.fillMode === "tile" && fill.tile) {
+          const scaleX =
+            fill.tile.scaleX && fill.tile.scaleX > 0 ? fill.tile.scaleX : 1;
+          const scaleY =
+            fill.tile.scaleY && fill.tile.scaleY > 0 ? fill.tile.scaleY : 1;
+          const tileWidth = Math.max(1, image.naturalWidth * scaleX);
+          const tileHeight = Math.max(1, image.naturalHeight * scaleY);
+          let count = 0;
+          for (
+            let ty = top - (fill.tile.offsetY ?? 0) - tileHeight;
+            ty < top + frameHeight && count < 4096;
+            ty += tileHeight
+          ) {
+            for (
+              let tx = left - (fill.tile.offsetX ?? 0) - tileWidth;
+              tx < left + frameWidth && count < 4096;
+              tx += tileWidth
+            ) {
+              ctx.drawImage(image, tx, ty, tileWidth, tileHeight);
+              count += 1;
+            }
+          }
+        } else {
+          ctx.drawImage(image, left, top, frameWidth, frameHeight);
+        }
+        ctx.restore();
+        return;
+      }
+    }
+  }
+  if (shape?.fill) {
+    ctx.fillStyle = shape.fill;
+    ctx.fill(fillPath);
+  }
+}
+
 export function drawTextBoxShape(
   ctx: CanvasRenderingContext2D,
   textBox: EditorTextBoxData,
@@ -43,9 +183,10 @@ export function drawTextBoxShape(
   y: number,
   width: number,
   height: number,
+  state?: EditorState,
+  onUpdate?: () => void,
 ): void {
   const shape = textBox.shape;
-  const fill = shape?.fill;
   const borderColor = shape?.borderColor;
   const borderWidth = shape?.borderWidthPt ?? (borderColor ? 0.75 : 0);
   const effects = shape?.effects;
@@ -112,9 +253,18 @@ export function drawTextBoxShape(
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = 0;
     }
-    if (fill && fillPath) {
-      ctx.fillStyle = fill;
-      ctx.fill(fillPath);
+    if (fillPath) {
+      paintShapeFill(
+        ctx,
+        textBox,
+        fillPath,
+        x,
+        y,
+        width,
+        height,
+        state,
+        onUpdate,
+      );
     }
     strokeShape();
     ctx.restore();
@@ -126,9 +276,18 @@ export function drawTextBoxShape(
       filterCtx.filter = `blur(${Math.max(0, effects.softEdge.radiusPt) * PX_PER_POINT}px)`;
     }
   }
-  if (fill && fillPath) {
-    ctx.fillStyle = fill;
-    ctx.fill(fillPath);
+  if (fillPath) {
+    paintShapeFill(
+      ctx,
+      textBox,
+      fillPath,
+      x,
+      y,
+      width,
+      height,
+      state,
+      onUpdate,
+    );
   }
   strokeShape();
   ctx.restore();
@@ -397,7 +556,7 @@ export function paintTextBox(
     ctx.translate(-(x + width / 2), -(y + height / 2));
   }
 
-  drawTextBoxShape(ctx, textBox, x, y, width, height);
+  drawTextBoxShape(ctx, textBox, x, y, width, height, state, onUpdate);
   renderTextBoxContent(
     ctx,
     textBox,

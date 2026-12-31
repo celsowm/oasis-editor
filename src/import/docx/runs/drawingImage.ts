@@ -303,7 +303,8 @@ export async function parseDrawingImage(
   | { image: EditorImageRunData; text: string }
   | { image: undefined; text: string; textBox?: undefined }
 > {
-  const blip = findElementDeep(drawing, "blip");
+  const pic = findElementDeep(drawing, "pic");
+  const blip = pic ? findElementDeep(pic, "blip") : undefined;
   if (!blip) {
     return { text: "", image: undefined };
   }

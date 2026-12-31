@@ -4,6 +4,7 @@ import type {
   EditorShapeEffects,
   EditorShapeFreeform,
   EditorTextBoxData,
+  EditorTextBoxShape,
   EditorTextRun,
 } from "@/core/model.js";
 import { inkShapeName } from "@/core/geometry/freeformGeometry.js";
@@ -117,6 +118,93 @@ function serializeFreeformXml(
   );
 }
 
+function serializeShapeFillXml(
+  shape: EditorTextBoxShape | undefined,
+  context: DocContext,
+  runId: string | undefined,
+): string {
+  const fill = shape?.fillStyle;
+  if (fill?.type === "gradient") {
+    const stops = fill.stops
+      .map((stop): string => {
+        const hex = escapeXml(stop.color.replace(/^#/, ""));
+        const alpha =
+          stop.alpha !== undefined && stop.alpha < 1
+            ? `<a:alpha val="${Math.round(Math.max(0, stop.alpha) * OOXML_PERCENT_DENOMINATOR)}"/>`
+            : "";
+        return `<a:gs pos="${Math.round(stop.position * OOXML_PERCENT_DENOMINATOR)}"><a:srgbClr val="${hex}">${alpha}</a:srgbClr></a:gs>`;
+      })
+      .join("");
+    const lin = `<a:lin ang="${Math.round((fill.angle ?? 0) * OOXML_ROTATION_UNITS)}" scaled="${fill.scaled ? "1" : "0"}"/>`;
+    return `<a:gradFill>${stops ? `<a:gsLst>${stops}</a:gsLst>` : ""}${lin}</a:gradFill>`;
+  }
+  if (fill?.type === "pattern") {
+    const color = (value: string): string =>
+      `<a:srgbClr val="${escapeXml(value.replace(/^#/, ""))}"/>`;
+    return (
+      `<a:pattFill prst="${escapeXml(fill.preset)}">` +
+      `<a:fgClr>${color(fill.fgColor)}</a:fgClr>` +
+      (fill.bgColor ? `<a:bgClr>${color(fill.bgColor)}</a:bgClr>` : "") +
+      "</a:pattFill>"
+    );
+  }
+  if (fill?.type === "picture" && runId) {
+    const rId = context.imageMap.get(runId);
+    if (rId) {
+      const entry = context.images.find((image) => image.rId === rId);
+      const attr = entry?.kind === "linked" ? "r:link" : "r:embed";
+      const fillRect = fill.fillRect
+        ? `<a:fillRect${
+            fill.fillRect.left !== undefined
+              ? ` l="${Math.round(fill.fillRect.left * OOXML_PERCENT_DENOMINATOR)}"`
+              : ""
+          }${
+            fill.fillRect.top !== undefined
+              ? ` t="${Math.round(fill.fillRect.top * OOXML_PERCENT_DENOMINATOR)}"`
+              : ""
+          }${
+            fill.fillRect.right !== undefined
+              ? ` r="${Math.round(fill.fillRect.right * OOXML_PERCENT_DENOMINATOR)}"`
+              : ""
+          }${
+            fill.fillRect.bottom !== undefined
+              ? ` b="${Math.round(fill.fillRect.bottom * OOXML_PERCENT_DENOMINATOR)}"`
+              : ""
+          }/>`
+        : "<a:fillRect/>";
+      const tile = fill.tile
+        ? `<a:tile${
+            fill.tile.offsetX !== undefined
+              ? ` tx="${Math.round(fill.tile.offsetX * EMU_PER_PX)}"`
+              : ""
+          }${
+            fill.tile.offsetY !== undefined
+              ? ` ty="${Math.round(fill.tile.offsetY * EMU_PER_PX)}"`
+              : ""
+          }${
+            fill.tile.scaleX !== undefined
+              ? ` sx="${Math.round(fill.tile.scaleX * OOXML_PERCENT_DENOMINATOR)}"`
+              : ""
+          }${
+            fill.tile.scaleY !== undefined
+              ? ` sy="${Math.round(fill.tile.scaleY * OOXML_PERCENT_DENOMINATOR)}"`
+              : ""
+          }${fill.tile.flip ? ` flip="${escapeXml(fill.tile.flip)}"` : ""}${
+            fill.tile.alignment
+              ? ` algn="${escapeXml(fill.tile.alignment)}"`
+              : ""
+          }/>`
+        : "";
+      return `<a:blipFill><a:blip ${attr}="${escapeXml(rId)}"/>${
+        tile || `<a:stretch>${fillRect}</a:stretch>`
+      }</a:blipFill>`;
+    }
+  }
+  return shape?.fill && !shape.freeform?.ink
+    ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.fill.replace(/^#/, ""))}"/></a:solidFill>`
+    : "";
+}
+
 function buildTextBoxGraphicXml(
   textBox: EditorTextBoxData,
   cx: number,
@@ -124,6 +212,7 @@ function buildTextBoxGraphicXml(
   context: DocContext,
   styles: Record<string, EditorNamedStyle> | undefined,
   serializeBlocksXml: SerializeBlocksXml,
+  runId?: string,
 ): string {
   const shape = textBox.shape;
   const preset = escapeXml(shape?.preset ?? "rect");
@@ -132,10 +221,7 @@ function buildTextBoxGraphicXml(
     : 0;
   const xfrmRotAttr = rotValue !== 0 ? ` rot="${rotValue}"` : "";
 
-  const fillXml =
-    shape?.fill && !shape.freeform?.ink
-      ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.fill.replace(/^#/, ""))}"/></a:solidFill>`
-      : "";
+  const fillXml = serializeShapeFillXml(shape, context, runId);
   const adjustmentEntries = Object.entries(shape?.adjustments ?? {}).filter(
     ([, value]) => Number.isFinite(value),
   );
@@ -278,6 +364,7 @@ export function serializeTextBoxRun(
     context,
     styles,
     serializeBlocksXml,
+    run.id,
   );
   const drawing = buildDrawingContainerXml({
     cx,

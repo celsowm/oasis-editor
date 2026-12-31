@@ -1,6 +1,7 @@
 import { XMLSerializer, type Element as XmlElement } from "@xmldom/xmldom";
 import type {
   EditorBlockNode,
+  EditorShapeFill,
   EditorTextBoxBody,
   EditorTextBoxData,
   EditorTextBoxShape,
@@ -12,6 +13,8 @@ import {
 import type { ParseNestedBlocks } from "./types.js";
 import {
   EMU_PER_PT,
+  EMU_PER_PX,
+  OOXML_PERCENT_DENOMINATOR,
   OOXML_ROTATION_UNITS,
   emuToPx,
   parseOptionalInt,
@@ -24,7 +27,8 @@ import {
 import { parseDrawingMetadata, parseTextWarp } from "./drawingMetadata.js";
 import { parseOutlineLineStyle } from "../outlineLine.js";
 import { parseCustomGeometry } from "./freeform.js";
-import { parseShapeEffects } from "../shapeEffects.js";
+import { parseShapeEffectColor, parseShapeEffects } from "../shapeEffects.js";
+import { DRAWINGML_NS } from "../xmlHelpers.js";
 import { readColorSpec, resolveThemeColorSpec } from "../themeStyles.js";
 import { parseInkShapeName } from "@/core/geometry/freeformGeometry.js";
 import type {
@@ -126,6 +130,141 @@ function parseShapeStyleRefs(
   }
 }
 
+function shapeDrawingChild(
+  parent: XmlElement,
+  localName: string,
+): XmlElement | undefined {
+  for (let index = 0; index < parent.childNodes.length; index += 1) {
+    const node = parent.childNodes[index];
+    if (
+      node?.nodeType === node.ELEMENT_NODE &&
+      (node as XmlElement).namespaceURI === DRAWINGML_NS &&
+      (node as XmlElement).localName === localName
+    ) {
+      return node as XmlElement;
+    }
+  }
+  return undefined;
+}
+
+function parseShapeGradientFill(
+  element: XmlElement,
+  theme: DocxImportTheme | undefined,
+): EditorShapeFill | undefined {
+  const stops: Array<{ position: number; color: string; alpha?: number }> = [];
+  for (let index = 0; index < element.childNodes.length; index += 1) {
+    const node = element.childNodes[index];
+    if (node?.nodeType !== node.ELEMENT_NODE) continue;
+    const gs = node as XmlElement;
+    if (gs.namespaceURI !== DRAWINGML_NS || gs.localName !== "gsLst") continue;
+    for (let stopIndex = 0; stopIndex < gs.childNodes.length; stopIndex += 1) {
+      const stopNode = gs.childNodes[stopIndex];
+      if (stopNode?.nodeType !== stopNode.ELEMENT_NODE) continue;
+      const stop = stopNode as XmlElement;
+      if (stop.namespaceURI !== DRAWINGML_NS || stop.localName !== "gs")
+        continue;
+      const rawPosition = Number(stop.getAttribute("pos"));
+      const position = Number.isFinite(rawPosition)
+        ? Math.max(0, Math.min(1, rawPosition / OOXML_PERCENT_DENOMINATOR))
+        : 0;
+      const color = parseShapeEffectColor(stop, theme?.colors);
+      if (!color) continue;
+      stops.push({
+        position,
+        color: color.color,
+        ...(color.alpha !== undefined ? { alpha: color.alpha } : {}),
+      });
+    }
+  }
+  if (stops.length < 2) return undefined;
+  stops.sort((a, b) => a.position - b.position);
+  const lin = shapeDrawingChild(element, "lin");
+  const rawAngle = parseOptionalInt(lin?.getAttribute("ang"));
+  return {
+    type: "gradient",
+    stops,
+    ...(rawAngle !== undefined
+      ? { angle: rawAngle / OOXML_ROTATION_UNITS }
+      : {}),
+    ...(lin?.getAttribute("scaled") === "1" ? { scaled: true } : {}),
+  };
+}
+
+function parseShapePatternFill(
+  element: XmlElement,
+  theme: DocxImportTheme | undefined,
+): EditorShapeFill | undefined {
+  const preset = element.getAttribute("prst")?.trim();
+  const fg = shapeDrawingChild(element, "fgClr");
+  const bg = shapeDrawingChild(element, "bgClr");
+  const fgColor = fg ? parseShapeEffectColor(fg, theme?.colors) : undefined;
+  const bgColor = bg ? parseShapeEffectColor(bg, theme?.colors) : undefined;
+  if (!preset || !fgColor) return undefined;
+  return {
+    type: "pattern",
+    preset,
+    fgColor: fgColor.color,
+    ...(bgColor ? { bgColor: bgColor.color } : {}),
+  };
+}
+
+function parseShapeFillRect(element: XmlElement): {
+  fillRect?: NonNullable<
+    Extract<EditorShapeFill, { type: "picture" }>["fillRect"]
+  >;
+} {
+  const fillRect = shapeDrawingChild(element, "fillRect");
+  if (!fillRect) return {};
+  const fraction = (name: string): number | undefined => {
+    const raw = fillRect.getAttribute(name);
+    if (raw === null || raw === "") return undefined;
+    const value = parseInt(raw, 10);
+    if (!Number.isFinite(value) || value === 0) return undefined;
+    return value / OOXML_PERCENT_DENOMINATOR;
+  };
+  const result = {
+    left: fraction("l"),
+    top: fraction("t"),
+    right: fraction("r"),
+    bottom: fraction("b"),
+  };
+  return result.left !== undefined ||
+    result.top !== undefined ||
+    result.right !== undefined ||
+    result.bottom !== undefined
+    ? { fillRect: result }
+    : {};
+}
+
+function parseShapeTile(
+  element: XmlElement,
+):
+  | NonNullable<Extract<EditorShapeFill, { type: "picture" }>["tile"]>
+  | undefined {
+  const tile = shapeDrawingChild(element, "tile");
+  if (!tile) return undefined;
+  const result: NonNullable<
+    Extract<EditorShapeFill, { type: "picture" }>["tile"]
+  > = {};
+  const tx = parseOptionalInt(tile.getAttribute("tx"));
+  const ty = parseOptionalInt(tile.getAttribute("ty"));
+  if (tx !== undefined) result.offsetX = tx / EMU_PER_PX;
+  if (ty !== undefined) result.offsetY = ty / EMU_PER_PX;
+  const sx = parseOptionalInt(tile.getAttribute("sx"));
+  const sy = parseOptionalInt(tile.getAttribute("sy"));
+  if (sx !== undefined && sx > 0)
+    result.scaleX = sx / OOXML_PERCENT_DENOMINATOR;
+  if (sy !== undefined && sy > 0)
+    result.scaleY = sy / OOXML_PERCENT_DENOMINATOR;
+  const flip = tile.getAttribute("flip");
+  if (flip === "none" || flip === "x" || flip === "y" || flip === "xy") {
+    result.flip = flip;
+  }
+  const algn = tile.getAttribute("algn");
+  if (algn) result.alignment = algn;
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
 function parseTextBoxShape(
   wsp: XmlElement,
   theme: DocxImportTheme | undefined,
@@ -181,6 +320,12 @@ function parseTextBoxShape(
         findElementDeep(el, "srgbClr")?.getAttribute("val"),
       );
       if (fill) shape.fill = fill;
+    } else if (el.localName === "gradFill") {
+      const fill = parseShapeGradientFill(el, theme);
+      if (fill) shape.fillStyle = fill;
+    } else if (el.localName === "pattFill") {
+      const fill = parseShapePatternFill(el, theme);
+      if (fill) shape.fillStyle = fill;
     } else if (el.localName === "ln") {
       const width = parseOptionalInt(el.getAttribute("w"));
       if (width !== undefined) {
@@ -326,6 +471,10 @@ export async function parseTextBox(
   parseNestedBlocks: ParseNestedBlocks | undefined,
   relsMap: Map<string, string> = new Map(),
   theme?: DocxImportTheme,
+  resolveImage?: (
+    relationshipId: string,
+    linked: boolean,
+  ) => Promise<{ src?: string; linkedSrc?: string } | undefined>,
 ): Promise<EditorTextBoxData | undefined> {
   const wsp = findElementDeep(drawing, "wsp");
   if (!wsp) {
@@ -365,6 +514,49 @@ export async function parseTextBox(
       : [];
   const shape = parseTextBoxShape(wsp, theme, width, height);
   applyShapeFontRef(blocks, wsp, theme);
+  const spPr = findElementDeep(wsp, "spPr");
+  const blipFill = spPr ? shapeDrawingChild(spPr, "blipFill") : undefined;
+  if (blipFill && shape) {
+    const blip = findElementDeep(blipFill, "blip");
+    let embedId: string | undefined;
+    let linkId: string | undefined;
+    if (blip) {
+      for (let index = 0; index < blip.attributes.length; index += 1) {
+        const attribute = blip.attributes.item(index);
+        if (!attribute) continue;
+        if (attribute.localName === "embed" || attribute.name === "r:embed") {
+          embedId = attribute.value;
+        } else if (
+          attribute.localName === "link" ||
+          attribute.name === "r:link"
+        ) {
+          linkId = attribute.value;
+        }
+      }
+    }
+    const relationshipId = embedId ?? linkId;
+    const linked = embedId === undefined && linkId !== undefined;
+    if (relationshipId) {
+      const resolved = resolveImage
+        ? await resolveImage(relationshipId, linked)
+        : linked
+          ? { linkedSrc: relsMap.get(relationshipId) }
+          : undefined;
+      const fillRect = parseShapeFillRect(blipFill);
+      const tile = parseShapeTile(blipFill);
+      const fillMode = tile ? "tile" : undefined;
+      if (resolved?.src || resolved?.linkedSrc) {
+        shape.fillStyle = {
+          type: "picture",
+          src: resolved.src ?? "",
+          ...(resolved.linkedSrc ? { linkedSrc: resolved.linkedSrc } : {}),
+          ...(fillMode ? { fillMode } : {}),
+          ...fillRect,
+          ...(tile ? { tile } : {}),
+        };
+      }
+    }
+  }
   if (shape?.freeform && name) {
     const ink = parseInkShapeName(name);
     if (ink) shape.freeform = { ...shape.freeform, ink };

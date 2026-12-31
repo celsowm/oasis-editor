@@ -151,6 +151,15 @@ export class OasisPdfWriter {
     this.streams[pageIndex]?.clipPath(segments);
   }
 
+  /** Fills an arbitrary top-left-origin path with an axial gradient. */
+  fillPathWithAxialGradient(
+    pageIndex: number,
+    segments: OasisPdfPathSegment[],
+    gradient: OasisPdfAxialGradient,
+  ): void {
+    this.streams[pageIndex]?.fillPathWithAxialGradient(segments, gradient);
+  }
+
   drawText(pageIndex: number, options: OasisPdfTextOptions): void {
     this.streams[pageIndex]?.drawText(options);
   }

@@ -30,6 +30,9 @@ import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 import { resolveTextBoxVerticalOffset } from "@/ui/canvas/textBoxRenderHeight.js";
 import type { BlockDrawers } from "./blockDrawers.js";
 import { addDrawingLinkAnnotation } from "./drawingLinkAnnotation.js";
+import { buildShadingPatternPrimitives } from "@/core/shadingPattern.js";
+import { registerPdfImageRun } from "@/export/pdf/images.js";
+import type { EditorImageRunData } from "@/core/model.js";
 
 interface TextBoxPaintContext {
   document: EditorDocument;
@@ -52,7 +55,7 @@ function getPadding(textBox: EditorTextBoxData): {
 }
 
 /** Fills/strokes a shape / text box's geometry. Rectangle is in pixels. */
-function drawShapeGeometry(
+async function drawShapeGeometry(
   writer: OasisPdfWriter,
   pageIndex: number,
   textBox: EditorTextBoxData,
@@ -60,7 +63,8 @@ function drawShapeGeometry(
   yPx: number,
   widthPx: number,
   heightPx: number,
-): void {
+  document?: EditorDocument,
+): Promise<void> {
   const freeform = textBox.shape?.freeform;
   const presetSegmentsAt = (
     offsetXPx = 0,
@@ -102,6 +106,173 @@ function drawShapeGeometry(
   ): OasisPdfPathSegment[] => freeformSegments(offsetXPx, offsetYPx, false);
 
   const fill = textBox.shape?.fill;
+  const fillStyle = textBox.shape?.fillStyle;
+  const paintFill = async (
+    segments: OasisPdfPathSegment[],
+    fillSegments: OasisPdfPathSegment[] = segments,
+  ): Promise<void> => {
+    if (segments.length === 0) return;
+    if (fillStyle?.type === "gradient" && fillStyle.stops.length >= 2) {
+      const angle = ((fillStyle.angle ?? 0) * Math.PI) / 180;
+      const cx = xPx + widthPx / 2;
+      const cy = yPx + heightPx / 2;
+      const length = Math.hypot(widthPx, heightPx) / 2;
+      const dx = Math.cos(angle) * length;
+      const dy = Math.sin(angle) * length;
+      writer.fillPathWithAxialGradient(pageIndex, segments, {
+        x0: pxToPt(cx - dx),
+        y0: pxToPt(cy - dy),
+        x1: pxToPt(cx + dx),
+        y1: pxToPt(cy + dy),
+        stops: fillStyle.stops.map((stop) => ({
+          offset: Math.max(0, Math.min(1, stop.position)),
+          color: stop.color,
+        })),
+      });
+      return;
+    }
+    if (fillStyle?.type === "gradient" && fillStyle.stops[0]) {
+      writer.drawPath(pageIndex, {
+        segments,
+        fill: fillStyle.stops[0].color,
+      });
+      return;
+    }
+    if (fillStyle?.type === "pattern") {
+      const primitives = buildShadingPatternPrimitives(
+        { pattern: fillStyle.preset, foreground: fillStyle.fgColor },
+        widthPx,
+        heightPx,
+      );
+      writer.saveGraphicsState(pageIndex);
+      writer.clipPath(pageIndex, segments);
+      if (fillStyle.bgColor) {
+        writer.drawRect(pageIndex, {
+          x: pxToPt(xPx),
+          y: pxToPt(yPx),
+          width: pxToPt(widthPx),
+          height: pxToPt(heightPx),
+          fill: fillStyle.bgColor,
+        });
+      }
+      if (primitives) {
+        if (primitives.solidFill) {
+          writer.drawRect(pageIndex, {
+            x: pxToPt(xPx),
+            y: pxToPt(yPx),
+            width: pxToPt(widthPx),
+            height: pxToPt(heightPx),
+            fill: primitives.solidFill,
+          });
+        }
+        for (const dot of primitives.dots) {
+          writer.drawRect(pageIndex, {
+            x: pxToPt(xPx + dot.x - dot.r),
+            y: pxToPt(yPx + dot.y - dot.r),
+            width: pxToPt(dot.r * 2),
+            height: pxToPt(dot.r * 2),
+            fill: fillStyle.fgColor,
+          });
+        }
+        for (const segment of primitives.lines) {
+          writer.drawLine(pageIndex, {
+            x1: pxToPt(xPx + segment.x1),
+            y1: pxToPt(yPx + segment.y1),
+            x2: pxToPt(xPx + segment.x2),
+            y2: pxToPt(yPx + segment.y2),
+            stroke: fillStyle.fgColor,
+            lineWidth: pxToPt(primitives.lineWidth),
+          });
+        }
+      } else {
+        writer.drawRect(pageIndex, {
+          x: pxToPt(xPx),
+          y: pxToPt(yPx),
+          width: pxToPt(widthPx),
+          height: pxToPt(heightPx),
+          fill: fillStyle.fgColor,
+        });
+      }
+      writer.restoreGraphicsState(pageIndex);
+      return;
+    }
+    if (
+      fillStyle?.type === "picture" &&
+      document &&
+      (fillStyle.src || fillStyle.linkedSrc)
+    ) {
+      const image: EditorImageRunData = {
+        src: fillStyle.src || "",
+        width: widthPx,
+        height: heightPx,
+        ...(fillStyle.linkedSrc ? { linkedSrc: fillStyle.linkedSrc } : {}),
+      };
+      const resourceName = await registerPdfImageRun(writer, document, image);
+      if (resourceName) {
+        writer.saveGraphicsState(pageIndex);
+        writer.clipPath(pageIndex, segments);
+        const left = xPx + (fillStyle.fillRect?.left ?? 0) * widthPx;
+        const top = yPx + (fillStyle.fillRect?.top ?? 0) * heightPx;
+        const frameWidth = Math.max(
+          1,
+          widthPx -
+            (fillStyle.fillRect?.left ?? 0) * widthPx -
+            (fillStyle.fillRect?.right ?? 0) * widthPx,
+        );
+        const frameHeight = Math.max(
+          1,
+          heightPx -
+            (fillStyle.fillRect?.top ?? 0) * heightPx -
+            (fillStyle.fillRect?.bottom ?? 0) * heightPx,
+        );
+        if (fillStyle.fillMode === "tile" && fillStyle.tile) {
+          const scaleX =
+            fillStyle.tile.scaleX && fillStyle.tile.scaleX > 0
+              ? fillStyle.tile.scaleX
+              : 1;
+          const scaleY =
+            fillStyle.tile.scaleY && fillStyle.tile.scaleY > 0
+              ? fillStyle.tile.scaleY
+              : 1;
+          const tileWidth = Math.max(1, image.width * scaleX);
+          const tileHeight = Math.max(1, image.height * scaleY);
+          let count = 0;
+          for (
+            let ty = top - (fillStyle.tile.offsetY ?? 0) - tileHeight;
+            ty < top + frameHeight && count < 4096;
+            ty += tileHeight
+          ) {
+            for (
+              let tx = left - (fillStyle.tile.offsetX ?? 0) - tileWidth;
+              tx < left + frameWidth && count < 4096;
+              tx += tileWidth
+            ) {
+              writer.drawImage(pageIndex, {
+                resourceName,
+                x: pxToPt(tx),
+                y: pxToPt(ty),
+                width: pxToPt(tileWidth),
+                height: pxToPt(tileHeight),
+              });
+              count += 1;
+            }
+          }
+        } else {
+          writer.drawImage(pageIndex, {
+            resourceName,
+            x: pxToPt(left),
+            y: pxToPt(top),
+            width: pxToPt(frameWidth),
+            height: pxToPt(frameHeight),
+          });
+        }
+        writer.restoreGraphicsState(pageIndex);
+        return;
+      }
+    }
+    if (fill) writer.drawPath(pageIndex, { segments, fill });
+    void fillSegments;
+  };
   const borderColor = textBox.shape?.borderColor;
   const borderWidthPt =
     textBox.shape?.borderWidthPt ?? (borderColor ? 0.75 : 0);
@@ -111,17 +282,17 @@ function drawShapeGeometry(
     lineWidthPt: borderWidthPt,
   });
   const effects = textBox.shape?.effects;
-  const opacityAround = (
+  const opacityAround = async (
     opacity: number | undefined,
-    draw: () => void,
-  ): void => {
+    draw: () => void | Promise<void>,
+  ): Promise<void> => {
     if (opacity === undefined || opacity >= 1) {
-      draw();
+      await draw();
       return;
     }
     writer.saveGraphicsState(pageIndex);
     writer.setOpacity(pageIndex, Math.max(0, opacity));
-    draw();
+    await draw();
     writer.restoreGraphicsState(pageIndex);
   };
 
@@ -134,7 +305,7 @@ function drawShapeGeometry(
       Math.sin(radians) * distPx,
     );
     if (segments.length > 0) {
-      opacityAround(shadow.alpha ?? 1, () =>
+      await opacityAround(shadow.alpha ?? 1, () =>
         writer.drawPath(pageIndex, {
           segments,
           fill: shadow.color,
@@ -146,7 +317,7 @@ function drawShapeGeometry(
     const glow = effects.glow;
     const segments = strokeSegmentsAt();
     if (segments.length > 0) {
-      opacityAround(glow.alpha ?? 0.7, () =>
+      await opacityAround(glow.alpha ?? 0.7, () =>
         writer.drawPath(pageIndex, {
           segments,
           stroke: glow.color,
@@ -160,12 +331,12 @@ function drawShapeGeometry(
   const softEdgeOpacity = effects?.softEdge
     ? Math.max(0.35, 1 - Math.min(0.5, effects.softEdge.radiusPt / 20))
     : undefined;
-  opacityAround(softEdgeOpacity, () => {
+  await opacityAround(softEdgeOpacity, async () => {
     if (freeform) {
-      if (fill) {
+      if (fill || fillStyle) {
         const segments = fillSegmentsAt();
         if (segments.length > 0) {
-          writer.drawPath(pageIndex, { segments, fill });
+          await paintFill(segments);
         }
       }
       if (borderColor && borderWidthPt > 0) {
@@ -186,18 +357,35 @@ function drawShapeGeometry(
       }
       return;
     }
-    writer.drawPath(pageIndex, {
-      segments: presetSegmentsAt(),
-      fill,
-      stroke: borderColor && borderWidthPt > 0 ? borderColor : undefined,
-      lineWidth: borderWidthPt,
-      lineCap: textBox.shape?.borderCap,
-      lineJoin: textBox.shape?.borderJoin,
-      miterLimit:
-        textBox.shape?.borderMiterLimit ??
-        (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
-      ...(dashArray.length > 0 ? { dashArray } : {}),
-    });
+    if (!fillStyle) {
+      writer.drawPath(pageIndex, {
+        segments: presetSegmentsAt(),
+        fill,
+        stroke: borderColor && borderWidthPt > 0 ? borderColor : undefined,
+        lineWidth: borderWidthPt,
+        lineCap: textBox.shape?.borderCap,
+        lineJoin: textBox.shape?.borderJoin,
+        miterLimit:
+          textBox.shape?.borderMiterLimit ??
+          (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
+        ...(dashArray.length > 0 ? { dashArray } : {}),
+      });
+      return;
+    }
+    await paintFill(presetSegmentsAt());
+    if (borderColor && borderWidthPt > 0) {
+      writer.drawPath(pageIndex, {
+        segments: presetSegmentsAt(),
+        stroke: borderColor,
+        lineWidth: borderWidthPt,
+        lineCap: textBox.shape?.borderCap,
+        lineJoin: textBox.shape?.borderJoin,
+        miterLimit:
+          textBox.shape?.borderMiterLimit ??
+          (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
+        ...(dashArray.length > 0 ? { dashArray } : {}),
+      });
+    }
   });
 }
 
@@ -552,7 +740,7 @@ export async function paintTextBox(
     );
   }
 
-  drawShapeGeometry(
+  await drawShapeGeometry(
     writer,
     ctx.pageIndex,
     textBox,
@@ -560,6 +748,7 @@ export async function paintTextBox(
     yPx,
     widthPx,
     heightPx,
+    ctx.document,
   );
   await drawTextBoxContent(
     writer,

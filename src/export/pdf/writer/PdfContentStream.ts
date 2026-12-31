@@ -309,6 +309,18 @@ export class PdfContentStream {
     page.commands.push(commands.join("\n"));
   }
 
+  fillPathWithAxialGradient(
+    segments: OasisPdfPathSegment[],
+    gradient: OasisPdfAxialGradient,
+  ): void {
+    if (segments.length === 0) return;
+    const name = this.registerAxialGradient(gradient);
+    this.saveGraphicsState();
+    this.clipPath(segments);
+    this.page.commands.push(`/${name} sh`);
+    this.restoreGraphicsState();
+  }
+
   drawText(options: OasisPdfTextOptions): void {
     if (options.text.length === 0) {
       return;

@@ -6,6 +6,8 @@ import type { DocxImportTheme } from "../theme.js";
 import { WORD_NS, getAttributeValue } from "../xmlHelpers.js";
 import { parseDrawingImage } from "./drawingImage.js";
 import { parseVmlImage } from "./vmlImage.js";
+import { loadEmbeddedImage } from "./relationships.js";
+import { resolveOpcRelationshipTarget } from "@/ooxml/opc/packageXml.js";
 import {
   parseTextBox,
   parseVmlTextBox,
@@ -36,6 +38,20 @@ export async function parseRunElement(
   sym?: { font: string; char: string };
   noteSeparator?: "separator" | "continuationSeparator";
 }> {
+  const resolveTextBoxImage = async (
+    relationshipId: string,
+    linked: boolean,
+  ): Promise<{ src?: string; linkedSrc?: string } | undefined> => {
+    const target = relsMap.get(relationshipId);
+    if (!target) return undefined;
+    if (linked || /^[a-z][a-z0-9+.-]*:/i.test(target)) {
+      return { linkedSrc: target };
+    }
+    const path = resolveOpcRelationshipTarget("word/document.xml", target);
+    if (!path) return undefined;
+    const src = await loadEmbeddedImage(zip, assets, path);
+    return src ? { src } : undefined;
+  };
   const textParts: string[] = [];
   let image: EditorImageRunData | undefined;
   let textBox: EditorTextBoxData | undefined;
@@ -108,6 +124,7 @@ export async function parseRunElement(
             parseNestedBlocks,
             relsMap,
             theme,
+            resolveTextBoxImage,
           );
           if (parsedTextBox) {
             pushText("\uFFFC");
@@ -150,6 +167,7 @@ export async function parseRunElement(
           parseNestedBlocks,
           relsMap,
           theme,
+          resolveTextBoxImage,
         );
         if (parsedTextBox) {
           pushText("\uFFFC");

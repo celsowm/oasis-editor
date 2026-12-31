@@ -9,8 +9,12 @@ import type {
   EditorFieldChar,
   EditorFieldData,
   EditorFootnoteReferenceData,
+  EditorGradientStop,
+  EditorImageFillMode,
+  EditorImageFillRect,
   EditorImageFloatingLayout,
   EditorImageRunData,
+  EditorImageTile,
   EditorLineCap,
   EditorLineDash,
   EditorLineDashStop,
@@ -96,9 +100,33 @@ export interface EditorShapeFreeform {
  * Geometry/appearance of a text box shape (`wps:spPr`). All values are
  * optional; an unset field means "inherit Word's default / leave as-is".
  */
+export type EditorShapeFill =
+  | {
+      type: "gradient";
+      stops: EditorGradientStop[];
+      angle?: number;
+      scaled?: boolean;
+    }
+  | {
+      type: "pattern";
+      preset: string;
+      fgColor: string;
+      bgColor?: string;
+    }
+  | {
+      type: "picture";
+      src: string;
+      linkedSrc?: string;
+      fillMode?: EditorImageFillMode;
+      fillRect?: EditorImageFillRect;
+      tile?: EditorImageTile;
+    };
+
 export interface EditorTextBoxShape {
   /** `a:prstGeom/@prst` preset geometry, e.g. "rect". */
   preset?: string;
+  /** Non-solid fill (`a:gradFill`, `a:pattFill` or `a:blipFill`). */
+  fillStyle?: EditorShapeFill;
   /** `a:prstGeom/a:avLst` adjustment values, keyed by `a:gd/@name`. */
   adjustments?: Record<string, number>;
   /** Original `wps:style` reference element preserved for round-trip. */
