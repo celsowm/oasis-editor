@@ -21,7 +21,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 18 | 1 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 9 | 2 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 20 | 1 | 2 | 0 | 0 | 23 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 22 | 2 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 229 | 51 | 27 | 1 | 0 | **308** |
+| **Total** | 230 | 50 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -121,7 +121,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Mirrored margins | `w:mirrorMargins` | Yes | Applies alternating page margins and retains the setting. |
 | Top gutter | `w:gutterAtTop` | Yes | Moves the binding allowance to the top of each page, including mirrored pages. Export retains the original section margins and the setting. |
 | Paper source | `w:paperSrc` | Preserve only | The section overlay can retain printer tray selection. No print-tray workflow was found. |
-| Page borders | `w:pgBorders` and edge properties | Partial | Supports page borders and offsets. Artistic borders and all display modes are unverified. |
+| Page borders | `w:pgBorders` and edge properties | Yes | Imports, exports, and renders per-edge page borders with style, width, color, spacing, display modes, page/text offsets, front/back layering, double lines, and preserved artistic border source values. |
 | Vertical page alignment | `w:vAlign` with top, center, bottom and both | Yes | Reads and writes all four values and adjusts body placement in section pagination. |
 | Section text direction | `w:textDirection` in `w:sectPr` | Preserve only | The section patcher can retain the property. Vertical cell text does not establish vertical section layout. |
 | Section bidi | `w:bidi` and right-to-left section layout | Yes | Reads, writes and applies the section flag to newspaper-column order so the first reading-order column sits at the right edge for equal and unequal column widths across layout, canvas and PDF. |

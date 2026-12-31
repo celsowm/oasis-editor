@@ -16,7 +16,10 @@ import {
 import { drawBlockList } from "./draw/drawBlockList.js";
 import { collectPageChartPaint } from "@/layoutProjection/floatingNativeCharts.js";
 import { drawNativeChartSceneToPdf } from "./draw/drawNativeChart.js";
-import { drawPageBackground } from "./draw/drawPageBackground.js";
+import {
+  drawPageBackground,
+  drawPageBorder,
+} from "./draw/drawPageBackground.js";
 import { getListOrdinals } from "./draw/lists.js";
 import { collectPdfFontFamilies } from "./fonts/collectPdfFontFamilies.js";
 import { PdfFontRegistry } from "./fonts/PdfFontRegistry.js";
@@ -150,14 +153,17 @@ export async function exportEditorDocumentToPdf(
     const width = Math.max(1, pxToPt(page.pageSettings.width));
     const height = Math.max(1, pxToPt(page.pageSettings.height));
     const pageIndex = writer.addPage({ width, height });
+    const sectionPageBorder =
+      document.sections?.[page.sectionIndex ?? 0]?.pageBorder;
     await drawPageBackground(
       writer,
       pageIndex,
       width,
       height,
       document.design,
-      document.sections?.[page.sectionIndex ?? 0]?.pageBorder,
+      sectionPageBorder,
       document,
+      page.pageSettings,
     );
 
     const originX =
@@ -310,6 +316,16 @@ export async function exportEditorDocumentToPdf(
         fontRegistry,
         listOrdinals,
         page.footnoteColumns ?? 1,
+      );
+    }
+    if (sectionPageBorder?.zOrder === "front") {
+      drawPageBorder(
+        writer,
+        pageIndex,
+        width,
+        height,
+        sectionPageBorder,
+        page.pageSettings,
       );
     }
   }

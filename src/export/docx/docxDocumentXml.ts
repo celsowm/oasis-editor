@@ -162,9 +162,21 @@ function serializeSectionPropertiesWithReferences(
   const bidiXml = section.bidi ? "<w:bidi/>" : "";
 
   const border = section.pageBorder;
-  const borderColor = border?.color.replace("#", "").toUpperCase();
   const borderXml = border
-    ? `<w:pgBorders w:offsetFrom="page"><w:top w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/><w:left w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/><w:bottom w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/><w:right w:val="${border.style}" w:sz="${Math.max(1, Math.round(border.width * 8))}" w:space="${Math.max(0, Math.round(border.distance ?? 0))}" w:color="${borderColor}"/></w:pgBorders>`
+    ? ((): string => {
+        const edgeXml = (tag: "top" | "left" | "bottom" | "right"): string => {
+          const edge = border.edges?.[tag] ?? border;
+          const color = (edge.color ?? border.color)
+            .replace("#", "")
+            .toUpperCase();
+          const style = edge.sourceStyle ?? edge.style;
+          return `<w:${tag} w:val="${escapeXml(style)}" w:sz="${Math.max(1, Math.round(edge.width * 8))}" w:space="${Math.max(0, Math.round(edge.distance ?? border.distance ?? 0))}" w:color="${color}"/>`;
+        };
+        const attrs = [`w:offsetFrom="${border.offsetFrom ?? "page"}"`];
+        if (border.display) attrs.push(`w:display="${border.display}"`);
+        if (border.zOrder) attrs.push(`w:zOrder="${border.zOrder}"`);
+        return `<w:pgBorders ${attrs.join(" ")}>${edgeXml("top")}${edgeXml("left")}${edgeXml("bottom")}${edgeXml("right")}</w:pgBorders>`;
+      })()
     : "";
 
   const grid = section.lineGrid;

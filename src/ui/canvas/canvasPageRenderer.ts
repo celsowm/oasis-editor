@@ -16,6 +16,7 @@ import {
   CANVAS_MUTED_MARK_COLOR,
 } from "./canvasTheme.js";
 import { PX_PER_POINT } from "@/core/units.js";
+import { resolvePageBorderLines } from "@/core/geometry/pageBorderGeometry.js";
 import {
   renderBlockList,
   renderFootnoteBlockList,
@@ -230,29 +231,34 @@ export function createCanvasPageRenderer(options: {
       state.document.sections?.[
         page.sectionIndex ?? state.activeSectionIndex ?? 0
       ];
-    if (section?.pageBorder) {
-      const border = section.pageBorder;
-      const borderWidth = Math.max(1, border.width) * PX_PER_POINT;
-      const distance = (border.distance ?? 12) * PX_PER_POINT;
-      ctx.save();
-      ctx.strokeStyle = border.color;
-      ctx.lineWidth = borderWidth;
-      if (border.style === "dashed")
-        ctx.setLineDash([8 * PX_PER_POINT, 5 * PX_PER_POINT]);
-      if (border.style === "dotted")
-        ctx.setLineDash([2 * PX_PER_POINT, 4 * PX_PER_POINT]);
-      ctx.strokeRect(
-        distance,
-        distance,
-        width - 2 * distance,
-        height - 2 * distance,
+    const paintPageBorder = (layer: "front" | "back"): void => {
+      const border = section?.pageBorder;
+      if (!border || (border.zOrder ?? "back") !== layer) return;
+      const lines = resolvePageBorderLines(
+        border,
+        page.pageSettings,
+        page.index,
+        width,
+        height,
       );
-      if (border.style === "double") {
-        const d = distance + borderWidth * 2;
-        ctx.strokeRect(d, d, width - 2 * d, height - 2 * d);
+      if (lines.length === 0) return;
+      ctx.save();
+      for (const line of lines) {
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = Math.max(1, line.width) * PX_PER_POINT;
+        if (line.style === "dashed")
+          ctx.setLineDash([8 * PX_PER_POINT, 5 * PX_PER_POINT]);
+        else if (line.style === "dotted")
+          ctx.setLineDash([2 * PX_PER_POINT, 4 * PX_PER_POINT]);
+        else ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(line.x1, line.y1);
+        ctx.lineTo(line.x2, line.y2);
+        ctx.stroke();
       }
       ctx.restore();
-    }
+    };
+    paintPageBorder("back");
 
     const marginX =
       page.pageSettings.margins.left + page.pageSettings.margins.gutter;
@@ -521,6 +527,7 @@ export function createCanvasPageRenderer(options: {
       ctx.stroke();
       ctx.restore();
     }
+    paintPageBorder("front");
   };
 
   return {

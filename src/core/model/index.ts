@@ -209,6 +209,8 @@ export type {
   EditorWatermark,
   EditorPageBackgroundPicture,
   EditorPageBorder,
+  EditorPageBorderEdge,
+  EditorPageBorderEdges,
   EditorDocument,
   EditorBuildingBlock,
   ContentControlBindingConflictPolicy,

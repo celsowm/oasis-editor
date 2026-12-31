@@ -112,13 +112,33 @@ export interface EditorWatermark {
   fontSize?: number;
 }
 
-export interface EditorPageBorder {
+export interface EditorPageBorderEdge {
   style: "single" | "double" | "dashed" | "dotted";
   color: string;
   /** Border stroke width in typographic points. */
   width: number;
-  /** Distance from the page edge in typographic points. */
+  /** Distance from the page or text edge in typographic points. */
   distance?: number;
+  /** Original `w:val` when an artistic/other border style maps to `style`. */
+  sourceStyle?: string;
+}
+
+export interface EditorPageBorderEdges {
+  top?: EditorPageBorderEdge;
+  right?: EditorPageBorderEdge;
+  bottom?: EditorPageBorderEdge;
+  left?: EditorPageBorderEdge;
+}
+
+export interface EditorPageBorder extends EditorPageBorderEdge {
+  /** Per-edge overrides; absent edges use the uniform fields above. */
+  edges?: EditorPageBorderEdges;
+  /** `w:display`: which pages show the border (default all pages). */
+  display?: "allPages" | "firstPage" | "notFirstPage" | "oddPage" | "evenPage";
+  /** `w:offsetFrom`: measure spacing from page edge or text margin. */
+  offsetFrom?: "page" | "text";
+  /** `w:zOrder`: draw border behind or in front of document content. */
+  zOrder?: "front" | "back";
 }
 
 /**

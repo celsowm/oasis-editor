@@ -7,6 +7,7 @@ import type {
   EditorPageNumbering,
   EditorPageSettings,
   EditorPageBorder,
+  EditorPageBorderEdge,
   EditorParagraphNode,
   EditorParagraphStyle,
   EditorSectionVerticalAlign,
@@ -147,27 +148,66 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
   const pageMargins = getFirstChildByTagNameNS(sectPr, WORD_NS, "pgMar");
   const columns = parseColumns(sectPr);
   const pageBorders = getFirstChildByTagNameNS(sectPr, WORD_NS, "pgBorders");
-  const borderNode = getFirstChildByTagNameNS(pageBorders, WORD_NS, "top");
-  const borderStyle = getAttributeValue(borderNode, "val");
-  const borderColor = getAttributeValue(borderNode, "color");
-  const borderSize = Number.parseInt(
-    getAttributeValue(borderNode, "sz") ?? "0",
-    10,
-  );
-  const pageBorder =
-    borderStyle && borderColor && borderStyle !== "nil"
-      ? {
-          style: (borderStyle === "double" ||
-          borderStyle === "dashed" ||
-          borderStyle === "dotted"
-            ? borderStyle
-            : "single") as EditorPageBorder["style"],
-          color: `#${borderColor.replace(/^#/, "")}`,
-          width:
-            Number.isFinite(borderSize) && borderSize > 0 ? borderSize / 8 : 1,
-          distance: Number(getAttributeValue(borderNode, "space") ?? 0),
-        }
-      : undefined;
+  const parseBorderEdge = (
+    name: "top" | "right" | "bottom" | "left",
+  ): EditorPageBorderEdge | undefined => {
+    const node = getFirstChildByTagNameNS(pageBorders, WORD_NS, name);
+    if (!node) return undefined;
+    const val = getAttributeValue(node, "val");
+    if (!val || val === "nil" || val === "none") return undefined;
+    const color = getAttributeValue(node, "color") ?? "000000";
+    const size = Number.parseInt(getAttributeValue(node, "sz") ?? "0", 10);
+    const space = Number(getAttributeValue(node, "space") ?? "0");
+    const style =
+      val === "double" || val === "dashed" || val === "dotted" ? val : "single";
+    return {
+      style: style as EditorPageBorder["style"],
+      color: `#${color.replace(/^#/, "")}`,
+      width: Number.isFinite(size) && size > 0 ? size / 8 : 1,
+      distance: Number.isFinite(space) ? space : 0,
+      ...(style === "single" &&
+      !["single", "thick", "medium", "thin"].includes(val)
+        ? { sourceStyle: val }
+        : {}),
+    };
+  };
+  const borderEdges = {
+    top: parseBorderEdge("top"),
+    right: parseBorderEdge("right"),
+    bottom: parseBorderEdge("bottom"),
+    left: parseBorderEdge("left"),
+  };
+  const primaryEdge =
+    borderEdges.top ??
+    borderEdges.right ??
+    borderEdges.bottom ??
+    borderEdges.left;
+  const displayAttr = getAttributeValue(pageBorders, "display");
+  const offsetFromAttr = getAttributeValue(pageBorders, "offsetFrom");
+  const zOrderAttr = getAttributeValue(pageBorders, "zOrder");
+  const pageBorder: EditorPageBorder | undefined = primaryEdge
+    ? {
+        ...primaryEdge,
+        edges: Object.fromEntries(
+          Object.entries(borderEdges).filter(
+            ([, value]) => value !== undefined,
+          ),
+        ) as NonNullable<EditorPageBorder["edges"]>,
+        ...(displayAttr === "allPages" ||
+        displayAttr === "firstPage" ||
+        displayAttr === "notFirstPage" ||
+        displayAttr === "oddPage" ||
+        displayAttr === "evenPage"
+          ? { display: displayAttr }
+          : {}),
+        ...(offsetFromAttr === "page" || offsetFromAttr === "text"
+          ? { offsetFrom: offsetFromAttr }
+          : {}),
+        ...(zOrderAttr === "front" || zOrderAttr === "back"
+          ? { zOrder: zOrderAttr }
+          : {}),
+      }
+    : undefined;
 
   let pageSettings: EditorPageSettings | undefined;
   if (pageSize || pageMargins || columns) {

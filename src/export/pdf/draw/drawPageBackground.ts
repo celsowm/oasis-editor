@@ -3,8 +3,60 @@ import type {
   EditorDocument,
   EditorDocumentDesign,
   EditorPageBorder,
+  EditorPageSettings,
 } from "@/core/model.js";
 import { registerPdfImageRun } from "@/export/pdf/images.js";
+import { pxToPt } from "../units.js";
+import { resolvePageBorderLines } from "@/core/geometry/pageBorderGeometry.js";
+
+export function drawPageBorder(
+  writer: OasisPdfWriter,
+  pageIndex: number,
+  width: number,
+  height: number,
+  pageBorder?: EditorPageBorder | null,
+  pageSettings?: EditorPageSettings,
+): void {
+  if (!pageBorder || !pageSettings) return;
+  const margins = pageSettings.margins;
+  const scaledSettings: EditorPageSettings = {
+    ...pageSettings,
+    width,
+    height,
+    margins: {
+      top: pxToPt(margins.top),
+      right: pxToPt(margins.right),
+      bottom: pxToPt(margins.bottom),
+      left: pxToPt(margins.left),
+      header: pxToPt(margins.header),
+      footer: pxToPt(margins.footer),
+      gutter: pxToPt(margins.gutter),
+    },
+  };
+  for (const line of resolvePageBorderLines(
+    pageBorder,
+    scaledSettings,
+    pageIndex,
+    width,
+    height,
+  )) {
+    const dashArray =
+      line.style === "dashed"
+        ? [6, 4]
+        : line.style === "dotted"
+          ? [1, 3]
+          : undefined;
+    writer.drawLine(pageIndex, {
+      x1: line.x1,
+      y1: line.y1,
+      x2: line.x2,
+      y2: line.y2,
+      stroke: line.color,
+      lineWidth: line.width,
+      ...(dashArray ? { dashArray } : {}),
+    });
+  }
+}
 
 export async function drawPageBackground(
   writer: OasisPdfWriter,
@@ -14,6 +66,7 @@ export async function drawPageBackground(
   design?: EditorDocumentDesign,
   pageBorder?: EditorPageBorder | null,
   document?: EditorDocument,
+  pageSettings?: EditorPageSettings,
 ): Promise<void> {
   writer.drawRect(pageIndex, {
     x: 0,
@@ -59,35 +112,8 @@ export async function drawPageBackground(
       }
     }
   }
-  if (pageBorder) {
-    const d = pageBorder.distance ?? 12;
-    const dashArray =
-      pageBorder.style === "dashed"
-        ? [6, 4]
-        : pageBorder.style === "dotted"
-          ? [1, 3]
-          : undefined;
-    writer.drawRect(pageIndex, {
-      x: d,
-      y: d,
-      width: width - 2 * d,
-      height: height - 2 * d,
-      fill: undefined,
-      stroke: pageBorder.color,
-      lineWidth: pageBorder.width,
-      ...(dashArray ? { dashArray } : {}),
-    });
-    if (pageBorder.style === "double") {
-      const inner = d + pageBorder.width * 2;
-      writer.drawRect(pageIndex, {
-        x: inner,
-        y: inner,
-        width: width - 2 * inner,
-        height: height - 2 * inner,
-        stroke: pageBorder.color,
-        lineWidth: pageBorder.width,
-      });
-    }
+  if (pageBorder && pageBorder.zOrder !== "front") {
+    drawPageBorder(writer, pageIndex, width, height, pageBorder, pageSettings);
   }
   const watermark = design?.watermark;
   if (watermark?.kind === "text" && watermark.text) {
