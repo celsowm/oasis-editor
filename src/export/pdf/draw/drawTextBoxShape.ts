@@ -33,6 +33,7 @@ import { addDrawingLinkAnnotation } from "./drawingLinkAnnotation.js";
 import { buildShadingPatternPrimitives } from "@/core/shadingPattern.js";
 import { registerPdfImageRun } from "@/export/pdf/images.js";
 import type { EditorImageRunData } from "@/core/model.js";
+import { resolveArrowheadGeometry } from "@/core/geometry/arrowheadGeometry.js";
 
 interface TextBoxPaintContext {
   document: EditorDocument;
@@ -276,6 +277,48 @@ async function drawShapeGeometry(
   const borderColor = textBox.shape?.borderColor;
   const borderWidthPt =
     textBox.shape?.borderWidthPt ?? (borderColor ? 0.75 : 0);
+  const paintArrowheads = (
+    segments: OasisPdfPathSegment[],
+    lineWidthPt: number,
+  ): void => {
+    if (
+      !borderColor ||
+      lineWidthPt <= 0 ||
+      (!textBox.shape?.headEnd && !textBox.shape?.tailEnd)
+    )
+      return;
+    const arrows = resolveArrowheadGeometry(
+      segments,
+      textBox.shape?.headEnd,
+      textBox.shape?.tailEnd,
+      lineWidthPt,
+    );
+    for (const polygon of arrows.filled) {
+      if (polygon.length < 3) continue;
+      writer.drawPath(pageIndex, {
+        segments: [
+          { type: "move", x: polygon[0]!.x, y: polygon[0]!.y },
+          ...polygon.slice(1).map((point) => ({
+            type: "line" as const,
+            x: point.x,
+            y: point.y,
+          })),
+          { type: "close" as const },
+        ],
+        fill: borderColor,
+      });
+    }
+    for (const [start, end] of arrows.strokes) {
+      writer.drawLine(pageIndex, {
+        x1: start.x,
+        y1: start.y,
+        x2: end.x,
+        y2: end.y,
+        stroke: borderColor,
+        lineWidth: lineWidthPt,
+      });
+    }
+  };
   const dashArray = resolveOutlineDashPatternPt({
     dash: textBox.shape?.borderDash,
     customDash: textBox.shape?.borderCustomDash,
@@ -353,6 +396,7 @@ async function drawShapeGeometry(
               (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
             ...(dashArray.length > 0 ? { dashArray } : {}),
           });
+          paintArrowheads(segments, borderWidthPt);
         }
       }
       return;
@@ -370,12 +414,14 @@ async function drawShapeGeometry(
           (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
         ...(dashArray.length > 0 ? { dashArray } : {}),
       });
+      paintArrowheads(presetSegmentsAt(), borderWidthPt);
       return;
     }
     await paintFill(presetSegmentsAt());
     if (borderColor && borderWidthPt > 0) {
+      const segments = presetSegmentsAt();
       writer.drawPath(pageIndex, {
-        segments: presetSegmentsAt(),
+        segments,
         stroke: borderColor,
         lineWidth: borderWidthPt,
         lineCap: textBox.shape?.borderCap,
@@ -385,6 +431,7 @@ async function drawShapeGeometry(
           (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
         ...(dashArray.length > 0 ? { dashArray } : {}),
       });
+      paintArrowheads(segments, borderWidthPt);
     }
   });
 }

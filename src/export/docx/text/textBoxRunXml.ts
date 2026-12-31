@@ -243,12 +243,23 @@ function buildTextBoxGraphicXml(
     shape?.borderJoin !== undefined ||
     shape?.borderMiterLimit !== undefined ||
     shape?.borderDash !== undefined ||
+    shape?.headEnd !== undefined ||
+    shape?.tailEnd !== undefined ||
     (shape?.borderCustomDash?.length ?? 0) > 0;
   let lnXml = "";
   if (hasOutline) {
     const colorXml = shape?.borderColor
       ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.borderColor.replace(/^#/, ""))}"/></a:solidFill>`
       : "";
+    const arrowXml = (
+      tag: "headEnd" | "tailEnd",
+      arrow: NonNullable<typeof shape>["headEnd"],
+    ): string =>
+      arrow
+        ? `<a:${tag} type="${escapeXml(arrow.type)}"${
+            arrow.width ? ` w="${escapeXml(arrow.width)}"` : ""
+          }${arrow.length ? ` len="${escapeXml(arrow.length)}"` : ""}/>`
+        : "";
     lnXml = buildOutlineLineXml({
       widthPt: shape?.borderWidthPt,
       fillXml: colorXml,
@@ -260,7 +271,10 @@ function buildTextBoxGraphicXml(
         dash: shape?.borderDash,
         customDash: shape?.borderCustomDash,
       },
-    });
+    }).replace(
+      "</a:ln>",
+      `${arrowXml("headEnd", shape?.headEnd)}${arrowXml("tailEnd", shape?.tailEnd)}</a:ln>`,
+    );
   }
 
   const effectsXml = serializeShapeEffectsXml(shape?.effects);
@@ -304,9 +318,19 @@ function buildTextBoxGraphicXml(
   const innerXml = hasTextBoxContent
     ? serializeBlocksXml(textBox.blocks, context, styles)
     : "";
-  const cNvSpPrXml = hasTextBoxContent
-    ? '<wps:cNvSpPr txBox="1"><a:spLocks noChangeArrowheads="1"/></wps:cNvSpPr>'
-    : "<wps:cNvSpPr/>";
+  const cNvSpPrXml = shape?.connector
+    ? `<wps:cNvCnPr>${
+        shape.connector.start
+          ? `<a:stCxn id="${escapeXml(shape.connector.start.shapeId)}" idx="${Math.max(0, Math.trunc(shape.connector.start.siteIndex))}"/>`
+          : ""
+      }${
+        shape.connector.end
+          ? `<a:endCxn id="${escapeXml(shape.connector.end.shapeId)}" idx="${Math.max(0, Math.trunc(shape.connector.end.siteIndex))}"/>`
+          : ""
+      }</wps:cNvCnPr>`
+    : hasTextBoxContent
+      ? '<wps:cNvSpPr txBox="1"><a:spLocks noChangeArrowheads="1"/></wps:cNvSpPr>'
+      : "<wps:cNvSpPr/>";
   const txbxXml = hasTextBoxContent
     ? `<wps:txbx><w:txbxContent>${innerXml}</w:txbxContent></wps:txbx>`
     : "";

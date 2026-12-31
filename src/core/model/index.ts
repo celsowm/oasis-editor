@@ -95,6 +95,8 @@ export type {
   EditorOpaqueRunData,
   EditorTextRun,
   EditorTextBoxShape,
+  EditorLineArrowhead,
+  EditorConnectorEndpoint,
   EditorShapeFill,
   EditorShapeEffects,
   EditorShapeOuterShadow,

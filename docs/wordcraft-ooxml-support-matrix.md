@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 22 | 4 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 23 | 3 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 274 | 6 | 27 | 1 | 0 | **308** |
+| **Total** | 275 | 5 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -381,7 +381,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Shape style references | `wps:style`, `a:fillRef`, `a:lnRef` and `a:fontRef` | Yes | Imports `wps:style` fillRef, lnRef, effectRef and fontRef references, resolves them against theme fill, line, effect and font schemes (including `phClr` overrides), applies text defaults from fontRef, and preserves the original style reference XML for round-trip. |
 | Shape fills | Solid, gradient, picture and pattern fills | Yes | Imports, exports, round-trips and renders solid, gradient, pattern and picture fills on shapes, including gradient stops/angles, pattern presets with foreground/background colors, and embedded or linked picture fills with tile and fill-rect options across canvas and PDF. |
 | Shape outlines | `a:ln`, width, joins, caps and dash patterns | Yes | Imports, exports and renders outline color, width, caps, joins, miter limits and preset or custom dash patterns for shapes and picture borders in canvas and PDF. |
-| Arrowheads and connectors | `a:headEnd`, `a:tailEnd`, `a:stCxn` and `a:endCxn` | Partial | Supports selected line and arrow styles. Connection points and routing are incomplete. |
+| Arrowheads and connectors | `a:headEnd`, `a:tailEnd`, `a:stCxn` and `a:endCxn` | Yes | Imports, exports and renders `a:headEnd`/`a:tailEnd` arrowhead styles and sizes on line and connector shapes across canvas and PDF, preserves `a:stCxn`/`a:endCxn` connection references in `wps:cNvCnPr`, and renders straight, bent and curved connector preset routing. |
 | Drawing effects | `a:effectLst`, outer shadow, glow and soft edges | Yes | Imports, exports, and renders `a:effectLst` outer shadow, glow and soft edge on shapes and text boxes with theme or RGB colors and alpha consistently in canvas and PDF. |
 | Modern text effects | `w14:textFill`, textOutline, shadow, glow and reflection | Yes | Imports, exports, and renders `w14:textFill`, `w14:textOutline`, shadow, glow and reflection across canvas and PDF, including solid/gradient fills, outline fills, per-effect alpha and color transforms. |
 | Text-effect colors | `w14:solidFill`, `w14:gradFill`, alpha and luminance transforms | Yes | Resolves `w14:solidFill`/`w14:gradFill` colors with alpha, tint, shade, luminance, saturation, hue, complement, invert, grayscale, gamma and RGB channel transforms, renders the resolved colors and opacity in canvas and PDF, and round-trips the original color plus transform list. |

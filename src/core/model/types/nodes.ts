@@ -100,6 +100,24 @@ export interface EditorShapeFreeform {
  * Geometry/appearance of a text box shape (`wps:spPr`). All values are
  * optional; an unset field means "inherit Word's default / leave as-is".
  */
+export interface EditorLineArrowhead {
+  type:
+    | "none"
+    | "triangle"
+    | "stealth"
+    | "diamond"
+    | "oval"
+    | "arrow"
+    | "openArrow";
+  width?: "sm" | "med" | "lg";
+  length?: "sm" | "med" | "lg";
+}
+
+export interface EditorConnectorEndpoint {
+  shapeId: string;
+  siteIndex: number;
+}
+
 export type EditorShapeFill =
   | {
       type: "gradient";
@@ -131,6 +149,15 @@ export interface EditorTextBoxShape {
   adjustments?: Record<string, number>;
   /** Original `wps:style` reference element preserved for round-trip. */
   styleXml?: string;
+  /** Line/connector start arrowhead (`a:ln/a:headEnd`). */
+  headEnd?: EditorLineArrowhead;
+  /** Line/connector end arrowhead (`a:ln/a:tailEnd`). */
+  tailEnd?: EditorLineArrowhead;
+  /** Connector attachment references (`wps:cNvCnPr`). */
+  connector?: {
+    start?: EditorConnectorEndpoint;
+    end?: EditorConnectorEndpoint;
+  };
   /** Solid fill color (`a:solidFill/a:srgbClr`) as `#RRGGBB`. */
   fill?: string;
   /** Outline color (`a:ln/a:solidFill/a:srgbClr`) as `#RRGGBB`. */

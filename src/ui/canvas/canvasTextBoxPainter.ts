@@ -10,6 +10,8 @@ import { PX_PER_POINT } from "@/core/units.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import { buildPresetPath } from "./presetGeometry.js";
+import { getPresetPathSegments } from "@/layoutProjection/presetGeometry.js";
+import { resolveArrowheadGeometry } from "@/core/geometry/arrowheadGeometry.js";
 import { freeformPathSegments } from "@/core/geometry/freeformGeometry.js";
 import { hexToRgba } from "./paragraph/canvasTextEffects.js";
 import {
@@ -218,8 +220,9 @@ export function drawTextBoxShape(
     : presetPath;
   const strokeShape = (): void => {
     if (!borderColor || borderWidth <= 0 || !strokePath) return;
+    const strokeWidth = Math.max(1, borderWidth * PX_PER_POINT);
     ctx.strokeStyle = borderColor;
-    ctx.lineWidth = Math.max(1, borderWidth * PX_PER_POINT);
+    ctx.lineWidth = strokeWidth;
     applyCanvasOutlineStyle(
       ctx,
       {
@@ -232,6 +235,41 @@ export function drawTextBoxShape(
       borderWidth,
     );
     ctx.stroke(strokePath);
+    if (shape?.headEnd || shape?.tailEnd) {
+      const arrowSegments = freeform
+        ? freeformPathSegments(freeform, x, y, width, height)
+        : getPresetPathSegments(shape?.preset, x, y, width, height);
+      const arrows = resolveArrowheadGeometry(
+        arrowSegments,
+        shape.headEnd,
+        shape.tailEnd,
+        strokeWidth,
+      );
+      ctx.save();
+      ctx.fillStyle = borderColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = strokeWidth;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const polygon of arrows.filled) {
+        ctx.beginPath();
+        for (const [index, point] of polygon.entries()) {
+          if (index === 0) ctx.moveTo(point.x, point.y);
+          else ctx.lineTo(point.x, point.y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (arrows.strokes.length > 0) {
+        ctx.beginPath();
+        for (const [start, end] of arrows.strokes) {
+          ctx.moveTo(start.x, start.y);
+          ctx.lineTo(end.x, end.y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   };
 
   ctx.save();

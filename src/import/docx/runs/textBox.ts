@@ -265,6 +265,61 @@ function parseShapeTile(
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
+const ARROWHEAD_TYPES = new Set([
+  "none",
+  "triangle",
+  "stealth",
+  "diamond",
+  "oval",
+  "arrow",
+  "openArrow",
+]);
+
+function parseArrowhead(
+  element: XmlElement,
+): NonNullable<EditorTextBoxShape["headEnd"]> | undefined {
+  const type = element.getAttribute("type")?.trim();
+  if (!type || !ARROWHEAD_TYPES.has(type)) return undefined;
+  const width = element.getAttribute("w")?.trim();
+  const length = element.getAttribute("len")?.trim();
+  return {
+    type: type as NonNullable<EditorTextBoxShape["headEnd"]>["type"],
+    ...(width === "sm" || width === "med" || width === "lg" ? { width } : {}),
+    ...(length === "sm" || length === "med" || length === "lg"
+      ? { length }
+      : {}),
+  };
+}
+
+function parseConnectorRefs(wsp: XmlElement, shape: EditorTextBoxShape): void {
+  let cNvCnPr: XmlElement | undefined;
+  for (let index = 0; index < wsp.childNodes.length; index += 1) {
+    const node = wsp.childNodes[index];
+    if (
+      node?.nodeType === node.ELEMENT_NODE &&
+      (node as XmlElement).localName === "cNvCnPr"
+    ) {
+      cNvCnPr = node as XmlElement;
+      break;
+    }
+  }
+  if (!cNvCnPr) return;
+  const connector: NonNullable<EditorTextBoxShape["connector"]> = {};
+  for (let index = 0; index < cNvCnPr.childNodes.length; index += 1) {
+    const node = cNvCnPr.childNodes[index];
+    if (node?.nodeType !== node.ELEMENT_NODE) continue;
+    const el = node as XmlElement;
+    if (el.localName !== "stCxn" && el.localName !== "endCxn") continue;
+    const id = el.getAttribute("id")?.trim();
+    const idx = parseOptionalInt(el.getAttribute("idx"));
+    if (!id || idx === undefined || idx < 0) continue;
+    const endpoint = { shapeId: id, siteIndex: idx };
+    if (el.localName === "stCxn") connector.start = endpoint;
+    else connector.end = endpoint;
+  }
+  shape.connector = connector;
+}
+
 function parseTextBoxShape(
   wsp: XmlElement,
   theme: DocxImportTheme | undefined,
@@ -345,6 +400,16 @@ function parseTextBoxShape(
       if (lineStyle.customDash) {
         shape.borderCustomDash = lineStyle.customDash;
       }
+      const headEnd = shapeDrawingChild(el, "headEnd");
+      if (headEnd) {
+        const arrow = parseArrowhead(headEnd);
+        if (arrow) shape.headEnd = arrow;
+      }
+      const tailEnd = shapeDrawingChild(el, "tailEnd");
+      if (tailEnd) {
+        const arrow = parseArrowhead(tailEnd);
+        if (arrow) shape.tailEnd = arrow;
+      }
     } else if (el.localName === "effectLst") {
       const effects = parseShapeEffects(el, theme?.colors);
       if (effects) shape.effects = effects;
@@ -354,6 +419,7 @@ function parseTextBoxShape(
     }
   }
   parseShapeStyleRefs(wsp, shape, theme);
+  parseConnectorRefs(wsp, shape);
   return Object.keys(shape).length > 0 ? shape : undefined;
 }
 
