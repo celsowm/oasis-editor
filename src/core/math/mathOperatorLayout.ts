@@ -178,7 +178,11 @@ export function naryLayout(
       ? layoutChildren(node.superscript, childOptions)
       : undefined;
   const inner = layoutChildren(node.children, options);
-  const side = node.limitLocation === "subSup" || node.grow === false;
+  const defaultSide = /[∫∬∭∮∯∰]/u.test(operator);
+  const side =
+    node.limitLocation === "subSup" ||
+    (node.limitLocation === undefined && defaultSide) ||
+    node.grow === false;
   const gap = fontSize * constants.naryLimitGap;
 
   if (side) {

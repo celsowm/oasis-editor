@@ -68,18 +68,38 @@ function layoutNode(
       const variant =
         node.kind === "text" ? variantForStyle(node.style) : "normal";
       const text = applyMathVariant(rawText, variant);
-      return box(advance(text, options), fontSize, fontSize * 0.8, [
-        glyph(
-          text,
-          0,
-          0,
-          fontSize,
-          node.kind === "text" ? node.style : undefined,
-        ),
-      ]);
+      const runSize =
+        node.kind === "text" && node.style?.fontSize
+          ? node.style.fontSize
+          : fontSize;
+      return box(
+        advance(text, { ...options, fontSize: runSize }),
+        runSize,
+        runSize * 0.8,
+        [
+          glyph(
+            text,
+            0,
+            0,
+            runSize,
+            node.kind === "text" ? node.style : undefined,
+          ),
+        ],
+      );
     }
     case "group":
       return layoutMathNodes(node.children, options);
+    case "function": {
+      const name = layoutMathNodes(node.name, options);
+      const argument = layoutMathNodes(node.argument, options);
+      const gap = fontSize * 0.12;
+      const height = Math.max(name.height, argument.height, fontSize);
+      const ascent = Math.max(name.ascent, argument.ascent, fontSize * 0.8);
+      return box(name.width + gap + argument.width, height, ascent, [
+        ...place(name, 0, 0),
+        ...place(argument, name.width + gap, 0),
+      ]);
+    }
     case "box":
       return boxLayout(layoutMathNodes, node, options, constants);
     case "fraction":
@@ -106,6 +126,8 @@ function layoutNode(
         node.columnGap ?? fontSize * constants.columnGap,
         node.rowGap ?? fontSize * constants.stackGap,
         node.alignment ?? "center",
+        node.columnJustifications,
+        node.baseJustification,
       );
     case "equationArray":
       return equationArrayLayout(layoutMathNodes, node, options, constants);
@@ -116,6 +138,21 @@ export function layoutMathExpression(
   expression: EditorMathExpression,
   options: MathLayoutOptions,
 ): MathLayoutBox {
+  if (expression.equations && expression.equations.length > 1) {
+    const rows = expression.equations.map((equation) =>
+      layoutMathNodes(equation, options),
+    );
+    const gap = options.fontSize * 0.25;
+    const width = Math.max(...rows.map((row) => row.width), 0);
+    let y = 0;
+    const ops: MathLayoutOp[] = [];
+    for (const row of rows) {
+      ops.push(...place(row, 0, y));
+      y += row.height + gap;
+    }
+    const height = Math.max(0, y - gap);
+    return box(width, height, height / 2, ops);
+  }
   return layoutMathNodes(expression.children, options);
 }
 

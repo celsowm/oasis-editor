@@ -3,7 +3,7 @@ import type {
   EditorMathNode,
   EditorMathStyle,
 } from "@/core/model.js";
-import { escapeXml } from "@/export/docx/xmlUtils.js";
+import { escapeXml, toHalfPoints } from "@/export/docx/xmlUtils.js";
 
 /**
  * ECMA-376 §22.1 / shared-math.xsd child order is significant. Properties
@@ -60,12 +60,34 @@ function serializeRun(node: Extract<EditorMathNode, { kind: "text" }>): string {
   const scriptStyle = style?.script
     ? namedValue("scr", SCRIPT_VALUES[style.script])
     : namedValue("sty", sty);
+  const breakXml = style?.breakBefore
+    ? `<m:brk${style.alignAt !== undefined ? ` m:val="${style.alignAt}"` : ""}/>`
+    : style?.alignAt !== undefined
+      ? "<m:aln/>"
+      : "";
   const rPr = props(
     "rPr",
-    `${style?.normalText ? "<m:nor/>" : ""}${scriptStyle}`,
+    `${style?.literal ? "<m:lit/>" : ""}${style?.normalText ? "<m:nor/>" : ""}${scriptStyle}${breakXml}`,
     node.unknownPr,
   );
-  return `<m:r>${rPr}<m:t xml:space="preserve">${escapeXml(node.value)}</m:t></m:r>`;
+  const wordParts: string[] = [];
+  if (style?.fontFamily) {
+    wordParts.push(
+      `<w:rFonts w:ascii="${escapeXml(style.fontFamily)}" w:hAnsi="${escapeXml(style.fontFamily)}"/>`,
+    );
+  }
+  if (style?.fontSize !== undefined && Number.isFinite(style.fontSize)) {
+    const halfPoints = toHalfPoints(style.fontSize);
+    if (halfPoints !== null)
+      wordParts.push(`<w:sz w:val="${Math.max(2, halfPoints)}"/>`);
+  }
+  if (style?.color) {
+    wordParts.push(
+      `<w:color w:val="${escapeXml(style.color.replace(/^#/, "").toUpperCase())}"/>`,
+    );
+  }
+  const wordPr = wordParts.length ? `<w:rPr>${wordParts.join("")}</w:rPr>` : "";
+  return `<m:r>${rPr}${wordPr}<m:t xml:space="preserve">${escapeXml(node.value)}</m:t></m:r>`;
 }
 
 function scriptTag(
@@ -137,8 +159,24 @@ function serializeNode(node: EditorMathNode): string {
         ? `<m:limLow><m:e>${content(node.base)}</m:e><m:lim>${content(node.limit)}</m:lim></m:limLow>`
         : `<m:limUpp><m:e>${content(node.base)}</m:e><m:lim>${content(node.limit)}</m:lim></m:limUpp>`;
     case "matrix": {
-      // CT_MPr has no m:jc; matrix justification is model-only metadata.
-      return `<m:m>${props("mPr", "", node.unknownPr)}${node.rows.map((row) => `<m:mr>${row.map((cell) => `<m:e>${content(cell)}</m:e>`).join("")}</m:mr>`).join("")}</m:m>`;
+      // CT_MPr has no m:jc; matrix justification is carried by m:mcs.
+      let mcsXml = "";
+      if (node.columnJustifications?.length) {
+        const groups: Array<{ count: number; jc: string }> = [];
+        for (const jc of node.columnJustifications) {
+          const last = groups.at(-1);
+          if (last && last.jc === jc) last.count += 1;
+          else groups.push({ count: 1, jc });
+        }
+        mcsXml = `<m:mcs>${groups
+          .map(
+            (group) =>
+              `<m:mc><m:mcPr><m:count m:val="${group.count}"/><m:mcJc m:val="${group.jc}"/></m:mcPr></m:mc>`,
+          )
+          .join("")}</m:mcs>`;
+      }
+      const mPrInner = `${namedValue("baseJc", node.baseJustification)}${onOff("plcHide", node.hidePlaceholders)}${namedValue("rSpRule", node.rowSpacingRule)}${namedValue("cGpRule", node.columnGapRule)}${namedValue("rSp", node.rowGap)}${namedValue("cSp", node.columnGap)}${mcsXml}`;
+      return `<m:m>${props("mPr", mPrInner, node.unknownPr)}${node.rows.map((row) => `<m:mr>${row.map((cell) => `<m:e>${content(cell)}</m:e>`).join("")}</m:mr>`).join("")}</m:m>`;
     }
     case "equationArray": {
       const rowXml = node.rows
@@ -153,12 +191,17 @@ function serializeNode(node: EditorMathNode): string {
           });
           if (node.numbered && rowIndex === node.rows.length - 1) {
             parts.push(`<m:r><m:t xml:space="preserve">#</m:t></m:r>`);
+            if (node.equationNumber) {
+              parts.push(
+                `<m:r><m:t xml:space="preserve">${escapeXml(node.equationNumber)}</m:t></m:r>`,
+              );
+            }
           }
           return `<m:e>${parts.join("")}</m:e>`;
         })
         .join("");
       // CT_EqArrPr: baseJc, maxDist (on/off), objDist, rSpRule, rSp, ctrlPr.
-      const eqArrPr = `${onOff("maxDist", node.justify)}${node.maxDistance !== undefined ? namedValue("rSp", node.maxDistance) : ""}`;
+      const eqArrPr = `${namedValue("baseJc", node.baseJustification)}${onOff("maxDist", node.justify)}${namedValue("objDist", node.objectDistance)}${namedValue("rSpRule", node.maxDistanceRule)}${node.maxDistance !== undefined ? namedValue("rSp", node.maxDistance) : ""}`;
       return `<m:eqArr>${props("eqArrPr", eqArrPr, node.unknownPr)}${rowXml}</m:eqArr>`;
     }
     case "box": {
@@ -172,6 +215,8 @@ function serializeNode(node: EditorMathNode): string {
       }
       return `<m:box><m:e>${content(node.children)}</m:e></m:box>`;
     }
+    case "function":
+      return `<m:func>${props("funcPr", "", node.unknownPr)}<m:fName>${content(node.name)}</m:fName><m:e>${content(node.argument)}</m:e></m:func>`;
     case "group":
       return content(node.children);
     case "raw":
@@ -180,16 +225,22 @@ function serializeNode(node: EditorMathNode): string {
 }
 
 const MATH_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 export function serializeMathExpression(
   expression: EditorMathExpression,
 ): string {
   // A freshly generated document.xml may not declare the math namespace; the
   // element carries its own declaration so canonical export stays parseable.
-  const math = `<m:oMath xmlns:m="${MATH_NS}">${content(expression.children)}</m:oMath>`;
-  if (!expression.display) return math;
+  const mathXml = (nodes: EditorMathNode[]): string =>
+    `<m:oMath xmlns:m="${MATH_NS}" xmlns:w="${WORD_NS}">${content(nodes)}</m:oMath>`;
+  if (!expression.display) return mathXml(expression.children);
   const paraPr = expression.displayAlignment
     ? `<m:oMathParaPr><m:jc${attr("val", expression.displayAlignment)}/></m:oMathParaPr>`
     : "";
-  return `<m:oMathPara>${paraPr}${math}</m:oMathPara>`;
+  const equations =
+    expression.equations && expression.equations.length > 0
+      ? expression.equations
+      : [expression.children];
+  return `<m:oMathPara xmlns:m="${MATH_NS}" xmlns:w="${WORD_NS}">${paraPr}${equations.map(mathXml).join("")}</m:oMathPara>`;
 }

@@ -113,7 +113,16 @@ export function delimiterLayout(
   const begin = node.begin ?? "(";
   const end = node.end ?? ")";
   const grow = node.grow !== false;
-  const targetHeight = contentHeight + fontSize * constants.delimiterGap * 2;
+  const naturalHeight = contentHeight + fontSize * constants.delimiterGap * 2;
+  const targetHeight = Math.max(
+    node.minSize && node.minSize > 0 ? node.minSize : 0,
+    Math.min(
+      node.maxSize && node.maxSize > 0
+        ? node.maxSize
+        : Number.POSITIVE_INFINITY,
+      naturalHeight,
+    ),
+  );
   const ascent = contentAscent + fontSize * constants.delimiterGap;
   const left = grow
     ? delimiterGlyph(begin, targetHeight, ascent, options, constants)

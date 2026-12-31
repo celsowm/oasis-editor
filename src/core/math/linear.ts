@@ -212,6 +212,8 @@ export function serializeLinearMathNodes(nodes: EditorMathNode[]): string {
           return node.position === "bottom"
             ? `\\underline{${serializeLinearMathNodes(node.children)}}`
             : `\\bar{${serializeLinearMathNodes(node.children)}}`;
+        case "function":
+          return `${serializeLinearMathNodes(node.name)}(${serializeLinearMathNodes(node.argument)})`;
         case "box":
         case "group":
           return serializeLinearMathNodes(node.children);

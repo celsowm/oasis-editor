@@ -46,10 +46,21 @@ export function drawMathExpressionToPdf(options: DrawMathOptions): void {
         y: pxToPt(baselineY - op.baseline),
         text: op.text,
         fontSize: pxToPt(op.fontSize),
-        color,
+        color: op.style?.color ?? color,
         bold: op.style?.bold,
         italic: op.style?.italic,
         fontResourceName: face.writerResourceName,
+      });
+      continue;
+    }
+    if (op.kind === "line") {
+      writer.drawLine(pageIndex, {
+        x1: pxToPt(x + op.x1),
+        y1: pxToPt(baselineY - op.y1),
+        x2: pxToPt(x + op.x2),
+        y2: pxToPt(baselineY - op.y2),
+        stroke: color,
+        lineWidth: pxToPt(op.thickness),
       });
       continue;
     }

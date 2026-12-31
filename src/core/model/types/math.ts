@@ -25,6 +25,7 @@ export type EditorMathNode =
   | EditorMathBar
   | EditorMathBox
   | EditorMathGroup
+  | EditorMathFunction
   | EditorMathRaw;
 
 export interface EditorMathText extends MathNodeBase {
@@ -109,8 +110,17 @@ export interface EditorMathMatrix extends MathNodeBase {
   rows: EditorMathNode[][][];
   rowGap?: number;
   columnGap?: number;
+  /** Legacy/model-only horizontal alignment; canonical OMML uses `m:mcs`. */
   alignment?: "left" | "center" | "right";
   justify?: boolean;
+  /** Per-column `m:mcs/m:mc/m:mcPr/m:mcJc` justifications. */
+  columnJustifications?: ("left" | "center" | "right")[];
+  /** `m:mPr/m:baseJc`. */
+  baseJustification?: "top" | "center" | "bottom";
+  hidePlaceholders?: boolean;
+  rowSpacingRule?: string;
+  columnSpacingRule?: string;
+  columnGapRule?: string;
 }
 
 /** `m:eqArr`: a vertical stack of equations with shared alignment. */
@@ -119,13 +129,20 @@ export interface EditorMathEquationArray extends MathNodeBase {
   rows: EditorMathNode[][];
   /** Node indices where `&` starts a new column in each row. */
   columnStarts?: number[][];
-  /** Per-column `m:jc`; rows without column splits are centred. */
+  /** Per-column justification metadata; rows without column splits are centred. */
   columnJustification?: ("left" | "center" | "right")[];
   numbered?: boolean;
+  /** Explicit equation number text following `#` (defaults to `(1)`). */
+  equationNumber?: string;
   alignment?: "left" | "center" | "right";
+  baseJustification?: "top" | "center" | "bottom";
   justify?: boolean;
   maxDistance?: number;
   minDistance?: number;
+  maxDistanceRule?: string;
+  objectDistance?: number;
+  columnGap?: number;
+  columnSpacing?: number;
 }
 
 /** `m:bar`: a rule above or below its base. */
@@ -165,6 +182,13 @@ export interface EditorMathGroup extends MathNodeBase {
   children: EditorMathNode[];
 }
 
+/** `m:func`: a function name applied to an argument. */
+export interface EditorMathFunction extends MathNodeBase {
+  kind: "function";
+  name: EditorMathNode[];
+  argument: EditorMathNode[];
+}
+
 /** Unknown OMML is retained so importing and re-exporting remains lossless. */
 export interface EditorMathRaw extends MathNodeBase {
   kind: "raw";
@@ -174,9 +198,17 @@ export interface EditorMathRaw extends MathNodeBase {
 
 export interface EditorMathStyle {
   fontFamily?: string;
+  fontSize?: number;
+  color?: string;
   bold?: boolean;
   italic?: boolean;
   normalText?: boolean;
+  /** `m:lit`: literal text without automatic math operator handling. */
+  literal?: boolean;
+  /** `m:brk`: manual line break before this run in a display equation. */
+  breakBefore?: boolean;
+  /** `m:aln`: alignment point for a manual break. */
+  alignAt?: number;
   script?:
     "roman" | "script" | "fraktur" | "doubleStruck" | "sansSerif" | "monospace";
 }
@@ -184,6 +216,8 @@ export interface EditorMathStyle {
 export interface EditorMathExpression {
   version: 1;
   children: EditorMathNode[];
+  /** Multiple `m:oMath` children of a display `m:oMathPara`. */
+  equations?: EditorMathNode[][];
   display?: boolean;
   /** `m:oMathParaPr/m:jc` for display equations. */
   displayAlignment?: "centerGroup" | "center" | "left" | "right";

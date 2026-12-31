@@ -7,6 +7,7 @@ import {
   type MathLayoutOptions,
   box,
   glyph,
+  line,
   place,
   rule,
 } from "./mathLayoutBox.js";
@@ -23,7 +24,7 @@ export function accentLayout(
   const accent = node.accent || "¯";
   const gap = fontSize * constants.accentGap;
   const thickness = Math.max(1, fontSize * constants.fractionBarThickness);
-  const below = node.position === "bottom";
+  const below = node.position === "bottom" || node.position === "bot";
   const isBar = ["¯", "‾", "—", "−", "‾", "overline"].includes(accent);
   const ops: MathLayoutOp[] = [...place(inner, 0, 0)];
   if (isBar) {
@@ -100,6 +101,15 @@ export function boxLayout(
     options.fontSize * constants.fractionBarThickness,
   );
   const ops: MathLayoutOp[] = hidden ? [] : place(inner, 0, 0);
+  if (node.hidden) {
+    const zeroWidth = node.phantomZero?.width === true;
+    const zeroAsc = node.phantomZero?.ascent === true;
+    const zeroDesc = node.phantomZero?.descent === true;
+    const descent = inner.height - inner.ascent;
+    const ascent = zeroAsc ? 0 : inner.ascent;
+    const nextDescent = zeroDesc ? 0 : descent;
+    return box(zeroWidth ? 0 : inner.width, ascent + nextDescent, ascent, ops);
+  }
   if (node.border) {
     const sides = node.borderSides;
     const top = sides?.top !== false;
@@ -123,6 +133,12 @@ export function boxLayout(
       const yMid = (yTop + yBottom) / 2;
       ops.push(rule(inner.width / 2, inner.width / 2, yTop, yMid - yTop));
       ops.push(rule(inner.width / 2, inner.width / 2, yMid, yBottom - yMid));
+    }
+    if (node.borderStrike.diagonalUp) {
+      ops.push(line(0, yBottom, inner.width, yTop, thickness));
+    }
+    if (node.borderStrike.diagonalDown) {
+      ops.push(line(0, yTop, inner.width, yBottom, thickness));
     }
   }
   return box(inner.width, inner.height, inner.ascent, ops);

@@ -159,6 +159,25 @@ export function composeMeasuredParagraphLines(
     paragraph.style,
     styles,
   );
+  const displayMath = paragraph.runs.filter(
+    (run): run is Extract<typeof run, { kind: "math" }> =>
+      run.kind === "math" && run.math.display === true,
+  );
+  if (
+    displayMath.length === 1 &&
+    paragraph.runs.every(
+      (run) =>
+        run.kind === "math" || (run.kind === "text" && run.text.trim() === ""),
+    )
+  ) {
+    const alignment = displayMath[0]!.math.displayAlignment ?? "centerGroup";
+    effectiveParagraphStyle.align =
+      alignment === "left"
+        ? "left"
+        : alignment === "right"
+          ? "right"
+          : "center";
+  }
   const hyphenation = effectiveParagraphStyle.suppressAutoHyphens
     ? undefined
     : options.hyphenation;

@@ -149,6 +149,11 @@ function childLists(
     case "box":
     case "group":
       return [{ suffix: ["children"], nodes: node.children }];
+    case "function":
+      return [
+        { suffix: ["name"], nodes: node.name },
+        { suffix: ["argument"], nodes: node.argument },
+      ];
     case "nary":
       return [
         ...(node.subscript
@@ -226,6 +231,8 @@ export function mathAccessibleLabel(node: EditorMathNode): string {
       return node.hidden
         ? "hidden space"
         : mathAccessibleText({ version: 1, children: node.children });
+    case "function":
+      return `function ${mathAccessibleText({ version: 1, children: node.name })} of ${mathAccessibleText({ version: 1, children: node.argument })}`;
     case "group":
       return mathAccessibleText({ version: 1, children: node.children });
   }

@@ -31,6 +31,8 @@ export function stackedGridLayout(
   columnGap: number,
   rowGap: number,
   alignment: "left" | "center" | "right",
+  columnAlignments?: readonly ("left" | "center" | "right")[],
+  baseAlignment?: "top" | "center" | "bottom",
 ): MathLayoutBox {
   const cells = rows.map((row) =>
     row.map((cell) => layoutChildren(cell, options)),
@@ -44,17 +46,23 @@ export function stackedGridLayout(
   const height =
     rowHeights.reduce((sum, value) => sum + value, 0) +
     rowGap * Math.max(0, rows.length - 1);
-  const ascent = height / 2;
+  const ascent =
+    baseAlignment === "top"
+      ? height
+      : baseAlignment === "bottom"
+        ? height * 0.2
+        : height / 2;
   const ops: MathLayoutOp[] = [];
   let rowTop = 0;
   cells.forEach((row, rowIndex) => {
     let columnLeft = 0;
     row.forEach((cell, columnIndex) => {
       const cellWidth = columnWidths[columnIndex] ?? 0;
+      const cellAlignment = columnAlignments?.[columnIndex] ?? alignment;
       const x =
-        alignment === "right"
+        cellAlignment === "right"
           ? columnLeft + cellWidth - cell.width
-          : alignment === "left"
+          : cellAlignment === "left"
             ? columnLeft
             : columnLeft + (cellWidth - cell.width) / 2;
       const baseline =
@@ -94,13 +102,13 @@ export function equationArrayLayout(
   );
   const multiColumn = cells.filter((row) => row.length > 1);
   const columns = Math.max(0, ...multiColumn.map((row) => row.length));
-  const columnGap = fontSize * constants.columnGap;
+  const columnGap = node.columnGap ?? fontSize * constants.columnGap;
   const columnWidths = measureColumns(multiColumn, columns);
   const gridWidth =
     columnWidths.reduce((sum, value) => sum + value, 0) +
     columnGap * Math.max(0, columns - 1);
   const numberFontSize = fontSize * constants.scriptScale;
-  const numberText = "(1)";
+  const numberText = node.equationNumber ?? "(1)";
   const numberWidth = node.numbered
     ? advance(numberText, { ...options, fontSize: numberFontSize })
     : 0;
@@ -116,7 +124,12 @@ export function equationArrayLayout(
   const height =
     rowHeights.reduce((sum, value) => sum + value, 0) +
     rowGap * Math.max(0, cells.length - 1);
-  const ascent = height / 2;
+  const ascent =
+    node.baseJustification === "top"
+      ? height
+      : node.baseJustification === "bottom"
+        ? height * 0.2
+        : height / 2;
   const ops: MathLayoutOp[] = [];
   let rowTop = 0;
   cells.forEach((row, rowIndex) => {

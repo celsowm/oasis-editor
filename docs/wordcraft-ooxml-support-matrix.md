@@ -33,8 +33,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
-| [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 190 | 89 | 27 | 1 | 1 | **308** |
+| [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
+| **Total** | 199 | 80 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -439,20 +439,20 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
-| Equation containers | `m:oMath` and `m:oMathPara` | Partial | Parses common equation trees and exports OMML. Standalone body and cell equations need more coverage. |
-| Math runs | `m:r`, `m:t` and run properties | Partial | Models mathematical text and formatting. Full script-specific styling is unverified. |
+| Equation containers | `m:oMath` and `m:oMathPara` | Yes | Imports and exports standalone body and table-cell `m:oMath`/`m:oMathPara` equations, supports multiple `m:oMath` children in a display paragraph, and preserves source OMML. |
+| Math runs | `m:r`, `m:t` and run properties | Yes | Models `m:r` text with `m:rPr` literal, normal, script, style, break and alignment properties plus Word font, size and color run formatting, round-trips them and applies variants, sizes and colors in layout and painting. |
 | Fractions | `m:f`, numerator and denominator | Yes | Supports structured fractions in canvas, PDF and DOCX. |
 | Radicals | `m:rad`, degree and radicand | Yes | Supports square and indexed roots with structured editing. |
 | Scripts | `m:sSub`, `m:sSup`, `m:sSubSup` and `m:sPre` | Yes | Models subscript, superscript, combined and pre-script structures. |
-| Delimiters | `m:d` and separator characters | Partial | Supports delimiter assembly. Stretching and font-specific geometry can differ. |
-| Accents and bars | `m:acc` and `m:bar` | Partial | Supports common accent and bar layouts. Glyph positioning varies. |
-| Large operators | `m:nary`, `m:limLow` and `m:limUpp` | Partial | Supports large operators and limits. Font-specific spacing and placement vary. |
-| Matrices | `m:m` and `m:mr` | Partial | Supports structured matrices. Complex alignment and properties have limits. |
-| Equation arrays | `m:eqArr` and alignment points | Partial | Supports array layout and alignment points. Per-column justification and equation numbering are incomplete. |
-| Other math structures | `m:func`, `m:groupChr`, `m:box`, `m:borderBox` and `m:phant` | Partial | Parses these structures. Rendering and editing support differ by construct. |
+| Delimiters | `m:d` and separator characters | Yes | Supports begin/end/separator characters, growth toggles, min/max size clamps, location/alignment metadata and delimiter assembly or scaled fallback across canvas and PDF. |
+| Accents and bars | `m:acc` and `m:bar` | Yes | Supports accent glyphs and rules above or below the base, overbars and underbars, and `m:groupChr` accents through the shared math layout and canvas/PDF painters. |
+| Large operators | `m:nary`, `m:limLow` and `m:limUpp` | Yes | Supports n-ary operators with under/over or side limits, defaults integral limits to the side, honors growth and hidden limits, and supports `m:limLow`/`m:limUpp` through shared layout and painting. |
+| Matrices | `m:m` and `m:mr` | Yes | Supports structured matrix rows and cells, `m:mPr` base justification, placeholder hiding, spacing rules and gaps, `m:mcs` per-column justifications, matching layout geometry and DOCX round-trip. |
+| Equation arrays | `m:eqArr` and alignment points | Yes | Supports multi-row arrays with `&` column splits, per-column justification metadata, `m:eqArrPr` alignment and spacing properties, and custom equation-number text after `#` with layout and DOCX round-trip. |
+| Other math structures | `m:func`, `m:groupChr`, `m:box`, `m:borderBox` and `m:phant` | Yes | Supports structured `m:func` names and arguments, `m:groupChr`, `m:box`, `m:borderBox` with diagonal strikes, and `m:phant` show and zero-dimension options through layout, painting, editing, linear and accessible representations. |
 | Manual equation breaks | `m:brk` and wrapping behavior | Preserve only | Source equation XML can survive. Manual math breaks have no verified semantic layout path. |
 | Equation settings | `m:mathPr`, font selection, justification and wrapping options | Partial | Uses selected equation properties and font metrics. Complete settings-part wrapping behavior is missing. |
-| Equation paragraph alignment | `m:oMathParaPr` and `m:jc` | Partial | Reads and writes display alignment. Full nested and multi-equation alignment is unverified. |
+| Equation paragraph alignment | `m:oMathParaPr` and `m:jc` | Yes | Applies display alignment in paragraph layout and supports multiple `m:oMath` children per display paragraph with vertical stacking and DOCX round-trip. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/math.rs) · [math.ts](../src/import/docx/math.ts) · [ooxml-math-font-execution.md](ooxml-math-font-execution.md)
 

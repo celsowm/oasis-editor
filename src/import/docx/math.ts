@@ -1,8 +1,10 @@
 import { XMLSerializer, type Element as XmlElement } from "@xmldom/xmldom";
 import type { EditorMathExpression, EditorMathNode } from "@/core/model.js";
+import { halfPointsToPx, normalizeImportedHexColor } from "./units.js";
 
 export const MATH_NS =
   "http://schemas.openxmlformats.org/officeDocument/2006/math";
+const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 const serializer = new XMLSerializer();
 
@@ -86,24 +88,17 @@ function parseEquationRows(element: XmlElement): {
   rows: EditorMathNode[][];
   columnStarts: number[][];
   numbered: boolean;
+  equationNumber?: string;
 } {
   let numbered = false;
+  let equationNumber: string | undefined;
   const rows: EditorMathNode[][] = [];
   const columnStarts: number[][] = [];
   for (const row of children(element, "e")) {
     const nodes: EditorMathNode[] = [];
     const starts: number[] = [];
-    for (const node of children(row)) {
-      const text =
-        node.localName === "r" ? (child(node, "t")?.textContent ?? "") : "";
-      if (!text.includes("&") && text.trim() !== "#") {
-        nodes.push(parseNode(node));
-        continue;
-      }
-      if (text.trim() === "#") {
-        numbered = true;
-        continue;
-      }
+    let afterHash = false;
+    const appendText = (text: string): void => {
       for (const char of text) {
         if (char === "&") {
           starts.push(nodes.length);
@@ -113,11 +108,57 @@ function parseEquationRows(element: XmlElement): {
           else nodes.push({ kind: "text", value: char });
         }
       }
+    };
+    for (const node of children(row)) {
+      if (node.localName === "r") {
+        const text = child(node, "t")?.textContent ?? "";
+        if (afterHash) {
+          equationNumber = (equationNumber ?? "") + text;
+          continue;
+        }
+        const hashIndex = text.indexOf("#");
+        if (hashIndex >= 0) {
+          numbered = true;
+          appendText(text.slice(0, hashIndex));
+          const after = text.slice(hashIndex + 1);
+          if (after) equationNumber = (equationNumber ?? "") + after;
+          afterHash = true;
+          continue;
+        }
+        if (text.includes("&")) {
+          appendText(text);
+          continue;
+        }
+      }
+      nodes.push(parseNode(node));
     }
     rows.push(nodes);
     columnStarts.push(starts);
   }
-  return { rows, columnStarts, numbered };
+  return {
+    rows,
+    columnStarts,
+    numbered,
+    ...(equationNumber !== undefined && equationNumber.length > 0
+      ? { equationNumber }
+      : {}),
+  };
+}
+
+function wordRunProperty(
+  element: XmlElement,
+  localName: string,
+): XmlElement | undefined {
+  for (let index = 0; index < element.childNodes.length; index += 1) {
+    const node = element.childNodes[index];
+    if (
+      node?.nodeType === node.ELEMENT_NODE &&
+      (node as XmlElement).namespaceURI === WORD_NS &&
+      (node as XmlElement).localName === localName
+    )
+      return node as XmlElement;
+  }
+  return undefined;
 }
 
 function parseRun(element: XmlElement): EditorMathNode {
@@ -131,21 +172,67 @@ function parseRun(element: XmlElement): EditorMathNode {
       : rawScript === "sans-serif"
         ? "sansSerif"
         : rawScript;
-  const style = rPr
-    ? {
-        ...(scr
-          ? {
-              script: scr as NonNullable<
-                Extract<EditorMathNode, { kind: "text" }>["style"]
-              >["script"],
-            }
-          : {}),
-        ...(child(rPr, "nor") ? { normalText: true } : {}),
-        ...(sty === "b" || sty === "bi" ? { bold: true } : {}),
-        ...(sty === "i" || sty === "bi" ? { italic: true } : {}),
-      }
+  const lit = child(rPr, "lit");
+  const brk = child(rPr, "brk");
+  const aln = child(rPr, "aln");
+  const wordPr = wordRunProperty(element, "rPr");
+  const fonts = wordPr ? wordRunProperty(wordPr, "rFonts") : undefined;
+  const fontFamily = fonts
+    ? (fonts.getAttributeNS(WORD_NS, "ascii") ??
+      fonts.getAttributeNS(WORD_NS, "hAnsi") ??
+      fonts.getAttribute("w:ascii") ??
+      fonts.getAttribute("w:hAnsi") ??
+      undefined)
     : undefined;
-  const unknownPr = unknownProperties(rPr, ["sty", "scr", "nor", "b", "i"]);
+  const sizeElement = wordPr ? wordRunProperty(wordPr, "sz") : undefined;
+  const sizeRaw = sizeElement
+    ? (sizeElement.getAttributeNS(WORD_NS, "val") ??
+      sizeElement.getAttribute("w:val"))
+    : undefined;
+  const fontSize =
+    sizeRaw !== null && sizeRaw !== undefined
+      ? (halfPointsToPx(sizeRaw) ?? undefined)
+      : undefined;
+  const colorElement = wordPr ? wordRunProperty(wordPr, "color") : undefined;
+  const colorRaw = colorElement
+    ? (colorElement.getAttributeNS(WORD_NS, "val") ??
+      colorElement.getAttribute("w:val"))
+    : undefined;
+  const color = colorRaw ? normalizeImportedHexColor(colorRaw) : undefined;
+  const breakAt = brk
+    ? (numeric(brk, "alnAt") ?? numeric(brk, "val"))
+    : undefined;
+  const style =
+    rPr || wordPr
+      ? {
+          ...(scr
+            ? {
+                script: scr as NonNullable<
+                  Extract<EditorMathNode, { kind: "text" }>["style"]
+                >["script"],
+              }
+            : {}),
+          ...(child(rPr, "nor") ? { normalText: true } : {}),
+          ...(sty === "b" || sty === "bi" ? { bold: true } : {}),
+          ...(sty === "i" || sty === "bi" ? { italic: true } : {}),
+          ...(lit ? { literal: true } : {}),
+          ...(brk ? { breakBefore: true } : {}),
+          ...(aln || breakAt !== undefined ? { alignAt: breakAt ?? 0 } : {}),
+          ...(fontFamily ? { fontFamily } : {}),
+          ...(fontSize !== undefined ? { fontSize } : {}),
+          ...(color ? { color } : {}),
+        }
+      : undefined;
+  const unknownPr = unknownProperties(rPr, [
+    "sty",
+    "scr",
+    "nor",
+    "b",
+    "i",
+    "lit",
+    "brk",
+    "aln",
+  ]);
   return {
     kind: "text",
     value: text,
@@ -364,6 +451,44 @@ function parseNode(element: XmlElement): EditorMathNode {
     case "m": {
       const pr = child(element, "mPr");
       const jc = value(child(pr, "jc"), "val");
+      const baseJc = value(child(pr, "baseJc"), "val");
+      const mcs = child(pr, "mcs");
+      const columnJustifications: ("left" | "center" | "right")[] = [];
+      for (const mc of children(mcs, "mc")) {
+        const mcPr = child(mc, "mcPr");
+        const countRaw = numeric(child(mcPr, "count"), "val");
+        const count =
+          countRaw !== undefined &&
+          Number.isSafeInteger(countRaw) &&
+          countRaw > 0
+            ? Math.min(countRaw, 64)
+            : 1;
+        const mcJc = value(child(mcPr, "mcJc"), "val");
+        const justification =
+          mcJc === "left" || mcJc === "right" ? mcJc : "center";
+        for (let index = 0; index < count; index += 1)
+          columnJustifications.push(justification);
+      }
+      const plcHide = child(pr, "plcHide");
+      const rowSpacingRule = value(child(pr, "rSpRule"), "val");
+      const columnSpacingRule = value(child(pr, "cSpRule"), "val");
+      const columnGapRule = value(child(pr, "cGpRule"), "val");
+      const rowGap = numeric(child(pr, "rSp"), "val");
+      const columnGap = numeric(child(pr, "cSp"), "val");
+      const handled = [
+        "jc",
+        "baseJc",
+        "plcHide",
+        "rSpRule",
+        "cSpRule",
+        "cGpRule",
+        "rSp",
+        "cSp",
+        "cGp",
+        "mcs",
+        "mc",
+        "ctrlPr",
+      ];
       return {
         kind: "matrix",
         rows: children(element, "mr").map((row) =>
@@ -372,23 +497,57 @@ function parseNode(element: XmlElement): EditorMathNode {
         ...(jc === "left" || jc === "center" || jc === "right"
           ? { alignment: jc }
           : {}),
-        ...(unknownProperties(pr, ["jc", "mc", "ctrlPr"])
-          ? { unknownPr: unknownProperties(pr, ["jc", "mc", "ctrlPr"]) }
+        ...(columnJustifications.length > 0 ? { columnJustifications } : {}),
+        ...(baseJc === "top" || baseJc === "center" || baseJc === "bottom"
+          ? { baseJustification: baseJc }
+          : {}),
+        ...(plcHide
+          ? { hidePlaceholders: enabled(value(plcHide, "val")) }
+          : {}),
+        ...(rowSpacingRule ? { rowSpacingRule } : {}),
+        ...(columnSpacingRule ? { columnSpacingRule } : {}),
+        ...(columnGapRule ? { columnGapRule } : {}),
+        ...(rowGap !== undefined ? { rowGap } : {}),
+        ...(columnGap !== undefined ? { columnGap } : {}),
+        ...(unknownProperties(pr, handled)
+          ? { unknownPr: unknownProperties(pr, handled) }
           : {}),
       };
     }
     case "eqArr": {
       const pr = child(element, "eqArrPr");
       const defJc = value(child(pr, "defJc"), "val");
+      const baseJc = value(child(pr, "baseJc"), "val");
       const parsed = parseEquationRows(element);
       const justification = children(pr, "jc").map((jc) => value(jc, "val"));
       const maxDistance = numeric(child(pr, "rSp"), "val");
       const justify = enabled(value(child(pr, "maxDist"), "val"));
+      const maxDistanceRule = value(child(pr, "rSpRule"), "val");
+      const objectDistance = numeric(child(pr, "objDist"), "val");
+      const columnGap = numeric(child(pr, "cGp"), "val");
+      const columnSpacing = numeric(child(pr, "cSp"), "val");
+      const handled = [
+        "defJc",
+        "baseJc",
+        "jc",
+        "useJust",
+        "maxDist",
+        "minDist",
+        "rSp",
+        "rSpRule",
+        "objDist",
+        "cGp",
+        "cSp",
+        "ctrlPr",
+      ];
       return {
         kind: "equationArray",
         rows: parsed.rows,
         columnStarts: parsed.columnStarts,
         numbered: parsed.numbered,
+        ...(parsed.equationNumber
+          ? { equationNumber: parsed.equationNumber }
+          : {}),
         ...(justification.length > 0
           ? {
               columnJustification: justification.map((jc) =>
@@ -399,30 +558,20 @@ function parseNode(element: XmlElement): EditorMathNode {
         ...(defJc === "left" || defJc === "center" || defJc === "right"
           ? { alignment: defJc }
           : {}),
+        ...(baseJc === "top" || baseJc === "center" || baseJc === "bottom"
+          ? { baseJustification: baseJc }
+          : {}),
         justify,
         ...(maxDistance !== undefined ? { maxDistance } : {}),
         ...(numeric(child(pr, "minDist"), "val") !== undefined
           ? { minDistance: numeric(child(pr, "minDist"), "val") }
           : {}),
-        ...(unknownProperties(pr, [
-          "defJc",
-          "jc",
-          "useJust",
-          "maxDist",
-          "minDist",
-          "rSp",
-          "ctrlPr",
-        ])
-          ? {
-              unknownPr: unknownProperties(pr, [
-                "defJc",
-                "jc",
-                "useJust",
-                "maxDist",
-                "minDist",
-                "ctrlPr",
-              ]),
-            }
+        ...(maxDistanceRule ? { maxDistanceRule } : {}),
+        ...(objectDistance !== undefined ? { objectDistance } : {}),
+        ...(columnGap !== undefined ? { columnGap } : {}),
+        ...(columnSpacing !== undefined ? { columnSpacing } : {}),
+        ...(unknownProperties(pr, handled)
+          ? { unknownPr: unknownProperties(pr, handled) }
           : {}),
       };
     }
@@ -542,14 +691,17 @@ function parseNode(element: XmlElement): EditorMathNode {
           : {}),
       };
     }
-    case "func":
+    case "func": {
+      const pr = child(element, "funcPr");
       return {
-        kind: "group",
-        children: [
-          ...sequence(child(element, "fName")),
-          ...sequence(child(element, "e")),
-        ],
+        kind: "function",
+        name: sequence(child(element, "fName")),
+        argument: sequence(child(element, "e")),
+        ...(unknownProperties(pr, ["ctrlPr"])
+          ? { unknownPr: unknownProperties(pr, ["ctrlPr"]) }
+          : {}),
       };
+    }
     default:
       return {
         kind: "raw",
@@ -561,16 +713,26 @@ function parseNode(element: XmlElement): EditorMathNode {
 
 export function parseMathExpression(element: XmlElement): EditorMathExpression {
   const isDisplay = element.localName === "oMathPara";
-  const root = isDisplay ? child(element, "oMath") : element;
+  const displayRoots = isDisplay ? children(element, "oMath") : [];
+  const root = isDisplay ? displayRoots[0] : element;
   const mathPr = child(root, "mathPr");
   const displayJc = value(child(child(element, "oMathParaPr"), "jc"), "val");
-  return {
-    version: 1,
-    children: root
-      ? children(root)
+  const parseRootChildren = (
+    candidate: XmlElement | undefined,
+  ): EditorMathNode[] =>
+    candidate
+      ? children(candidate)
           .filter((node) => node.localName !== "mathPr")
           .map(parseNode)
-      : [],
+      : [];
+  const equations =
+    isDisplay && displayRoots.length > 1
+      ? displayRoots.map(parseRootChildren)
+      : undefined;
+  return {
+    version: 1,
+    children: parseRootChildren(root),
+    ...(equations ? { equations } : {}),
     display: isDisplay,
     ...(displayJc === "centerGroup" ||
     displayJc === "center" ||

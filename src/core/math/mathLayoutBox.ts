@@ -37,7 +37,16 @@ export interface MathRuleOp {
   thickness: number;
 }
 
-export type MathLayoutOp = MathGlyphOp | MathRuleOp;
+export interface MathLineOp {
+  kind: "line";
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  thickness: number;
+}
+
+export type MathLayoutOp = MathGlyphOp | MathRuleOp | MathLineOp;
 
 export interface MathLayoutBox {
   width: number;
@@ -95,14 +104,32 @@ export function rule(
   return { kind: "rule", x1, x2, y, thickness };
 }
 
+export function line(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  thickness: number,
+): MathLineOp {
+  return { kind: "line", x1, y1, x2, y2, thickness };
+}
+
 export function place(
   target: MathLayoutBox,
   dx: number,
   dy: number,
 ): MathLayoutOp[] {
-  return target.ops.map((op): MathLayoutOp =>
-    op.kind === "glyph"
-      ? { ...op, x: op.x + dx, baseline: op.baseline + dy }
-      : { ...op, x1: op.x1 + dx, x2: op.x2 + dx, y: op.y + dy },
-  );
+  return target.ops.map((op): MathLayoutOp => {
+    if (op.kind === "glyph")
+      return { ...op, x: op.x + dx, baseline: op.baseline + dy };
+    if (op.kind === "line")
+      return {
+        ...op,
+        x1: op.x1 + dx,
+        y1: op.y1 + dy,
+        x2: op.x2 + dx,
+        y2: op.y2 + dy,
+      };
+    return { ...op, x1: op.x1 + dx, x2: op.x2 + dx, y: op.y + dy };
+  });
 }
