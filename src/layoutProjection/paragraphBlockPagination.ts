@@ -1,4 +1,6 @@
 import {
+  getParagraphLength,
+  isInlineObjectRun,
   resolveParagraphSpacingBefore,
   resolveParagraphSpacingAfter,
 } from "@/core/model.js";
@@ -9,7 +11,11 @@ import type {
   EditorParagraphNode,
   EditorTextBoxData,
 } from "@/core/model.js";
-import type { EditorLayoutParagraph } from "@/core/model.js";
+import type {
+  EditorLayoutLine,
+  EditorLayoutParagraph,
+  EditorTextRun,
+} from "@/core/model.js";
 import type { ITextMeasurer } from "@/core/engine.js";
 import {
   applyMeasuredLineGeometry,
@@ -37,6 +43,7 @@ import { collectParagraphFloatingExclusions } from "./floatingObjects.js";
 import { paginateSegments } from "./paginationSegmentEngine.js";
 import { COLUMN_BREAK_MARKER } from "@/core/units.js";
 import { MAX_OWN_DRAWING_SIZE_PX } from "./drawingGeometry.js";
+import { cloneRun } from "@/core/document/clone.js";
 
 const TEXT_BOX_AUTOFIT_SAFETY_PX = 2;
 /** Subpixel slack so floating-point rounding doesn't push a just-fitting line to the next page. */
@@ -252,6 +259,76 @@ function measureKeepChain(
   return height;
 }
 
+/** Slice paragraph runs from an offset while preserving original run ids. */
+function sliceParagraphRunsFromOffset(
+  paragraph: EditorParagraphNode,
+  startOffset: number,
+): EditorTextRun[] {
+  const runs: EditorTextRun[] = [];
+  let consumed = 0;
+  for (const run of paragraph.runs) {
+    const length = run.text.length;
+    if (consumed + length <= startOffset) {
+      consumed += length;
+      continue;
+    }
+    const piece = cloneRun(run);
+    if (consumed < startOffset && !isInlineObjectRun(run)) {
+      piece.text = run.text.slice(startOffset - consumed);
+    }
+    runs.push(piece);
+    consumed += length;
+  }
+  return runs;
+}
+
+function shiftLayoutFragmentOffsets(
+  fragment: EditorLayoutParagraph["fragments"][number],
+  offset: number,
+): EditorLayoutParagraph["fragments"][number] {
+  return {
+    ...fragment,
+    startOffset: fragment.startOffset + offset,
+    endOffset: fragment.endOffset + offset,
+    chars: fragment.chars.map((char) => ({
+      ...char,
+      paragraphOffset: char.paragraphOffset + offset,
+    })),
+  };
+}
+
+/** Map a sliced continuation layout back onto source paragraph offsets. */
+function shiftParagraphLayoutOffsets(
+  layout: EditorLayoutParagraph,
+  offset: number,
+  paragraphId: string,
+): EditorLayoutParagraph {
+  const shiftLine = (line: EditorLayoutLine): EditorLayoutLine => ({
+    ...line,
+    paragraphId,
+    startOffset: line.startOffset + offset,
+    endOffset: line.endOffset + offset,
+    slots: line.slots.map((slot) => ({
+      ...slot,
+      paragraphId,
+      offset: slot.offset + offset,
+    })),
+    fragments: line.fragments.map((fragment) =>
+      shiftLayoutFragmentOffsets(fragment, offset),
+    ),
+  });
+  return {
+    ...layout,
+    paragraphId,
+    startOffset: (layout.startOffset ?? 0) + offset,
+    endOffset: (layout.endOffset ?? layout.text.length) + offset,
+    fragments: layout.fragments.map((fragment) =>
+      shiftLayoutFragmentOffsets(fragment, offset),
+    ),
+    lines: layout.lines.map(shiftLine),
+  };
+}
+
 /**
  * Lays a single paragraph block into the track, splitting it across page
  * breaks as needed (keep-lines-together, keep-with-next, widow/orphan control
@@ -310,7 +387,7 @@ export function paginateParagraphBlock(
     ? undefined
     : measuredParagraphLayouts?.[sourceBlock.id];
   const measuredHeights = hasChartFlow ? undefined : cachedMeasuredHeights;
-  const paragraphLayout =
+  let paragraphLayout =
     measuredParagraphLayout &&
     isMeasuredLayoutCurrent(projectedParagraphLayout, measuredParagraphLayout)
       ? applyMeasuredLineGeometry(
@@ -452,10 +529,52 @@ export function paginateParagraphBlock(
   }
 
   let startLineIndex = 0;
-  const columnBreakStartLineIndexes = collectColumnBreakStartLineIndexes(
+  let continuationStartOffset = 0;
+  let layoutTrackPages = track.pages.length;
+  let columnBreakStartLineIndexes = collectColumnBreakStartLineIndexes(
     sourceBlock,
     paragraphLayout,
   );
+
+  const recomposeContinuation = (offset: number): boolean => {
+    const totalLength = getParagraphLength(sourceBlock);
+    if (offset >= totalLength) return false;
+    const runs = sliceParagraphRunsFromOffset(sourceBlock, offset);
+    if (runs.length === 0) return false;
+    const slicedParagraph: EditorParagraphNode = {
+      ...sourceBlock,
+      runs,
+    };
+    const layout = projectParagraphLayoutWithExclusions(
+      slicedParagraph,
+      pageSettings,
+      contentWidth,
+      measurer,
+      pageIndex,
+      totalPages,
+      styles,
+      defaultTabStop,
+      resolveTextBoxHeight,
+      track.floatingExclusions.map((exclusion) => ({
+        ...exclusion,
+        y: exclusion.y - track.height,
+      })),
+      params.projectionContext ?? EMPTY_PROJECTION_CONTEXT,
+    );
+    paragraphLayout = shiftParagraphLayoutOffsets(
+      layout,
+      offset,
+      sourceBlock.id,
+    );
+    continuationStartOffset = offset;
+    startLineIndex = 0;
+    layoutTrackPages = track.pages.length;
+    columnBreakStartLineIndexes = collectColumnBreakStartLineIndexes(
+      sourceBlock,
+      paragraphLayout,
+    );
+    return true;
+  };
 
   // Build a segment block given the resolved line range and height. Closed over
   // collapseWithPrevious / measuredHeights because both can change between
@@ -471,8 +590,10 @@ export function paginateParagraphBlock(
       originalStart,
       lineEndIndex,
     );
+    const isParagraphStart =
+      continuationStartOffset === 0 && originalStart === 0;
     const isWholeParagraphSegment =
-      originalStart === 0 && lineEndIndex === paragraphLayout.lines.length;
+      isParagraphStart && lineEndIndex === paragraphLayout.lines.length;
     const rawMeasuredHeight = getParagraphMeasuredHeight(
       measuredHeights,
       sourceBlock.id,
@@ -480,10 +601,9 @@ export function paginateParagraphBlock(
       isWholeParagraphSegment,
       segmentHeight,
     );
-    const measuredHeight =
-      originalStart === 0
-        ? Math.max(0, rawMeasuredHeight - spacingBefore + appliedSpacing())
-        : rawMeasuredHeight;
+    const measuredHeight = isParagraphStart
+      ? Math.max(0, rawMeasuredHeight - spacingBefore + appliedSpacing())
+      : rawMeasuredHeight;
     return {
       blockId: segmentId,
       sourceBlockId: sourceBlock.id,
@@ -491,7 +611,7 @@ export function paginateParagraphBlock(
       paragraphId: sourceBlock.id,
       globalIndex: index,
       estimatedHeight: measuredHeight,
-      appliedSpacingBefore: originalStart === 0 ? appliedSpacing() : 0,
+      appliedSpacingBefore: isParagraphStart ? appliedSpacing() : 0,
       layout: segmentLayout,
       sourceBlock,
     };
@@ -501,6 +621,17 @@ export function paginateParagraphBlock(
     hasMore: (): boolean => startLineIndex < paragraphLayout.lines.length,
 
     fit(segmentId, remaining): EditorLayoutBlock | null {
+      if (
+        startLineIndex > 0 &&
+        track.blocks.length === 0 &&
+        track.pages.length !== layoutTrackPages &&
+        track.floatingExclusions.length > 0
+      ) {
+        const nextOffset = paragraphLayout.lines[startLineIndex]?.startOffset;
+        if (nextOffset !== undefined && recomposeContinuation(nextOffset)) {
+          // The continuation was recomposed against this track's exclusions.
+        }
+      }
       const originalStart = startLineIndex;
       let lineEndIndex = originalStart;
       let segmentHeight = 0;
@@ -520,10 +651,12 @@ export function paginateParagraphBlock(
           originalStart,
           lineEndIndex + 1,
         );
+        const isParagraphStart =
+          continuationStartOffset === 0 && originalStart === 0;
         const candidateHeight = getParagraphSegmentHeight(
           sourceBlock,
           candidateLines,
-          originalStart === 0,
+          isParagraphStart,
           lineEndIndex === paragraphLayout.lines.length - 1,
           styles,
         );
@@ -533,8 +666,9 @@ export function paginateParagraphBlock(
           lineEndIndex === paragraphLayout.lines.length - 1,
           styles,
         );
-        const spacingReduction =
-          originalStart === 0 ? spacingBefore - appliedSpacing() : 0;
+        const spacingReduction = isParagraphStart
+          ? spacingBefore - appliedSpacing()
+          : 0;
         if (
           candidateFitHeight - spacingReduction >
             remaining + PARAGRAPH_FIT_HEIGHT_TOLERANCE_PX &&
@@ -583,7 +717,7 @@ export function paginateParagraphBlock(
       const segmentHeight = getParagraphSegmentHeight(
         sourceBlock,
         paragraphLayout.lines.slice(originalStart, lineEndIndex),
-        originalStart === 0,
+        continuationStartOffset === 0 && originalStart === 0,
         lineEndIndex === paragraphLayout.lines.length,
         styles,
       );

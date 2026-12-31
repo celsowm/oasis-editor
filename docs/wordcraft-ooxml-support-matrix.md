@@ -23,18 +23,18 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 24 | 0 | 1 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 23 | 1 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 24 | 0 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 12 | 0 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 25 | 1 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 26 | 0 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 278 | 2 | 27 | 1 | 0 | **308** |
+| **Total** | 280 | 0 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -194,7 +194,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Hidden text | `w:vanish` and `w:webHidden` | Yes | Keeps distinct vanish, webHidden and specVanish flags: canvas and PDF hide vanish/specVanish, PDF keeps webHidden visible, HTML web output hides all three, and a presentation-only `showHiddenText` state displays hidden text on canvas. |
 | Proofing exclusion | `w:noProof` | Yes | Imports, authors and exports the flag; proofing snapshots, request construction, language resolution and review operations skip marked text while retaining text offsets and explicit false overrides. |
 | Language metadata | `w:lang`, eastAsia and bidi | Yes | Imports and exports all three language tags, resolves inherited run language for proofing, hyphenation, tab measurement and numbering locale, and retains per-script tags through source-backed edits. |
-| Right-to-left runs | `w:rtl` and complex-script properties | Partial | Preserves direction metadata. Mixed-direction ordering and shaping need more coverage. |
+| Right-to-left runs | `w:rtl` and complex-script properties | Yes | Preserves `w:rtl` and complex-script properties, applies complex-script fonts/sizes/bold/italic per character, resolves bidi levels with mixed RTL/Latin/number visual reordering and bracket mirroring, and supports RTL alignment, indents, columns and caret navigation. |
 | Legacy text effects | `w:outline`, `w:shadow`, `w:emboss` and `w:imprint` | Yes | Imports, authors and exports all four toggles and renders outline, shadow, emboss and imprint effects consistently in canvas and PDF export. |
 | OpenType ligatures | `w14:ligatures` | Yes | Imports and exports every `w14:ligatures` value, applies exact OpenType GSUB feature tags in PDF shaping, uses `font-variant-ligatures` in HTML, and applies the available Canvas 2D text-rendering hint. |
 | Emphasis marks | `w:em`, dot, comma, circle and underDot | Yes | Paints dot, comma, circle and underDot marks in canvas and PDF, reserves line-height space for them, keeps them inside line bounds and paints vertical stacked-text emphasis marks beside glyphs. |
@@ -369,7 +369,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Picture relationships | `pic:pic`, `a:blip`, `r:embed` and `r:link` | Yes | Loads embedded assets, retains external `r:link` targets without fetching, exports linked pictures with external relationships, and renders deterministic canvas/PDF placeholders with alt text for missing or unreadable embedded targets. |
 | Anchor coordinates | `wp:positionH`, `wp:positionV`, align and posOffset | Yes | Resolves page, margin, column, character, line, and left/right/top/bottom/inside/outside margin references with offsets and alignment, including facing-page mirroring. |
 | Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Yes | Imports and exports relative dimensions and resolves page, margin and mirrored margin shares in canvas layout and PDF export with bounded clamps. |
-| Text wrapping | `wp:wrapNone`, wrapSquare and wrapTopAndBottom | Partial | Supports common wrap and exclusion geometry. Multi-column and cross-story placement have limits. |
+| Text wrapping | `wp:wrapNone`, wrapSquare and wrapTopAndBottom | Yes | Imports and exports `wp:wrapNone`, square/tight/through/top-and-bottom wraps with distances and contours, applies paragraph/page/cell exclusions, wraps split paragraph continuations across newspaper columns around page-anchored images, text boxes and charts, and keeps header/footer stories isolated. |
 | Polygon wrapping | `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon` | Yes | Imports and exports `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon`, maps contours through rotation, flips, scale and translation, carves through gaps per line, honors `wrapText` side restrictions, and falls back to rotated bounds for invalid contours. |
 | Anchor stacking | behindDoc, relativeHeight, allowOverlap and layoutInCell | Yes | Preserves `behindDoc`, `relativeHeight`, `allowOverlap` and `layoutInCell`; paints floating images and text boxes in `relativeHeight` order with behind/front layers across Canvas and PDF, carries stack order into hit testing, and confines offset wrapping floats to table cells unless `layoutInCell` is off. |
 | Picture transforms | `a:xfrm`, rotation, flipH and flipV | Yes | Imports and writes rotation and flips and supports editable transforms. |

@@ -1,3 +1,4 @@
+import { mirrorBidiChar } from "@/core/text/bidi.js";
 import type {
   EditorLayoutFragment,
   EditorLayoutLine,
@@ -30,7 +31,7 @@ export function resolveFragmentSlots(
       continue;
     }
     result.push({
-      char: char.char,
+      char: slot.mirrored ? mirrorBidiChar(char.char, 1) : char.char,
       left: slot.left + (slot.glyphOffset ?? 0),
       offset: char.paragraphOffset,
     });

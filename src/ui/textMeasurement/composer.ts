@@ -40,6 +40,12 @@ import {
   resolveHyphenationLanguage,
   shouldHyphenateWord,
 } from "./hyphenation.js";
+import {
+  bidiVisualOrder,
+  isBidiCombiningMark,
+  mirrorBidiChar,
+  resolveBidiLevels,
+} from "@/core/text/bidi.js";
 
 const DEFAULT_CONTENT_WIDTH = 624;
 const MIN_CONTENT_WIDTH = 120;
@@ -145,6 +151,102 @@ export function measureParagraphMaxContentWidthPx(
     );
   }, 0);
   return Math.max(1, inset + widest, inlineObject);
+}
+
+function applyBidiLineVisualOrder(
+  lines: EditorLayoutLine[],
+  measuredChars: MeasuredChar[],
+  baseRtl: boolean,
+): EditorLayoutLine[] {
+  const needsBidi =
+    baseRtl ||
+    measuredChars.some(
+      (entry) =>
+        entry.style?.rtl === true ||
+        /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/u.test(entry.char),
+    );
+  if (!needsBidi) return lines;
+  const levels = resolveBidiLevels(
+    measuredChars.map((entry) => ({
+      char: entry.char,
+      rtl: entry.style?.rtl,
+    })),
+    baseRtl,
+  );
+  return lines.map((line): EditorLayoutLine => {
+    if (line.startOffset === line.endOffset) return line;
+    const slotByOffset = new Map(
+      line.slots.map((slot): [number, typeof slot] => [slot.offset, slot]),
+    );
+    interface Cluster {
+      start: number;
+      end: number;
+      level: number;
+      char: string;
+      width: number;
+    }
+    const clusters: Cluster[] = [];
+    for (let index = 0; index < measuredChars.length; index += 1) {
+      const entry = measuredChars[index]!;
+      if (entry.offset < line.startOffset || entry.offset >= line.endOffset)
+        continue;
+      if (isBidiCombiningMark(entry.char) && clusters.length > 0) {
+        const last = clusters[clusters.length - 1]!;
+        last.end = entry.offset + entry.char.length;
+        continue;
+      }
+      clusters.push({
+        start: entry.offset,
+        end: entry.offset + entry.char.length,
+        level: levels[index] ?? 0,
+        char: entry.char,
+        width: 0,
+      });
+    }
+    if (clusters.length === 0) return line;
+    for (const cluster of clusters) {
+      const startSlot = slotByOffset.get(cluster.start);
+      const endSlot = slotByOffset.get(cluster.end);
+      cluster.width =
+        startSlot && endSlot ? Math.max(0, endSlot.left - startSlot.left) : 0;
+    }
+    const order = bidiVisualOrder(clusters.map((cluster) => cluster.level));
+    const hasOddLevel = clusters.some((cluster) => cluster.level % 2 === 1);
+    if (!hasOddLevel && order.every((value, index) => value === index)) {
+      return line;
+    }
+    const startLeft = line.slots[0]?.left ?? 0;
+    const leftByOffset = new Map<number, number>();
+    const mirrorByOffset = new Map<number, boolean>();
+    let cursor = startLeft;
+    for (const clusterIndex of order) {
+      const cluster = clusters[clusterIndex]!;
+      for (let offset = cluster.start; offset < cluster.end; offset += 1) {
+        leftByOffset.set(offset, cursor);
+      }
+      if (mirrorBidiChar(cluster.char, cluster.level) !== cluster.char) {
+        mirrorByOffset.set(cluster.start, true);
+      }
+      cursor += cluster.width;
+    }
+    const endLeft = cursor;
+    return {
+      ...line,
+      positionedText: true,
+      slots: line.slots.map((slot) => {
+        if (slot.offset === line.endOffset) {
+          return { ...slot, left: endLeft };
+        }
+        const left = leftByOffset.get(slot.offset);
+        if (left === undefined) return slot;
+        return {
+          ...slot,
+          left,
+          ...(mirrorByOffset.get(slot.offset) ? { mirrored: true } : {}),
+        };
+      }),
+    };
+  });
 }
 
 export function composeMeasuredParagraphLines(
@@ -741,7 +843,7 @@ export function composeMeasuredParagraphLines(
     flushLine();
   }
 
-  return applyParagraphAlignment(
+  const aligned = applyParagraphAlignment(
     paragraph,
     styles,
     width,
@@ -751,5 +853,10 @@ export function composeMeasuredParagraphLines(
     shrinkSpaces,
     options.expandSoftBreaks,
     effectiveParagraphStyle.align,
+  );
+  return applyBidiLineVisualOrder(
+    aligned,
+    measuredChars,
+    effectiveParagraphStyle.bidi === true,
   );
 }

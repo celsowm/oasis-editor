@@ -215,6 +215,13 @@ export function applyParagraphAlignment(
   let align = alignOverride ?? paragraphStyle.align ?? "left";
   if (align === "start") align = paragraphStyle.bidi ? "right" : "left";
   if (align === "end") align = paragraphStyle.bidi ? "left" : "right";
+  if (
+    paragraphStyle.bidi &&
+    paragraph.style?.align === undefined &&
+    align === "left"
+  ) {
+    align = "right";
+  }
   if (align === "left") {
     return lines;
   }

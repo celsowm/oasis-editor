@@ -41,6 +41,8 @@ export interface EditorCaretSlot {
   left: number;
   /** Horizontal offset of the glyph inside its grid cell, in pixels. */
   glyphOffset?: number;
+  /** Mirror this glyph when it is a paired bracket at an odd bidi level. */
+  mirrored?: boolean;
   top: number;
   height: number;
   /** Content-space typographic metrics for caret geometry (CARET-02/2.1). */

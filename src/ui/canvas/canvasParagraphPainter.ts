@@ -1,4 +1,5 @@
 import { resolveSmartArtTextPreviewSource } from "@/core/commands/nativeSmartArtSourceText.js";
+import { mirrorBidiChar } from "@/core/text/bidi.js";
 import { getSelectedSmartArtNodeId } from "@/core/commands/nativeSmartArtSelection.js";
 import type {
   EditorLayoutLine,
@@ -225,7 +226,9 @@ function drawTextFragment(
     }
 
     const charStyles = resolveTextStyleForChar(styles, char.char) ?? styles;
-    const renderedChar = getRenderedChar(char.char, charStyles);
+    const renderedChar = slot.mirrored
+      ? mirrorBidiChar(char.char, 1)
+      : getRenderedChar(char.char, charStyles);
     const glyphLeft = slot.left + (slot.glyphOffset ?? 0);
     if (styles.smallCaps) {
       flushSegment();
