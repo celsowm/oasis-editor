@@ -1,4 +1,4 @@
-import type { EditorTextStyle } from "@/core/model.js";
+import { resolveTextStyleForChar, type EditorTextStyle } from "@/core/model.js";
 import { getFontMetricsProvider } from "@/text/fonts/FontMetricsProvider.js";
 import { isRemoteWebFontActive } from "@/text/fonts/remoteWebFonts.js";
 import { resolveCanvasFontFamily } from "@/ui/canvas/canvasFontResolution.js";
@@ -41,8 +41,13 @@ export function getMeasuredFontSize(
   fallbackFontSize: number,
   sourceChar?: string,
 ): number {
-  const fontSize = styles?.fontSize ?? fallbackFontSize;
-  return styles?.smallCaps && sourceChar && isLowercaseSmallCapsChar(sourceChar)
+  const resolved = sourceChar
+    ? resolveTextStyleForChar(styles, sourceChar)
+    : styles;
+  const fontSize = resolved?.fontSize ?? fallbackFontSize;
+  return resolved?.smallCaps &&
+    sourceChar &&
+    isLowercaseSmallCapsChar(sourceChar)
     ? fontSize * 0.8
     : fontSize;
 }
@@ -59,10 +64,13 @@ export function buildCanvasFont(
   fallbackFontSize: number,
   sourceChar?: string,
 ): string {
-  const fontSize = getMeasuredFontSize(styles, fallbackFontSize, sourceChar);
-  const fontFamily = resolveCanvasFontFamily(styles?.fontFamily);
-  const fontWeight = styles?.bold ? "700" : "400";
-  const fontStyle = styles?.italic ? "italic" : "normal";
+  const resolved = sourceChar
+    ? resolveTextStyleForChar(styles, sourceChar)
+    : styles;
+  const fontSize = getMeasuredFontSize(resolved, fallbackFontSize, sourceChar);
+  const fontFamily = resolveCanvasFontFamily(resolved?.fontFamily);
+  const fontWeight = resolved?.bold ? "700" : "400";
+  const fontStyle = resolved?.italic ? "italic" : "normal";
   return `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
 }
 

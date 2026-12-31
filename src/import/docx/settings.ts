@@ -11,7 +11,11 @@ import {
   parseOnOffProperty,
 } from "./xmlHelpers.js";
 import { twipsToPoints } from "./units.js";
-import { parseZoomPercent } from "@/core/zoom.js";
+import {
+  parseZoomFitMode,
+  parseZoomPercent,
+  type EditorZoomFitMode,
+} from "@/core/zoom.js";
 import type {
   EditorFootnoteNumberFormat,
   EditorFootnoteRestart,
@@ -41,6 +45,7 @@ export interface DocxSettings {
   listSeparator?: string;
   defaultTabStop?: number;
   zoomPercent?: number;
+  zoomFitMode?: EditorZoomFitMode;
   autoHyphenation?: boolean;
   consecutiveHyphenLimit?: number;
   hyphenationZone?: number;
@@ -220,14 +225,20 @@ export function parseSettings(
   ) {
     settings.defaultTabStop = defaultTabStop;
   }
+  const zoomElement = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "zoom",
+  );
   const zoomPercent = parseZoomPercent(
-    getAttributeValue(
-      getFirstChildByTagNameNS(doc.documentElement, WORD_NS, "zoom"),
-      "percent",
-    ),
+    getAttributeValue(zoomElement, "percent"),
   );
   if (zoomPercent !== undefined) {
     settings.zoomPercent = zoomPercent;
+  }
+  const zoomFitMode = parseZoomFitMode(getAttributeValue(zoomElement, "val"));
+  if (zoomFitMode !== undefined) {
+    settings.zoomFitMode = zoomFitMode;
   }
   // Hyphenation settings are direct children of `w:settings` (not `w:compat`).
   const autoHyphenation = getFirstChildByTagNameNS(

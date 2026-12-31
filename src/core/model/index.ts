@@ -262,6 +262,12 @@ export {
 } from "./styleResolution.js";
 export type { StyleMerger, Mergeable } from "./styleResolution.js";
 export {
+  resolveTextStyleForChar,
+  resolveTextScript,
+} from "./scriptTextStyle.js";
+export type { EditorTextScript } from "./scriptTextStyle.js";
+export { isSymbolFont, mapSymbolText, symbolChar } from "./symbolFonts.js";
+export {
   AUTO_PARAGRAPH_SPACING_PX,
   resolveParagraphSpacingBefore,
   resolveParagraphSpacingAfter,

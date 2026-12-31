@@ -35,6 +35,9 @@ export interface OasisEditorEditorLayoutProps {
   measuredParagraphLayouts?: Accessor<Record<string, EditorLayoutParagraph>>;
   pageGutter?: number;
   initialZoomMode?: "fit-width";
+  zoomFitMode?: Accessor<
+    import("@/core/zoom.js").EditorZoomFitMode | undefined
+  >;
   viewportHeight?: number | string;
   class?: string;
   style?: JSX.CSSProperties;
@@ -43,7 +46,10 @@ export interface OasisEditorEditorLayoutProps {
   // Lifted zoom state (owned by OasisEditorApp). When absent the editor falls
   // back to a local signal so it still works when rendered standalone.
   zoomPercent?: Accessor<number>;
-  setZoomPercent?: (value: number) => void;
+  setZoomPercent?: (
+    value: number,
+    options?: { preserveFitMode?: boolean },
+  ) => void;
   zoomFactor?: Accessor<number>;
 }
 

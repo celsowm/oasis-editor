@@ -14,6 +14,7 @@ import {
 import { isRemoteWebFontActive } from "@/text/fonts/remoteWebFonts.js";
 import { PX_PER_POINT } from "@/layoutProjection/constants.js";
 import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
+import { resolveTextStyleForChar } from "@/core/model.js";
 import { isLowercaseSmallCapsChar } from "@/core/smallCaps.js";
 
 // Pure canvas font/metric resolution helpers. Extracted from
@@ -201,22 +202,25 @@ export function resolveCanvasRunPaintStyle(
   renderMetrics: ReturnType<typeof resolveCanvasTextRenderMetrics>;
   scale: number;
 } {
-  const fontSize = styles?.fontSize ?? DEFAULT_FONT_SIZE_PX;
-  const fontFamily = resolveCanvasFontFamily(styles?.fontFamily);
-  const fontWeight = styles?.bold ? "700" : "400";
-  const fontStyle = styles?.italic ? "italic" : "normal";
+  const resolved = sourceChar
+    ? resolveTextStyleForChar(styles, sourceChar)
+    : styles;
+  const fontSize = resolved?.fontSize ?? DEFAULT_FONT_SIZE_PX;
+  const fontFamily = resolveCanvasFontFamily(resolved?.fontFamily);
+  const fontWeight = resolved?.bold ? "700" : "400";
+  const fontStyle = resolved?.italic ? "italic" : "normal";
   const renderMetrics = resolveCanvasTextRenderMetrics(
-    styles,
+    resolved,
     fontSize,
     sourceChar,
   );
   return {
     font: `${fontStyle} ${fontWeight} ${renderMetrics.fontSize}px ${fontFamily}`,
-    fillStyle: styles?.color ?? "#000000",
+    fillStyle: resolved?.color ?? "#000000",
     renderMetrics,
     scale:
-      styles?.characterScale && styles.characterScale > 0
-        ? styles.characterScale / 100
+      resolved?.characterScale && resolved.characterScale > 0
+        ? resolved.characterScale / 100
         : 1,
   };
 }

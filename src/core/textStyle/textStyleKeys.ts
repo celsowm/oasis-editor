@@ -2,7 +2,9 @@ import type { EditorParagraphListStyle } from "@/core/model.js";
 
 export type ToggleableTextStyleKey =
   | "bold"
+  | "boldCs"
   | "italic"
+  | "italicCs"
   | "underline"
   | "strike"
   | "doubleStrike"
@@ -23,7 +25,12 @@ export type ToggleableTextStyleKey =
 export type ValueTextStyleKey =
   | "styleId"
   | "fontFamily"
+  | "fontFamilyAscii"
+  | "fontFamilyHAnsi"
+  | "fontFamilyEastAsia"
+  | "fontFamilyCs"
   | "fontSize"
+  | "fontSizeCs"
   | "color"
   | "highlight"
   | "shading"

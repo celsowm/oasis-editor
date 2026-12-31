@@ -35,7 +35,7 @@ export function textRunStylesToCss(style?: EditorTextStyle): string {
   if (style.italic) {
     parts.push("font-style:italic");
   }
-  if (style.hidden) {
+  if (style.hidden || style.webHidden || style.specVanish) {
     parts.push("display:none");
   }
   if (style.allCaps) {

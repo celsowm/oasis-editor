@@ -913,6 +913,8 @@ export async function importDocxToEditorDocument(
       settingsPatch.defaultTabStop = docSettings.defaultTabStop;
     if (docSettings.zoomPercent !== undefined)
       settingsPatch.zoomPercent = docSettings.zoomPercent;
+    if (docSettings.zoomFitMode !== undefined)
+      settingsPatch.zoomFitMode = docSettings.zoomFitMode;
     if (!docSettings.adjustLineHeightInTable)
       settingsPatch.adjustLineHeightInTable = false;
     if (docSettings.doNotExpandShiftReturn !== undefined)

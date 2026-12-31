@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { calculateFitWidthZoom } from "../../../../src/ui/app/editorZoom.js";
+import {
+  calculateFitPageZoom,
+  calculateFitWidthZoom,
+} from "../../../../src/ui/app/editorZoom.js";
 
 describe("fit-width zoom", () => {
   it("waits for valid dimensions and rejects invalid gutters", () => {
@@ -14,5 +17,14 @@ describe("fit-width zoom", () => {
   });
   it("preserves the existing minimum for extremely narrow panels", () => {
     expect(calculateFitWidthZoom(200, 794, 4)).toBe(50);
+  });
+});
+
+describe("fit-page zoom", () => {
+  it("fits both width and height and clamps to the editor range", () => {
+    expect(calculateFitPageZoom(0, 600, 794, 1123, 4)).toBeNull();
+    expect(calculateFitPageZoom(600, 600, 794, 1123, 4)).toBe(53);
+    expect(calculateFitPageZoom(1000, 1200, 794, 1123, 4)).toBe(100);
+    expect(calculateFitPageZoom(200, 200, 794, 1123, 4)).toBe(50);
   });
 });

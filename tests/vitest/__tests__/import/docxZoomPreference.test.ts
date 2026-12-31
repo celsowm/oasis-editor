@@ -9,6 +9,7 @@ import { createEditorStateFromTexts } from "@/core/editorState.js";
 import { setDocumentZoomPercent } from "@/core/commands/documentZoom.js";
 import {
   ZOOM_DEFAULT,
+  parseZoomFitMode,
   parseZoomPercent,
   resolveDocumentZoomPercent,
 } from "@/core/zoom.js";
@@ -60,22 +61,37 @@ async function buildDocx(settings: string): Promise<ArrayBuffer> {
 }
 
 describe("DOCX saved zoom preference", () => {
-  it("parses compatible w:zoom percentages and ignores unsupported values", () => {
+  it("parses w:zoom percentages, out-of-range values and fit modes", () => {
     expect(parseSettings(settingsXml('<w:zoom w:percent="125"/>')).zoomPercent).toBe(
       125,
     );
     expect(parseSettings(settingsXml('<w:zoom w:percent="75%"/>')).zoomPercent).toBe(
       75,
     );
-    expect(parseSettings(settingsXml('<w:zoom w:val="fullPage"/>')).zoomPercent).toBeUndefined();
+    expect(parseSettings(settingsXml('<w:zoom w:percent="25"/>')).zoomPercent).toBe(
+      25,
+    );
+    expect(parseSettings(settingsXml('<w:zoom w:percent="500"/>')).zoomPercent).toBe(
+      500,
+    );
     expect(parseSettings(settingsXml('<w:zoom w:percent="not-a-number"/>')).zoomPercent).toBeUndefined();
-    expect(parseSettings(settingsXml('<w:zoom w:percent="25"/>')).zoomPercent).toBeUndefined();
-    expect(parseSettings(settingsXml('<w:zoom w:percent="500"/>')).zoomPercent).toBeUndefined();
+    const fit = parseSettings(
+      settingsXml('<w:zoom w:val="fullPage" w:percent="125"/>'),
+    );
+    expect(fit.zoomPercent).toBe(125);
+    expect(fit.zoomFitMode).toBe("fullPage");
+    expect(parseSettings(settingsXml('<w:zoom w:val="bestFit"/>')).zoomFitMode).toBe(
+      "bestFit",
+    );
     expect(parseZoomPercent("200")).toBe(200);
-    expect(parseZoomPercent("201")).toBeUndefined();
+    expect(parseZoomPercent("201")).toBe(201);
+    expect(parseZoomPercent("501")).toBeUndefined();
+    expect(parseZoomFitMode("textFit")).toBe("textFit");
+    expect(parseZoomFitMode("none")).toBeUndefined();
     expect(resolveDocumentZoomPercent(125)).toBe(125);
     expect(resolveDocumentZoomPercent(undefined)).toBe(ZOOM_DEFAULT);
-    expect(resolveDocumentZoomPercent(500)).toBe(ZOOM_DEFAULT);
+    expect(resolveDocumentZoomPercent(500)).toBe(200);
+    expect(resolveDocumentZoomPercent(25)).toBe(50);
   });
 
   it("imports the saved zoom and writes zoom changes back on export and reopen", async () => {
@@ -137,9 +153,13 @@ describe("DOCX saved zoom preference", () => {
     const unchangedZip = await JSZip.loadAsync(unchanged);
     expect(
       await unchangedZip.file("word/settings.xml")?.async("string"),
-    ).toMatch(/<w:zoom\b[^>]*w:percent="125"[^>]*w:val="fullPage"/);
+    ).toMatch(/<w:zoom\b[^>]*w:val="fullPage"[^>]*w:percent="125"/);
 
-    imported.settings = { ...imported.settings, zoomPercent: 160 };
+    imported.settings = {
+      ...imported.settings,
+      zoomPercent: 160,
+      zoomFitMode: undefined,
+    };
     const changed = await exportEditorDocumentToDocxPreservingSource(imported);
     const changedZip = await JSZip.loadAsync(changed);
     const xml = await changedZip.file("word/settings.xml")?.async("string");
@@ -147,15 +167,33 @@ describe("DOCX saved zoom preference", () => {
     expect(xml).not.toContain("fullPage");
   });
 
-  it("preserves an unsupported source zoom without applying it to the editor", async () => {
+  it("preserves out-of-range source zoom while applying the clamped editor value", async () => {
     const buffer = await buildDocx(settingsXml('<w:zoom w:percent="400"/>'));
     const imported = await importDocxToEditorDocument(buffer);
     await attachDocxSourcePackage(imported, buffer);
-    expect(imported.settings?.zoomPercent).toBeUndefined();
+    expect(imported.settings?.zoomPercent).toBe(400);
+    expect(resolveDocumentZoomPercent(imported.settings?.zoomPercent)).toBe(200);
 
     const output = await exportEditorDocumentToDocxPreservingSource(imported);
     const zip = await JSZip.loadAsync(output);
     const xml = await zip.file("word/settings.xml")?.async("string");
     expect(xml).toContain('<w:zoom w:percent="400"/>');
+  });
+
+  it("round-trips fit modes through canonical and source-backed export", async () => {
+    const buffer = await buildDocx(
+      settingsXml('<w:zoom w:val="fullPage" w:percent="125"/>'),
+    );
+    const imported = await importDocxToEditorDocument(buffer);
+    expect(imported.settings?.zoomFitMode).toBe("fullPage");
+
+    const canonical = await exportEditorDocumentToDocx(imported);
+    const canonicalZip = await JSZip.loadAsync(canonical);
+    expect(
+      await canonicalZip.file("word/settings.xml")?.async("string"),
+    ).toContain('<w:zoom w:percent="125" w:val="fullPage"/>');
+    const reopened = await importDocxToEditorDocument(canonical);
+    expect(reopened.settings?.zoomFitMode).toBe("fullPage");
+    expect(reopened.settings?.zoomPercent).toBe(125);
   });
 });

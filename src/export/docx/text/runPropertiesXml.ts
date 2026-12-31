@@ -295,8 +295,10 @@ export function serializeRunProperties(styles?: EditorTextStyle): string {
     for (const name of names)
       parts.push(value ? `<w:${name}/>` : `<w:${name} w:val="0"/>`);
   };
-  toggle(styles.bold, "b", "bCs");
-  toggle(styles.italic, "i", "iCs");
+  toggle(styles.bold, "b");
+  toggle(styles.boldCs ?? styles.bold, "bCs");
+  toggle(styles.italic, "i");
+  toggle(styles.italicCs ?? styles.italic, "iCs");
   if (styles.underline) {
     const underlineVal = styles.underlineStyle ?? "single";
     const underlineColor = styles.underlineColor
@@ -386,17 +388,37 @@ export function serializeRunProperties(styles?: EditorTextStyle): string {
   } else if (styles.superscript === false || styles.subscript === false) {
     parts.push('<w:vertAlign w:val="baseline"/>');
   }
-  if (styles.fontFamily) {
-    parts.push(
-      `<w:rFonts w:ascii="${escapeXml(docxTypeface(styles.fontFamily))}" w:hAnsi="${escapeXml(docxTypeface(styles.fontFamily))}" w:cs="${escapeXml(docxTypeface(styles.fontFamily))}"/>`,
+  const fontAttrs: string[] = [];
+  const fontFamilyAscii = styles.fontFamilyAscii ?? styles.fontFamily;
+  const fontFamilyHAnsi = styles.fontFamilyHAnsi ?? styles.fontFamily;
+  const fontFamilyCs = styles.fontFamilyCs ?? styles.fontFamily;
+  if (fontFamilyAscii) {
+    fontAttrs.push(`w:ascii="${escapeXml(docxTypeface(fontFamilyAscii))}"`);
+  }
+  if (fontFamilyHAnsi) {
+    fontAttrs.push(`w:hAnsi="${escapeXml(docxTypeface(fontFamilyHAnsi))}"`);
+  }
+  if (styles.fontFamilyEastAsia) {
+    fontAttrs.push(
+      `w:eastAsia="${escapeXml(docxTypeface(styles.fontFamilyEastAsia))}"`,
     );
   }
-  if (styles.fontSize !== undefined && styles.fontSize !== null) {
-    const size = toHalfPoints(styles.fontSize);
-    if (size !== null) {
-      parts.push(`<w:sz w:val="${size}"/>`, `<w:szCs w:val="${size}"/>`);
-    }
+  if (fontFamilyCs) {
+    fontAttrs.push(`w:cs="${escapeXml(docxTypeface(fontFamilyCs))}"`);
   }
+  if (fontAttrs.length > 0) {
+    parts.push(`<w:rFonts ${fontAttrs.join(" ")}/>`);
+  }
+  const size =
+    styles.fontSize !== undefined && styles.fontSize !== null
+      ? toHalfPoints(styles.fontSize)
+      : null;
+  const sizeCs =
+    styles.fontSizeCs !== undefined && styles.fontSizeCs !== null
+      ? toHalfPoints(styles.fontSizeCs)
+      : size;
+  if (size !== null) parts.push(`<w:sz w:val="${size}"/>`);
+  if (sizeCs !== null) parts.push(`<w:szCs w:val="${sizeCs}"/>`);
   if (styles.textFill) {
     const fallback =
       styles.textFill.type === "solid" ? styles.textFill.color : styles.color;

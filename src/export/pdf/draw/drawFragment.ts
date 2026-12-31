@@ -11,6 +11,7 @@ import type {
 import {
   resolveEffectiveParagraphStyle,
   resolveEffectiveTextStyleForParagraph,
+  resolveTextStyleForChar,
 } from "@/core/model.js";
 import { resolveOpenTypeFeatureTags } from "@/core/textStyleMappings.js";
 import {
@@ -48,6 +49,7 @@ import {
   DOUBLE_STRIKE_OFFSET_PX,
 } from "@/core/decorationGeometry.js";
 import {
+  isHiddenTextSuppressed,
   isLowercaseSmallCapsChar,
   resolveRenderedTextChar,
 } from "@/core/smallCaps.js";
@@ -232,7 +234,7 @@ function emitFragmentGlyphs(
   chunkCtx: TextChunkCtx,
   chars: ReturnType<typeof resolveFragmentSlots>,
   originX: number,
-  styles: EditorTextStyle,
+  styles: Required<EditorTextStyle>,
   line: EditorLayoutLine,
   fragment: EditorLayoutFragment,
   paragraphAlign: string,
@@ -243,25 +245,59 @@ function emitFragmentGlyphs(
       : paragraphAlign === "justify"
         ? groupSlotChunksByWhitespace(chars)
         : groupSlotChunksByOffsetGaps(chars);
+  const sameScriptPaint = (
+    left: EditorTextStyle,
+    right: EditorTextStyle,
+  ): boolean =>
+    left.fontFamily === right.fontFamily &&
+    left.fontSize === right.fontSize &&
+    Boolean(left.bold) === Boolean(right.bold) &&
+    Boolean(left.italic) === Boolean(right.italic);
   for (const chunk of chunks) {
     let segment: typeof chunk = [];
     let segmentReduced = false;
+    let segmentStyles: Required<EditorTextStyle> = styles;
     const flush = (): void => {
       if (segment.length === 0) return;
       const text = segment
-        .map((char): string => resolveRenderedTextChar(char.char, styles))
+        .map((char): string =>
+          resolveRenderedTextChar(char.char, segmentStyles),
+        )
         .join("");
       if (text.length > 0) {
+        const baseFontSizePt = textStyleToFontSizePt(segmentStyles);
         const fontSizePt = segmentReduced
-          ? chunkCtx.fontSizePt * 0.8
-          : chunkCtx.fontSizePt;
+          ? baseFontSizePt * 0.8
+          : baseFontSizePt;
+        const face = chunkCtx.fontRegistry.resolveFontFace({
+          fontFamily: segmentStyles.fontFamily,
+          bold: segmentStyles.bold,
+          italic: segmentStyles.italic,
+        });
         emitTextChunk(
           {
             ...chunkCtx,
             fontSizePt,
+            styles: {
+              ...chunkCtx.styles,
+              ...segmentStyles,
+            },
             baseTextOptions: {
               ...chunkCtx.baseTextOptions,
               fontSize: fontSizePt,
+              bold: segmentStyles.bold,
+              italic: segmentStyles.italic,
+              fontResourceName: face.writerResourceName,
+              eastAsianLanguage:
+                segmentStyles.language?.eastAsia ??
+                segmentStyles.language?.value ??
+                undefined,
+              characterSpacing: segmentStyles.characterSpacing ?? 0,
+              horizontalScale: segmentStyles.characterScale ?? 100,
+              fontFeatures: resolveOpenTypeFeatureTags(
+                segmentStyles,
+                baseFontSizePt,
+              ),
             },
           },
           originX + segment[0]!.left,
@@ -271,11 +307,19 @@ function emitFragmentGlyphs(
       segment = [];
     };
     for (const char of chunk) {
+      const charStyles = resolveTextStyleForChar(styles, char.char) ?? styles;
       const reduced = Boolean(
-        styles.smallCaps && isLowercaseSmallCapsChar(char.char),
+        charStyles.smallCaps && isLowercaseSmallCapsChar(char.char),
       );
-      if (segment.length > 0 && reduced !== segmentReduced) flush();
+      if (
+        segment.length > 0 &&
+        (reduced !== segmentReduced ||
+          !sameScriptPaint(segmentStyles, charStyles))
+      ) {
+        flush();
+      }
       segmentReduced = reduced;
+      segmentStyles = charStyles;
       segment.push(char);
     }
     flush();
@@ -474,7 +518,7 @@ export async function drawFragmentText(
     paragraph.style?.styleId,
     document.styles,
   );
-  if (styles.hidden) return;
+  if (isHiddenTextSuppressed(styles)) return;
 
   const fontFace = fontRegistry.resolveFontFace({
     fontFamily: styles.fontFamily,
@@ -599,6 +643,7 @@ export async function drawFragmentText(
   );
   const chunkCtx: TextChunkCtx = {
     writer,
+    fontRegistry,
     pageIndex,
     baselineY,
     fontSizePt,

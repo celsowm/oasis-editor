@@ -19,11 +19,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 17 | 2 | 8 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 18 | 1 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 7 | 4 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 17 | 4 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 16 | 8 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 21 | 3 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 202 | 77 | 27 | 1 | 1 | **308** |
+| **Total** | 208 | 71 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -66,7 +66,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Custom properties | docProps/custom.xml and typed property values | Yes | Reads and writes text, boolean, integer and floating-point custom property values, retains non-text value types through canonical export, preserves original parts on source-backed export and resolves bounded DOCPROPERTY queries. |
 | Document variables | `w:docVars` and `w:docVar` retained with settings | Yes | Imports and exports document variables and supports variable fields. |
 | Attached templates | `w:attachedTemplate` and `w:linkStyles` | Yes | Reads and writes the attached template target through the settings external relationship and round-trips `w:linkStyles`. Source-backed export merges unrelated settings, updates or removes the template relationship with the preference, and does not resurrect disabled values. No template synchronization workflow is provided. |
-| Document view and zoom | `w:zoom` and saved view preferences | Partial | Restores compatible `w:zoom` percentages on open and writes editor zoom changes back to settings. Fit modes and out-of-range values are preserved through the settings overlay but are not applied. |
+| Document view and zoom | `w:zoom` and saved view preferences | Yes | Imports and exports `w:zoom` percentages and `fullPage`/`bestFit`/`textFit` fit modes. Editor zoom clamps out-of-range source percentages while preserving the original value for round-trip; fit modes drive viewport-aware page-width and whole-page zoom and manual zoom changes clear the saved fit mode. |
 | Proofing and revision metadata | `w:proofState`, `w:rsids`, `w:rsidRoot` and `w14:docId` | Preserve only | The settings overlay can retain these values. The editor does not recreate Word revision identifiers for every change. |
 | Regional settings | `w:decimalSymbol` and `w:listSeparator` | Yes | Reads and exports both symbols. Single-character values configure formula-field parsing, argument separators, numeric comparisons, numeric-picture decimals and table-formula input/output; other locale-specific formatting keeps the editor defaults. |
 | Character spacing control | `w:characterSpacingControl` | Preserve only | Source settings can preserve the value. No complete East Asian compression policy was found. |
@@ -177,11 +177,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Text and whitespace | `w:t` and `xml:space` | Yes | Preserves text and significant whitespace in normal runs. |
 | Tabs and special characters | `w:tab`, `w:noBreakHyphen` and `w:softHyphen` | Yes | Maps special characters into the text model and serializes their Word forms. |
-| Symbol fonts | `w:sym`, font and character code | Partial | Retains symbol information. Glyph mapping varies with available fonts. |
+| Symbol fonts | `w:sym`, font and character code | Yes | Retains `w:sym` metadata and round-trips it, and deterministically maps Symbol, Wingdings, Wingdings 2/3 and Webdings PUA/bare codes to Unicode equivalents for layout, canvas and PDF rendering without requiring the proprietary fonts. |
 | Character styles | `w:rStyle` and named character properties | Yes | Resolves named run styles with paragraph inheritance and direct overrides. |
-| Font selection | `w:rFonts`, ascii, hAnsi, eastAsia, cs and theme slots | Partial | Resolves common font and theme names, including fixed-width Courier New metrics. PDF uses predefined Chinese, Japanese and Korean character maps for missing glyphs. The PDF reader supplies the fallback fonts. Script-specific font selection remains limited. |
-| Font size | `w:sz` and `w:szCs` | Partial | Supports half-point sizes. Independent complex-script sizing is limited. |
-| Bold and italic | `w:b`, `w:i`, `w:bCs` and `w:iCs` | Partial | Standard formatting is editable. Complex-script overrides have narrower coverage. |
+| Font selection | `w:rFonts`, ascii, hAnsi, eastAsia, cs and theme slots | Yes | Resolves explicit and themed ascii, hAnsi, eastAsia and cs font slots independently, selects the font per character script in layout, canvas and PDF, and exports script-specific font attributes. |
+| Font size | `w:sz` and `w:szCs` | Yes | Imports, exports and applies independent Latin and complex-script half-point sizes, including script-aware measurement, canvas painting and PDF output. |
+| Bold and italic | `w:b`, `w:i`, `w:bCs` and `w:iCs` | Yes | Imports and exports separate Latin and complex-script bold/italic toggles and applies complex-script overrides per character in layout, canvas and PDF while keeping existing editing commands. |
 | Underline | `w:u`, style and color | Yes | Reads and writes common underline styles and colors and paints text decorations. |
 | Strikethrough | `w:strike` and `w:dstrike` | Yes | Models single and double strike decorations. |
 | Capitalization | `w:caps` and `w:smallCaps` | Yes | Handles display capitalization while retaining the source text. |
@@ -191,7 +191,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Baseline shift | `w:position` | Yes | Models half-point position values, includes shifted runs in line-height measurement and applies baseline offsets consistently in canvas and PDF. |
 | Kerning and spacing | `w:kern` and `w:spacing` | Yes | Models kerning thresholds and character spacing, applies threshold-aware metrics and paints spacing in canvas and PDF. |
 | Character scale | `w:w` | Yes | Models percentage horizontal scaling, applies it to text measurement and rendering in canvas and PDF, and bounds extreme values safely. |
-| Hidden text | `w:vanish` and `w:webHidden` | Partial | Keeps distinct flags. Print, web and show-hidden modes are not fully equivalent. |
+| Hidden text | `w:vanish` and `w:webHidden` | Yes | Keeps distinct vanish, webHidden and specVanish flags: canvas and PDF hide vanish/specVanish, PDF keeps webHidden visible, HTML web output hides all three, and a presentation-only `showHiddenText` state displays hidden text on canvas. |
 | Proofing exclusion | `w:noProof` | Yes | Imports, authors and exports the flag; proofing snapshots, request construction, language resolution and review operations skip marked text while retaining text offsets and explicit false overrides. |
 | Language metadata | `w:lang`, eastAsia and bidi | Yes | Imports and exports all three language tags, resolves inherited run language for proofing, hyphenation, tab measurement and numbering locale, and retains per-script tags through source-backed edits. |
 | Right-to-left runs | `w:rtl` and complex-script properties | Partial | Preserves direction metadata. Mixed-direction ordering and shaping need more coverage. |

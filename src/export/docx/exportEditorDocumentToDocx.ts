@@ -592,6 +592,7 @@ async function buildDocx(
     document.settings?.removeDateAndTime !== undefined ||
     document.settings?.defaultTabStop !== undefined ||
     document.settings?.zoomPercent !== undefined ||
+    document.settings?.zoomFitMode !== undefined ||
     document.settings?.adjustLineHeightInTable !== undefined ||
     document.settings?.compatibilityMode !== undefined ||
     document.settings?.doNotExpandShiftReturn !== undefined ||
@@ -843,6 +844,7 @@ async function buildDocx(
         document.settings?.linkStyles,
         document.settings?.themeFontLang,
         document.settings?.clrSchemeMapping,
+        document.settings?.zoomFitMode,
       ),
     );
     if (document.settings?.attachedTemplate) {

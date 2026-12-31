@@ -17,6 +17,7 @@ import {
 import { DEG_TO_RAD } from "./canvasBorders.js";
 import { applyCanvasOutlineStyle } from "./canvasOutlineStyle.js";
 import { resolveCanvasRunPaintStyle } from "./canvasFontResolution.js";
+import { isHiddenTextSuppressed } from "@/core/smallCaps.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
@@ -244,7 +245,7 @@ export function renderTextBoxContent(
               paragraph.style?.styleId,
               state.document.styles,
             );
-            if (styles.hidden) continue;
+            if (isHiddenTextSuppressed(styles)) continue;
             const fontSize = styles.fontSize ?? 16;
             const { font, fillStyle } = resolveCanvasRunPaintStyle(styles);
             ctx.save();

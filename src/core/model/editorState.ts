@@ -35,6 +35,8 @@ export interface EditorState {
   showParagraphMarks?: boolean;
   /** Presentation toggle: show field instructions instead of cached results. */
   showFieldCodes?: boolean;
+  /** Presentation toggle: display hidden (`w:vanish`/`w:specVanish`) text on canvas. */
+  showHiddenText?: boolean;
   /**
    * Display for Review: how tracked revisions render in the canvas.
    *   "all"      — show markup (default)

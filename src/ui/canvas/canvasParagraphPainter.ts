@@ -8,6 +8,7 @@ import type {
 import {
   resolveEffectiveTextStyleForParagraph,
   resolveParagraphList,
+  resolveTextStyleForChar,
 } from "@/core/model.js";
 import { resolveEffectiveParagraphStyle } from "@/core/model.js";
 import { DEFAULT_FONT_SIZE_PX, PX_PER_POINT } from "@/core/units.js";
@@ -15,6 +16,7 @@ import {
   TEXT_BASELINE_RATIO,
   resolveTextAlignmentBaselineOffset,
 } from "@/core/layoutConstants.js";
+import { isHiddenTextSuppressed } from "@/core/smallCaps.js";
 import { createEditorLogger } from "@/utils/logger.js";
 import { CANVAS_MUTED_MARK_COLOR } from "./canvasTheme.js";
 import { resolveListPrefix } from "./listNumbering.js";
@@ -163,6 +165,7 @@ function drawTextFragment(
 
   let segmentText = "";
   let segmentLeft: number | null = null;
+  let segmentStyles = styles;
 
   const flushSegment = (): void => {
     if (!segmentText || segmentLeft === null) {
@@ -170,14 +173,17 @@ function drawTextFragment(
       segmentLeft = null;
       return;
     }
+    const previousFont = ctx.font;
+    ctx.font = resolveCanvasRunPaintStyle(segmentStyles).font;
     drawStyledText(
       ctx,
       segmentText,
       originX + segmentLeft,
       baselineY,
       scale,
-      styles,
+      segmentStyles,
     );
+    ctx.font = previousFont;
     segmentText = "";
     segmentLeft = null;
   };
@@ -218,33 +224,37 @@ function drawTextFragment(
       continue;
     }
 
-    const renderedChar = getRenderedChar(char.char, styles);
+    const charStyles = resolveTextStyleForChar(styles, char.char) ?? styles;
+    const renderedChar = getRenderedChar(char.char, charStyles);
     const glyphLeft = slot.left + (slot.glyphOffset ?? 0);
     if (styles.smallCaps) {
       flushSegment();
       const previousFont = ctx.font;
-      ctx.font = resolveCanvasRunPaintStyle(styles, char.char).font;
+      ctx.font = resolveCanvasRunPaintStyle(charStyles, char.char).font;
       drawStyledText(
         ctx,
         renderedChar,
         originX + glyphLeft,
         baselineY,
         scale,
-        styles,
+        charStyles,
       );
       ctx.font = previousFont;
       continue;
     }
     if (hasManualCharacterSpacing || line.positionedText) {
       flushSegment();
+      const previousFont = ctx.font;
+      ctx.font = resolveCanvasRunPaintStyle(charStyles, char.char).font;
       drawStyledText(
         ctx,
         renderedChar,
         originX + glyphLeft,
         baselineY,
         scale,
-        styles,
+        charStyles,
       );
+      ctx.font = previousFont;
       continue;
     }
 
@@ -252,11 +262,19 @@ function drawTextFragment(
       flushSegment();
       segmentLeft = slot.left;
       segmentText = renderedChar;
+      segmentStyles = charStyles;
       flushSegment();
       continue;
     }
 
-    if (segmentLeft === null) segmentLeft = slot.left;
+    if (segmentLeft === null) {
+      segmentLeft = slot.left;
+      segmentStyles = charStyles;
+    } else if (segmentStyles !== charStyles) {
+      flushSegment();
+      segmentLeft = slot.left;
+      segmentStyles = charStyles;
+    }
     segmentText += renderedChar;
   }
 
@@ -402,7 +420,7 @@ export function drawParagraph(
         paragraph.style?.styleId,
         state.document.styles,
       );
-      if (styles.hidden) continue;
+      if (isHiddenTextSuppressed(styles, state.showHiddenText)) continue;
 
       const fontSize = styles.fontSize ?? DEFAULT_FONT_SIZE_PX;
       const metricFamily = resolveMetricCompatibleFamily(
@@ -971,7 +989,7 @@ export function drawParagraph(
           paragraph.style?.styleId,
           state.document.styles,
         );
-        if (!styles.hidden) {
+        if (!isHiddenTextSuppressed(styles, state.showHiddenText)) {
           const { font, fillStyle, renderMetrics, scale } =
             resolveCanvasRunPaintStyle(styles);
           ctx.save();

@@ -345,6 +345,8 @@ export interface EditorDocument {
     defaultTabStop?: number;
     /** Saved editor zoom percentage (`w:zoom/@w:percent`) restored when the document opens. */
     zoomPercent?: number;
+    /** Saved fit mode (`w:zoom/@w:val`): full page, page width or text width. */
+    zoomFitMode?: import("@/core/zoom.js").EditorZoomFitMode;
     /** Hide proofing annotations without disabling checks or the review pane. */
     hideSpellingErrors?: boolean;
     hideGrammaticalErrors?: boolean;

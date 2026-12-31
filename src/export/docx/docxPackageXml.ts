@@ -7,7 +7,10 @@ import {
   type CommentMetadataParts,
 } from "@/ooxml/word/commentMetadataParts.js";
 import type { EditorFontInfo, EditorFootnoteSettings } from "@/core/model.js";
-import { isCompatibleZoomPercent } from "@/core/zoom.js";
+import {
+  isExportableZoomPercent,
+  type EditorZoomFitMode,
+} from "@/core/zoom.js";
 import { imageContentTypeDefaults } from "@/utils/imageFormats.js";
 import type {
   DocContext,
@@ -350,10 +353,16 @@ export function buildSettingsXml(
   linkStyles?: boolean,
   themeFontLang?: { val?: string; eastAsia?: string; bidi?: string },
   clrSchemeMapping?: Record<string, string>,
+  zoomFitMode?: EditorZoomFitMode,
 ): string {
   const parts: string[] = [];
-  if (zoomPercent !== undefined && isCompatibleZoomPercent(zoomPercent)) {
-    parts.push(`<w:zoom w:percent="${zoomPercent}"/>`);
+  const zoomAttrs: string[] = [];
+  if (zoomPercent !== undefined && isExportableZoomPercent(zoomPercent)) {
+    zoomAttrs.push(`w:percent="${zoomPercent}"`);
+  }
+  if (zoomFitMode) zoomAttrs.push(`w:val="${zoomFitMode}"`);
+  if (zoomAttrs.length > 0) {
+    parts.push(`<w:zoom ${zoomAttrs.join(" ")}/>`);
   }
   // CT_Settings order: privacy flags follow zoom, before other settings.
   // Disabled flags are omitted, matching Word's own save behavior.

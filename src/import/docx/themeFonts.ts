@@ -68,6 +68,24 @@ export function extractThemeFonts(
   };
 }
 
+function normalizeThemeFontKey(
+  themeKey: string | null,
+): keyof ThemeFontMap | undefined {
+  return themeKey === "majorAscii" || themeKey === "majorHAnsi"
+    ? "majorHAnsi"
+    : themeKey === "minorAscii" || themeKey === "minorHAnsi"
+      ? "minorHAnsi"
+      : themeKey === "majorEastAsia"
+        ? "majorEastAsia"
+        : themeKey === "minorEastAsia"
+          ? "minorEastAsia"
+          : themeKey === "majorBidi"
+            ? "majorBidi"
+            : themeKey === "minorBidi"
+              ? "minorBidi"
+              : undefined;
+}
+
 export function resolveThemeFont(
   fonts: XmlElement | null,
   themeFonts: ThemeFontMap,
@@ -80,21 +98,29 @@ export function resolveThemeFont(
   if (!themeKey) {
     return undefined;
   }
-
-  const normalizedThemeKey =
-    themeKey === "majorAscii" || themeKey === "majorHAnsi"
-      ? "majorHAnsi"
-      : themeKey === "minorAscii" || themeKey === "minorHAnsi"
-        ? "minorHAnsi"
-        : themeKey === "majorEastAsia"
-          ? "majorEastAsia"
-          : themeKey === "minorEastAsia"
-            ? "minorEastAsia"
-            : themeKey === "majorBidi"
-              ? "majorBidi"
-              : themeKey === "minorBidi"
-                ? "minorBidi"
-                : undefined;
-
+  const normalizedThemeKey = normalizeThemeFontKey(themeKey);
   return normalizedThemeKey ? themeFonts[normalizedThemeKey] : undefined;
+}
+
+export type ThemeFontSlot = "ascii" | "hAnsi" | "eastAsia" | "cs";
+
+/** Resolve the theme font for one `w:rFonts` script slot. */
+export function resolveThemeFontForSlot(
+  fonts: XmlElement | null,
+  themeFonts: ThemeFontMap,
+  slot: ThemeFontSlot,
+): string | undefined {
+  if (!fonts) return undefined;
+  const attribute =
+    slot === "ascii"
+      ? "asciiTheme"
+      : slot === "hAnsi"
+        ? "hAnsiTheme"
+        : slot === "eastAsia"
+          ? "eastAsiaTheme"
+          : "cstheme";
+  const themeKey = getAttributeValue(fonts, attribute);
+  if (!themeKey) return undefined;
+  const normalized = normalizeThemeFontKey(themeKey);
+  return normalized ? themeFonts[normalized] : undefined;
 }

@@ -85,7 +85,21 @@ export interface EditorTextStyle {
     leader?: EditorTabStop["leader"];
   };
   fontFamily?: string | null;
+  /** `w:rFonts/@w:ascii`: font for basic Latin characters. */
+  fontFamilyAscii?: string | null;
+  /** `w:rFonts/@w:hAnsi`: font for high-ANSI Latin characters. */
+  fontFamilyHAnsi?: string | null;
+  /** `w:rFonts/@w:eastAsia`: font for East Asian characters. */
+  fontFamilyEastAsia?: string | null;
+  /** `w:rFonts/@w:cs`: font for complex-script characters. */
+  fontFamilyCs?: string | null;
   fontSize?: number | null;
+  /** `w:szCs`: complex-script font size in CSS px. */
+  fontSizeCs?: number | null;
+  /** `w:bCs`: complex-script bold override. */
+  boldCs?: boolean;
+  /** `w:iCs`: complex-script italic override. */
+  italicCs?: boolean;
   color?: string | null;
   /** `w14:textFill` — supersedes `color` when present (solid or gradient glyph fill). */
   textFill?: EditorTextFill | null;

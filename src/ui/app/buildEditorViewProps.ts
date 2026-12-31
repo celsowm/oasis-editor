@@ -43,11 +43,17 @@ export interface EditorViewLayoutInput {
   remoteWebFonts?: boolean;
   pageGutter?: number;
   initialZoomMode?: "fit-width";
+  zoomFitMode?: Accessor<
+    import("@/core/zoom.js").EditorZoomFitMode | undefined
+  >;
   viewportHeight: number | string | undefined;
   className: string | undefined;
   style: JSX.CSSProperties | undefined;
   zoomPercent: Accessor<number>;
-  setZoomPercent: (value: number) => void;
+  setZoomPercent: (
+    value: number,
+    options?: { preserveFitMode?: boolean },
+  ) => void;
   zoomFactor: Accessor<number>;
 }
 
@@ -191,6 +197,7 @@ export function buildEditorViewProps(
     get initialZoomMode() {
       return layoutInput.initialZoomMode;
     },
+    zoomFitMode: layoutInput.zoomFitMode,
     viewportHeight: layoutInput.viewportHeight,
     class: layoutInput.className,
     style: layoutInput.style,

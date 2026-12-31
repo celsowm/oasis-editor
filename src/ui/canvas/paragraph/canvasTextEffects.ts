@@ -240,7 +240,11 @@ export function drawFragmentReflection(
 
 export function getRenderedChar(
   char: string,
-  styles: { allCaps?: boolean; smallCaps?: boolean },
+  styles: {
+    allCaps?: boolean;
+    smallCaps?: boolean;
+    fontFamily?: string | null;
+  },
 ): string {
   return resolveRenderedTextChar(char, styles);
 }

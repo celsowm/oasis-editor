@@ -1,4 +1,4 @@
-import type { EditorTextStyle } from "@/core/model.js";
+import { resolveTextStyleForChar, type EditorTextStyle } from "@/core/model.js";
 import { getFontMetricsProvider } from "@/text/fonts/FontMetricsProvider.js";
 import { PX_PER_POINT } from "./constants.js";
 import {
@@ -121,21 +121,27 @@ export function measureCharacterWidth(
     return 0;
   }
 
-  const fontSize = getMeasuredFontSize(styles, fallbackFontSize, char);
-  const font = buildCanvasFont(styles, fallbackFontSize, char);
-  const renderedChar = getRenderedMeasureChar(char, styles);
+  const charStyles = resolveTextStyleForChar(styles, char);
+  const fontSize = getMeasuredFontSize(charStyles, fallbackFontSize, char);
+  const font = buildCanvasFont(charStyles, fallbackFontSize, char);
+  const renderedChar = getRenderedMeasureChar(char, charStyles);
   const scale =
-    styles?.characterScale && styles.characterScale > 0
-      ? styles.characterScale / 100
+    charStyles?.characterScale && charStyles.characterScale > 0
+      ? charStyles.characterScale / 100
       : 1;
-  const spacing = (styles?.characterSpacing ?? 0) * PX_PER_POINT;
+  const spacing = (charStyles?.characterSpacing ?? 0) * PX_PER_POINT;
   const cacheKey = `${font}|${renderedChar}|${scale}|${spacing}`;
   const cached = textMeasureCache.get(cacheKey);
   if (cached !== undefined) {
     return cached;
   }
 
-  let width = measureBaseCharacterWidth(renderedChar, styles, fontSize, font);
+  let width = measureBaseCharacterWidth(
+    renderedChar,
+    charStyles,
+    fontSize,
+    font,
+  );
   width = Math.max(0, width * scale + spacing);
   textMeasureCache.set(cacheKey, width);
   return width;
@@ -177,20 +183,21 @@ export function measureKerningAdjustment(
   styles: EditorTextStyle | undefined,
   fallbackFontSize: number,
 ): number {
-  if (!isKerningActive(styles, fallbackFontSize) || styles?.smallCaps) {
+  const charStyles = resolveTextStyleForChar(styles, char);
+  if (!isKerningActive(charStyles, fallbackFontSize) || charStyles?.smallCaps) {
     return 0;
   }
-  const fontFamily = styles?.fontFamily ?? "Calibri";
+  const fontFamily = charStyles?.fontFamily ?? "Calibri";
   if (isRemoteWebFontActive(fontFamily)) return 0;
-  const left = getRenderedMeasureChar(char, styles).codePointAt(0);
-  const right = getRenderedMeasureChar(nextChar, styles).codePointAt(0);
+  const left = getRenderedMeasureChar(char, charStyles).codePointAt(0);
+  const right = getRenderedMeasureChar(nextChar, charStyles).codePointAt(0);
   if (left === undefined || right === undefined) return 0;
-  const fontSize = styles?.fontSize ?? fallbackFontSize;
-  const bold = Boolean(styles?.bold);
-  const italic = Boolean(styles?.italic);
+  const fontSize = charStyles?.fontSize ?? fallbackFontSize;
+  const bold = Boolean(charStyles?.bold);
+  const italic = Boolean(charStyles?.italic);
   const scale =
-    styles?.characterScale && styles.characterScale > 0
-      ? styles.characterScale / 100
+    charStyles?.characterScale && charStyles.characterScale > 0
+      ? charStyles.characterScale / 100
       : 1;
   const cacheKey = `${fontFamily}|${bold}|${italic}|${fontSize}|${scale}|${left}|${right}`;
   const cached = kerningCache.get(cacheKey);

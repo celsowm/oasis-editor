@@ -2,7 +2,10 @@ import { createEditorClipboardActions } from "./app/createEditorClipboardActions
 import { ClipboardFeedback } from "./components/ClipboardFeedback.js";
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { type EditorState, EditorSelection } from "@/core/model.js";
-import { setDocumentZoomPercent } from "@/core/commands/documentZoom.js";
+import {
+  setDocumentZoomFitMode,
+  setDocumentZoomPercent,
+} from "@/core/commands/documentZoom.js";
 import { MERGE_KEYS } from "@/core/transactionMergeKeys.js";
 import { resolveDocumentZoomPercent } from "@/core/zoom.js";
 import {
@@ -317,12 +320,25 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     );
     if (zoom.zoomPercent() !== next) zoom.setZoomPercent(next);
   });
-  const setZoomPercent = (value: number): void => {
+  const setZoomPercent = (
+    value: number,
+    options: { preserveFitMode?: boolean } = {},
+  ): void => {
     const next = clampZoom(value);
     zoom.setZoomPercent(next);
-    if (getStateSnapshot().document.settings?.zoomPercent === next) return;
+    const snapshot = getStateSnapshot();
+    const samePercent = snapshot.document.settings?.zoomPercent === next;
+    const sameFit =
+      options.preserveFitMode || !snapshot.document.settings?.zoomFitMode;
+    if (samePercent && sameFit) return;
     applyTransactionalState(
-      (current): EditorState => setDocumentZoomPercent(current, next),
+      (current): EditorState => {
+        let updated = setDocumentZoomPercent(current, next);
+        if (!options.preserveFitMode) {
+          updated = setDocumentZoomFitMode(updated, null);
+        }
+        return updated;
+      },
       { mergeKey: MERGE_KEYS.zoom },
     );
   };
@@ -583,6 +599,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
       get initialZoomMode() {
         return ui().zoom?.initialMode;
       },
+      zoomFitMode: () => state.document.settings?.zoomFitMode,
       viewportHeight: ui().viewportHeight,
       className: ui().class,
       style: ui().style,

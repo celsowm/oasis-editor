@@ -1,3 +1,4 @@
+import type { EditorZoomFitMode } from "@/core/zoom.js";
 import {
   Show,
   createEffect,
@@ -47,7 +48,11 @@ import { ResizeHandlesOverlay } from "./overlays/ResizeHandlesOverlay.js";
 import { ChartFormatInspector } from "./overlays/ChartFormatInspector.js";
 import { ImageCropPreviewOverlay } from "./overlays/ImageCropPreviewOverlay.js";
 import { TableHandlesOverlay } from "./overlays/TableHandlesOverlay.js";
-import { calculateFitWidthZoom, clampZoom } from "./app/editorZoom.js";
+import {
+  calculateFitPageZoom,
+  calculateFitWidthZoom,
+  clampZoom,
+} from "./app/editorZoom.js";
 import { EditorImportProgressOverlay } from "./EditorImportProgressOverlay.js";
 import { EditorStatusBar } from "./EditorStatusBar.js";
 import type {
@@ -132,10 +137,23 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
   const [fitWidth, setFitWidth] = createSignal(
     layout().initialZoomMode === "fit-width",
   );
-  const applyZoomPercent = (value: number): void => {
+  const [fitMode, setFitMode] = createSignal<EditorZoomFitMode | undefined>(
+    layout().zoomFitMode?.() ??
+      (layout().initialZoomMode === "fit-width" ? "bestFit" : undefined),
+  );
+  createEffect((): void => {
+    setFitMode(
+      layout().zoomFitMode?.() ??
+        (layout().initialZoomMode === "fit-width" ? "bestFit" : undefined),
+    );
+  });
+  const applyZoomPercent = (
+    value: number,
+    options: { preserveFitMode?: boolean } = {},
+  ): void => {
     const clamped = clampZoom(value);
     const lift = layout().setZoomPercent;
-    if (lift) lift(clamped);
+    if (lift) lift(clamped, options);
     else setLocalZoomPercent(clamped);
   };
   const setZoomPercent = (value: number): void => {
@@ -166,13 +184,34 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
     widestPageWidth() + resolvePageGutter(layout().pageGutter) * 2;
 
   createEffect((): void => {
-    if (!fitWidth()) return;
-    const next = calculateFitWidthZoom(
-      viewportSize().width,
-      widestPageWidth(),
-      resolvePageGutter(layout().pageGutter),
-    );
-    if (next !== null && next !== zoomPercent()) applyZoomPercent(next);
+    const mode = fitMode();
+    const activeFitWidth = fitWidth();
+    if (
+      mode !== "fullPage" &&
+      mode !== "bestFit" &&
+      mode !== "textFit" &&
+      !activeFitWidth
+    ) {
+      return;
+    }
+    const gutter = resolvePageGutter(layout().pageGutter);
+    const next =
+      mode === "fullPage"
+        ? calculateFitPageZoom(
+            viewportSize().width,
+            viewportSize().height,
+            widestPageWidth(),
+            pageSettings().height,
+            gutter,
+          )
+        : calculateFitWidthZoom(
+            viewportSize().width,
+            widestPageWidth(),
+            gutter,
+          );
+    if (next !== null && next !== zoomPercent()) {
+      applyZoomPercent(next, { preserveFitMode: true });
+    }
   });
 
   const zoomSizerWidth = createMemo((): number =>
@@ -846,7 +885,8 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
         setZoomPercent={setZoomPercent}
         fitWidth={fitWidth}
         onFitWidth={
-          layout().initialZoomMode === "fit-width"
+          layout().initialZoomMode === "fit-width" ||
+          layout().zoomFitMode?.() !== undefined
             ? (): void => {
                 setFitWidth(true);
               }

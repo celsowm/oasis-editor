@@ -8,6 +8,7 @@ export {
   ZOOM_STEP,
   clampZoom,
   isCompatibleZoomPercent,
+  parseZoomFitMode,
   parseZoomPercent,
   resolveDocumentZoomPercent,
 } from "@/core/zoom.js";
@@ -35,6 +36,39 @@ export function calculateFitWidthZoom(
       ZOOM_DEFAULT,
       Math.floor((viewportWidth * 100) / (pageWidth + 2 * pageGutter)),
     ),
+  );
+}
+
+/** Largest integral zoom that fits a whole page (width and height) in the viewport.
+ * Returns null until both measurements are valid. */
+export function calculateFitPageZoom(
+  viewportWidth: number,
+  viewportHeight: number,
+  pageWidth: number,
+  pageHeight: number,
+  pageGutter: number,
+): number | null {
+  if (
+    !Number.isFinite(viewportWidth) ||
+    viewportWidth <= 0 ||
+    !Number.isFinite(viewportHeight) ||
+    viewportHeight <= 0 ||
+    !Number.isFinite(pageWidth) ||
+    pageWidth <= 0 ||
+    !Number.isFinite(pageHeight) ||
+    pageHeight <= 0 ||
+    !Number.isFinite(pageGutter) ||
+    pageGutter < 0
+  ) {
+    return null;
+  }
+  const widthFit = Math.floor(
+    (viewportWidth * 100) / (pageWidth + 2 * pageGutter),
+  );
+  const heightFit = Math.floor((viewportHeight * 100) / pageHeight);
+  return Math.max(
+    ZOOM_MIN,
+    Math.min(ZOOM_DEFAULT, Math.min(widthFit, heightFit)),
   );
 }
 

@@ -1,4 +1,5 @@
 import type { EditorTextStyle } from "@/core/model.js";
+import type { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { OasisPdfWriter } from "@/export/pdf/OasisPdfWriter.js";
 import { pxToPt } from "@/export/pdf/units.js";
 import { PX_PER_POINT } from "@/layoutProjection/constants.js";
@@ -7,6 +8,7 @@ import { blendColorWithWhite } from "./pdfColor.js";
 
 export interface TextChunkCtx {
   writer: OasisPdfWriter;
+  fontRegistry: PdfFontRegistry;
   pageIndex: number;
   baselineY: number;
   fontSizePt: number;

@@ -49,13 +49,24 @@ export function collectPdfFontFamilies(
           for (const p of shape.text?.paragraphs ?? []) families.add(p.family);
       }
       families.add(run.styles?.fontFamily);
+      families.add(run.styles?.fontFamilyAscii);
+      families.add(run.styles?.fontFamilyHAnsi);
+      families.add(run.styles?.fontFamilyEastAsia);
+      families.add(run.styles?.fontFamilyCs);
       if (run.kind === "ruby") {
         families.add(run.ruby.styles?.fontFamily);
+        families.add(run.ruby.styles?.fontFamilyEastAsia);
+        families.add(run.ruby.styles?.fontFamilyCs);
         for (const span of [
           ...(run.ruby.baseRuns ?? []),
           ...(run.ruby.readingRuns ?? []),
-        ])
+        ]) {
           families.add(span.styles?.fontFamily);
+          families.add(span.styles?.fontFamilyAscii);
+          families.add(span.styles?.fontFamilyHAnsi);
+          families.add(span.styles?.fontFamilyEastAsia);
+          families.add(span.styles?.fontFamilyCs);
+        }
       }
     }
   }

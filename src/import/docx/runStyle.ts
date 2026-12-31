@@ -30,7 +30,7 @@ import {
   OOXML_ROTATION_UNITS,
 } from "./units.js";
 import { parseDocxBorder } from "./borders.js";
-import { resolveThemeFont } from "./themeFonts.js";
+import { resolveThemeFont, resolveThemeFontForSlot } from "./themeFonts.js";
 import { resolveThemeColor } from "./themeColors.js";
 import { type DocxImportTheme } from "./theme.js";
 import {
@@ -292,7 +292,59 @@ export function normalizeImportedRunStyle(
       effective.fontFamily,
       defaultEffective.fontFamily,
     ),
+    fontFamilyAscii:
+      style.fontFamilyAscii !== undefined &&
+      style.fontFamilyAscii !== style.fontFamily
+        ? hd(
+            style.fontFamilyAscii,
+            effective.fontFamilyAscii,
+            defaultEffective.fontFamilyAscii,
+          )
+        : undefined,
+    fontFamilyHAnsi:
+      style.fontFamilyHAnsi !== undefined &&
+      style.fontFamilyHAnsi !== style.fontFamily
+        ? hd(
+            style.fontFamilyHAnsi,
+            effective.fontFamilyHAnsi,
+            defaultEffective.fontFamilyHAnsi,
+          )
+        : undefined,
+    fontFamilyEastAsia:
+      style.fontFamilyEastAsia !== undefined &&
+      style.fontFamilyEastAsia !== style.fontFamily
+        ? hd(
+            style.fontFamilyEastAsia,
+            effective.fontFamilyEastAsia,
+            defaultEffective.fontFamilyEastAsia,
+          )
+        : undefined,
+    fontFamilyCs:
+      style.fontFamilyCs !== undefined &&
+      style.fontFamilyCs !== style.fontFamily
+        ? hd(
+            style.fontFamilyCs,
+            effective.fontFamilyCs,
+            defaultEffective.fontFamilyCs,
+          )
+        : undefined,
     fontSize: hd(style.fontSize, effective.fontSize, defaultEffective.fontSize),
+    fontSizeCs:
+      style.fontSizeCs !== undefined && style.fontSizeCs !== style.fontSize
+        ? hd(
+            style.fontSizeCs,
+            effective.fontSizeCs,
+            defaultEffective.fontSizeCs,
+          )
+        : undefined,
+    boldCs:
+      style.boldCs !== undefined && style.boldCs !== style.bold
+        ? hd(style.boldCs, effective.boldCs, defaultEffective.boldCs)
+        : undefined,
+    italicCs:
+      style.italicCs !== undefined && style.italicCs !== style.italic
+        ? hd(style.italicCs, effective.italicCs, defaultEffective.italicCs)
+        : undefined,
     color: dd(effective.color, defaultEffective.color),
     textFill: dd(effective.textFill, defaultEffective.textFill),
     textOutline: dd(effective.textOutline, defaultEffective.textOutline),
@@ -351,11 +403,15 @@ export function parseRunStyle(
   const boldCs = parseOnOffProperty(runProperties, "bCs");
   if (bold !== undefined || boldCs !== undefined) {
     styles.bold = bold === true || boldCs === true;
+    if (boldCs !== undefined && boldCs !== styles.bold) styles.boldCs = boldCs;
   }
   const italic = parseOnOffProperty(runProperties, "i");
   const italicCs = parseOnOffProperty(runProperties, "iCs");
   if (italic !== undefined || italicCs !== undefined) {
     styles.italic = italic === true || italicCs === true;
+    if (italicCs !== undefined && italicCs !== styles.italic) {
+      styles.italicCs = italicCs;
+    }
   }
   const strike = parseOnOffProperty(runProperties, "strike");
   if (strike !== undefined) {
@@ -583,27 +639,70 @@ export function parseRunStyle(
   }
 
   const fonts = getFirstChildByTagNameNS(runProperties, WORD_NS, "rFonts");
-  const fontFamily =
+  const asciiFamily =
     getAttributeValue(fonts, "ascii") ??
+    resolveThemeFontForSlot(fonts, theme.fonts, "ascii");
+  const hAnsiFamily =
     getAttributeValue(fonts, "hAnsi") ??
-    getAttributeValue(fonts, "cs") ??
+    resolveThemeFontForSlot(fonts, theme.fonts, "hAnsi");
+  const eastAsiaFamily =
     getAttributeValue(fonts, "eastAsia") ??
+    resolveThemeFontForSlot(fonts, theme.fonts, "eastAsia");
+  const csFamily =
+    getAttributeValue(fonts, "cs") ??
+    resolveThemeFontForSlot(fonts, theme.fonts, "cs");
+  const normalizeFamily = (
+    value: string | null | undefined,
+  ): string | undefined =>
+    value
+      ? normalizeImportedFontFamily(value, theme.embeddedFontAliases)
+      : undefined;
+  const fontFamily =
+    asciiFamily ??
+    hAnsiFamily ??
+    csFamily ??
+    eastAsiaFamily ??
     resolveThemeFont(fonts, theme.fonts);
-  if (fontFamily) {
-    styles.fontFamily = normalizeImportedFontFamily(
-      fontFamily,
-      theme.embeddedFontAliases,
-    );
+  const normalizedFontFamily = normalizeFamily(fontFamily);
+  if (normalizedFontFamily) {
+    styles.fontFamily = normalizedFontFamily;
+  }
+  const normalizedAscii = normalizeFamily(asciiFamily);
+  if (normalizedAscii && normalizedAscii !== normalizedFontFamily) {
+    styles.fontFamilyAscii = normalizedAscii;
+  }
+  const normalizedHAnsi = normalizeFamily(hAnsiFamily);
+  if (normalizedHAnsi && normalizedHAnsi !== normalizedFontFamily) {
+    styles.fontFamilyHAnsi = normalizedHAnsi;
+  }
+  const normalizedEastAsia = normalizeFamily(eastAsiaFamily);
+  if (normalizedEastAsia && normalizedEastAsia !== normalizedFontFamily) {
+    styles.fontFamilyEastAsia = normalizedEastAsia;
+  }
+  const normalizedCs = normalizeFamily(csFamily);
+  if (normalizedCs && normalizedCs !== normalizedFontFamily) {
+    styles.fontFamilyCs = normalizedCs;
   }
 
-  const size =
-    getFirstChildByTagNameNS(runProperties, WORD_NS, "sz") ??
-    getFirstChildByTagNameNS(runProperties, WORD_NS, "szCs");
-  const sizeValue = getAttributeValue(size, "val");
+  const sizeElement = getFirstChildByTagNameNS(runProperties, WORD_NS, "sz");
+  const sizeValue = getAttributeValue(sizeElement, "val");
   if (sizeValue) {
     const parsed = halfPointsToPx(sizeValue);
     if (parsed !== null) {
       styles.fontSize = parsed;
+    }
+  }
+  const sizeCsElement = getFirstChildByTagNameNS(
+    runProperties,
+    WORD_NS,
+    "szCs",
+  );
+  const sizeCsValue = getAttributeValue(sizeCsElement, "val");
+  if (sizeCsValue) {
+    const parsedCs = halfPointsToPx(sizeCsValue);
+    if (parsedCs !== null) {
+      if (styles.fontSize === undefined) styles.fontSize = parsedCs;
+      if (parsedCs !== styles.fontSize) styles.fontSizeCs = parsedCs;
     }
   }
 

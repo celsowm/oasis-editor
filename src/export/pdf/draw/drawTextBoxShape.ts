@@ -1,3 +1,4 @@
+import { isHiddenTextSuppressed } from "@/core/smallCaps.js";
 import type {
   EditorDocument,
   EditorLayoutLine,
@@ -281,7 +282,7 @@ async function drawTextBoxContent(
               paragraph.style?.styleId,
               ctx.document.styles,
             );
-            if (styles.hidden) continue;
+            if (isHiddenTextSuppressed(styles)) continue;
             const face = ctx.fontRegistry.resolveFontFace({
               fontFamily: styles.fontFamily,
               bold: styles.bold,
