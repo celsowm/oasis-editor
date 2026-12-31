@@ -6,6 +6,7 @@ import type {
   EditorTableNode,
 } from "@/core/model.js";
 import {
+  getBlockParagraphs,
   getDocumentSections,
   buildListLabels,
   resolveParagraphList,
@@ -146,10 +147,10 @@ export function createDocumentFieldContext(
   const sectionPages = new Map<number, number[]>();
   // evenPage/oddPage insert real parity filler pages and nextColumn starts a
   // new physical page (WordCraft 0.18.1 measured both), so their display
-  // numbering is derived from the same physical page order. Continuous sections
-  // share the opening page; when no later section restarts numbering, physical
-  // page order remains authoritative. Restarts stay conservatively unknown.
-  const continuousNumbering = continuousSectionsContinueNumbering(sections);
+  // numbering is derived from the same physical page order. A continuous
+  // section shares its opening page with the previous section; layout keeps
+  // that page attributed to the opening section, so the continuous section's
+  // restart applies from the first following page (matching WordCraft).
   const simpleSections = sections.every(
     (s, i) =>
       i === 0 ||
@@ -158,7 +159,7 @@ export function createDocumentFieldContext(
       s.breakType === "evenPage" ||
       s.breakType === "oddPage" ||
       s.breakType === "nextColumn" ||
-      (s.breakType === "continuous" && continuousNumbering),
+      s.breakType === "continuous",
   );
   const validPageOrder = pages.every(
     (p, i) =>
@@ -198,8 +199,20 @@ export function createDocumentFieldContext(
     }
   };
   for (const page of pages) {
+    const firstBlock = page.blocks[0];
+    const firstParagraph =
+      firstBlock?.blockType === "paragraph" && firstBlock.layout
+        ? (firstBlock.sourceBlock as EditorParagraphNode)
+        : firstBlock
+          ? getBlockParagraphs(firstBlock.sourceBlock)[0]
+          : undefined;
+    const contentSectionIndex = firstParagraph
+      ? body[bodyIndex.get(firstParagraph.id) ?? -1]?.sectionIndex
+      : undefined;
     const sectionIndex =
-      page.sectionIndex ?? (sections.length === 1 ? 0 : undefined);
+      contentSectionIndex ??
+      page.sectionIndex ??
+      (sections.length === 1 ? 0 : undefined);
     facts.set(page.index, { sectionIndex });
     if (sectionIndex !== undefined) {
       const group = sectionPages.get(sectionIndex) ?? [];
@@ -232,47 +245,45 @@ export function createDocumentFieldContext(
     }
   }
   if (simpleSections && validPageOrder) {
-    if (continuousNumbering) {
-      const start = sections[0]?.pageNumbering?.start;
-      let nextNumber: number | undefined =
-        start === undefined
-          ? 1
-          : Number.isSafeInteger(start) && start > 0
-            ? start
-            : undefined;
-      // Continuous sections can share a page, and layout attributes that
-      // shared page to the opening section. Physical page order is the
-      // authoritative sequence when no section restarts numbering.
-      for (const page of pages) {
-        const fact = facts.get(page.index);
-        if (!fact) continue;
-        facts.set(page.index, {
-          ...fact,
-          displayNumber: nextNumber,
-        });
-        if (nextNumber !== undefined) nextNumber++;
-      }
-    } else {
-      let nextNumber: number | undefined = 1;
-      for (const [i, section] of sections.entries()) {
-        const group = sectionPages.get(i) ?? [];
-        if (!group.length) {
-          nextNumber = undefined;
-          continue;
-        }
-        const start = section.pageNumbering?.start;
-        if (start !== undefined)
+    let nextNumber: number | undefined = 1;
+    let previousSectionIndex: number | undefined;
+    for (const [pagePosition, page] of pages.entries()) {
+      const fact = facts.get(page.index);
+      if (!fact) continue;
+      const sectionIndex = fact.sectionIndex;
+      if (pagePosition === 0) {
+        const start =
+          sectionIndex === undefined
+            ? undefined
+            : sections[sectionIndex]?.pageNumbering?.start;
+        nextNumber =
+          start === undefined
+            ? 1
+            : Number.isSafeInteger(start) && start > 0
+              ? start
+              : undefined;
+      } else if (sectionIndex !== previousSectionIndex) {
+        const start =
+          sectionIndex === undefined
+            ? undefined
+            : sections[sectionIndex]?.pageNumbering?.start;
+        if (start !== undefined) {
           nextNumber =
             Number.isSafeInteger(start) && start > 0 ? start : undefined;
-        for (const index of group) {
-          facts.set(index, {
-            sectionIndex: i,
-            sectionPages: group.length,
-            displayNumber: nextNumber,
-          });
-          if (nextNumber !== undefined) nextNumber++;
+        } else if (nextNumber !== undefined) {
+          nextNumber++;
         }
+      } else if (nextNumber !== undefined) {
+        nextNumber++;
       }
+      const group =
+        sectionIndex === undefined ? undefined : sectionPages.get(sectionIndex);
+      facts.set(page.index, {
+        ...fact,
+        ...(group ? { sectionPages: group.length } : {}),
+        displayNumber: nextNumber,
+      });
+      previousSectionIndex = sectionIndex;
     }
   }
 

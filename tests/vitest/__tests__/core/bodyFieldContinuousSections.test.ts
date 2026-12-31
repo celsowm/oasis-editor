@@ -153,25 +153,26 @@ describe("body field refresh with continuous sections", () => {
     ).toBe("5");
   });
 
-  it("keeps restarting or non-decimal continuous documents on the conservative path", () => {
+  it("applies continuous-section restarts and non-decimal labels from the first following page", () => {
     const { document, p1 } = continuousDocument();
     const sections = getDocumentSections(document);
     const restarting: EditorDocument = {
       ...document,
       sections: [
         sections[0]!,
-        { ...sections[1]!, pageNumbering: { start: 1 } },
+        { ...sections[1]!, pageNumbering: { start: 5 } },
       ],
     };
     const restartState = createEditorStateFromDocument(restarting);
     const restartResult = refreshBodyFieldCaches(restartState, paginate);
-    expect(restartResult.status).toBe("unsupported");
-    expect(restartResult.state).toBe(restartState);
-    const layout = paginate(restarting);
-    const ctx = createDocumentFieldContext(restarting, layout);
-    expect(
-      evaluateFieldInstruction("PAGE", ctx.forPosition(p1.id, 0), "9").status,
-    ).toBe("preserved");
+    expect(restartResult.status).toBe("updated");
+    const restartFields = getDocumentSections(restartResult.state.document)
+      .flatMap((s) => s.blocks)
+      .filter((b): b is EditorParagraphNode => b.type === "paragraph")
+      .flatMap((p) => p.runs.filter((r) => r.kind === "field").map((r) => r.text));
+    // WordCraft 0.18.1: the shared opening page keeps section 0 numbering;
+    // section 1 restarts at 5 on its first full page.
+    expect(restartFields).toEqual(["1", "1", "2", "5", "stale", "5"]);
 
     const roman: EditorDocument = {
       ...document,
@@ -182,16 +183,12 @@ describe("body field refresh with continuous sections", () => {
     };
     const romanState = createEditorStateFromDocument(roman);
     const romanResult = refreshBodyFieldCaches(romanState, paginate);
-    expect(romanResult.updatedFields).toBe(0);
-    expect(
-      getDocumentSections(romanResult.state.document)[1]!.blocks[0]!.type ===
-        "paragraph"
-        ? (
-            getDocumentSections(romanResult.state.document)[1]!
-              .blocks[0] as EditorParagraphNode
-          ).runs[0]!.text
-        : "",
-    ).toBe("9");
+    expect(romanResult.status).toBe("updated");
+    const romanFields = getDocumentSections(romanResult.state.document)
+      .flatMap((s) => s.blocks)
+      .filter((b): b is EditorParagraphNode => b.type === "paragraph")
+      .flatMap((p) => p.runs.filter((r) => r.kind === "field").map((r) => r.text));
+    expect(romanFields).toEqual(["I", "I", "2", "2", "stale", "2"]);
   });
 
   it("round-trips refreshed caches and the continuous section through DOCX", async () => {

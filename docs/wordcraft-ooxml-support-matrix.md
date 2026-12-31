@@ -21,7 +21,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 18 | 1 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 7 | 4 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 19 | 2 | 2 | 0 | 0 | 23 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 20 | 1 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 22 | 2 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 2 | 0 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 223 | 56 | 27 | 1 | 1 | **308** |
+| **Total** | 224 | 55 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -126,7 +126,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Section text direction | `w:textDirection` in `w:sectPr` | Preserve only | The section patcher can retain the property. Vertical cell text does not establish vertical section layout. |
 | Section bidi | `w:bidi` and right-to-left section layout | Yes | Reads, writes and applies the section flag to newspaper-column order so the first reading-order column sits at the right edge for equal and unequal column widths across layout, canvas and PDF. |
 | Columns | `w:cols` and `w:col`, spacing, widths and separators | Yes | Lays out equal and explicit-width newspaper columns with separators, balances trailing columns, flows hard column breaks in-page and honors section column transitions. |
-| Page numbering | `w:pgNumType`, start, format and chapter attributes | Partial | Resolves section starts, supported formats and numbered heading prefixes for PAGE, PAGEREF and TOC entries. Ambiguous continuous section restarts remain unresolved. |
+| Page numbering | `w:pgNumType`, start, format and chapter attributes | Yes | Resolves section starts, formats and numbered heading prefixes for PAGE, PAGEREF and TOC entries, including continuous-section restarts applied from the first full page after the shared page, matching WordCraft. |
 | Line numbering | `w:lnNumType`, countBy, distance, start and restart | Yes | Imports and exports `w:lnNumType`, treats an omitted or zero `countBy` as numbering off, applies `countBy`, `start`, `distance`, `restart` (`newPage`, `newSection`, `continuous`) and `w:suppressLineNumbers`, and paints labels consistently in canvas and PDF. |
 | Suppress line numbers | `w:suppressLineNumbers` | Yes | Imports and writes the paragraph flag and uses it in line numbering. |
 | Document grid | `w:docGrid`, type, linePitch and charSpace | Yes | Preserves explicit grids and applies line pitch and character cells. LinesAndChars snaps East Asian text and snapToChars also snaps Latin glyphs. Paragraph and run opt-outs affect placement. |

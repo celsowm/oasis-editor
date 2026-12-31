@@ -12,10 +12,7 @@ import {
 } from "@/core/model.js";
 import { collectBodyFieldParagraphs } from "@/core/document/bodyFieldParagraphs.js";
 import { replaceParagraphsInBlocks } from "@/core/document/blockReplacement.js";
-import {
-  continuousSectionsContinueNumbering,
-  createDocumentFieldContext,
-} from "@/core/document/fieldDocumentContext.js";
+import { createDocumentFieldContext } from "@/core/document/fieldDocumentContext.js";
 import { createStyleRefIndex } from "@/core/document/styleReference.js";
 import {
   resolveBodySequences,
@@ -267,10 +264,6 @@ export function refreshBodyFieldCaches(
   const hasContinuousSection = sections.some(
     (s, i) => i > 0 && s.breakType === "continuous",
   );
-  const continuousNumbering = continuousSectionsContinueNumbering(sections);
-  const continuousNumberingIsDecimal = sections.every(
-    (s) => !s.pageNumbering?.format || s.pageNumbering.format === "decimal",
-  );
   if (
     original.trackChangesEnabled ||
     getActiveZone(original) !== "main" ||
@@ -283,7 +276,7 @@ export function refreshBodyFieldCaches(
           "evenPage",
           "oddPage",
           "nextColumn",
-          ...(continuousNumbering ? ["continuous"] : []),
+          "continuous",
         ].includes(s.breakType),
     ) ||
     new Set(body.map(({ paragraph }) => paragraph.id)).size !== body.length
@@ -341,14 +334,6 @@ export function refreshBodyFieldCaches(
             field.type !== "PAGE" &&
             field.type !== "NUMPAGES" &&
             field.type !== "PAGEREF"
-          )
-            continue;
-          if (
-            hasContinuousSection &&
-            !continuousNumberingIsDecimal &&
-            (field.type === "PAGE" ||
-              field.type === "NUMPAGES" ||
-              field.type === "PAGEREF")
           )
             continue;
           const language = run.styles?.language?.value?.toLowerCase();

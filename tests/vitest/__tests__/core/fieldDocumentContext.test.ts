@@ -81,13 +81,13 @@ describe("document-backed field context",()=>{
     const first=getDocumentSections(authored.document)[0]!.blocks[0] as EditorParagraphNode;
     expect(first.runs.find(r=>r.kind==="field")?.text).toBe("beta");
   });
-  it("preserves caches rather than inventing split geometry or continuous-section numbers",()=>{
+  it("preserves caches rather than inventing split geometry and resolves continuous-section numbers",()=>{
     const {document,layout,ps}=fixture();
     const stale={pages:layout.pages.map((p,i)=>i===1?{...p,blocks:p.blocks.map(b=>({...b,layout:{...b.layout!,text:"wrong"}}))}:p)};
     expect(createDocumentFieldContext(document,stale).pageIndexAt(ps[1]!.id,6)).toBeUndefined();
     const continuous={...document,sections:document.sections!.map((s,i)=>i===1?{...s,breakType:"continuous" as const}:s)};
     const ctx=createDocumentFieldContext(continuous,layout);
-    expect(evaluateFieldInstruction("PAGE",ctx.forPage(2),"old")).toMatchObject({status:"preserved",text:"old"});
+    expect(evaluateFieldInstruction("PAGE",ctx.forPage(2),"old")).toMatchObject({status:"resolved",text:"7"});
     expect(evaluateFieldInstruction("SECTION",ctx.forPosition(ps[3]!.id,1),"old").text).toBe("2");
     expect(createDocumentFieldContext(document).bookmarkPage("Target")).toBeUndefined();
   });
