@@ -137,6 +137,36 @@ function parseTextBoxShape(
   const preset = prstGeom?.getAttribute("prst");
   if (preset) {
     shape.preset = preset;
+    const adjustments: Record<string, number> = {};
+    if (prstGeom) {
+      for (let index = 0; index < prstGeom.childNodes.length; index += 1) {
+        const child = prstGeom.childNodes[index];
+        if (
+          child?.nodeType !== child.ELEMENT_NODE ||
+          (child as XmlElement).localName !== "avLst"
+        ) {
+          continue;
+        }
+        const avLst = child as XmlElement;
+        for (let gdIndex = 0; gdIndex < avLst.childNodes.length; gdIndex += 1) {
+          const gdNode = avLst.childNodes[gdIndex];
+          if (
+            gdNode?.nodeType !== gdNode.ELEMENT_NODE ||
+            (gdNode as XmlElement).localName !== "gd"
+          ) {
+            continue;
+          }
+          const gd = gdNode as XmlElement;
+          const name = gd.getAttribute("name");
+          const formula = gd.getAttribute("fmla") ?? "";
+          const match = /^val\s+(-?\d+(?:\.\d+)?)\s*$/i.exec(formula.trim());
+          if (!name || !match) continue;
+          const value = Number(match[1]);
+          if (Number.isFinite(value)) adjustments[name] = value;
+        }
+      }
+    }
+    if (Object.keys(adjustments).length > 0) shape.adjustments = adjustments;
   }
   for (let i = 0; i < spPr.childNodes.length; i += 1) {
     const child = spPr.childNodes[i];

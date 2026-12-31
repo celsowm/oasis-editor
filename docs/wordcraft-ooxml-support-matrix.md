@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 26 | 2 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 19 | 7 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 20 | 6 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 250 | 30 | 27 | 1 | 0 | **308** |
+| **Total** | 251 | 29 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -377,7 +377,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Drawing descriptions | `wp:docPr` and `pic:cNvPr` title and description | Yes | Imports and exports separate description and title attributes for pictures and text boxes, keeps alternative-text fallbacks, and retains opaque nested-object metadata through source preservation. |
 | Decorative drawings | `adec:decorative` | Yes | Imports and exports the flag, clears alt text when marked decorative, and excludes decorative drawings from accessible names, canvas metadata and PDF marked-content tagging. |
 | Drawing hyperlinks | `a:hlinkClick` on pictures and shapes | Yes | Imports and exports direct drawing links. Ctrl/Cmd-click follows links on the canvas, and PDF export adds URI or internal GoTo annotations over drawing bounds. |
-| Shape presets | `wps:wsp`, `a:prstGeom` and adjustment values | Partial | Supports a preset subset and shape editing. Unsupported geometries can become opaque. |
+| Shape presets | `wps:wsp`, `a:prstGeom` and adjustment values | Yes | Supports the full 187-name DrawingML preset catalog across canvas and PDF, shape editing and custom geometry or freeforms, imports and exports `a:prstGeom` adjustment values, and keeps unknown preset names editable with rectangle fallback geometry. |
 | Shape style references | `wps:style`, `a:fillRef`, `a:lnRef` and `a:fontRef` | Partial | Supports selected theme and SmartArt references. General inherited shape styles are less complete. |
 | Shape fills | Solid, gradient, picture and pattern fills | Partial | Supports selected fills. Complex gradients, patterns and inherited theme styles have limited coverage. |
 | Shape outlines | `a:ln`, width, joins, caps and dash patterns | Yes | Imports, exports and renders outline color, width, caps, joins, miter limits and preset or custom dash patterns for shapes and picture borders in canvas and PDF. |

@@ -136,9 +136,20 @@ function buildTextBoxGraphicXml(
     shape?.fill && !shape.freeform?.ink
       ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.fill.replace(/^#/, ""))}"/></a:solidFill>`
       : "";
+  const adjustmentEntries = Object.entries(shape?.adjustments ?? {}).filter(
+    ([, value]) => Number.isFinite(value),
+  );
+  const adjustmentXml = adjustmentEntries.length
+    ? `<a:avLst>${adjustmentEntries
+        .map(
+          ([name, value]) =>
+            `<a:gd name="${escapeXml(name)}" fmla="val ${Math.trunc(value)}"/>`,
+        )
+        .join("")}</a:avLst>`
+    : "<a:avLst/>";
   const geometryXml = shape?.freeform
     ? serializeFreeformXml(shape.freeform, textBox.width, textBox.height)
-    : `<a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>`;
+    : `<a:prstGeom prst="${preset}">${adjustmentXml}</a:prstGeom>`;
   const hasOutline =
     Boolean(shape?.borderColor) ||
     shape?.borderWidthPt !== undefined ||

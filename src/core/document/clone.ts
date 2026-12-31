@@ -37,7 +37,14 @@ export function cloneTextBox(textBox: EditorTextBoxData): EditorTextBoxData {
             : undefined,
         }
       : undefined,
-    shape: textBox.shape ? { ...textBox.shape } : undefined,
+    shape: textBox.shape
+      ? {
+          ...textBox.shape,
+          adjustments: textBox.shape.adjustments
+            ? { ...textBox.shape.adjustments }
+            : undefined,
+        }
+      : undefined,
     body: textBox.body ? { ...textBox.body } : undefined,
     relativeWidth: textBox.relativeWidth
       ? { ...textBox.relativeWidth }

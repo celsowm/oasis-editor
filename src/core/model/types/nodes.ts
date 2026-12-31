@@ -99,6 +99,8 @@ export interface EditorShapeFreeform {
 export interface EditorTextBoxShape {
   /** `a:prstGeom/@prst` preset geometry, e.g. "rect". */
   preset?: string;
+  /** `a:prstGeom/a:avLst` adjustment values, keyed by `a:gd/@name`. */
+  adjustments?: Record<string, number>;
   /** Solid fill color (`a:solidFill/a:srgbClr`) as `#RRGGBB`. */
   fill?: string;
   /** Outline color (`a:ln/a:solidFill/a:srgbClr`) as `#RRGGBB`. */
