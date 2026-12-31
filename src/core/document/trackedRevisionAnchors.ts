@@ -90,21 +90,19 @@ function transformAnchor<T extends { paragraphId: string; offset: number }>(
 
   let paragraphId = anchor.paragraphId;
   let offset = anchor.offset;
-  let relocated = false;
   const seen = new Set<string>();
-  while (relocations.has(paragraphId)) {
+  for (;;) {
+    const transform = transforms.get(paragraphId);
+    if (transform) offset = mapParagraphOffset(transform, offset);
+    if (!relocations.has(paragraphId)) break;
     if (seen.has(paragraphId)) return undefined;
     seen.add(paragraphId);
     const relocation = relocations.get(paragraphId);
     if (!relocation) return undefined;
     paragraphId = relocation.paragraphId;
-    offset = relocation.offset;
-    relocated = true;
-  }
-
-  if (!relocated) {
-    const transform = transforms.get(paragraphId);
-    if (transform) offset = mapParagraphOffset(transform, offset);
+    offset = relocation.preserveOffset
+      ? offset + relocation.offset
+      : relocation.offset;
   }
 
   return paragraphId === anchor.paragraphId && offset === anchor.offset

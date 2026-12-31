@@ -1,6 +1,7 @@
 import type {
   EditorBlockNode,
   EditorDocument,
+  EditorParagraphMark,
   EditorParagraphNode,
   EditorSection,
   EditorTextRun,
@@ -94,11 +95,47 @@ function resolveRun(
   return next;
 }
 
+function resolveParagraphMark(
+  mark: EditorParagraphMark | undefined,
+  context: ResolutionContext,
+): { mark?: EditorParagraphMark; removeBreak: boolean } {
+  if (!mark) return { removeBreak: false };
+  let next: EditorParagraphMark | undefined = mark;
+  let removeBreak = false;
+  const revision = next.revision;
+  if (revision && matchesRevision(context, revision.id)) {
+    markResolved(context, revision.id);
+    removeBreak =
+      context.action === "accept"
+        ? revision.type === "delete"
+        : revision.type === "insert";
+    const { revision: _revision, ...rest } = next;
+    next = Object.keys(rest).length > 0 ? rest : undefined;
+  }
+  if (next?.style) {
+    const style = resolveTextStyle(next.style, context);
+    if (style !== next.style) {
+      if (style) {
+        next = { ...next, style };
+      } else {
+        const { style: _style, ...rest } = next;
+        next = Object.keys(rest).length > 0 ? rest : undefined;
+      }
+    }
+  }
+  return { mark: next, removeBreak };
+}
+
+interface ParagraphTransformResult {
+  paragraph: EditorParagraphNode;
+  removeBreak: boolean;
+}
+
 function transformParagraph(
   paragraph: EditorParagraphNode,
   path: string,
   context: ResolutionContext,
-): EditorParagraphNode {
+): ParagraphTransformResult {
   const nextRuns: EditorTextRun[] = [];
   const segments: ParagraphOffsetSegment[] = [];
   let oldCursor = 0;
@@ -165,7 +202,16 @@ function transformParagraph(
     }
   }
 
-  return next;
+  const markResult = resolveParagraphMark(next.mark, context);
+  if (markResult.mark !== next.mark) {
+    next = { ...next, mark: markResult.mark };
+  }
+
+  return { paragraph: next, removeBreak: markResult.removeBreak };
+}
+
+function paragraphTextLength(paragraph: EditorParagraphNode): number {
+  return paragraph.runs.reduce((sum, run): number => sum + run.text.length, 0);
 }
 
 function transformBlocks(
@@ -174,15 +220,98 @@ function transformBlocks(
   context: ResolutionContext,
 ): EditorBlockNode[] {
   let changed = false;
-  const next = blocks.map((block, index): EditorBlockNode => {
-    const blockPath = `${path}[${index}]`;
-    const transformed =
-      block.type === "paragraph"
-        ? transformParagraph(block, blockPath, context)
-        : transformTable(transformBlocks, block, blockPath, context);
-    if (transformed !== block) changed = true;
-    return transformed;
-  });
+  const next: EditorBlockNode[] = [];
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index]!;
+    if (block.type !== "paragraph") {
+      const transformed = transformTable(
+        transformBlocks,
+        block,
+        `${path}[${index}]`,
+        context,
+      );
+      if (transformed !== block) changed = true;
+      next.push(transformed);
+      continue;
+    }
+
+    const group: Array<{
+      original: EditorParagraphNode;
+      result: ParagraphTransformResult;
+    }> = [
+      {
+        original: block,
+        result: transformParagraph(block, `${path}[${index}]`, context),
+      },
+    ];
+    while (
+      group[group.length - 1]!.result.removeBreak &&
+      index + 1 < blocks.length &&
+      blocks[index + 1]!.type === "paragraph"
+    ) {
+      index += 1;
+      const nextParagraph = blocks[index]! as EditorParagraphNode;
+      group.push({
+        original: nextParagraph,
+        result: transformParagraph(nextParagraph, `${path}[${index}]`, context),
+      });
+    }
+
+    if (group.length === 1) {
+      const transformed = group[0]!.result.paragraph;
+      if (transformed !== block) changed = true;
+      next.push(transformed);
+      continue;
+    }
+
+    const survivor = group[group.length - 1]!;
+    let prefixLength = 0;
+    for (let groupIndex = 0; groupIndex < group.length - 1; groupIndex += 1) {
+      const item = group[groupIndex]!;
+      context.paragraphRelocations.set(item.original.id, {
+        paragraphId: survivor.original.id,
+        offset: prefixLength,
+        preserveOffset: true,
+      });
+      prefixLength += paragraphTextLength(item.result.paragraph);
+    }
+    if (prefixLength > 0) {
+      const survivorOldLength = paragraphTextLength(survivor.original);
+      const existing = context.paragraphOffsetTransforms.get(
+        survivor.original.id,
+      );
+      if (existing) {
+        context.paragraphOffsetTransforms.set(survivor.original.id, {
+          ...existing,
+          newLength: existing.newLength + prefixLength,
+          segments: existing.segments.map((segment) => ({
+            ...segment,
+            newStart: segment.newStart + prefixLength,
+          })),
+        });
+      } else {
+        context.paragraphOffsetTransforms.set(survivor.original.id, {
+          oldLength: survivorOldLength,
+          newLength:
+            prefixLength + paragraphTextLength(survivor.result.paragraph),
+          segments: [
+            {
+              oldStart: 0,
+              oldEnd: survivorOldLength,
+              newStart: prefixLength,
+              kept: true,
+            },
+          ],
+        });
+      }
+    }
+    const merged: EditorParagraphNode = {
+      ...survivor.result.paragraph,
+      runs: group.flatMap((item) => item.result.paragraph.runs),
+    };
+    changed = true;
+    next.push(merged);
+  }
   return changed ? next : blocks;
 }
 

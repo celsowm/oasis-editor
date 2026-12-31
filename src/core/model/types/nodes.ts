@@ -443,10 +443,19 @@ export interface EditorSdtDataBinding {
   storeItemID?: string;
 }
 
+export interface EditorParagraphMark {
+  /** Formatting of the paragraph mark (`w:pPr/w:rPr`). */
+  style?: EditorTextStyle;
+  /** Tracked paragraph break change (`w:ins`/`w:del`/`w:moveFrom`/`w:moveTo` inside the mark rPr). */
+  revision?: EditorRevision;
+}
+
 export interface EditorParagraphNode {
   id: string;
   type: "paragraph";
   runs: EditorTextRun[];
+  /** Paragraph mark formatting and tracked break revision (`w:pPr/w:rPr`). */
+  mark?: EditorParagraphMark;
   /** Layout-only cell slice with more text in the next table segment. */
   continuesInNextSegment?: true;
   /** A cell slice starting inside a paragraph on a previous page. */

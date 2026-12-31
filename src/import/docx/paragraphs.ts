@@ -3,8 +3,10 @@ import { XMLSerializer, type Element as XmlElement } from "@xmldom/xmldom";
 import type {
   EditorDropCap,
   EditorParagraphListStyle,
+  EditorParagraphMark,
   EditorParagraphNode,
   EditorParagraphStyle,
+  EditorRevision,
   EditorRunBase,
   EditorTextRun,
   EditorTextStyle,
@@ -34,6 +36,7 @@ import type {
   ImportedCommentMarker,
   ParseNestedBlocks,
 } from "./runs/types.js";
+import { parseRevisionContainer } from "./runs/markers.js";
 import { parseDropCapFrame } from "./dropCap.js";
 import {
   setEditorParagraphOoxmlSource,
@@ -222,6 +225,21 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
   return withMarkers;
 }
 
+function parseParagraphMarkRevision(
+  markProperties: XmlElement | null,
+): EditorRevision | undefined {
+  if (!markProperties) return undefined;
+  for (let index = 0; index < markProperties.childNodes.length; index += 1) {
+    const node = markProperties.childNodes[index];
+    if (node?.nodeType !== node.ELEMENT_NODE) continue;
+    const element = node as XmlElement;
+    if (element.namespaceURI !== WORD_NS) continue;
+    const revision = parseRevisionContainer(element);
+    if (revision) return revision;
+  }
+  return undefined;
+}
+
 function createImportedParagraph(
   runs: ImportedRun[],
   paragraphStyle: EditorParagraphStyle | undefined,
@@ -229,6 +247,7 @@ function createImportedParagraph(
   numberingRevision: EditorParagraphNode["numberingRevision"],
   markRunStyle?: EditorTextStyle,
   source?: ImportedParagraphSource,
+  markRevision?: EditorRevision,
 ): EditorParagraphNode {
   const editorRuns: EditorTextRun[] =
     runs.length > 0
@@ -262,6 +281,13 @@ function createImportedParagraph(
   paragraph.numberingRevision = numberingRevision
     ? { ...numberingRevision }
     : undefined;
+  if (markRunStyle || markRevision) {
+    const mark: EditorParagraphMark = {
+      ...(markRunStyle ? { style: { ...markRunStyle } } : {}),
+      ...(markRevision ? { revision: { ...markRevision } } : {}),
+    };
+    paragraph.mark = mark;
+  }
 
   if (source?.runXml?.length === paragraph.runs.length) {
     for (let index = 0; index < paragraph.runs.length; index += 1) {
@@ -414,10 +440,13 @@ export async function parseParagraphNodes(
     ),
   );
   const parsedStyle = parseParagraphStyle(paragraphProperties, theme.colors);
-  const markRunStyle = parseRunStyle(
-    getFirstChildByTagNameNS(paragraphProperties, WORD_NS, "rPr"),
-    theme,
+  const markProperties = getFirstChildByTagNameNS(
+    paragraphProperties,
+    WORD_NS,
+    "rPr",
   );
+  const markRunStyle = parseRunStyle(markProperties, theme);
+  const markRevision = parseParagraphMarkRevision(markProperties);
   const listResult = parseParagraphList(paragraphProperties, numberingMaps);
   const list = listResult?.list;
   const numberingRevision =
@@ -466,6 +495,7 @@ export async function parseParagraphNodes(
           numberingRevision,
           markRunStyle,
           source,
+          markRevision,
         ),
       ],
       pageBreakAfter: false,
@@ -493,6 +523,8 @@ export async function parseParagraphNodes(
         list,
         numberingRevision,
         markRunStyle,
+        undefined,
+        markRevision,
       ),
     );
     pendingPageBreakBefore = false;

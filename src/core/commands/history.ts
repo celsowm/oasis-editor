@@ -20,7 +20,10 @@ import {
   sliceRuns,
 } from "@/core/document/paragraphRuns.js";
 import { cloneStateWithParagraphs } from "@/core/document/blockReplacement.js";
-import { resolveAllTrackedRevisions } from "@/core/document/trackedRevisions.js";
+import {
+  resolveAllTrackedRevisions,
+  resolveTrackedRevision,
+} from "@/core/document/trackedRevisions.js";
 import { preserveSelectionByParagraphOffsets } from "@/core/selection/rangeEditing.js";
 
 export function toggleRevisionMarkup(state: EditorState): EditorState {
@@ -292,6 +295,29 @@ function transformSectionRevision(
   return { ...state, document: { ...state.document, sections: next } };
 }
 
+function resolveParagraphMarkRevision(
+  state: EditorState,
+  revisionId: string,
+  accept: boolean,
+): EditorState {
+  const result = resolveTrackedRevision(
+    state.document,
+    revisionId,
+    accept ? "accept" : "reject",
+  );
+  if (!result.changed) return state;
+  const nextState: EditorState = { ...state, document: result.document };
+  const paragraphs = getParagraphs(nextState);
+  if (paragraphs.length === 0) return nextState;
+  return {
+    ...nextState,
+    selection: preserveSelectionByParagraphOffsets(
+      paragraphs,
+      normalizeSelection(state),
+    ),
+  };
+}
+
 export function acceptRevision(
   state: EditorState,
   revisionId: string,
@@ -333,8 +359,12 @@ export function acceptRevision(
       normalizeSelection(state),
     ),
   );
-  return transformSectionRevision(
-    transformTableRevision(textState, revisionId, true),
+  return resolveParagraphMarkRevision(
+    transformSectionRevision(
+      transformTableRevision(textState, revisionId, true),
+      revisionId,
+      true,
+    ),
     revisionId,
     true,
   );
@@ -385,8 +415,12 @@ export function rejectRevision(
       normalizeSelection(state),
     ),
   );
-  return transformSectionRevision(
-    transformTableRevision(textState, revisionId, false),
+  return resolveParagraphMarkRevision(
+    transformSectionRevision(
+      transformTableRevision(textState, revisionId, false),
+      revisionId,
+      false,
+    ),
     revisionId,
     false,
   );
@@ -468,6 +502,12 @@ export function collectSelectedRevisionIds(state: EditorState): Set<string> {
         revisionIds.add(run.styles.propertyRevision.id);
       }
     }
+    if (paragraph.mark?.revision?.id) {
+      revisionIds.add(paragraph.mark.revision.id);
+    }
+    if (paragraph.mark?.style?.propertyRevision?.id) {
+      revisionIds.add(paragraph.mark.style.propertyRevision.id);
+    }
   }
 
   const selectedParagraphIds = new Set(
@@ -548,6 +588,12 @@ export function collectAllRevisionIds(state: EditorState): Set<string> {
     for (const block of blocks) {
       if (block.type === "paragraph") {
         collectRuns(block.runs);
+        if (block.mark?.revision?.id) {
+          revisionIds.add(block.mark.revision.id);
+        }
+        if (block.mark?.style?.propertyRevision?.id) {
+          revisionIds.add(block.mark.style.propertyRevision.id);
+        }
         continue;
       }
       if (block.style?.revision) revisionIds.add(block.style.revision.id);

@@ -1,6 +1,7 @@
 import { P_PR_CHILD_ORDER } from "@/ooxml/schemaOrder.js";
 import { orderedPropertyFragments } from "../propertyFragmentOrder.js";
 import type {
+  EditorParagraphMark,
   EditorParagraphNode,
   EditorParagraphStyle,
   EditorTabStop,
@@ -18,6 +19,7 @@ import { serializeParagraphBorders } from "@/export/docx/borders.js";
 import { materializeParagraphStyle } from "./styleMaterialization.js";
 import { TABLE_CONDITIONAL_FLAG_ATTRIBUTES } from "@/core/docxTableMaps.js";
 import { serializeRevisionMetadataAttributes } from "./revisionXml.js";
+import { serializeRunProperties } from "./runPropertiesXml.js";
 
 function serializeParagraphTabs(
   tabs: EditorTabStop[] | null | undefined,
@@ -266,6 +268,28 @@ export function serializeParagraphStyleXml(
     : "";
 }
 
+function serializeParagraphMark(mark: EditorParagraphMark): string {
+  const parts: string[] = [];
+  if (mark.revision) {
+    const tag =
+      mark.revision.move === "from"
+        ? "moveFrom"
+        : mark.revision.move === "to"
+          ? "moveTo"
+          : mark.revision.type === "delete"
+            ? "del"
+            : "ins";
+    parts.push(
+      `<w:${tag} ${serializeRevisionMetadataAttributes(mark.revision)}/>`,
+    );
+  }
+  const styleXml = serializeRunProperties(mark.style);
+  if (styleXml) {
+    parts.push(styleXml.slice("<w:rPr>".length, -"</w:rPr>".length));
+  }
+  return parts.length > 0 ? `<w:rPr>${parts.join("")}</w:rPr>` : "";
+}
+
 export function serializeParagraphProperties(
   paragraph: EditorParagraphNode,
   numberingInfo: Map<string, { numId: number; level: number }>,
@@ -387,6 +411,11 @@ export function serializeParagraphProperties(
         ? '<w:numId w:val="0"/>'
         : "";
     parts.push(`<w:numPr>${currentNumbering}${numberingChange}</w:numPr>`);
+  }
+
+  if (paragraph.mark) {
+    const markXml = serializeParagraphMark(paragraph.mark);
+    if (markXml) parts.push(markXml);
   }
 
   if (paragraph.style?.propertyRevision) {

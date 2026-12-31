@@ -54,6 +54,8 @@ export interface AnchorRelocation {
   paragraphId: string;
   /** Offset in the already-transformed target paragraph. */
   offset: number;
+  /** Add the original anchor offset to `offset` instead of replacing it. */
+  preserveOffset?: boolean;
 }
 
 export function matchesRevision(

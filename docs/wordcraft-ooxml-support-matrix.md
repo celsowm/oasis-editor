@@ -27,14 +27,14 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 24 | 1 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 17 | 1 | 1 | 0 | 0 | 19 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 20 | 8 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 18 | 8 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 240 | 40 | 27 | 1 | 0 | **308** |
+| **Total** | 241 | 39 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -290,7 +290,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Rich comment bodies | Formatted text, images, tables and nested blocks | Yes | Imports and exports rich comment paragraphs, hyperlinks, tables, images and nested blocks with comment-part relationships, supports transactional block replacement, and falls back to canonical text only when the compatibility text projection is edited directly. |
 | Comments in secondary stories | Comments in notes, headers and footers | Yes | Extracts and re-emits comment anchors in body, headers, footers, footnotes, endnotes and text boxes, preserving comment bodies and note text through canonical and source-backed round-trip. |
 | Tracked text | `w:ins`, `w:del` and `w:delText` | Yes | Supports tracked insertions and deletions with accept and reject operations. |
-| Paragraph-mark changes | Tracked paragraph breaks and paragraph marks | Partial | Models selected paragraph changes. Complex break replacement and mixed revisions need checks. |
+| Paragraph-mark changes | Tracked paragraph breaks and paragraph marks | Yes | Imports and exports paragraph-mark `w:rPr` formatting, `w:ins`/`w:del`/`w:moveFrom`/`w:moveTo` break revisions and mark `w:rPrChange`, joins or keeps adjacent paragraphs for final and original views, resolves mark revisions through accept/reject, and remaps bookmark/comment anchors. |
 | Tracked moves | `w:moveFrom`, `w:moveTo` and both start and end range pairs | Yes | Links move pairs, accepts move destinations and rejects move sources, preserves nested move-range markers, and creates paired move revisions for tracked paragraph moves. |
 | Formatting revisions | `w:rPrChange`, `w:pPrChange` and `w:sectPrChange` | Yes | Imports and exports `w:rPrChange`, `w:pPrChange` and `w:sectPrChange`, projects final and original views, resolves accept/reject, and reports incomplete when a previous property snapshot is unavailable. |
 | Table formatting revisions | `w:tblPrChange`, `w:trPrChange`, `w:tcPrChange` and `w:tblPrExChange` | Yes | Models previous `w:tblPrChange`, `w:trPrChange`, `w:tcPrChange` and `w:tblPrExChange` properties, applies accept/reject, and preserves undecodable change XML as a fallback. |

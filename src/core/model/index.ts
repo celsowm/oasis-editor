@@ -112,6 +112,7 @@ export type {
   EditorSdtSubtype,
   EditorSdtListItem,
   EditorSdtDataBinding,
+  EditorParagraphMark,
   EditorParagraphNode,
   EditorTableCellNode,
   EditorTableRowStyle,
