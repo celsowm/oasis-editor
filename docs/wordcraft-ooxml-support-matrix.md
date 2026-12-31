@@ -28,13 +28,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 21 | 4 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 5 | 13 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 12 | 16 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 13 | 15 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 143 | 136 | 27 | 1 | 1 | **308** |
+| **Total** | 144 | 135 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -307,7 +307,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Bookmarks | `w:bookmarkStart` and `w:bookmarkEnd` | Yes | Tracks bookmark ranges and maps anchors through supported edits. |
 | Hyperlinks | `w:hyperlink` with external targets and internal anchors | Yes | Supports editable links, relationship targets and internal navigation. |
 | Link metadata | `w:tooltip`, `w:history` and `w:docLocation` | Yes | Imports and models `w:tooltip`, `w:history` and `w:docLocation` on hyperlinks, carries them through run style normalization and re-emits them on canonical and source-backed export. |
-| Hyperlink fields | HYPERLINK instructions and quoted targets | Partial | The field engine retains instructions. Full switch and escaping parity is unverified. |
+| Hyperlink fields | HYPERLINK instructions and quoted targets | Yes | Parses quoted/word targets and `\l`, `\o`, `\t` and `\n` switches, resolves internal and external link targets with tooltips, applies link styles during field refresh and preserves unsupported syntax. |
 | Simple fields | `w:fldSimple` | Yes | Extracts supported scalar fields from simple fields, preserves unsupported or structured simple-field results as complex markup, and round-trips locks and dirty flags. |
 | Complex fields | `w:fldChar`, `w:instrText`, begin, separate and end | Yes | Tracks field boundaries and cached results, including spans across paragraphs. |
 | Legacy page-number runs | `w:pgNum` | Yes | Imports the run as a PAGE field, preserving formatting and adjacent text. Regenerated DOCX uses the standard PAGE instruction. |

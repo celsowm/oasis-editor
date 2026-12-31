@@ -63,6 +63,12 @@ export type EvaluatableField =
       whenTrue: string;
       whenFalse: string;
       numeric: boolean;
+    }
+  | {
+      type: "HYPERLINK";
+      target?: string;
+      location?: string;
+      tooltip?: string;
     };
 
 export type FieldDependency =
@@ -125,6 +131,8 @@ export type FieldEvaluation =
   | {
       status: "resolved";
       text: string;
+      link?: string;
+      linkTooltip?: string;
       dependencies: readonly FieldDependency[];
     }
   | {
@@ -376,6 +384,54 @@ export function compileFieldInstruction(
     const format = pageNumberFormatFromSwitch(args[1].value);
     return format ? { type, format } : undefined;
   }
+  if (parsed.command === "HYPERLINK") {
+    const targetToken =
+      args[0] && args[0].kind !== "switch" ? args[0] : undefined;
+    const target = targetToken?.value;
+    if (
+      target !== undefined &&
+      (!target || target.length > 2048 || /[\r\n\t]/.test(target))
+    )
+      return undefined;
+    let index = targetToken ? 1 : 0;
+    let location: string | undefined;
+    let tooltip: string | undefined;
+    const seen = new Set<string>();
+    while (index < args.length) {
+      const token = args[index];
+      if (token?.kind !== "switch") return undefined;
+      const name = token.value.toLowerCase();
+      if (seen.has(name)) return undefined;
+      seen.add(name);
+      if (name === "n") {
+        index += 1;
+        continue;
+      }
+      if (name === "l" || name === "o" || name === "t") {
+        const value = args[++index];
+        if (
+          !value ||
+          value.kind === "switch" ||
+          !value.value ||
+          value.value.length > 2048 ||
+          /[\r\n\t]/.test(value.value)
+        )
+          return undefined;
+        if (name === "l") location = value.value;
+        else if (name === "o") tooltip = value.value;
+        index += 1;
+        continue;
+      }
+      return undefined;
+    }
+    if (!target && !location) return undefined;
+    return {
+      type: "HYPERLINK",
+      ...(target ? { target } : {}),
+      ...(location ? { location } : {}),
+      ...(tooltip ? { tooltip } : {}),
+    };
+  }
   if (referenceCommands.has(parsed.command)) {
     const target = args[0];
     if (!target || target.kind === "switch" || !target.value) return undefined;
@@ -607,6 +663,20 @@ export function evaluateField(
       return { status: "resolved", text: String(value), dependencies };
     }
     return preserved(cachedText, "unresolved", dependencies);
+  }
+  if (field.type === "HYPERLINK") {
+    const link = field.location
+      ? field.target
+        ? `${field.target}#${field.location}`
+        : `#${field.location}`
+      : field.target;
+    return {
+      status: "resolved",
+      text: cachedText,
+      ...(link ? { link } : {}),
+      ...(field.tooltip ? { linkTooltip: field.tooltip } : {}),
+      dependencies: [],
+    };
   }
   const entry = numericRegistry[field.type];
   const dependencies: FieldDependency[] = [

@@ -42,6 +42,8 @@ interface RunEdit {
   start: number;
   end: number;
   text: string;
+  link?: string;
+  linkTooltip?: string;
 }
 interface ParagraphEdit {
   edits: RunEdit[];
@@ -331,7 +333,9 @@ export function refreshBodyFieldCaches(
         for (const { runIndex, field } of group) {
           const run = p.runs[runIndex]!;
           const key = JSON.stringify([p.id, runIndex]);
-          signature.push(JSON.stringify([key, run.text, pageIndex]));
+          signature.push(
+            JSON.stringify([key, run.text, run.styles?.link ?? "", pageIndex]),
+          );
           if (
             hasContinuousSection &&
             field.type !== "PAGE" &&
@@ -386,8 +390,14 @@ export function refreshBodyFieldCaches(
             Array.from(result.text).length !== result.text.length
           )
             continue;
+          const resolvedLink =
+            "link" in result && typeof result.link === "string"
+              ? result.link
+              : undefined;
+          const linkChanged =
+            resolvedLink !== undefined && run.styles?.link !== resolvedLink;
           if (
-            result.text !== run.text &&
+            (result.text !== run.text || linkChanged) &&
             ((anchors.get(p.id) ?? []).some(
               (o) =>
                 !Number.isInteger(o) ||
@@ -406,7 +416,7 @@ export function refreshBodyFieldCaches(
           )
             continue;
           qualified.add(key);
-          if (result.text === run.text) continue;
+          if (result.text === run.text && !linkChanged) continue;
           const entry = edits.get(p.id) ?? { edits: [] };
           entry.edits.push({
             runIndex,
@@ -414,6 +424,11 @@ export function refreshBodyFieldCaches(
             start,
             end,
             text: result.text,
+            ...(resolvedLink ? { link: resolvedLink } : {}),
+            ...("linkTooltip" in result &&
+            typeof result.linkTooltip === "string"
+              ? { linkTooltip: result.linkTooltip }
+              : {}),
           });
           edits.set(p.id, entry);
           touched.add(key);
@@ -438,12 +453,28 @@ export function refreshBodyFieldCaches(
     const updateParagraph = (p: EditorParagraphNode): EditorParagraphNode => {
       const change = edits.get(p.id);
       if (!change) return p;
-      const byRun = new Map(change.edits.map((e) => [e.runIndex, e.text]));
+      const byRun = new Map(change.edits.map((e) => [e.runIndex, e]));
       return {
         ...p,
-        runs: p.runs.map((run, i) =>
-          byRun.has(i) ? { ...run, text: byRun.get(i)! } : run,
-        ),
+        runs: p.runs.map((run, i) => {
+          const edit = byRun.get(i);
+          if (!edit) return run;
+          return {
+            ...run,
+            text: edit.text,
+            ...(edit.link
+              ? {
+                  styles: {
+                    ...run.styles,
+                    link: edit.link,
+                    ...(edit.linkTooltip !== undefined
+                      ? { linkTooltip: edit.linkTooltip }
+                      : {}),
+                  },
+                }
+              : {}),
+          };
+        }),
       };
     };
     const document: EditorDocument = {
