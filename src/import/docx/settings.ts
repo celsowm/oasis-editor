@@ -50,6 +50,8 @@ export interface DocxSettings {
   linkStyles?: boolean;
   /** Raw `w:clrSchemeMapping` overrides (attribute local name → scheme token). */
   clrSchemeMapping?: Record<string, string>;
+  /** `w:themeFontLang` language attributes. */
+  themeFontLang?: { val?: string; eastAsia?: string; bidi?: string };
   compatibilityMode?: number;
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
@@ -272,6 +274,23 @@ export function parseSettings(
       if (value && name !== "xmlns") mapping[name] = value;
     }
     if (Object.keys(mapping).length > 0) settings.clrSchemeMapping = mapping;
+  }
+  const themeFontLang = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "themeFontLang",
+  );
+  if (themeFontLang) {
+    const val = getAttributeValue(themeFontLang, "val") ?? undefined;
+    const eastAsia = getAttributeValue(themeFontLang, "eastAsia") ?? undefined;
+    const bidi = getAttributeValue(themeFontLang, "bidi") ?? undefined;
+    if (val || eastAsia || bidi) {
+      settings.themeFontLang = {
+        ...(val ? { val } : {}),
+        ...(eastAsia ? { eastAsia } : {}),
+        ...(bidi ? { bidi } : {}),
+      };
+    }
   }
   const doNotHyphenateCaps = getFirstChildByTagNameNS(
     doc.documentElement,

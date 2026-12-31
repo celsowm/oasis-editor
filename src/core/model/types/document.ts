@@ -303,6 +303,10 @@ export interface EditorDocument {
     /** Word document-level tracking preferences. */
     trackRevisions?: boolean;
     doNotTrackMoves?: boolean;
+    /** `w:themeFontLang` language attributes. */
+    themeFontLang?: { val?: string; eastAsia?: string; bidi?: string };
+    /** `w:clrSchemeMapping` color-scheme overrides. */
+    clrSchemeMapping?: Record<string, string>;
     /** `w:removePersonalInformation`: redact authors/initials and creator metadata when saving. */
     removePersonalInformation?: boolean;
     /** `w:removeDateAndTime`: omit annotation dates when saving comments and revisions. */

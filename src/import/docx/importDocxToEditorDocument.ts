@@ -754,6 +754,10 @@ export async function importDocxToEditorDocument(
       settingsPatch.linkStyles = docSettings.linkStyles;
     if (docSettings.compatibilityMode !== undefined)
       settingsPatch.compatibilityMode = docSettings.compatibilityMode;
+    if (docSettings.themeFontLang !== undefined)
+      settingsPatch.themeFontLang = docSettings.themeFontLang;
+    if (docSettings.clrSchemeMapping !== undefined)
+      settingsPatch.clrSchemeMapping = docSettings.clrSchemeMapping;
     if (docSettings.consecutiveHyphenLimit !== undefined)
       settingsPatch.consecutiveHyphenLimit = docSettings.consecutiveHyphenLimit;
     if (docSettings.hyphenationZone !== undefined)

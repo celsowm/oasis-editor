@@ -581,6 +581,8 @@ async function buildDocx(
     document.settings?.gutterAtTop !== undefined ||
     document.settings?.attachedTemplate !== undefined ||
     document.settings?.linkStyles !== undefined ||
+    document.settings?.themeFontLang !== undefined ||
+    document.settings?.clrSchemeMapping !== undefined ||
     document.footnotes?.settings !== undefined ||
     document.endnotes?.settings !== undefined ||
     (document.documentVariables !== undefined &&
@@ -790,6 +792,8 @@ async function buildDocx(
         document.settings?.removeDateAndTime,
         document.settings?.attachedTemplate,
         document.settings?.linkStyles,
+        document.settings?.themeFontLang,
+        document.settings?.clrSchemeMapping,
       ),
     );
     if (document.settings?.attachedTemplate) {

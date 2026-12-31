@@ -55,3 +55,30 @@ describe("theme shading fills", () => {
     expect(parseShdFill(element)).toBe("#FFFFFF");
   });
 });
+
+describe("theme font language settings", () => {
+  it("round-trips themeFontLang and clrSchemeMapping through canonical export", async () => {
+    const { exportEditorDocumentToDocx } = await import(
+      "@/export/docx/exportEditorDocumentToDocx.js"
+    );
+    const { createEditorDocument, createEditorParagraphFromRuns } =
+      await import("@/core/editorState.js");
+    const document = createEditorDocument([
+      createEditorParagraphFromRuns([{ text: "Theme" }]),
+    ]);
+    document.settings = {
+      themeFontLang: { val: "en-US", eastAsia: "ja-JP", bidi: "ar-SA" },
+      clrSchemeMapping: { t1: "accent1", bg1: "light1" },
+    };
+    const exported = await exportEditorDocumentToDocx(document);
+    const zip = await JSZip.loadAsync(exported);
+    const settings = (await zip.file("word/settings.xml")?.async("string")) ?? "";
+    expect(settings).toContain('<w:themeFontLang w:val="en-US" w:eastAsia="ja-JP" w:bidi="ar-SA"/>');
+    expect(settings).toContain('<w:clrSchemeMapping w:t1="accent1" w:bg1="light1"/>');
+    const reopened = await importDocxToEditorDocument(exported);
+    expect(reopened.settings).toMatchObject({
+      themeFontLang: { val: "en-US", eastAsia: "ja-JP", bidi: "ar-SA" },
+      clrSchemeMapping: { t1: "accent1", bg1: "light1" },
+    });
+  });
+});

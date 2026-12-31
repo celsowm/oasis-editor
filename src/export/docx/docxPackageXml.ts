@@ -325,6 +325,8 @@ export function buildSettingsXml(
   removeDateAndTime?: boolean,
   attachedTemplate?: string,
   linkStyles?: boolean,
+  themeFontLang?: { val?: string; eastAsia?: string; bidi?: string },
+  clrSchemeMapping?: Record<string, string>,
 ): string {
   const parts: string[] = [];
   if (zoomPercent !== undefined && isCompatibleZoomPercent(zoomPercent)) {
@@ -416,6 +418,26 @@ export function buildSettingsXml(
   ].join("");
   if (compat) parts.push(`<w:compat>${compat}</w:compat>`);
   parts.push(serializeDocumentVariables(documentVariables));
+  if (themeFontLang) {
+    const attrs = [
+      themeFontLang.val ? `w:val="${escapeXml(themeFontLang.val)}"` : "",
+      themeFontLang.eastAsia
+        ? `w:eastAsia="${escapeXml(themeFontLang.eastAsia)}"`
+        : "",
+      themeFontLang.bidi ? `w:bidi="${escapeXml(themeFontLang.bidi)}"` : "",
+    ].filter(Boolean);
+    if (attrs.length > 0) {
+      parts.push(`<w:themeFontLang ${attrs.join(" ")}/>`);
+    }
+  }
+  if (clrSchemeMapping && Object.keys(clrSchemeMapping).length > 0) {
+    const attrs = Object.entries(clrSchemeMapping)
+      .filter(([name, value]) => /^[A-Za-z0-9]+$/.test(name) && value)
+      .map(([name, value]) => `w:${name}="${escapeXml(value)}"`);
+    if (attrs.length > 0) {
+      parts.push(`<w:clrSchemeMapping ${attrs.join(" ")}/>`);
+    }
+  }
   if (decimalSymbol) {
     parts.push(`<w:decimalSymbol w:val="${escapeXml(decimalSymbol)}"/>`);
   }

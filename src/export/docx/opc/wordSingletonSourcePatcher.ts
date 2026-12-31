@@ -147,6 +147,8 @@ const SETTINGS_MODELED_ROOT_NAMES = new Set([
   "listSeparator",
   "removePersonalInformation",
   "removeDateAndTime",
+  "themeFontLang",
+  "clrSchemeMapping",
 ]);
 
 const SETTINGS_ON_OFF_ROOT_NAMES = new Set([

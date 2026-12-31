@@ -19,12 +19,12 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 15 | 4 | 8 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 17 | 2 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 15 | 6 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 20 | 4 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 11 | 13 | 1 | 0 | 0 | 25 |
-| [Styles, fonts and themes](#styles-fonts-and-themes) | 6 | 6 | 2 | 0 | 0 | 14 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 5 | 13 | 1 | 0 | 0 | 19 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 153 | 126 | 27 | 1 | 1 | **308** |
+| **Total** | 157 | 122 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -74,9 +74,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Spelling and grammar visibility | `w:hideSpellingErrors` and `w:hideGrammaticalErrors` | Yes | Imports and exports both settings; Review controls independently toggle page annotations while retaining review results. |
 | Even and odd headers | `w:evenAndOddHeaders` | Yes | Imports and exports separate page variants and selects them by page parity. |
 | Background display flag | `w:displayBackgroundShape` | Preserve only | The settings overlay can retain the flag. Its effect on background shapes is unverified. |
-| Compatibility mode | `w:compat` and `w:compatSetting` | Partial | Reads and exports the mode. Mode 15 affects justified space shrinking and paragraph spacing at automatic page breaks. |
+| Compatibility mode | `w:compat` and `w:compatSetting` | Yes | Reads and exports the compatibility mode and related compatibility switches, applies mode 15 justified space shrinking and automatic-page-break paragraph spacing, and preserves unmodeled compat settings through source export. |
 | Default tab interval | `w:defaultTabStop` | Yes | Uses the stored interval for text composition and re-emits it on save. |
-| Automatic hyphenation | `w:autoHyphenation`, `w:hyphenationZone`, `w:doNotHyphenateCaps` and `w:consecutiveHyphenLimit` | Partial | The settings feed layout. Dictionary coverage and language-specific line breaking vary. |
+| Automatic hyphenation | `w:autoHyphenation`, `w:hyphenationZone`, `w:doNotHyphenateCaps` and `w:consecutiveHyphenLimit` | Yes | Imports, exports and applies all four settings in layout with bundled hyphenation dictionaries, zone thresholds, all-caps suppression, consecutive-line limits and paragraph-level suppression. |
 | Table line-height adjustment | `w:adjustLineHeightInTable` | Yes | Applies the compatibility switch to line-grid snapping in table cells, including new paragraphs. Preserves the setting on export. |
 | Contextual spacing in tables | `w:allowSpaceOfSameStyleInTable` | Yes | Pagination and painting now agree on whether same-style paragraphs retain their gap. |
 | HTML paragraph spacing compatibility | `w:doNotUseHTMLParagraphAutoSpacing` | Yes | Reads and exports the compatibility switch. When enabled, adjacent body and table-cell paragraphs add space-after and space-before instead of collapsing to the larger value; contextual spacing still collapses. |
@@ -217,9 +217,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Table styles | `w:tblStylePr`, row and column band sizes | Yes | Applies conditional formatting and table-level inheritance to cell layout. |
 | Font declarations | `w:font`, `w:altName`, family, pitch, charset, panose1 and sig | Yes | Reads and writes the font table. Font availability still affects rendering. |
 | Embedded fonts | `w:embedRegular`, `w:embedBold`, `w:embedItalic` and `w:embedBoldItalic` | Partial | Decodes supported obfuscated fonts and preserves the font relationships. Coverage depends on the font program and variant. |
-| Theme color scheme | `a:clrScheme`, accent colors, hyperlink and followed-link colors | Partial | Resolves common scheme colors. Mapping and effect transformations are incomplete. |
+| Theme color scheme | `a:clrScheme`, accent colors, hyperlink and followed-link colors | Yes | Resolves all scheme slots, honors `w:clrSchemeMapping` overrides, applies theme tint/shade transforms to text and shading fills, and renders resolved colors in canvas and PDF. |
 | Theme fonts | `a:fontScheme`, majorFont, minorFont, latin, ea and cs | Partial | Uses theme font slots. Per-script selection and theme language matching are narrower. |
-| Theme language and mapping | `w:themeFontLang` and `w:clrSchemeMapping` | Partial | Supports selected theme mappings. Complete script-specific resolution is unverified. |
+| Theme language and mapping | `w:themeFontLang` and `w:clrSchemeMapping` | Yes | Imports, exports and applies `w:clrSchemeMapping` to theme color resolution and round-trips `w:themeFontLang` language attributes through canonical and source-backed settings. |
 | Theme effects | `a:fmtScheme` and style references | Partial | Preserves theme data and applies selected effects. Full editable effect lists are missing. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/styles.rs) · [stylesXml.ts](../src/import/docx/stylesXml.ts) · [fontTable.ts](../src/import/docx/fontTable.ts)
