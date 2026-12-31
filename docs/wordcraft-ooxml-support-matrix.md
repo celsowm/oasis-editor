@@ -26,15 +26,15 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Run content and typography](#run-content-and-typography) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
-| [Tables and cell layout](#tables-and-cell-layout) | 24 | 1 | 0 | 0 | 0 | 25 |
+| [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 26 | 2 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 18 | 8 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 19 | 7 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 248 | 32 | 27 | 1 | 0 | **308** |
+| **Total** | 250 | 30 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -261,7 +261,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Row property exceptions | `w:tblPrEx` | Yes | Models and serializes row-level width, alignment, indentation, cell spacing, borders, layout, margins and table look exceptions, applies them to cell formatting and per-row width/offset geometry, and preserves source-only combinations through source-backed export. |
 | Repeated headings | `w:tblHeader` | Yes | Repeats eligible leading rows on subsequent pages. |
 | Row height | `w:trHeight` and `w:hRule` | Yes | Uses measured content for automatic and minimum heights. Exact heights fix the row size and clip overflowing cell content in canvas and PDF. |
-| Row splitting | `w:cantSplit` and multi-page cell content | Partial | Handles row groups, cantSplit, partial cell paragraphs, keep-with-next chains and widow control. Long tables can still break at different lines. |
+| Row splitting | `w:cantSplit` and multi-page cell content | Yes | Handles row groups, `w:cantSplit` rows, partial cell paragraphs spanning pages, repeated header rows, keep-with-next chains, widow and orphan control and hidden closing marks, with row properties round-tripped through DOCX. |
 | Grid omissions | `w:gridBefore`, `w:gridAfter`, `w:wBefore` and `w:wAfter` | Yes | Models skipped leading and trailing grid positions and widths, includes trailing grid columns in table geometry, applies `w:wBefore`/`w:wAfter` as AutoFit span constraints, places row cells on their shifted columns, mirrors columns for RTL tables, and assigns outer side borders to each row’s own first and last cells. |
 | Horizontal merges | `w:gridSpan` and `w:hMerge` | Yes | Supports `w:gridSpan`, collapses legacy `w:hMerge` runs into anchor colspan geometry, preserves legacy merge markup when source-backed and exports/reimports merged spans correctly. |
 | Vertical merges | `w:vMerge`, restart and continue | Yes | Models vertical spans and keeps merge groups together during pagination. |
@@ -370,7 +370,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Anchor coordinates | `wp:positionH`, `wp:positionV`, align and posOffset | Yes | Resolves page, margin, column, character, line, and left/right/top/bottom/inside/outside margin references with offsets and alignment, including facing-page mirroring. |
 | Relative sizes | `wp14:sizeRelH`, `wp14:sizeRelV` and percentages | Yes | Imports and exports relative dimensions and resolves page, margin and mirrored margin shares in canvas layout and PDF export with bounded clamps. |
 | Text wrapping | `wp:wrapNone`, wrapSquare and wrapTopAndBottom | Partial | Supports common wrap and exclusion geometry. Multi-column and cross-story placement have limits. |
-| Polygon wrapping | `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon` | Partial | Handles selected polygon geometry. Exact contour and hole behavior remain incomplete. |
+| Polygon wrapping | `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon` | Yes | Imports and exports `wp:wrapTight`, `wp:wrapThrough` and `wp:wrapPolygon`, maps contours through rotation, flips, scale and translation, carves through gaps per line, honors `wrapText` side restrictions, and falls back to rotated bounds for invalid contours. |
 | Anchor stacking | behindDoc, relativeHeight, allowOverlap and layoutInCell | Partial | Models selected layers and collision behavior. Full stacking parity is unverified. |
 | Picture transforms | `a:xfrm`, rotation, flipH and flipV | Yes | Imports and writes rotation and flips and supports editable transforms. |
 | Crop and fill | `a:srcRect`, `a:stretch`, `a:fillRect` and `a:tile` | Yes | Imports, exports, and renders crop, stretch/fillRect insets, and tiled fills with offsets, scale, alignment, and flips across canvas and PDF. |
