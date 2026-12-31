@@ -19,6 +19,8 @@ import {
   type RegionalNumberSymbols,
 } from "@/core/format/regionalFormat.js";
 import { buildFieldStoryGraph } from "./fieldStoryGraph.js";
+import { buildTableCellValues } from "./tableFormulaCells.js";
+import { replaceParagraphsInBlocks } from "./blockReplacement.js";
 
 export interface SetInstruction {
   type: "SET";
@@ -63,6 +65,8 @@ export interface VariableFieldContext extends RegionalNumberSymbols {
   /** Explicit user/data callback. Absent means "preserve cached result". */
   prompt?: (prompt: string, defaultValue?: string) => string | undefined;
   record?: Readonly<Record<string, string>>;
+  /** Table cell text keyed by A1-style reference for formula fields. */
+  cells?: Readonly<Record<string, string>>;
 }
 
 const validName = (value: string): boolean =>
@@ -83,7 +87,12 @@ const text = (
 export function parseVariableFieldInstruction(
   raw: string,
 ): VariableInstruction | undefined {
-  const parsed = parseFieldInstruction(raw);
+  const trimmedStart = raw.trimStart();
+  const normalizedRaw =
+    trimmedStart.startsWith("=") && !/^=\s/.test(trimmedStart)
+      ? `= ${trimmedStart.slice(1)}`
+      : raw;
+  const parsed = parseFieldInstruction(normalizedRaw);
   if (parsed.error || !parsed.command) return undefined;
   const args = parsed.tokens.slice(1);
   if (parsed.command === "SET") {
@@ -274,6 +283,7 @@ export function evaluateVariableInstruction(
   };
   const value = evaluateFormula(instruction.expression, {
     variables: contextVariables,
+    cells: context.cells,
     decimalSymbol: context.decimalSymbol,
     listSeparator: context.listSeparator,
   });
@@ -318,14 +328,32 @@ export function refreshVariableFieldCaches(
     raw: string;
     runIds: string[];
     locked: boolean;
+    cells?: Readonly<Record<string, string>>;
   }> = [];
+  const sectionParagraphs: EditorParagraphNode[][] = [];
   for (const [sectionIndex, section] of sections.entries()) {
     const paragraphs: EditorParagraphNode[] = [];
-    for (const block of section.blocks as readonly EditorBlockNode[]) {
-      if (block.type !== "paragraph")
-        return { state: original, updated: 0, variables };
-      paragraphs.push(block);
-    }
+    const cellsByParagraph = new Map<string, Record<string, string>>();
+    const collect = (
+      blocks: readonly EditorBlockNode[],
+      cells?: Record<string, string>,
+    ): void => {
+      for (const block of blocks) {
+        if (block.type === "paragraph") {
+          paragraphs.push(block);
+          if (cells) cellsByParagraph.set(block.id, cells);
+          continue;
+        }
+        const tableCells = buildTableCellValues(block);
+        for (const row of block.rows) {
+          for (const cell of row.cells) {
+            collect(cell.blocks, tableCells);
+          }
+        }
+      }
+    };
+    collect(section.blocks as readonly EditorBlockNode[]);
+    sectionParagraphs.push(paragraphs);
     const graph = buildFieldStoryGraph(paragraphs);
     if (graph.diagnostics.length)
       return { state: original, updated: 0, variables };
@@ -352,6 +380,9 @@ export function refreshVariableFieldCaches(
           p.kind === "run" ? [p.point.runId] : [],
         ),
         locked: !!span.beginMarker.fieldLock,
+        ...(cellsByParagraph.has(paragraph.id)
+          ? { cells: cellsByParagraph.get(paragraph.id) }
+          : {}),
       });
     }
   }
@@ -363,7 +394,9 @@ export function refreshVariableFieldCaches(
       .join("");
     const result = evaluateVariableInstruction(
       instruction,
-      regionalContext,
+      entry.cells
+        ? { ...regionalContext, cells: entry.cells }
+        : regionalContext,
       variables,
       cached,
     );
@@ -383,12 +416,24 @@ export function refreshVariableFieldCaches(
     }
     updated++;
   }
-  const nextSections = sections.map((section) => ({
-    ...section,
-    blocks: (section.blocks as readonly EditorBlockNode[]).map((block) =>
-      block.type === "paragraph" ? (byParagraph.get(block.id) ?? block) : block,
-    ),
-  }));
+  const nextSections = sections.map((section, index) => {
+    const paragraphs = sectionParagraphs[index] ?? [];
+    const nextParagraphs = paragraphs.map(
+      (paragraph) => byParagraph.get(paragraph.id) ?? paragraph,
+    );
+    const changed = nextParagraphs.some(
+      (paragraph, position) => paragraph !== paragraphs[position],
+    );
+    return changed
+      ? {
+          ...section,
+          blocks: replaceParagraphsInBlocks(
+            section.blocks as EditorBlockNode[],
+            nextParagraphs,
+          ),
+        }
+      : section;
+  });
   return {
     state: {
       ...original,

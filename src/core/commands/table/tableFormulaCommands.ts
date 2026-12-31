@@ -1,20 +1,18 @@
 import type {
-  EditorParagraphNode,
   EditorState,
   EditorTableCellNode,
   EditorTableNode,
 } from "@/core/model.js";
-import { getBlockParagraphs, paragraphOffsetToPosition } from "@/core/model.js";
+import { paragraphOffsetToPosition } from "@/core/model.js";
 import { createEditorParagraph } from "@/core/editorState.js";
+import { evaluateFormula } from "@/core/document/formulaFields.js";
 import {
-  formatDecimalText,
-  normalizeRegionalSymbol,
-} from "@/core/format/regionalFormat.js";
+  buildTableCellValues,
+  collectDirectionNumbers,
+  formatTableFormulaNumber,
+} from "@/core/document/tableFormulaCells.js";
 import { withSelection } from "@/core/selection/rangeEditing.js";
-import {
-  buildTableCellLayout,
-  type TableCellLayoutEntry,
-} from "@/core/tableLayout.js";
+
 import {
   getActiveTableStory,
   readInnermostTableAtPath,
@@ -67,8 +65,6 @@ export function evaluateActiveTableFormula(
   state: EditorState,
   raw: string,
 ): EditorState {
-  const parsed = parseTableFormula(raw);
-  if (!parsed) return state;
   const target = resolveActiveTableLocation(state);
   if (!target) return state;
   const story = getActiveTableStory(state);
@@ -77,14 +73,39 @@ export function evaluateActiveTableFormula(
   if (!table) return state;
 
   const decimalSymbol = state.document.settings?.decimalSymbol;
-  const values = collectDirectionNumbers(
-    table,
-    parsed.direction,
-    target.loc,
-    decimalSymbol,
-  );
-  if (values.length === 0) return state;
-  const result = applyFormula(parsed.function, values);
+  const parsed = parseTableFormula(raw);
+  let result: number;
+  if (parsed) {
+    const values = collectDirectionNumbers(
+      table,
+      parsed.direction,
+      target.loc,
+      decimalSymbol,
+    );
+    if (values.length === 0) return state;
+    result = applyFormula(parsed.function, values);
+  } else {
+    const expression = raw.trim().replace(/^=/, "").trim();
+    if (!expression) return state;
+    const active = {
+      rowIndex: target.loc.rowIndex,
+      cellIndex: target.loc.cellIndex,
+    };
+    const evaluated = evaluateFormula(expression, {
+      cells: buildTableCellValues(table),
+      directionValues: {
+        ABOVE: collectDirectionNumbers(table, "ABOVE", active, decimalSymbol),
+        BELOW: collectDirectionNumbers(table, "BELOW", active, decimalSymbol),
+        LEFT: collectDirectionNumbers(table, "LEFT", active, decimalSymbol),
+        RIGHT: collectDirectionNumbers(table, "RIGHT", active, decimalSymbol),
+      },
+      decimalSymbol,
+      listSeparator: state.document.settings?.listSeparator,
+    });
+    if (evaluated === undefined) return state;
+    result = typeof evaluated === "boolean" ? (evaluated ? 1 : 0) : evaluated;
+    if (!Number.isFinite(result)) return state;
+  }
   const resultText = formatFormulaResult(result, decimalSymbol);
 
   const rowIndex = target.loc.rowIndex;
@@ -144,107 +165,5 @@ export function formatFormulaResult(
   result: number,
   decimalSymbol?: string,
 ): string {
-  if (Number.isInteger(result) || !Number.isFinite(result)) {
-    return String(result);
-  }
-  const rounded = Math.round(result * 1000000) / 1000000;
-  return formatDecimalText(rounded, decimalSymbol);
-}
-
-/** Flattens a cell's paragraphs into their concatenated text. */
-function cellText(cell: EditorTableCellNode | undefined): string {
-  if (!cell) return "";
-  return cell.blocks
-    .flatMap((block): EditorParagraphNode[] =>
-      block.type === "paragraph" ? [block] : getBlockParagraphs(block),
-    )
-    .map((paragraph) => paragraph.runs.map((run) => run.text).join(""))
-    .join("\n");
-}
-
-/** Collects the leading numeric values of cells in `direction` from the active cell. */
-function collectDirectionNumbers(
-  table: EditorTableNode,
-  direction: TableFormulaDirection,
-  active: { rowIndex: number; cellIndex: number },
-  decimalSymbol?: string,
-): number[] {
-  const entries = buildTableCellLayout(table);
-  const activeEntry = entries.find(
-    (entry): boolean =>
-      entry.rowIndex === active.rowIndex &&
-      entry.cellIndex === active.cellIndex,
-  );
-  if (!activeEntry) return [];
-
-  const numbers: number[] = [];
-  for (const entry of entries) {
-    if (
-      entry.rowIndex === active.rowIndex &&
-      entry.cellIndex === active.cellIndex
-    ) {
-      continue;
-    }
-    if (!axisOverlaps(activeEntry, entry, direction)) continue;
-    if (!directionMatches(activeEntry, entry, direction)) continue;
-    const value = leadingNumber(cellText(entry.cell), decimalSymbol);
-    if (value !== null) numbers.push(value);
-  }
-  return numbers;
-}
-
-/** True when two cells share the grid band relevant for `direction` (rows for
- * LEFT/RIGHT, columns for ABOVE/BELOW). */
-function axisOverlaps(
-  a: TableCellLayoutEntry,
-  b: TableCellLayoutEntry,
-  direction: TableFormulaDirection,
-): boolean {
-  if (direction === "LEFT" || direction === "RIGHT") {
-    const aRowEnd = a.visualRowIndex + a.rowSpan;
-    const bRowEnd = b.visualRowIndex + b.rowSpan;
-    return a.visualRowIndex < bRowEnd && b.visualRowIndex < aRowEnd;
-  }
-  const aColEnd = a.visualColumnIndex + a.colSpan;
-  const bColEnd = b.visualColumnIndex + b.colSpan;
-  return a.visualColumnIndex < bColEnd && b.visualColumnIndex < aColEnd;
-}
-
-/** Whether `other` lies in `direction` relative to `active`. */
-function directionMatches(
-  active: TableCellLayoutEntry,
-  other: TableCellLayoutEntry,
-  direction: TableFormulaDirection,
-): boolean {
-  switch (direction) {
-    case "ABOVE":
-      return other.visualRowIndex + other.rowSpan <= active.visualRowIndex;
-    case "BELOW":
-      return other.visualRowIndex >= active.visualRowIndex + active.rowSpan;
-    case "LEFT":
-      return (
-        other.visualColumnIndex + other.colSpan <= active.visualColumnIndex
-      );
-    case "RIGHT":
-      return (
-        other.visualColumnIndex >= active.visualColumnIndex + active.colSpan
-      );
-  }
-}
-
-/** Parses a leading decimal number from text, or null when none is present. */
-function leadingNumber(text: string, decimalSymbol?: string): number | null {
-  const symbol = normalizeRegionalSymbol(decimalSymbol);
-  const decimal =
-    symbol === undefined
-      ? "[.,]"
-      : symbol.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = new RegExp(`\\d+(?:${decimal}\\d+)?`).exec(text);
-  if (!match) return null;
-  const normalized =
-    symbol && symbol !== "."
-      ? match[0]!.split(symbol).join(".")
-      : match[0]!.replace(",", ".");
-  const value = Number(normalized);
-  return Number.isFinite(value) ? value : null;
+  return formatTableFormulaNumber(result, decimalSymbol);
 }

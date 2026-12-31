@@ -28,13 +28,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 18 | 10 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 19 | 9 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 189 | 90 | 27 | 1 | 1 | **308** |
+| **Total** | 190 | 89 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -323,7 +323,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Document property fields | DOCPROPERTY | Yes | Resolves bounded core and custom properties including typed values from the document snapshot, supports quoted names and MERGEFORMAT, and preserves unknown or unsupported switches. |
 | Conditional fields | IF, literal operands and nested comparisons | Yes | Evaluates literal, numeric and nested document-property/document-variable comparisons with all supported operators and preserves unsupported expressions and cached results fail-closed. |
 | Variable and prompt fields | SET, ASK and FILLIN | Yes | Evaluates SET variables and ASK/FILLIN prompts through injected callbacks, resolves variable fields from document state, and preserves saved results when no prompt callback is supplied. |
-| Calculations | Formula fields and table formulas | Partial | Supports bounded expressions. WordCraft has a wider table formula and cell-reference engine. |
+| Calculations | Formula fields and table formulas | Yes | Evaluates bounded arithmetic, comparison, logical and aggregate formula fields with variables, A1 cell references, cell ranges and ABOVE/BELOW/LEFT/RIGHT directional ranges; table formula commands accept general expressions, cell references and ranges, and formula fields refresh inside table cells with regional separators and numeric pictures. |
 | Table of contents | TOC, heading styles, outline levels and explicit style mappings | Partial | Recognizes supported TOCs and refreshes entries and section page labels, including chapter prefixes, with bounded repagination. |
 | TOC ranges and navigation | Multi-paragraph TOCs, linked entries and nested PAGEREF fields | Partial | Preserves supported envelopes and regenerates selected flat linked results. Complex ranges have mutation guards. |
 | Manual TOC entries | TC and mixed heading and TC sources | Partial | Supports bounded entry parsing and refresh. Unsupported structures remain cached. |
