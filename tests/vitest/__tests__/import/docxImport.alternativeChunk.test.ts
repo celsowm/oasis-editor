@@ -96,6 +96,25 @@ describe("DOCX alternative format chunks", () => {
     ]);
   });
 
+  it("detects BOM-less UTF-16 and undeclared legacy text bytes", async () => {
+    const utf16 = await importChunk(
+      Uint8Array.from([0x4f, 0, 0x6c, 0, 0xe1, 0]).buffer,
+      "text/plain",
+    );
+    expect(getDocumentParagraphs(utf16).map(getParagraphText)).toEqual([
+      "Olá",
+      "end",
+    ]);
+    const legacy = await importChunk(
+      Uint8Array.from([0x4f, 0x6c, 0xe1]).buffer,
+      "text/plain",
+    );
+    expect(getDocumentParagraphs(legacy).map(getParagraphText)).toEqual([
+      "Olá",
+      "end",
+    ]);
+  });
+
   it("preserves line boundaries in decoded plain-text chunks", async () => {
     const doc = await importChunk(
       Uint8Array.from([0xff, 0xfe, 0x41, 0, 0x0d, 0, 0x0a, 0, 0xe1, 0]).buffer,
@@ -158,6 +177,38 @@ describe("DOCX alternative format chunks", () => {
       "data:image/png;base64,aW1hZ2U=",
       "data:image/png;base64,aW1hZ2U=",
     ]);
+  });
+
+  it("decodes nested multipart MHTML with alternative HTML and base64 images", async () => {
+    const archive = [
+      "MIME-Version: 1.0",
+      'Content-Type: multipart/related; boundary="outer"',
+      "",
+      "--outer",
+      'Content-Type: multipart/alternative; boundary="inner"',
+      "",
+      "--inner",
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      "Plain fallback",
+      "--inner",
+      "Content-Type: text/html; charset=utf-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      "PGh0bWw+PGJvZHk+PHA+Q2Fmw6k8aW1nIHNyYz0iY2lkOnNob3QiPjwvcD48L2JvZHk+PC9odG1sPg==",
+      "--inner--",
+      "--outer",
+      "Content-Type: image/png",
+      "Content-Transfer-Encoding: base64",
+      "Content-ID: <shot>",
+      "",
+      "aW1hZ2U=",
+      "--outer--",
+    ].join("\r\n");
+    const doc = await importChunk(archive, "message/rfc822");
+    const runs = getDocumentParagraphs(doc)[0]!.runs;
+    expect(runs[0]).toMatchObject({ text: "Café" });
+    expect(runs.some((run) => run.kind === "image" && run.image.src === "data:image/png;base64,aW1hZ2U=")).toBe(true);
   });
 
   it("imports nested DOCX blocks and styles and retains them when reopened", async () => {

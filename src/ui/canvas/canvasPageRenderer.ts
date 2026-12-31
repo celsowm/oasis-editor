@@ -9,6 +9,7 @@ import {
   getPageContentWidth,
   getPageColumnRects,
   getPageHeaderZoneTop,
+  resolveImageSrc,
 } from "@/core/model.js";
 import {
   CANVAS_MARGIN_GUIDE_COLOR,
@@ -27,6 +28,7 @@ import {
   hasFloatingNativeCharts,
 } from "@/layoutProjection/floatingNativeCharts.js";
 import { paintNativeChartScene } from "./canvasNativeChartPainter.js";
+import { getCachedCanvasImage } from "./canvasImageCache.js";
 
 export function resolveCanvasFooterZoneTop(
   page: Pick<EditorLayoutPage, "pageSettings" | "bodyTop" | "footerTop">,
@@ -147,6 +149,42 @@ export function createCanvasPageRenderer(options: {
 
     ctx.fillStyle = design?.pageColor || "#ffffff";
     ctx.fillRect(0, 0, width, height);
+
+    const pageBackgroundPicture = design?.pageBackgroundPicture;
+    if (pageBackgroundPicture?.src && typeof Image !== "undefined") {
+      const resolvedSrc = resolveImageSrc(
+        state.document,
+        pageBackgroundPicture.src,
+      );
+      if (resolvedSrc) {
+        const backgroundImage = getCachedCanvasImage(resolvedSrc, (): void => {
+          invalidatePage();
+          schedulePaint();
+        });
+        if (
+          backgroundImage.complete &&
+          backgroundImage.naturalWidth > 0 &&
+          backgroundImage.naturalHeight > 0
+        ) {
+          ctx.save();
+          if (pageBackgroundPicture.fillMode === "tile") {
+            const tileWidth = backgroundImage.naturalWidth;
+            const tileHeight = backgroundImage.naturalHeight;
+            const maxTiles = 1024;
+            let count = 0;
+            for (let y = 0; y < height && count < maxTiles; y += tileHeight) {
+              for (let x = 0; x < width && count < maxTiles; x += tileWidth) {
+                ctx.drawImage(backgroundImage, x, y, tileWidth, tileHeight);
+                count += 1;
+              }
+            }
+          } else {
+            ctx.drawImage(backgroundImage, 0, 0, width, height);
+          }
+          ctx.restore();
+        }
+      }
+    }
 
     const watermark = design?.watermark;
     if (watermark) {

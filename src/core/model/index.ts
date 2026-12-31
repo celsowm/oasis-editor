@@ -195,6 +195,7 @@ export type {
   EditorDocumentDesign,
   EditorThemeData,
   EditorWatermark,
+  EditorPageBackgroundPicture,
   EditorPageBorder,
   EditorDocument,
   EditorBuildingBlock,

@@ -33,6 +33,7 @@ import {
   parseRelationshipsXml,
   loadPartRelationships,
 } from "./relationships.js";
+import { resolveOpcRelationshipTarget } from "@/ooxml/opc/packageXml.js";
 import { parseDocxTheme } from "./theme.js";
 import { setThemeColorMapping } from "./themeColors.js";
 import { parseSettings } from "./settings.js";
@@ -74,6 +75,9 @@ import { parseGlossaryDocument } from "./glossary.js";
 import { readCommentMetadataParts } from "@/ooxml/word/commentMetadataParts.js";
 import { createEditorCommentId } from "@/core/editorState.js";
 import type { EditorComments } from "@/core/model.js";
+
+const VML_NS = "urn:schemas-microsoft-com:vml";
+const OFFICE_VML_NS = "urn:schemas-microsoft-com:office:office";
 
 export type DocxImportStage =
   "opening-docx" | "parsing-document" | "parsing-headers-footers";
@@ -169,6 +173,44 @@ export async function importDocxToEditorDocument(
       : undefined,
   );
   assets.parentStyles = importedStyles;
+
+  let importedPageBackgroundPicture:
+    import("@/core/model.js").EditorPageBackgroundPicture | undefined;
+  const vmlBackground = background
+    ? getFirstChildByTagNameNS(background, VML_NS, "background")
+    : null;
+  const vmlFill = vmlBackground
+    ? getFirstChildByTagNameNS(vmlBackground, VML_NS, "fill")
+    : null;
+  if (vmlFill) {
+    const relationshipId =
+      vmlFill.getAttributeNS(OFFICE_REL_NS, "id") ??
+      vmlFill.getAttribute("r:id") ??
+      vmlFill.getAttributeNS(OFFICE_REL_NS, "embed") ??
+      undefined;
+    const target = relationshipId ? relsMap.get(relationshipId) : undefined;
+    const resolvedPath = target
+      ? resolveOpcRelationshipTarget("word/document.xml", target)
+      : null;
+    if (resolvedPath) {
+      const src = await loadEmbeddedImage(zip, assets, resolvedPath);
+      if (src) {
+        const fillType =
+          vmlFill.getAttributeNS(VML_NS, "type") ??
+          vmlFill.getAttribute("type") ??
+          undefined;
+        const title =
+          vmlFill.getAttributeNS(OFFICE_VML_NS, "title") ??
+          vmlFill.getAttribute("o:title") ??
+          undefined;
+        importedPageBackgroundPicture = {
+          src,
+          fillMode: fillType === "tile" ? "tile" : "stretch",
+          ...(title ? { title } : {}),
+        };
+      }
+    }
+  }
 
   // Picture bullets live in numbering.xml and use that part's own rels.
   // Resolve them into the shared asset registry before parsing paragraphs.
@@ -837,10 +879,15 @@ export async function importDocxToEditorDocument(
         ...(theme.data ? { themeData: theme.data } : {}),
       };
     }
-    if (importedPageColor) {
+    if (importedPageColor || importedPageBackgroundPicture) {
       doc.design = {
         ...(doc.design ?? {}),
-        pageColor: `#${importedPageColor.replace(/^#/, "")}`,
+        ...(importedPageColor
+          ? { pageColor: `#${importedPageColor.replace(/^#/, "")}` }
+          : {}),
+        ...(importedPageBackgroundPicture
+          ? { pageBackgroundPicture: importedPageBackgroundPicture }
+          : {}),
       };
     }
     if (importedWatermark) {

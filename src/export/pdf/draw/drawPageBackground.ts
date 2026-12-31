@@ -22,6 +22,43 @@ export async function drawPageBackground(
     height,
     fill: design?.pageColor || "#ffffff",
   });
+  const pageBackgroundPicture = design?.pageBackgroundPicture;
+  if (pageBackgroundPicture?.src && document) {
+    const image = {
+      src: pageBackgroundPicture.src,
+      width: 128,
+      height: 128,
+    };
+    const resourceName = await registerPdfImageRun(writer, document, image);
+    if (resourceName) {
+      if (pageBackgroundPicture.fillMode === "tile") {
+        const tileWidth = image.width;
+        const tileHeight = image.height;
+        const maxTiles = 1024;
+        let count = 0;
+        for (let y = 0; y < height && count < maxTiles; y += tileHeight) {
+          for (let x = 0; x < width && count < maxTiles; x += tileWidth) {
+            writer.drawImage(pageIndex, {
+              resourceName,
+              x,
+              y,
+              width: tileWidth,
+              height: tileHeight,
+            });
+            count += 1;
+          }
+        }
+      } else {
+        writer.drawImage(pageIndex, {
+          resourceName,
+          x: 0,
+          y: 0,
+          width,
+          height,
+        });
+      }
+    }
+  }
   if (pageBorder) {
     const d = pageBorder.distance ?? 12;
     const dashArray =

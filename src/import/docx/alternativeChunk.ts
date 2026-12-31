@@ -23,6 +23,23 @@ import {
 // the document to the UI. The package stores the serializable baseline.
 export const importedBodyChunks = new WeakMap<EditorBlockNode, string>();
 
+function detectBomlessUtf16(
+  bytes: Uint8Array,
+): "utf-16le" | "utf-16be" | undefined {
+  const sample = Math.min(bytes.length - (bytes.length % 2), 512);
+  if (sample < 4) return undefined;
+  let evenNulls = 0;
+  let oddNulls = 0;
+  for (let index = 0; index < sample; index += 2) {
+    if (bytes[index] === 0) evenNulls += 1;
+    if (bytes[index + 1] === 0) oddNulls += 1;
+  }
+  const pairs = sample / 2;
+  if (oddNulls / pairs > 0.3 && evenNulls / pairs < 0.1) return "utf-16le";
+  if (evenNulls / pairs > 0.3 && oddNulls / pairs < 0.1) return "utf-16be";
+  return undefined;
+}
+
 function decodePlainText(buffer: ArrayBuffer, contentType: string): string {
   const bytes = new Uint8Array(buffer);
   let encoding: string | undefined;
@@ -37,11 +54,19 @@ function decodePlainText(buffer: ArrayBuffer, contentType: string): string {
       .match(/(?:^|;)\s*charset\s*=\s*(?:"([^"]+)"|([^;\s]+))/i)
       ?.slice(1)
       .find(Boolean);
+    encoding ??= detectBomlessUtf16(bytes);
+  }
+  if (encoding) {
+    try {
+      return new TextDecoder(encoding).decode(bytes);
+    } catch {
+      // Unknown declared charset falls through to UTF-8 validation below.
+    }
   }
   try {
-    return new TextDecoder(encoding || "utf-8").decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    return new TextDecoder("utf-8").decode(bytes);
+    return new TextDecoder("windows-1252").decode(bytes);
   }
 }
 

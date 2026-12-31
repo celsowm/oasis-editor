@@ -300,6 +300,27 @@ function buildPartContext(
   };
 }
 
+function pageBackgroundImageEntry(
+  document: EditorDocument,
+): DocContext["images"][number] | undefined {
+  const picture = document.design?.pageBackgroundPicture;
+  if (!picture?.src) return undefined;
+  const resolved = resolveImageSrc(document, picture.src);
+  const match = resolved.match(/^data:([^;,]+);base64,(.*)$/);
+  if (!match) return undefined;
+  const ext = imageExtensionFromMime(match[1]!);
+  if (!ext) return undefined;
+  return {
+    rId: "rIdOasisPageBackground",
+    runId: "__pageBackground",
+    kind: "embedded",
+    target: `media/page-background.${ext}`,
+    base64: match[2],
+    cx: 1,
+    cy: 1,
+  };
+}
+
 function watermarkImageEntry(
   document: EditorDocument,
 ): DocContext["images"][number] | undefined {
@@ -450,6 +471,7 @@ async function buildDocx(
   };
   const sections = getDocumentSections(document);
   const watermarkImage = watermarkImageEntry(document);
+  const pageBackgroundImage = pageBackgroundImageEntry(document);
 
   // Footnotes: assign DOCX `w:id` values in reading order so reference runs
   // and body entries stay in sync. Bodies that aren't referenced are dropped.
@@ -490,6 +512,9 @@ async function buildDocx(
       true, // MS-ODRAWXML §2.1.3: persisted drawing is related to the main Word story.
     ),
   );
+  if (pageBackgroundImage) {
+    bodyContext.images.push({ ...pageBackgroundImage });
+  }
   const hasComments = commentPlan !== undefined;
   const commentMetadataParts = document.commentMetadataParts;
   const parts: PartDefinition[] = [];
@@ -703,7 +728,12 @@ async function buildDocx(
   zip.file("_rels/.rels", buildRootRelationshipsXml());
   zip.file(
     "word/document.xml",
-    buildDocumentXml(document, bodyContext, sectionReferences),
+    buildDocumentXml(
+      document,
+      bodyContext,
+      sectionReferences,
+      pageBackgroundImage !== undefined,
+    ),
   );
 
   if (hasStyles) {

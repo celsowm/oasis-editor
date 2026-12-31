@@ -20,8 +20,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 17 | 2 | 8 | 0 | 0 | 27 |
-| [Document structure and alternative content](#document-structure-and-alternative-content) | 5 | 6 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 16 | 5 | 2 | 0 | 0 | 23 |
+| [Document structure and alternative content](#document-structure-and-alternative-content) | 7 | 4 | 0 | 0 | 0 | 11 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 17 | 4 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 16 | 8 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 199 | 80 | 27 | 1 | 1 | **308** |
+| **Total** | 202 | 77 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -101,9 +101,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Nested stories | Table cells, text boxes, notes, comments, headers and footers | Yes | Uses recursive block parsing for tables, text boxes, notes, comments, headers and footers, including nested tables and images, and exports the resulting stories with their local relationships. |
 | Alternative format chunks | `w:altChunk` and local aFChunk parts with a 256-chunk limit | Partial | Resolves local parts and imports editable blocks. Source-backed export can keep an unchanged anchored chunk or write the expanded blocks. |
 | HTML and XHTML chunks | HTML, HTM and XHTML | Partial | Uses the HTML importer in browser and worker contexts. Word-specific CSS and external assets have limited coverage. |
-| Plain-text chunks | Plain text through the format reader | Partial | Creates paragraphs at line breaks. Recognizes UTF-8 and UTF-16 byte-order marks and supported declared charsets; otherwise defaults to UTF-8. Undeclared legacy encodings are not detected. |
+| Plain-text chunks | Plain text through the format reader | Yes | Creates paragraphs at line breaks; recognizes UTF-8 and UTF-16 byte-order marks, BOM-less UTF-16 null-byte patterns and declared charsets, validates UTF-8 fatally and falls back to Windows-1252 for undeclared legacy bytes. |
 | RTF chunks | Rich text and paragraph formatting | Partial | Reads code pages, Unicode, text styles and paragraph formatting. Embedded objects and pictures are skipped. |
-| MHTML chunks | MHT and MIME multipart HTML | Partial | Decodes HTML and resolves embedded images by content ID or location. Complex MIME structures remain unverified. |
+| MHTML chunks | MHT and MIME multipart HTML | Yes | Decodes MIME archives including nested multipart/related and multipart/alternative structures, quoted-printable and base64 HTML, and images resolved by Content-ID, Content-Location, URL base or filename. |
 | Nested DOCX chunks | Recursive package import with a four-level limit | Partial | Imports body blocks, styles and images with a five-level limit. Does not merge nested section settings or secondary stories into the parent. |
 | Chunk style matching | `w:altChunkPr` and `w:matchSrc` for nested DOCX styles | Yes | An enabled matchSrc isolates nested styles. Otherwise, matching parent styles take precedence by ID or name, with the same style type. |
 
@@ -134,7 +134,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | First-page variants | `w:titlePg`, `w:headerReference` and `w:footerReference` | Yes | Resolves the first-page story separately from subsequent pages. |
 | Header and footer stories | Default, first and even page stories | Yes | Reads and writes the stories and their local relationships, including image references. |
 | Header and footer inheritance | Linked stories and shared relationship targets | Yes | Inherits previous-section default, first and even headers/footers when later sections omit references, preserves source paths through source-backed export and projects inherited stories across pages. |
-| Page backgrounds | `w:background`, `v:background` and `v:fill` | Partial | Supports page color and selected source backgrounds. Picture and texture fills lack equivalent editable coverage. |
+| Page backgrounds | `w:background`, `v:background` and `v:fill` | Yes | Imports, models, exports and renders page colors plus VML `v:background`/`v:fill` picture and texture fills with stretch or tile modes and titles, embeds the image asset and relationship, draws it on canvas and PDF, and provides a design command to set or clear picture fills. |
 | Watermarks | VML text and image watermarks in header stories | Yes | Imports and exports VML text and image watermarks in header stories, models rotation, opacity, color and scale, and renders them consistently in canvas and PDF. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/write/story/section.rs) · [sectionProperties.ts](../src/import/docx/sectionProperties.ts) · [sectionPagination.ts](../src/layoutProjection/sectionPagination.ts)

@@ -187,6 +187,7 @@ export function buildDocumentXml(
   document: EditorDocument,
   context: DocContext,
   sectionReferences: SectionReferenceDefinition[],
+  hasPageBackgroundPicture = false,
 ): string {
   const sections = getDocumentSections(document);
 
@@ -207,9 +208,16 @@ export function buildDocumentXml(
     .join("");
 
   const pageColor = document.design?.pageColor?.replace("#", "").toUpperCase();
-  const backgroundXml = pageColor
-    ? `<w:background w:color="${pageColor}"/>`
+  const backgroundPicture = hasPageBackgroundPicture
+    ? document.design?.pageBackgroundPicture
+    : undefined;
+  const vmlBackground = backgroundPicture
+    ? `<v:background xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" id="_x0000_s1025"><v:fill r:id="rIdOasisPageBackground" type="${backgroundPicture.fillMode === "tile" ? "tile" : "frame"}"${backgroundPicture.title ? ` o:title="${escapeXml(backgroundPicture.title)}"` : ""}/></v:background>`
     : "";
+  const backgroundXml =
+    pageColor || vmlBackground
+      ? `<w:background${pageColor ? ` w:color="${pageColor}"` : ""}${vmlBackground ? `>${vmlBackground}</w:background>` : "/>"}`
+      : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${DOCUMENT_XMLNS}>${backgroundXml}<w:body>${sectionsXml}</w:body></w:document>`;
 }
 

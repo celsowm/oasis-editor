@@ -1,5 +1,6 @@
 import type {
   EditorDocumentDesign,
+  EditorPageBackgroundPicture,
   EditorPageBorder,
   EditorState,
   EditorWatermark,
@@ -261,6 +262,13 @@ export function setDocumentWatermark(
   watermark: EditorWatermark | null,
 ): EditorState {
   return setDocumentDesign(state, { watermark });
+}
+
+export function setDocumentPageBackgroundPicture(
+  state: EditorState,
+  picture: EditorPageBackgroundPicture | null,
+): EditorState {
+  return setDocumentDesign(state, { pageBackgroundPicture: picture });
 }
 
 export function setDocumentPageBorder(

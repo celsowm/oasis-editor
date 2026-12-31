@@ -73,6 +73,8 @@ export interface EditorDocumentDesign {
   /** Concrete OOXML theme data used to rebuild theme1.xml. */
   themeData?: EditorThemeData;
   pageColor?: string | null;
+  /** `v:background/v:fill`: picture or texture page background over pageColor. */
+  pageBackgroundPicture?: EditorPageBackgroundPicture | null;
   watermark?: EditorWatermark | null;
 }
 
@@ -87,6 +89,14 @@ export interface EditorThemeData {
   effectsXml?: string;
   /** Original theme XML, used until the user explicitly changes theme data. */
   sourceXml?: string;
+}
+
+export interface EditorPageBackgroundPicture {
+  src: string;
+  /** `v:fill/@type="tile"` tiles the image; otherwise it stretches to the page. */
+  fillMode?: "tile" | "stretch";
+  /** `o:title` texture name retained for round-trip. */
+  title?: string;
 }
 
 export interface EditorWatermark {
