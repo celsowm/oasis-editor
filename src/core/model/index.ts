@@ -108,6 +108,8 @@ export type {
   EditorFreeformPathPoint,
   EditorTextBoxBody,
   EditorTextBoxData,
+  EditorShapeGroup,
+  EditorShapeGroupChild,
   EditorDropCap,
   EditorSdtBlockWrapper,
   EditorCustomXmlWrapper,

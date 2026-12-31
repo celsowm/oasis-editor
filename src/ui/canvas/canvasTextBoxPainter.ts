@@ -593,23 +593,81 @@ export function paintTextBox(
     ctx.translate(-(x + width / 2), -(y + height / 2));
   }
 
-  drawTextBoxShape(ctx, textBox, x, y, width, height, state, onUpdate);
-  renderTextBoxContent(
-    ctx,
-    textBox,
-    state,
-    x,
-    y,
-    width,
-    height,
-    pageIndex,
-    onUpdate,
-    painters,
-  );
+  if (textBox.group) {
+    paintShapeGroup(
+      ctx,
+      textBox,
+      state,
+      x,
+      y,
+      width,
+      height,
+      pageIndex,
+      onUpdate,
+      painters,
+    );
+  } else {
+    drawTextBoxShape(ctx, textBox, x, y, width, height, state, onUpdate);
+    renderTextBoxContent(
+      ctx,
+      textBox,
+      state,
+      x,
+      y,
+      width,
+      height,
+      pageIndex,
+      onUpdate,
+      painters,
+    );
+  }
 
   if (rotation) {
     ctx.restore();
   }
+}
+
+function paintShapeGroup(
+  ctx: CanvasRenderingContext2D,
+  textBox: EditorTextBoxData,
+  state: EditorState,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  pageIndex: number,
+  onUpdate: () => void,
+  painters: CanvasBlockPainters,
+): void {
+  const group = textBox.group;
+  if (!group) return;
+  const sx = width / Math.max(1e-6, group.childExtentX);
+  const sy = height / Math.max(1e-6, group.childExtentY);
+  ctx.save();
+  if (group.flipH || group.flipV) {
+    ctx.translate(x + width / 2, y + height / 2);
+    ctx.scale(group.flipH ? -1 : 1, group.flipV ? -1 : 1);
+    ctx.translate(-(x + width / 2), -(y + height / 2));
+  }
+  for (const child of group.children) {
+    const childX = x + (child.offsetX - group.childOffsetX) * sx;
+    const childY = y + (child.offsetY - group.childOffsetY) * sy;
+    const childWidth = Math.max(1, child.data.width * sx);
+    const childHeight = Math.max(1, child.data.height * sy);
+    paintTextBox(
+      ctx,
+      child.data,
+      state,
+      childX,
+      childY,
+      childWidth,
+      childHeight,
+      pageIndex,
+      onUpdate,
+      painters,
+    );
+  }
+  ctx.restore();
 }
 
 export interface FloatingTextBoxParagraphContext {

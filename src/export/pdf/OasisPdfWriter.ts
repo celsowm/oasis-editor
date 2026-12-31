@@ -137,6 +137,16 @@ export class OasisPdfWriter {
     this.streams[pageIndex]?.rotateAbout(centerX, centerY, degrees);
   }
 
+  scaleAbout(
+    pageIndex: number,
+    centerX: number,
+    centerY: number,
+    scaleX: number,
+    scaleY: number,
+  ): void {
+    this.streams[pageIndex]?.scaleAbout(centerX, centerY, scaleX, scaleY);
+  }
+
   clipRect(
     pageIndex: number,
     x: number,

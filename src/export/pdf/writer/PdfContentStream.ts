@@ -260,6 +260,25 @@ export class PdfContentStream {
     );
   }
 
+  // Concatenates an axis scale about a top-left-origin point onto the current
+  // CTM. Must sit inside a saveGraphicsState/restoreGraphicsState pair.
+  scaleAbout(
+    centerX: number,
+    centerY: number,
+    scaleX: number,
+    scaleY: number,
+  ): void {
+    if (scaleX === 1 && scaleY === 1) return;
+    const page = this.page;
+    const cyf = page.height - centerY;
+    const e = centerX * (1 - scaleX);
+    const f = cyf * (1 - scaleY);
+    page.commands.push(
+      `${formatNumber(scaleX)} 0 0 ${formatNumber(scaleY)} ` +
+        `${formatNumber(e)} ${formatNumber(f)} cm`,
+    );
+  }
+
   // Intersects the clip path with a rectangle (top-left origin). Must sit inside
   // a saveGraphicsState/restoreGraphicsState pair so the clip can be undone.
   clipRect(x: number, y: number, width: number, height: number): void {

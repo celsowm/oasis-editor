@@ -30,11 +30,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 24 | 2 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 25 | 1 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 277 | 3 | 27 | 1 | 0 | **308** |
+| **Total** | 278 | 2 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -390,7 +390,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Yes | Applies insets, vertical anchor, autofit and vertical text flow in canvas and PDF export. |
 | Linked text boxes | `wps:linkedTxbx` | Preserve only | Source markup can survive. Chained text flow and link editing are missing. |
 | Freeform paths | `a:custGeom`, `a:pathLst`, points and curves | Yes | Imports, exports, and renders `a:custGeom` paths with lines, Bézier curves, arcs, guides, open/closed paths and fill-none semantics across canvas and PDF, with editable point paths and freehand ink conversion. |
-| Grouped objects | `wpg:wgp` and `wpg:grpSpPr` | Partial | Supports selected grouping and transforms. Arbitrary imported group hierarchies have limited semantic coverage. |
+| Grouped objects | `wpg:wgp` and `wpg:grpSpPr` | Yes | Imports and exports nested `wpg:wgp`/`wpg:grpSp` hierarchies with `wpg:grpSpPr` transforms (`off`/`ext`/`chOff`/`chExt`, rotation, flips), editable child shapes/text boxes and picture fills, renders group transforms across Canvas and PDF, clones group children during edits, and round-trips group XML. |
 | Drawing canvases | `wpc:wpc` and locked canvases | Preserve only | Unsupported drawings can remain opaque with their dependencies. No general canvas editor was found. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/drawing.rs) · [drawingImage.ts](../src/import/docx/runs/drawingImage.ts) · [textBox.ts](../src/import/docx/runs/textBox.ts)

@@ -532,47 +532,20 @@ function applyShapeFontRef(
   walk(blocks);
 }
 
-export async function parseTextBox(
-  drawing: XmlElement,
+async function parseWspTextBoxData(
+  wsp: XmlElement,
+  width: number,
+  height: number,
   parseNestedBlocks: ParseNestedBlocks | undefined,
-  relsMap: Map<string, string> = new Map(),
-  theme?: DocxImportTheme,
-  resolveImage?: (
-    relationshipId: string,
-    linked: boolean,
-  ) => Promise<{ src?: string; linkedSrc?: string } | undefined>,
-): Promise<EditorTextBoxData | undefined> {
-  const wsp = findElementDeep(drawing, "wsp");
-  if (!wsp) {
-    return undefined;
-  }
-
-  const container = findDrawingContainer(drawing);
-  const drawingBox = container?.element ?? drawing;
-  const metadata = parseDrawingMetadata(drawingBox, relsMap) as {
-    hidden?: boolean;
-    decorative?: boolean;
-    hyperlink?: string;
-    relativeWidth?: EditorDrawingRelativeSize;
-    relativeHeight?: EditorDrawingRelativeSize;
-  };
-  const extent = findElementDeep(drawingBox, "extent");
-  const width =
-    emuToPx(extent?.getAttribute("cx")) ?? EMU_DEFAULT_TEXTBOX_SIZE_PX;
-  const height =
-    emuToPx(extent?.getAttribute("cy")) ?? EMU_DEFAULT_TEXTBOX_SIZE_PX;
-
-  const docPr = findElementDeep(drawingBox, "docPr");
-  const name = docPr ? getAttributeValue(docPr, "name") : null;
-  const description = docPr ? getAttributeValue(docPr, "descr") : null;
-  const title = docPr ? getAttributeValue(docPr, "title") : null;
-  const alt = description ?? title;
-
-  const floating =
-    container?.kind === "anchor"
-      ? parseFloatingLayout(container.element)
-      : undefined;
-
+  relsMap: Map<string, string>,
+  theme: DocxImportTheme | undefined,
+  resolveImage:
+    | ((
+        relationshipId: string,
+        linked: boolean,
+      ) => Promise<{ src?: string; linkedSrc?: string } | undefined>)
+    | undefined,
+): Promise<Partial<EditorTextBoxData>> {
   const txbxContent = findElementDeep(wsp, "txbxContent");
   const blocks =
     txbxContent && parseNestedBlocks
@@ -623,26 +596,333 @@ export async function parseTextBox(
       }
     }
   }
+  const body = parseTextBoxBody(wsp);
+  const rotation = parseTextBoxRotation(wsp);
+  const textWarp = parseTextBoxWarp(wsp);
+  return {
+    blocks,
+    ...(shape ? { shape } : {}),
+    ...(body ? { body } : {}),
+    ...(rotation !== undefined ? { rotation } : {}),
+    ...(textWarp ? { textWarp } : {}),
+  };
+}
+
+function directElement(
+  parent: XmlElement,
+  localName: string,
+): XmlElement | undefined {
+  for (let index = 0; index < parent.childNodes.length; index += 1) {
+    const node = parent.childNodes[index];
+    if (
+      node?.nodeType === node.ELEMENT_NODE &&
+      (node as XmlElement).localName === localName
+    ) {
+      return node as XmlElement;
+    }
+  }
+  return undefined;
+}
+
+interface ParsedGroupFrame {
+  offsetX: number;
+  offsetY: number;
+  width: number;
+  height: number;
+  childOffsetX: number;
+  childOffsetY: number;
+  childExtentX: number;
+  childExtentY: number;
+  rotation?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+}
+
+function parseGroupFrame(groupElement: XmlElement): ParsedGroupFrame {
+  const grpSpPr = directElement(groupElement, "grpSpPr");
+  const xfrm = grpSpPr ? directElement(grpSpPr, "xfrm") : undefined;
+  const off = xfrm ? directElement(xfrm, "off") : undefined;
+  const ext = xfrm ? directElement(xfrm, "ext") : undefined;
+  const chOff = xfrm ? directElement(xfrm, "chOff") : undefined;
+  const chExt = xfrm ? directElement(xfrm, "chExt") : undefined;
+  const toPx = (element: XmlElement | undefined, name: string): number => {
+    const value = parseOptionalInt(element?.getAttribute(name));
+    return value === undefined ? 0 : value / EMU_PER_PX;
+  };
+  const width = toPx(ext, "cx");
+  const height = toPx(ext, "cy");
+  const rawRot = parseOptionalInt(xfrm?.getAttribute("rot"));
+  const rotation =
+    rawRot === undefined || rawRot === 0
+      ? undefined
+      : ((Math.round(rawRot / OOXML_ROTATION_UNITS) % 360) + 360) % 360 ||
+        undefined;
+  const flip =
+    xfrm?.getAttribute("flipH") === "1" ||
+    xfrm?.getAttribute("flipH") === "true";
+  const flipV =
+    xfrm?.getAttribute("flipV") === "1" ||
+    xfrm?.getAttribute("flipV") === "true";
+  return {
+    offsetX: toPx(off, "x"),
+    offsetY: toPx(off, "y"),
+    width: width > 0 ? width : EMU_DEFAULT_TEXTBOX_SIZE_PX,
+    height: height > 0 ? height : EMU_DEFAULT_TEXTBOX_SIZE_PX,
+    childOffsetX: toPx(chOff, "x"),
+    childOffsetY: toPx(chOff, "y"),
+    childExtentX: toPx(chExt, "cx") || width || EMU_DEFAULT_TEXTBOX_SIZE_PX,
+    childExtentY: toPx(chExt, "cy") || height || EMU_DEFAULT_TEXTBOX_SIZE_PX,
+    ...(rotation !== undefined ? { rotation } : {}),
+    ...(flip ? { flipH: true } : {}),
+    ...(flipV ? { flipV: true } : {}),
+  };
+}
+
+async function parsePictureGroupChild(
+  pic: XmlElement,
+  parseNestedBlocks: ParseNestedBlocks | undefined,
+  relsMap: Map<string, string>,
+  theme: DocxImportTheme | undefined,
+  resolveImage:
+    | ((
+        relationshipId: string,
+        linked: boolean,
+      ) => Promise<{ src?: string; linkedSrc?: string } | undefined>)
+    | undefined,
+): Promise<{ offsetX: number; offsetY: number; data: EditorTextBoxData }> {
+  const spPr = directElement(pic, "spPr");
+  const xfrm = spPr ? directElement(spPr, "xfrm") : undefined;
+  const off = xfrm ? directElement(xfrm, "off") : undefined;
+  const ext = xfrm ? directElement(xfrm, "ext") : undefined;
+  const px = (
+    element: XmlElement | undefined,
+    name: string,
+    fallback = 0,
+  ): number => {
+    const value = parseOptionalInt(element?.getAttribute(name));
+    return value === undefined ? fallback : value / EMU_PER_PX;
+  };
+  const width = px(ext, "cx", EMU_DEFAULT_TEXTBOX_SIZE_PX);
+  const height = px(ext, "cy", EMU_DEFAULT_TEXTBOX_SIZE_PX);
+  const blip = findElementDeep(pic, "blip");
+  let embedId: string | undefined;
+  let linkId: string | undefined;
+  if (blip) {
+    for (let index = 0; index < blip.attributes.length; index += 1) {
+      const attribute = blip.attributes.item(index);
+      if (!attribute) continue;
+      if (attribute.localName === "embed" || attribute.name === "r:embed") {
+        embedId = attribute.value;
+      } else if (
+        attribute.localName === "link" ||
+        attribute.name === "r:link"
+      ) {
+        linkId = attribute.value;
+      }
+    }
+  }
+  const relationshipId = embedId ?? linkId;
+  const linked = embedId === undefined && linkId !== undefined;
+  const resolved = relationshipId
+    ? resolveImage
+      ? await resolveImage(relationshipId, linked)
+      : linked
+        ? { linkedSrc: relsMap.get(relationshipId) }
+        : undefined
+    : undefined;
+  const shape: EditorTextBoxShape = {
+    preset: "rect",
+    ...(resolved?.src || resolved?.linkedSrc
+      ? {
+          fillStyle: {
+            type: "picture" as const,
+            src: resolved.src ?? "",
+            ...(resolved.linkedSrc ? { linkedSrc: resolved.linkedSrc } : {}),
+          },
+        }
+      : {}),
+  };
+  const data: EditorTextBoxData = {
+    width,
+    height,
+    blocks: [],
+    shape,
+  };
+  return { offsetX: px(off, "x"), offsetY: px(off, "y"), data };
+}
+
+async function parseShapeGroupElement(
+  groupElement: XmlElement,
+  parseNestedBlocks: ParseNestedBlocks | undefined,
+  relsMap: Map<string, string>,
+  theme: DocxImportTheme | undefined,
+  resolveImage:
+    | ((
+        relationshipId: string,
+        linked: boolean,
+      ) => Promise<{ src?: string; linkedSrc?: string } | undefined>)
+    | undefined,
+): Promise<{ offsetX: number; offsetY: number; data: EditorTextBoxData }> {
+  const frame = parseGroupFrame(groupElement);
+  const children: NonNullable<EditorTextBoxData["group"]>["children"] = [];
+  for (let index = 0; index < groupElement.childNodes.length; index += 1) {
+    const node = groupElement.childNodes[index];
+    if (node?.nodeType !== node.ELEMENT_NODE) continue;
+    const child = node as XmlElement;
+    const local = child.localName;
+    if (local === "wsp") {
+      const spPr = directElement(child, "spPr");
+      const xfrm = spPr ? directElement(spPr, "xfrm") : undefined;
+      const off = xfrm ? directElement(xfrm, "off") : undefined;
+      const ext = xfrm ? directElement(xfrm, "ext") : undefined;
+      const px = (
+        element: XmlElement | undefined,
+        name: string,
+        fallback = 0,
+      ): number => {
+        const value = parseOptionalInt(element?.getAttribute(name));
+        return value === undefined ? fallback : value / EMU_PER_PX;
+      };
+      const width = px(ext, "cx", 100);
+      const height = px(ext, "cy", 100);
+      const data = await parseWspTextBoxData(
+        child,
+        width,
+        height,
+        parseNestedBlocks,
+        relsMap,
+        theme,
+        resolveImage,
+      );
+      children.push({
+        offsetX: px(off, "x"),
+        offsetY: px(off, "y"),
+        data: { width, height, blocks: data.blocks ?? [], ...data },
+      });
+    } else if (local === "wgp" || local === "grpSp") {
+      const nested = await parseShapeGroupElement(
+        child,
+        parseNestedBlocks,
+        relsMap,
+        theme,
+        resolveImage,
+      );
+      children.push(nested);
+    } else if (local === "pic") {
+      children.push(
+        await parsePictureGroupChild(
+          child,
+          parseNestedBlocks,
+          relsMap,
+          theme,
+          resolveImage,
+        ),
+      );
+    }
+  }
+  const data: EditorTextBoxData = {
+    width: frame.width,
+    height: frame.height,
+    blocks: [],
+    group: {
+      childOffsetX: frame.childOffsetX,
+      childOffsetY: frame.childOffsetY,
+      childExtentX: frame.childExtentX,
+      childExtentY: frame.childExtentY,
+      ...(frame.flipH ? { flipH: true } : {}),
+      ...(frame.flipV ? { flipV: true } : {}),
+      children,
+    },
+    ...(frame.rotation !== undefined ? { rotation: frame.rotation } : {}),
+  };
+  return { offsetX: frame.offsetX, offsetY: frame.offsetY, data };
+}
+
+export async function parseTextBox(
+  drawing: XmlElement,
+  parseNestedBlocks: ParseNestedBlocks | undefined,
+  relsMap: Map<string, string> = new Map(),
+  theme?: DocxImportTheme,
+  resolveImage?: (
+    relationshipId: string,
+    linked: boolean,
+  ) => Promise<{ src?: string; linkedSrc?: string } | undefined>,
+): Promise<EditorTextBoxData | undefined> {
+  const wgp = findElementDeep(drawing, "wgp");
+  const wsp = wgp ? undefined : findElementDeep(drawing, "wsp");
+  if (!wgp && !wsp) {
+    return undefined;
+  }
+
+  const container = findDrawingContainer(drawing);
+  const drawingBox = container?.element ?? drawing;
+  const metadata = parseDrawingMetadata(drawingBox, relsMap) as {
+    hidden?: boolean;
+    decorative?: boolean;
+    hyperlink?: string;
+    relativeWidth?: EditorDrawingRelativeSize;
+    relativeHeight?: EditorDrawingRelativeSize;
+  };
+  const extent = findElementDeep(drawingBox, "extent");
+  const width =
+    emuToPx(extent?.getAttribute("cx")) ?? EMU_DEFAULT_TEXTBOX_SIZE_PX;
+  const height =
+    emuToPx(extent?.getAttribute("cy")) ?? EMU_DEFAULT_TEXTBOX_SIZE_PX;
+
+  const docPr = findElementDeep(drawingBox, "docPr");
+  const name = docPr ? getAttributeValue(docPr, "name") : null;
+  const description = docPr ? getAttributeValue(docPr, "descr") : null;
+  const title = docPr ? getAttributeValue(docPr, "title") : null;
+  const alt = description ?? title;
+
+  const floating =
+    container?.kind === "anchor"
+      ? parseFloatingLayout(container.element)
+      : undefined;
+
+  if (wgp) {
+    const group = await parseShapeGroupElement(
+      wgp,
+      parseNestedBlocks,
+      relsMap,
+      theme,
+      resolveImage,
+    );
+    return {
+      ...group.data,
+      width,
+      height,
+      ...(floating ? { floating } : {}),
+      ...(name ? { name } : {}),
+      ...(alt ? { alt } : {}),
+      ...(title ? { title } : {}),
+      ...metadata,
+    };
+  }
+
+  const data = await parseWspTextBoxData(
+    wsp!,
+    width,
+    height,
+    parseNestedBlocks,
+    relsMap,
+    theme,
+    resolveImage,
+  );
+  const shape = data.shape;
   if (shape?.freeform && name) {
     const ink = parseInkShapeName(name);
     if (ink) shape.freeform = { ...shape.freeform, ink };
   }
-  const body = parseTextBoxBody(wsp);
-  const rotation = parseTextBoxRotation(wsp);
-  const textWarp = parseTextBoxWarp(wsp);
-
   return {
+    ...data,
     width,
     height,
-    blocks,
+    blocks: data.blocks ?? [],
     ...(floating ? { floating } : {}),
-    ...(rotation !== undefined ? { rotation } : {}),
     ...(name ? { name } : {}),
     ...(alt ? { alt } : {}),
     ...(title ? { title } : {}),
-    ...(shape ? { shape } : {}),
-    ...(body ? { body } : {}),
-    ...(textWarp ? { textWarp } : {}),
     ...metadata,
   };
 }

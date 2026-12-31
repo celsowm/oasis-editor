@@ -205,7 +205,7 @@ function serializeShapeFillXml(
     : "";
 }
 
-function buildTextBoxGraphicXml(
+function buildWspXml(
   textBox: EditorTextBoxData,
   cx: number,
   cy: number,
@@ -213,6 +213,8 @@ function buildTextBoxGraphicXml(
   styles: Record<string, EditorNamedStyle> | undefined,
   serializeBlocksXml: SerializeBlocksXml,
   runId?: string,
+  offXEmu = 0,
+  offYEmu = 0,
 ): string {
   const shape = textBox.shape;
   const preset = escapeXml(shape?.preset ?? "rect");
@@ -336,12 +338,10 @@ function buildTextBoxGraphicXml(
     : "";
 
   return (
-    '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
-    '<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">' +
     "<wps:wsp>" +
     cNvSpPrXml +
     '<wps:spPr bwMode="auto">' +
-    `<a:xfrm${xfrmRotAttr}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
+    `<a:xfrm${xfrmRotAttr}><a:off x="${offXEmu}" y="${offYEmu}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
     geometryXml +
     fillXml +
     lnXml +
@@ -350,9 +350,118 @@ function buildTextBoxGraphicXml(
     (shape?.styleXml ?? "") +
     txbxXml +
     `<wps:bodyPr ${bodyAttrs.join(" ")}>${warpXml}${autoFitXml}</wps:bodyPr>` +
-    "</wps:wsp>" +
-    "</a:graphicData>" +
-    "</a:graphic>"
+    "</wps:wsp>"
+  );
+}
+
+function buildGroupElementXml(
+  textBox: EditorTextBoxData,
+  cx: number,
+  cy: number,
+  offXEmu: number,
+  offYEmu: number,
+  context: DocContext,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  serializeBlocksXml: SerializeBlocksXml,
+  runId: string | undefined,
+  tag: "wgp" | "grpSp",
+): string {
+  const group = textBox.group!;
+  const rotValue = textBox.rotation
+    ? Math.round(textBox.rotation * OOXML_ROTATION_UNITS)
+    : 0;
+  const attrs = [
+    rotValue !== 0 ? `rot="${rotValue}"` : "",
+    group.flipH ? 'flipH="1"' : "",
+    group.flipV ? 'flipV="1"' : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const childXml = group.children
+    .map((child, index): string => {
+      const childCx = Math.round(child.data.width * EMU_PER_PX);
+      const childCy = Math.round(child.data.height * EMU_PER_PX);
+      const childOffX = Math.round(child.offsetX * EMU_PER_PX);
+      const childOffY = Math.round(child.offsetY * EMU_PER_PX);
+      const childRunId = runId ? `${runId}:${index}` : undefined;
+      if (child.data.group) {
+        return buildGroupElementXml(
+          child.data,
+          childCx,
+          childCy,
+          childOffX,
+          childOffY,
+          context,
+          styles,
+          serializeBlocksXml,
+          childRunId,
+          "grpSp",
+        );
+      }
+      return buildWspXml(
+        child.data,
+        childCx,
+        childCy,
+        context,
+        styles,
+        serializeBlocksXml,
+        childRunId,
+        childOffX,
+        childOffY,
+      );
+    })
+    .join("");
+  return (
+    `<wpg:${tag}>` +
+    "<wpg:cNvGrpSpPr/>" +
+    "<wpg:grpSpPr>" +
+    `<a:xfrm${attrs ? ` ${attrs}` : ""}>` +
+    `<a:off x="${offXEmu}" y="${offYEmu}"/>` +
+    `<a:ext cx="${cx}" cy="${cy}"/>` +
+    `<a:chOff x="${Math.round(group.childOffsetX * EMU_PER_PX)}" y="${Math.round(group.childOffsetY * EMU_PER_PX)}"/>` +
+    `<a:chExt cx="${Math.round(group.childExtentX * EMU_PER_PX)}" cy="${Math.round(group.childExtentY * EMU_PER_PX)}"/>` +
+    "</a:xfrm>" +
+    "</wpg:grpSpPr>" +
+    childXml +
+    `</wpg:${tag}>`
+  );
+}
+
+function buildTextBoxGraphicXml(
+  textBox: EditorTextBoxData,
+  cx: number,
+  cy: number,
+  context: DocContext,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  serializeBlocksXml: SerializeBlocksXml,
+  runId?: string,
+): string {
+  const graphicOpen =
+    '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">';
+  if (textBox.group) {
+    return (
+      graphicOpen +
+      '<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup">' +
+      buildGroupElementXml(
+        textBox,
+        cx,
+        cy,
+        0,
+        0,
+        context,
+        styles,
+        serializeBlocksXml,
+        runId,
+        "wgp",
+      ) +
+      "</a:graphicData></a:graphic>"
+    );
+  }
+  return (
+    graphicOpen +
+    '<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">' +
+    buildWspXml(textBox, cx, cy, context, styles, serializeBlocksXml, runId) +
+    "</a:graphicData></a:graphic>"
   );
 }
 

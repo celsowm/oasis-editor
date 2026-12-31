@@ -5,6 +5,7 @@ import type {
   EditorBlockNode,
   EditorDocument,
   EditorDocxSourcePackage,
+  EditorTextBoxData,
 } from "@/core/model.js";
 import { getDocumentSections, resolveImageSrc } from "@/core/model.js";
 import { EMU_PER_PX } from "@/core/units.js";
@@ -132,50 +133,61 @@ function buildPartContext(
             : {}),
           ...(textBox.textWarp ? { textWarp: textBox.textWarp } : {}),
         });
-        const fillStyle = textBox.shape?.fillStyle;
-        if (fillStyle?.type === "picture" && !imageMap.has(run.id)) {
-          const imageNumber = state.nextImageId;
-          const rId = `rIdImg${imageNumber}`;
-          const cx = Math.round(textBox.width * EMU_PER_PX);
-          const cy = Math.round(textBox.height * EMU_PER_PX);
-          if (fillStyle.linkedSrc) {
-            images.push({
-              rId,
-              runId: run.id,
-              kind: "linked",
-              target: fillStyle.linkedSrc,
-              cx,
-              cy,
-              fillMode: fillStyle.fillMode,
-              fillRect: fillStyle.fillRect,
-              tile: fillStyle.tile,
-            });
-            imageMap.set(run.id, rId);
-            state.nextImageId += 1;
-          } else {
-            const resolvedSrc = resolveImageSrc(document, fillStyle.src);
-            const match = resolvedSrc.match(/^data:([^;,]+);base64,(.*)$/);
-            if (match) {
-              const ext = imageExtensionFromMime(match[1]!);
-              if (ext) {
-                images.push({
-                  rId,
-                  runId: run.id,
-                  kind: "embedded",
-                  target: `media/image${imageNumber}.${ext}`,
-                  base64: match[2],
-                  cx,
-                  cy,
-                  fillMode: fillStyle.fillMode,
-                  fillRect: fillStyle.fillRect,
-                  tile: fillStyle.tile,
-                });
-                imageMap.set(run.id, rId);
-                state.nextImageId += 1;
+        const registerTextBoxFill = (
+          box: EditorTextBoxData,
+          key: string,
+        ): void => {
+          const fillStyle = box.shape?.fillStyle;
+          if (fillStyle?.type === "picture" && !imageMap.has(key)) {
+            const imageNumber = state.nextImageId;
+            const rId = `rIdImg${imageNumber}`;
+            const cx = Math.round(box.width * EMU_PER_PX);
+            const cy = Math.round(box.height * EMU_PER_PX);
+            if (fillStyle.linkedSrc) {
+              images.push({
+                rId,
+                runId: key,
+                kind: "linked",
+                target: fillStyle.linkedSrc,
+                cx,
+                cy,
+                fillMode: fillStyle.fillMode,
+                fillRect: fillStyle.fillRect,
+                tile: fillStyle.tile,
+              });
+              imageMap.set(key, rId);
+              state.nextImageId += 1;
+            } else {
+              const resolvedSrc = resolveImageSrc(document, fillStyle.src);
+              const match = resolvedSrc.match(/^data:([^;,]+);base64,(.*)$/);
+              if (match) {
+                const ext = imageExtensionFromMime(match[1]!);
+                if (ext) {
+                  images.push({
+                    rId,
+                    runId: key,
+                    kind: "embedded",
+                    target: `media/image${imageNumber}.${ext}`,
+                    base64: match[2],
+                    cx,
+                    cy,
+                    fillMode: fillStyle.fillMode,
+                    fillRect: fillStyle.fillRect,
+                    tile: fillStyle.tile,
+                  });
+                  imageMap.set(key, rId);
+                  state.nextImageId += 1;
+                }
               }
             }
           }
-        }
+          if (box.group) {
+            box.group.children.forEach((child, index) => {
+              registerTextBoxFill(child.data, `${key}:${index}`);
+            });
+          }
+        };
+        registerTextBoxFill(textBox, run.id);
       }
 
       if (run.kind === "nativeChart" && !chartMap.has(run.id)) {

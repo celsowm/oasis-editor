@@ -200,6 +200,28 @@ export interface EditorTextBoxBody {
   vert?: "horz" | "vert" | "vert270" | "wordArtVert" | null;
 }
 
+/** One child of a WordprocessingGroup (`wpg:wgp` / `wpg:grpSp`). */
+export interface EditorShapeGroupChild {
+  /** Child frame offset in the parent group's child coordinate space (px). */
+  offsetX: number;
+  offsetY: number;
+  /** Child shape/text box or nested group. */
+  data: EditorTextBoxData;
+}
+
+/** WordprocessingGroup transform and children (`wpg:grpSpPr`). */
+export interface EditorShapeGroup {
+  /** Group child coordinate space origin (`a:chOff`, px). */
+  childOffsetX: number;
+  childOffsetY: number;
+  /** Group child coordinate space extent (`a:chExt`, px). */
+  childExtentX: number;
+  childExtentY: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  children: EditorShapeGroupChild[];
+}
+
 /**
  * A Word text box (`w:drawing` containing a `wps:wsp` WordprocessingShape with
  * `wps:txbx/w:txbxContent`). Modeled as inline run content (analogous to
@@ -237,6 +259,8 @@ export interface EditorTextBoxData {
   relativeHeight?: EditorDrawingRelativeSize;
   /** `a:prstTxWarp` inside `wps:bodyPr`. */
   textWarp?: EditorTextWarp;
+  /** WordprocessingGroup children (`wpg:wgp` / `wpg:grpSp`) when this object is a group. */
+  group?: EditorShapeGroup;
 }
 
 /**

@@ -786,26 +786,61 @@ export async function paintTextBox(
     );
   }
 
-  await drawShapeGeometry(
-    writer,
-    ctx.pageIndex,
-    textBox,
-    xPx,
-    yPx,
-    widthPx,
-    heightPx,
-    ctx.document,
-  );
-  await drawTextBoxContent(
-    writer,
-    textBox,
-    ctx,
-    xPx,
-    yPx,
-    widthPx,
-    heightPx,
-    drawers,
-  );
+  if (textBox.group) {
+    const group = textBox.group;
+    const sx = widthPx / Math.max(1e-6, group.childExtentX);
+    const sy = heightPx / Math.max(1e-6, group.childExtentY);
+    if (group.flipH || group.flipV) {
+      writer.saveGraphicsState(ctx.pageIndex);
+      writer.scaleAbout(
+        ctx.pageIndex,
+        pxToPt(xPx + widthPx / 2),
+        pxToPt(yPx + heightPx / 2),
+        group.flipH ? -1 : 1,
+        group.flipV ? -1 : 1,
+      );
+    }
+    for (const child of group.children) {
+      const childX = xPx + (child.offsetX - group.childOffsetX) * sx;
+      const childY = yPx + (child.offsetY - group.childOffsetY) * sy;
+      const childWidth = Math.max(1, child.data.width * sx);
+      const childHeight = Math.max(1, child.data.height * sy);
+      await paintTextBox(
+        writer,
+        child.data,
+        ctx,
+        childX,
+        childY,
+        childWidth,
+        childHeight,
+        drawers,
+      );
+    }
+    if (group.flipH || group.flipV) {
+      writer.restoreGraphicsState(ctx.pageIndex);
+    }
+  } else {
+    await drawShapeGeometry(
+      writer,
+      ctx.pageIndex,
+      textBox,
+      xPx,
+      yPx,
+      widthPx,
+      heightPx,
+      ctx.document,
+    );
+    await drawTextBoxContent(
+      writer,
+      textBox,
+      ctx,
+      xPx,
+      yPx,
+      widthPx,
+      heightPx,
+      drawers,
+    );
+  }
 
   if (rotation) {
     writer.restoreGraphicsState(ctx.pageIndex);

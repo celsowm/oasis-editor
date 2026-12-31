@@ -20,6 +20,7 @@ export const DOCUMENT_XMLNS =
   'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
   'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ' +
   'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" ' +
+  'xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" ' +
   `xmlns:r="${OFFICE_REL_NS}" ` +
   `xmlns:wp14="${WP14_DRAWING_NS}"`;
 

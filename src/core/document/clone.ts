@@ -61,6 +61,15 @@ export function cloneTextBox(textBox: EditorTextBoxData): EditorTextBoxData {
         }
       : undefined,
     blocks: cloneBlocks(textBox.blocks),
+    group: textBox.group
+      ? {
+          ...textBox.group,
+          children: textBox.group.children.map((child) => ({
+            ...child,
+            data: cloneTextBox(child.data),
+          })),
+        }
+      : undefined,
   };
 }
 
