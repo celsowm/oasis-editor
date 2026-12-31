@@ -35,6 +35,8 @@ export type {
   EditorImageCropShape,
   EditorImageCropFit,
   EditorImageFillMode,
+  EditorImageFillRect,
+  EditorImageTile,
   EditorLineDash,
   EditorLineCap,
   EditorLineJoin,

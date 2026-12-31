@@ -127,6 +127,55 @@ function parseFillMode(picPic: XmlElement): EditorImageRunData["fillMode"] {
   return undefined;
 }
 
+function parseFillRect(picPic: XmlElement): EditorImageRunData["fillRect"] {
+  const fillRect = findElementDeep(picPic, "fillRect");
+  if (!fillRect) return undefined;
+  const fraction = (name: string): number | undefined => {
+    const raw = fillRect.getAttribute(name);
+    if (raw === null || raw === "") return undefined;
+    const value = parseInt(raw, 10);
+    if (!Number.isFinite(value) || value === 0) return undefined;
+    return value / OOXML_PERCENT_DENOMINATOR;
+  };
+  const result = {
+    left: fraction("l"),
+    top: fraction("t"),
+    right: fraction("r"),
+    bottom: fraction("b"),
+  };
+  return result.left !== undefined ||
+    result.top !== undefined ||
+    result.right !== undefined ||
+    result.bottom !== undefined
+    ? result
+    : undefined;
+}
+
+function parseTile(picPic: XmlElement): EditorImageRunData["tile"] {
+  const tile = findElementDeep(picPic, "tile");
+  if (!tile) return undefined;
+  const result: NonNullable<EditorImageRunData["tile"]> = {};
+  const tx = parseOptionalInt(tile.getAttribute("tx"));
+  const ty = parseOptionalInt(tile.getAttribute("ty"));
+  if (tx !== undefined) result.offsetX = tx / EMU_PER_PX;
+  if (ty !== undefined) result.offsetY = ty / EMU_PER_PX;
+  const sx = parseOptionalInt(tile.getAttribute("sx"));
+  const sy = parseOptionalInt(tile.getAttribute("sy"));
+  if (sx !== undefined && sx > 0) {
+    result.scaleX = sx / OOXML_PERCENT_DENOMINATOR;
+  }
+  if (sy !== undefined && sy > 0) {
+    result.scaleY = sy / OOXML_PERCENT_DENOMINATOR;
+  }
+  const flip = tile.getAttribute("flip");
+  if (flip === "none" || flip === "x" || flip === "y" || flip === "xy") {
+    result.flip = flip;
+  }
+  const algn = tile.getAttribute("algn");
+  if (algn) result.alignment = algn;
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
 function parseImageCropShape(
   drawing: XmlElement,
 ): EditorImageRunData["cropShape"] {
@@ -282,6 +331,8 @@ export async function parseDrawingImage(
   const crop = parseSrcRect(drawing);
   const cropShape = parseImageCropShape(drawing);
   const fillMode = parseFillMode(drawing);
+  const fillRect = parseFillRect(drawing);
+  const tile = parseTile(drawing);
   const border = parseImageBorder(drawing);
   const transparency = parseAlphaModFix(drawing);
   const xfrm = parseXfrm(drawing);
@@ -302,6 +353,8 @@ export async function parseDrawingImage(
     ...(crop ? { crop } : {}),
     ...(cropShape ? { cropShape, cropFit: "fill" as const } : {}),
     ...(fillMode ? { fillMode } : {}),
+    ...(fillRect ? { fillRect } : {}),
+    ...(tile ? { tile } : {}),
     ...(border ? { border } : {}),
     ...(transparency !== undefined ? { transparency } : {}),
     ...(xfrm.rotation !== undefined ? { rotation: xfrm.rotation } : {}),

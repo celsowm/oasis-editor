@@ -107,6 +107,8 @@ export interface DocContext {
     cropShape?: EditorImageCropShape;
     cropFit?: EditorImageCropFit;
     fillMode?: EditorImageFillMode;
+    fillRect?: import("@/core/model.js").EditorImageFillRect;
+    tile?: import("@/core/model.js").EditorImageTile;
     border?: EditorImageBorder;
     rotation?: number;
     flipH?: boolean;

@@ -442,17 +442,24 @@ export class PdfContentStream {
       return;
     }
 
+    const flipX = Boolean(options.flipX);
+    const flipY = Boolean(options.flipY);
+
     if (rotation === 0) {
+      const a = flipX ? -options.width : options.width;
+      const d = flipY ? -options.height : options.height;
+      const e = flipX ? options.x + options.width : options.x;
+      const f = flipY ? bottom + options.height : bottom;
       page.commands.push(
         [
           "q",
           [
-            formatNumber(options.width),
+            formatNumber(a),
             "0",
             "0",
-            formatNumber(options.height),
-            formatNumber(options.x),
-            formatNumber(bottom),
+            formatNumber(d),
+            formatNumber(e),
+            formatNumber(f),
             "cm",
           ].join(" "),
           `/${options.resourceName} Do`,
@@ -468,12 +475,22 @@ export class PdfContentStream {
     const radians = (-rotation * Math.PI) / 180;
     const cos = Math.cos(radians);
     const sin = Math.sin(radians);
-    const a = options.width * cos;
-    const b = options.width * sin;
-    const c = -options.height * sin;
-    const d = options.height * cos;
-    const e = options.x + options.width / 2 - 0.5 * a - 0.5 * c;
-    const f = bottom + options.height / 2 - 0.5 * b - 0.5 * d;
+    let a = options.width * cos;
+    let b = options.width * sin;
+    let c = -options.height * sin;
+    let d = options.height * cos;
+    let e = options.x + options.width / 2 - 0.5 * a - 0.5 * c;
+    let f = bottom + options.height / 2 - 0.5 * b - 0.5 * d;
+    if (flipX) {
+      e += a + c;
+      a = -a;
+      c = -c;
+    }
+    if (flipY) {
+      f += b + d;
+      b = -b;
+      d = -d;
+    }
     page.commands.push(
       [
         "q",

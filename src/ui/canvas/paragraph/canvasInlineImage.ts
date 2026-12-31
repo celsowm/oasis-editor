@@ -136,28 +136,61 @@ function drawImageContent(
   const alpha =
     image.transparency !== undefined ? 1 - clamp01(image.transparency) : 1;
 
+  const insetLeft = clamp01(image.fillRect?.left ?? 0) * width;
+  const insetTop = clamp01(image.fillRect?.top ?? 0) * height;
+  const insetRight = clamp01(image.fillRect?.right ?? 0) * width;
+  const insetBottom = clamp01(image.fillRect?.bottom ?? 0) * height;
+  const frameX = x + insetLeft;
+  const frameY = y + insetTop;
+  const frameWidth = Math.max(1, width - insetLeft - insetRight);
+  const frameHeight = Math.max(1, height - insetTop - insetBottom);
+
   const sourceRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
-  const frameRatio = width / Math.max(1, height);
+  const frameRatio = frameWidth / Math.max(1, frameHeight);
   let dx = 0;
   let dy = 0;
-  let dw = width;
-  let dh = height;
+  let dw = frameWidth;
+  let dh = frameHeight;
   if (image.cropFit === "fit" && sourceRatio > 0) {
     if (sourceRatio > frameRatio) {
-      dh = width / sourceRatio;
-      dy = (height - dh) / 2;
+      dh = frameWidth / sourceRatio;
+      dy = (frameHeight - dh) / 2;
     } else {
-      dw = height * sourceRatio;
-      dx = (width - dw) / 2;
+      dw = frameHeight * sourceRatio;
+      dx = (frameWidth - dw) / 2;
     }
   }
 
   if (fillMode === "tile") {
-    const pattern = ctx.createPattern(img, "repeat");
-    if (!pattern) {
-      ctx.drawImage(img, x + dx, y + dy, dw, dh);
-      return;
-    }
+    const tileScaleX =
+      image.tile?.scaleX && image.tile.scaleX > 0 ? image.tile.scaleX : 1;
+    const tileScaleY =
+      image.tile?.scaleY && image.tile.scaleY > 0 ? image.tile.scaleY : 1;
+    const tileWidth = Math.max(1, img.naturalWidth * tileScaleX);
+    const tileHeight = Math.max(1, img.naturalHeight * tileScaleY);
+    const align = image.tile?.alignment ?? "tl";
+    const alignX =
+      align === "t" || align === "ctr" || align === "b"
+        ? (frameWidth - tileWidth) / 2
+        : align === "tr" || align === "r" || align === "br"
+          ? frameWidth - tileWidth
+          : 0;
+    const alignY =
+      align === "l" || align === "ctr" || align === "r"
+        ? (frameHeight - tileHeight) / 2
+        : align === "bl" || align === "b" || align === "br"
+          ? frameHeight - tileHeight
+          : 0;
+    const wrap = (value: number, period: number): number =>
+      ((value % period) + period) % period;
+    const startX =
+      frameX + wrap(alignX + (image.tile?.offsetX ?? 0), tileWidth) - tileWidth;
+    const startY =
+      frameY +
+      wrap(alignY + (image.tile?.offsetY ?? 0), tileHeight) -
+      tileHeight;
+    const flipTileX = image.tile?.flip === "x" || image.tile?.flip === "xy";
+    const flipTileY = image.tile?.flip === "y" || image.tile?.flip === "xy";
     ctx.save();
     if (alpha < 1) ctx.globalAlpha = alpha;
     if (hasTransform) {
@@ -166,9 +199,38 @@ function drawImageContent(
       ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
       ctx.translate(-(x + width / 2), -(y + height / 2));
     }
-    ctx.translate(x, y);
-    ctx.fillStyle = pattern;
-    ctx.fillRect(dx, dy, dw, dh);
+    ctx.beginPath();
+    ctx.rect(frameX, frameY, frameWidth, frameHeight);
+    ctx.clip();
+    let count = 0;
+    for (
+      let ty = startY;
+      ty < frameY + frameHeight && count < 4096;
+      ty += tileHeight
+    ) {
+      for (
+        let tx = startX;
+        tx < frameX + frameWidth && count < 4096;
+        tx += tileWidth
+      ) {
+        ctx.save();
+        ctx.translate(tx + tileWidth / 2, ty + tileHeight / 2);
+        ctx.scale(flipTileX ? -1 : 1, flipTileY ? -1 : 1);
+        ctx.drawImage(
+          img,
+          0,
+          0,
+          img.naturalWidth,
+          img.naturalHeight,
+          -tileWidth / 2,
+          -tileHeight / 2,
+          tileWidth,
+          tileHeight,
+        );
+        ctx.restore();
+        count += 1;
+      }
+    }
     ctx.restore();
     return;
   }
@@ -196,7 +258,16 @@ function drawImageContent(
       ctx.save();
       ctx.globalAlpha = alpha;
     }
-    ctx.drawImage(img, sx, sy, sw, sh, x + dx, y + dy, dw, dh);
+    if (image.fillRect) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(frameX, frameY, frameWidth, frameHeight);
+      ctx.clip();
+      ctx.drawImage(img, sx, sy, sw, sh, frameX + dx, frameY + dy, dw, dh);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, sx, sy, sw, sh, frameX + dx, frameY + dy, dw, dh);
+    }
     if (alpha < 1) ctx.restore();
     return;
   }
@@ -217,7 +288,27 @@ function drawImageContent(
       ),
     );
   }
-  ctx.drawImage(img, sx, sy, sw, sh, -width / 2 + dx, -height / 2 + dy, dw, dh);
+  if (image.fillRect) {
+    ctx.beginPath();
+    ctx.rect(
+      -width / 2 + insetLeft,
+      -height / 2 + insetTop,
+      frameWidth,
+      frameHeight,
+    );
+    ctx.clip();
+  }
+  ctx.drawImage(
+    img,
+    sx,
+    sy,
+    sw,
+    sh,
+    -width / 2 + insetLeft + dx,
+    -height / 2 + insetTop + dy,
+    dw,
+    dh,
+  );
   ctx.restore();
 }
 

@@ -48,10 +48,52 @@ export function serializeImageRun(
   const xfrmAttrs = buildXfrmAttrs(img);
   const srcRect = buildSrcRect(img.crop);
   const lnXml = buildImageLnXml(img.border);
+  const fillRectAttrs: string[] = [];
+  const toPercent = (value: number | undefined): string | undefined =>
+    value && Number.isFinite(value)
+      ? String(Math.round(value * OOXML_PERCENT_DENOMINATOR))
+      : undefined;
+  const fillRect = img.fillRect;
+  if (fillRect) {
+    const l = toPercent(fillRect.left);
+    const t = toPercent(fillRect.top);
+    const r = toPercent(fillRect.right);
+    const b = toPercent(fillRect.bottom);
+    if (l) fillRectAttrs.push(`l="${l}"`);
+    if (t) fillRectAttrs.push(`t="${t}"`);
+    if (r) fillRectAttrs.push(`r="${r}"`);
+    if (b) fillRectAttrs.push(`b="${b}"`);
+  }
+  const fillRectXml = fillRectAttrs.length
+    ? `<a:fillRect ${fillRectAttrs.join(" ")}/>`
+    : "<a:fillRect/>";
+  const tileAttrs: string[] = [];
+  const tile = img.tile;
+  if (tile) {
+    if (tile.offsetX !== undefined && Number.isFinite(tile.offsetX)) {
+      tileAttrs.push(`tx="${Math.round(tile.offsetX * 9525)}"`);
+    }
+    if (tile.offsetY !== undefined && Number.isFinite(tile.offsetY)) {
+      tileAttrs.push(`ty="${Math.round(tile.offsetY * 9525)}"`);
+    }
+    if (tile.scaleX !== undefined && tile.scaleX > 0) {
+      tileAttrs.push(
+        `sx="${Math.round(tile.scaleX * OOXML_PERCENT_DENOMINATOR)}"`,
+      );
+    }
+    if (tile.scaleY !== undefined && tile.scaleY > 0) {
+      tileAttrs.push(
+        `sy="${Math.round(tile.scaleY * OOXML_PERCENT_DENOMINATOR)}"`,
+      );
+    }
+    if (tile.flip && tile.flip !== "none")
+      tileAttrs.push(`flip="${tile.flip}"`);
+    if (tile.alignment) tileAttrs.push(`algn="${escapeXml(tile.alignment)}"`);
+  }
   const fill =
     img.fillMode === "tile"
-      ? "<a:tile/>"
-      : "<a:stretch><a:fillRect/></a:stretch>";
+      ? `<a:tile${tileAttrs.length ? ` ${tileAttrs.join(" ")}` : ""}/>`
+      : `<a:stretch>${fillRectXml}</a:stretch>`;
   const blipRelAttr =
     img.kind === "linked" ? `r:link="${rId}"` : `r:embed="${rId}"`;
   const alphaMod =

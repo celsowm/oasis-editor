@@ -238,6 +238,8 @@ function buildPartContext(
         cropShape: run.image.cropShape,
         cropFit: run.image.cropFit,
         fillMode: run.image.fillMode,
+        fillRect: run.image.fillRect,
+        tile: run.image.tile,
         border: run.image.border,
         rotation: run.image.rotation,
         flipH: run.image.flipH,

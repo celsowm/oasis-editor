@@ -224,6 +224,11 @@ export function resolveFloatingObjectRect(options: {
 
   const h = floating?.positionH;
   const hRelativeFrom = h?.relativeFrom ?? "column";
+  const leftMargin = Math.max(0, pageSettings.margins.left);
+  const rightMargin = Math.max(0, pageSettings.margins.right);
+  const topMargin = Math.max(0, pageSettings.margins.top);
+  const bottomMargin = Math.max(0, pageSettings.margins.bottom);
+  const oddPage = pageIndex % 2 === 0;
 
   let hBase = contentLeft;
   let hContainerWidth = contentWidth;
@@ -237,6 +242,18 @@ export function resolveFloatingObjectRect(options: {
   } else if (hRelativeFrom === "margin" || hRelativeFrom === "column") {
     hBase = contentLeft;
     hContainerWidth = contentWidth;
+  } else if (
+    hRelativeFrom === "leftMargin" ||
+    hRelativeFrom === "rightMargin" ||
+    hRelativeFrom === "insideMargin" ||
+    hRelativeFrom === "outsideMargin"
+  ) {
+    const isLeft =
+      hRelativeFrom === "leftMargin" ||
+      (hRelativeFrom === "insideMargin" && oddPage) ||
+      (hRelativeFrom === "outsideMargin" && !oddPage);
+    hBase = isLeft ? 0 : Math.max(0, pageSettings.width - rightMargin);
+    hContainerWidth = Math.max(1, isLeft ? leftMargin : rightMargin);
   }
 
   const alignedX = resolveAlignedOffset(
@@ -265,6 +282,18 @@ export function resolveFloatingObjectRect(options: {
   } else if (vRelativeFrom === "paragraph") {
     vBase = paragraphTop;
     vContainerHeight = Math.max(1, pageSettings.height - paragraphTop);
+  } else if (
+    vRelativeFrom === "topMargin" ||
+    vRelativeFrom === "bottomMargin" ||
+    vRelativeFrom === "insideMargin" ||
+    vRelativeFrom === "outsideMargin"
+  ) {
+    const isTop =
+      vRelativeFrom === "topMargin" ||
+      (vRelativeFrom === "insideMargin" && oddPage) ||
+      (vRelativeFrom === "outsideMargin" && !oddPage);
+    vBase = isTop ? 0 : Math.max(0, pageSettings.height - bottomMargin);
+    vContainerHeight = Math.max(1, isTop ? topMargin : bottomMargin);
   }
 
   const alignedY = resolveAlignedOffset(

@@ -198,6 +198,10 @@ export interface OasisPdfImageOptions {
     right?: number;
     bottom?: number;
   };
+  /** Mirror the image horizontally around its box centre. */
+  flipX?: boolean;
+  /** Mirror the image vertically around its box centre. */
+  flipY?: boolean;
 }
 
 export type OasisPdfFontResource =

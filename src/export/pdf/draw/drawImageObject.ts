@@ -103,38 +103,19 @@ export async function drawImageObject(
   }
   const sourceWidth = image.intrinsicWidth ?? image.width;
   const sourceHeight = image.intrinsicHeight ?? image.height;
-  const sourceRatio = sourceWidth / Math.max(1, sourceHeight);
-  const frameRatio = width / Math.max(1, height);
-  let drawX = x;
-  let drawY = y;
-  let drawWidth = width;
-  let drawHeight = height;
-  if (image.cropFit === "fit" && sourceRatio > 0) {
-    if (sourceRatio > frameRatio) {
-      drawHeight = width / sourceRatio;
-      drawY += (height - drawHeight) / 2;
-    } else {
-      drawWidth = height * sourceRatio;
-      drawX += (width - drawWidth) / 2;
-    }
-  }
+  const clamp01 = (value: number): number =>
+    Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  const insetLeft = clamp01(image.fillRect?.left ?? 0) * width;
+  const insetTop = clamp01(image.fillRect?.top ?? 0) * height;
+  const insetRight = clamp01(image.fillRect?.right ?? 0) * width;
+  const insetBottom = clamp01(image.fillRect?.bottom ?? 0) * height;
+  const frameX = x + insetLeft;
+  const frameY = y + insetTop;
+  const frameWidth = Math.max(1e-4, width - insetLeft - insetRight);
+  const frameHeight = Math.max(1e-4, height - insetTop - insetBottom);
+  const hasFillRect = Boolean(image.fillRect);
 
-  const effectiveCrop =
-    image.cropFit === "fill" && !image.crop
-      ? ((): EditorImageRunData["crop"] => {
-          if (sourceRatio > frameRatio) {
-            const visible = frameRatio / sourceRatio;
-            const trim = Math.max(0, (1 - visible) / 2);
-            return { left: trim, right: trim };
-          }
-          if (sourceRatio < frameRatio) {
-            const visible = sourceRatio / frameRatio;
-            const trim = Math.max(0, (1 - visible) / 2);
-            return { top: trim, bottom: trim };
-          }
-          return undefined;
-        })()
-      : image.crop;
+  const transparency = image.transparency ?? 0;
 
   const shape = image.cropShape?.preset;
   const shapePath = shape
@@ -147,41 +128,149 @@ export async function drawImageObject(
         image.rotation ?? 0,
       )
     : null;
-  const transparency = image.transparency ?? 0;
-  // Fit places the complete source inside the frame. When the frame is
-  // rotated, the content must rotate around the frame centre as it does on
-  // canvas; passing the smaller fit rectangle's rotation to drawImage would
-  // incorrectly rotate around that rectangle's own centre.
-  const rotateFitAroundFrame =
-    image.cropFit === "fit" && Boolean(image.rotation);
-  if (shapePath) {
+
+  if (image.fillMode === "tile") {
+    const tileScaleX =
+      image.tile?.scaleX && image.tile.scaleX > 0 ? image.tile.scaleX : 1;
+    const tileScaleY =
+      image.tile?.scaleY && image.tile.scaleY > 0 ? image.tile.scaleY : 1;
+    const tileWidth = Math.max(1, sourceWidth * tileScaleX);
+    const tileHeight = Math.max(1, sourceHeight * tileScaleY);
+    const align = image.tile?.alignment ?? "tl";
+    const alignX =
+      align === "t" || align === "ctr" || align === "b"
+        ? (frameWidth - tileWidth) / 2
+        : align === "tr" || align === "r" || align === "br"
+          ? frameWidth - tileWidth
+          : 0;
+    const alignY =
+      align === "l" || align === "ctr" || align === "r"
+        ? (frameHeight - tileHeight) / 2
+        : align === "bl" || align === "b" || align === "br"
+          ? frameHeight - tileHeight
+          : 0;
+    const wrap = (value: number, period: number): number =>
+      ((value % period) + period) % period;
+    const startX =
+      frameX + wrap(alignX + (image.tile?.offsetX ?? 0), tileWidth) - tileWidth;
+    const startY =
+      frameY +
+      wrap(alignY + (image.tile?.offsetY ?? 0), tileHeight) -
+      tileHeight;
+    const flipTileX = image.tile?.flip === "x" || image.tile?.flip === "xy";
+    const flipTileY = image.tile?.flip === "y" || image.tile?.flip === "xy";
     writer.saveGraphicsState(pageIndex);
-    writer.clipPath(pageIndex, shapePath);
+    if (transparency > 0)
+      writer.setOpacity(pageIndex, 1 - Math.min(1, transparency));
+    if (image.rotation) {
+      writer.rotateAbout(
+        pageIndex,
+        x + width / 2,
+        y + height / 2,
+        image.rotation,
+      );
+    }
+    writer.clipRect(pageIndex, frameX, frameY, frameWidth, frameHeight);
+    let count = 0;
+    for (
+      let ty = startY;
+      ty < frameY + frameHeight && count < 4096;
+      ty += tileHeight
+    ) {
+      for (
+        let tx = startX;
+        tx < frameX + frameWidth && count < 4096;
+        tx += tileWidth
+      ) {
+        writer.drawImage(pageIndex, {
+          resourceName,
+          x: tx,
+          y: ty,
+          width: tileWidth,
+          height: tileHeight,
+          flipX: flipTileX,
+          flipY: flipTileY,
+        });
+        count += 1;
+      }
+    }
+    writer.restoreGraphicsState(pageIndex);
+  } else {
+    const sourceRatio = sourceWidth / Math.max(1, sourceHeight);
+    const frameRatio = frameWidth / Math.max(1, frameHeight);
+    let drawX = frameX;
+    let drawY = frameY;
+    let drawWidth = frameWidth;
+    let drawHeight = frameHeight;
+    if (image.cropFit === "fit" && sourceRatio > 0) {
+      if (sourceRatio > frameRatio) {
+        drawHeight = frameWidth / sourceRatio;
+        drawY += (frameHeight - drawHeight) / 2;
+      } else {
+        drawWidth = frameHeight * sourceRatio;
+        drawX += (frameWidth - drawWidth) / 2;
+      }
+    }
+
+    const effectiveCrop =
+      image.cropFit === "fill" && !image.crop
+        ? ((): EditorImageRunData["crop"] => {
+            if (sourceRatio > frameRatio) {
+              const visible = frameRatio / sourceRatio;
+              const trim = Math.max(0, (1 - visible) / 2);
+              return { left: trim, right: trim };
+            }
+            if (sourceRatio < frameRatio) {
+              const visible = sourceRatio / frameRatio;
+              const trim = Math.max(0, (1 - visible) / 2);
+              return { top: trim, bottom: trim };
+            }
+            return undefined;
+          })()
+        : image.crop;
+
+    // Fit and fillRect place content inside an inset frame. When the frame is
+    // rotated, the content must rotate around the outer frame centre as it does
+    // on canvas; passing the smaller rectangle's rotation to drawImage would
+    // incorrectly rotate around that rectangle's own centre.
+    const rotateAroundFrame =
+      (image.cropFit === "fit" || hasFillRect) && Boolean(image.rotation);
+    if (shapePath) {
+      writer.saveGraphicsState(pageIndex);
+      writer.clipPath(pageIndex, shapePath);
+    }
+    if (rotateAroundFrame) {
+      writer.saveGraphicsState(pageIndex);
+      writer.rotateAbout(
+        pageIndex,
+        x + width / 2,
+        y + height / 2,
+        image.rotation ?? 0,
+      );
+    }
+    if (hasFillRect) {
+      writer.saveGraphicsState(pageIndex);
+      writer.clipRect(pageIndex, frameX, frameY, frameWidth, frameHeight);
+    }
+    if (transparency > 0) writer.saveGraphicsState(pageIndex);
+    if (transparency > 0)
+      writer.setOpacity(pageIndex, 1 - Math.min(1, transparency));
+    writer.drawImage(pageIndex, {
+      resourceName,
+      x: drawX,
+      y: drawY,
+      width: drawWidth,
+      height: drawHeight,
+      rotation: rotateAroundFrame ? undefined : image.rotation,
+      crop: effectiveCrop,
+      flipX: image.flipH,
+      flipY: image.flipV,
+    });
+    if (transparency > 0) writer.restoreGraphicsState(pageIndex);
+    if (hasFillRect) writer.restoreGraphicsState(pageIndex);
+    if (rotateAroundFrame) writer.restoreGraphicsState(pageIndex);
+    if (shapePath) writer.restoreGraphicsState(pageIndex);
   }
-  if (rotateFitAroundFrame) {
-    writer.saveGraphicsState(pageIndex);
-    writer.rotateAbout(
-      pageIndex,
-      x + width / 2,
-      y + height / 2,
-      image.rotation ?? 0,
-    );
-  }
-  if (transparency > 0) writer.saveGraphicsState(pageIndex);
-  if (transparency > 0)
-    writer.setOpacity(pageIndex, 1 - Math.min(1, transparency));
-  writer.drawImage(pageIndex, {
-    resourceName,
-    x: drawX,
-    y: drawY,
-    width: drawWidth,
-    height: drawHeight,
-    rotation: rotateFitAroundFrame ? undefined : image.rotation,
-    crop: effectiveCrop,
-  });
-  if (transparency > 0) writer.restoreGraphicsState(pageIndex);
-  if (rotateFitAroundFrame) writer.restoreGraphicsState(pageIndex);
-  if (shapePath) writer.restoreGraphicsState(pageIndex);
 
   if (!image.hidden) {
     addDrawingLinkAnnotation(

@@ -316,6 +316,24 @@ export type EditorImageCropFit = "fill" | "fit";
 
 export type EditorImageFillMode = "stretch" | "tile";
 
+/** `a:fillRect` inset rectangle fractions for a stretch/tile picture fill. */
+export interface EditorImageFillRect {
+  left?: number;
+  top?: number;
+  right?: number;
+  bottom?: number;
+}
+
+/** `a:tile` fill pattern options normalized from DrawingML attributes. */
+export interface EditorImageTile {
+  offsetX?: number;
+  offsetY?: number;
+  scaleX?: number;
+  scaleY?: number;
+  flip?: "none" | "x" | "y" | "xy";
+  alignment?: string;
+}
+
 /**
  * Preset dash patterns for an outline, mapped from DrawingML `a:prstDash/@val`.
  * The member names are the serialized OOXML tokens.
@@ -447,6 +465,10 @@ export interface EditorImageRunData {
   cropFit?: EditorImageCropFit;
   cropShape?: EditorImageCropShape;
   fillMode?: EditorImageFillMode;
+  /** `a:fillRect` insets (fractions of the picture frame). */
+  fillRect?: EditorImageFillRect;
+  /** `a:tile` offsets, scale, flip and alignment. */
+  tile?: EditorImageTile;
   border?: EditorImageBorder;
   rotation?: number;
   flipH?: boolean;
