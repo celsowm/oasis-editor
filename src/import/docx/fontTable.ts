@@ -5,6 +5,7 @@ import {
   resolveOpcRelationships,
 } from "@/ooxml/opc/packageXml.js";
 import {
+  embeddedFontFormat,
   embeddedFontTags,
   readEmbeddedFont,
 } from "@/ooxml/word/embeddedFonts.js";
@@ -123,10 +124,18 @@ export async function loadEmbeddedFonts(
       const path = targets.get(face.getAttributeNS(OFFICE_REL_NS, "id") ?? "");
       const part = path && zip.file(path);
       if (!part) continue;
+      const data = await part.async("base64");
+      const fontKey = getAttributeValue(face, "fontKey") ?? undefined;
+      const format = fontKey
+        ? undefined
+        : embeddedFontFormat(await part.async("uint8array"));
       const source = {
-        data: await part.async("base64"),
-        fontKey: getAttributeValue(face, "fontKey") ?? undefined,
-        subsetted: getAttributeValue(face, "subsetted") ?? undefined,
+        data,
+        ...(fontKey ? { fontKey } : {}),
+        ...(getAttributeValue(face, "subsetted")
+          ? { subsetted: getAttributeValue(face, "subsetted") ?? undefined }
+          : {}),
+        ...(format ? { format } : {}),
       };
       if (!readEmbeddedFont(source)) continue;
       font.embedded ??= {

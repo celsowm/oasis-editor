@@ -106,8 +106,11 @@ describe("line grid layout", () => {
 
   it("keeps opening and closing punctuation with their text unless kinsoku is disabled", () => {
     for (const text of ["漢字、", "漢「字"]) {
-      expect(measure(text, {}, 20)[0]!.endOffset).toBe(1);
-      expect(measure(text, { kinsoku: false }, 20)[0]!.endOffset).toBe(2);
+      expect(measure(text, { overflowPunct: false }, 20)[0]!.endOffset).toBe(1);
+      expect(
+        measure(text, { kinsoku: false, overflowPunct: false }, 20)[0]!
+          .endOffset,
+      ).toBe(2);
     }
   });
 

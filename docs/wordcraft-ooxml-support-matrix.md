@@ -22,9 +22,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 18 | 1 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 7 | 4 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 19 | 2 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 22 | 2 | 1 | 0 | 0 | 25 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 22 | 2 | 1 | 0 | 0 | 25 |
-| [Styles, fonts and themes](#styles-fonts-and-themes) | 10 | 2 | 2 | 0 | 0 | 14 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 11 | 1 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 11 | 7 | 1 | 0 | 0 | 19 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 2 | 0 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 219 | 60 | 27 | 1 | 1 | **308** |
+| **Total** | 221 | 58 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -165,7 +165,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Positioned paragraph frames | `w:framePr` without dropCap | Preserve only | Stores the frame XML and writes it back. The positioned frame is not laid out. |
 | Paragraph text alignment | `w:textAlignment` | Yes | Imports and exports all values and applies baseline offsets for top, center and bottom alignment consistently in canvas and PDF layout. |
 | Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Partial | Paragraph bidi metadata is available. Directional override wrappers and complete mixed-direction behavior are limited. |
-| East Asian line breaking | `w:kinsoku`, `w:overflowPunct`, `w:topLinePunct` and `w:wordWrap` | Partial | Respects common opening and closing punctuation rules and allows breaks within Latin words when wordWrap is off. Hanging punctuation and top-line punctuation remain limited. |
+| East Asian line breaking | `w:kinsoku`, `w:overflowPunct`, `w:topLinePunct` and `w:wordWrap` | Yes | Imports, exports, and applies `w:kinsoku` full no-start/no-end lists, `w:wordWrap`, hanging closing punctuation for `w:overflowPunct`, and half-advance leading punctuation compression for `w:topLinePunct`. |
 | Automatic script spacing | `w:autoSpaceDE`, `w:autoSpaceDN` and `w:adjustRightInd` | Yes | Adds gaps at East Asian boundaries with Latin letters and digits independently, including across runs. Uses face metrics when available and removes the gap at a line break. Right-indent adjustment fits whole grid cells. |
 | Suppress automatic hyphenation | `w:suppressAutoHyphens` | Yes | Imports, authors and exports the paragraph opt-out and disables document automatic hyphenation for that paragraph in text composition while preserving the flag through round-trip. |
 
@@ -216,7 +216,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Style locks | `w:locked` | Yes | Imports and exports `w:style/w:locked` and enforces locked paragraph/character styles when document formatting restriction is enabled. |
 | Table styles | `w:tblStylePr`, row and column band sizes | Yes | Applies conditional formatting and table-level inheritance to cell layout. |
 | Font declarations | `w:font`, `w:altName`, family, pitch, charset, panose1 and sig | Yes | Reads and writes the font table. Font availability still affects rendering. |
-| Embedded fonts | `w:embedRegular`, `w:embedBold`, `w:embedItalic` and `w:embedBoldItalic` | Partial | Decodes supported obfuscated fonts and preserves the font relationships. Coverage depends on the font program and variant. |
+| Embedded fonts | `w:embedRegular`, `w:embedBold`, `w:embedItalic` and `w:embedBoldItalic` | Yes | Decodes unobfuscated and obfuscated TrueType/OpenType and WOFF/WOFF2 embedded faces for layout, canvas and PDF, registers all four regular/bold/italic/bold-italic variants, and round-trips original parts and relationships. |
 | Theme color scheme | `a:clrScheme`, accent colors, hyperlink and followed-link colors | Yes | Resolves all scheme slots, honors `w:clrSchemeMapping` overrides, applies theme tint/shade transforms to text and shading fills, and renders resolved colors in canvas and PDF. |
 | Theme fonts | `a:fontScheme`, majorFont, minorFont, latin, ea and cs | Yes | Resolves major/minor latin, ea and cs theme slots per script, falls back from empty `a:ea`/`a:cs` slots to supplemental `a:font` script entries matched through `w:themeFontLang`, and applies the resolved fonts per character. |
 | Theme language and mapping | `w:themeFontLang` and `w:clrSchemeMapping` | Yes | Imports, exports and applies `w:clrSchemeMapping` to theme color resolution and round-trips `w:themeFontLang` language attributes through canonical and source-backed settings. |

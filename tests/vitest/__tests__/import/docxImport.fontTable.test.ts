@@ -5,7 +5,10 @@ import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentTo
 import { parseFontTable } from "@/import/docx/fontTable.js";
 import { getDocumentParagraphs } from "@/core/model.js";
 import { resolveMetricCompatibleFamily } from "@/export/pdf/fonts/officeFontAssets.js";
-import { readFontAssetSync } from "@/export/pdf/fonts/officeFontAssets.js";
+import {
+  readFontAssetSync,
+  readOriginalFontAsset,
+} from "@/export/pdf/fonts/officeFontAssets.js";
 import { projectDocumentLayout } from "@/layoutProjection/index.js";
 import { PdfFontRegistry } from "@/export/pdf/fonts/PdfFontRegistry.js";
 import { getFontMetricsProvider } from "@/text/fonts/FontMetricsProvider.js";
@@ -92,6 +95,88 @@ describe("parseFontTable", () => {
     expect(height(reopened)).toBeCloseTo(height(document));
     expect(reopened.fontTable?.[0]?.embedded?.faces.regular?.data).toEqual(
       document.fontTable?.[0]?.embedded?.faces.regular?.data,
+    );
+  });
+
+  it("decodes WOFF2 embedded faces and preserves all four variants", async () => {
+    const woff2 = readOriginalFontAsset("Arimo-Regular.woff2")!;
+    const table = `<w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <w:font w:name="Woff Family">
+        <w:embedRegular r:id="rId1"/>
+        <w:embedBold r:id="rId2"/>
+        <w:embedItalic r:id="rId3"/>
+        <w:embedBoldItalic r:id="rId4"/>
+      </w:font>
+    </w:fonts>`;
+    const zip = new JSZip();
+    zip.file(
+      "word/document.xml",
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:p><w:r><w:rPr><w:rFonts w:ascii="Woff Family"/></w:rPr><w:t>Body</w:t></w:r></w:p>
+    <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>
+  </w:body>
+</w:document>`,
+    );
+    zip.file("word/fontTable.xml", table);
+    for (let index = 1; index <= 4; index += 1) {
+      zip.file(`word/fonts/font${index}.woff2`, woff2);
+    }
+    zip.file(
+      "word/_rels/fontTable.xml.rels",
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${[1, 2, 3, 4]
+        .map(
+          (index) =>
+            `<Relationship Id="rId${index}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${index}.woff2"/>`,
+        )
+        .join("")}</Relationships>`,
+    );
+    const document = await importDocxToEditorDocument(
+      await zip.generateAsync({ type: "arraybuffer" }),
+    );
+    const font = document.fontTable?.[0];
+    expect(font?.embedded?.faces.regular?.format).toBe("woff2");
+    expect(Object.keys(font?.embedded?.faces ?? {}).sort()).toEqual([
+      "bold",
+      "bolditalic",
+      "italic",
+      "regular",
+    ]);
+    const alias = font!.embedded!.alias;
+    const family =
+      getDocumentParagraphs(document)[0]!.runs[0]!.styles?.fontFamily;
+    expect(resolveMetricCompatibleFamily(family)).toBe(alias);
+    const registry = new PdfFontRegistry();
+    registry.registerEmbeddedFonts(document.fontTable);
+    for (const [bold, italic] of [
+      [false, false],
+      [true, false],
+      [false, true],
+      [true, true],
+    ] as const) {
+      const face = registry.resolveFontFace({
+        fontFamily: family,
+        bold,
+        italic,
+      });
+      expect(face.family).toBe(alias);
+      expect(face.bold).toBe(bold);
+      expect(face.italic).toBe(italic);
+    }
+    const exported = await exportEditorDocumentToDocx(document);
+    const outZip = await JSZip.loadAsync(exported);
+    expect(outZip.file("word/fonts/font1.woff2")).not.toBeNull();
+    expect(await outZip.file("word/fontTable.xml")!.async("string")).toContain(
+      'w:embedBoldItalic r:id="rId4"',
+    );
+    expect(
+      await outZip.file("[Content_Types].xml")!.async("string"),
+    ).toContain('Extension="woff2"');
+    const reopened = await importDocxToEditorDocument(exported);
+    expect(reopened.fontTable?.[0]?.embedded?.faces.bolditalic?.format).toBe(
+      "woff2",
     );
   });
 

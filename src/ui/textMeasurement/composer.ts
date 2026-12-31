@@ -34,6 +34,7 @@ import type { EditorResolvedTab } from "@/core/model.js";
 import { commitLine } from "./layoutLine.js";
 import { applyParagraphAlignment } from "./alignment.js";
 import { measureCharacterWidth } from "./characterWidth.js";
+import { isHangingPunctuation, isOpeningPunctuation } from "./scriptSpacing.js";
 import {
   findHyphenationPoints,
   resolveHyphenationLanguage,
@@ -500,8 +501,22 @@ export function composeMeasuredParagraphLines(
         lineWidth += resolved.advancePx;
         lineHasTab = true;
       } else {
-        lineWidth += char.width;
-        if (char.char === " ") lineSpaceWidth += char.width;
+        // `w:topLinePunct`: opening punctuation at the start of a line is
+        // compressed to half its advance, pulling the following text left.
+        const compressTopLine =
+          effectiveParagraphStyle.topLinePunct === true &&
+          lineWidth === 0 &&
+          lineEndOffset === lineStartOffset &&
+          isOpeningPunctuation(char.char);
+        const advance = compressTopLine ? char.width / 2 : char.width;
+        if (compressTopLine) {
+          customAdvances.set(
+            char.offset,
+            (char.glyphOffset ?? 0) - char.width / 2,
+          );
+        }
+        lineWidth += advance;
+        if (char.char === " ") lineSpaceWidth += advance;
       }
       if (char.style)
         lineTextHeight = Math.max(lineTextHeight, textHeight(char.style));
@@ -526,11 +541,18 @@ export function composeMeasuredParagraphLines(
     let currentChunk: MeasuredChar[] = [];
     let currentChunkWidth = 0;
     for (const char of chars) {
-      const charWidth =
+      const compressTopLine =
+        effectiveParagraphStyle.topLinePunct === true &&
+        currentChunk.length === 0 &&
+        lineWidth === 0 &&
+        lineStartOffset === lineEndOffset &&
+        isOpeningPunctuation(char.char);
+      const baseWidth =
         char.char === "\t"
           ? tabLayout.resolve(lineStartInset + currentChunkWidth, char.offset)
               .advancePx
           : char.width;
+      const charWidth = compressTopLine ? baseWidth / 2 : baseWidth;
       if (
         currentChunk.length > 0 &&
         currentChunkWidth + charWidth - (char.scriptGap ?? 0) >
@@ -637,10 +659,23 @@ export function composeMeasuredParagraphLines(
       measureTokenAt(token) - (token.chars.at(-1)?.scriptGap ?? 0);
     const isEmptyLine = lineStartOffset === lineEndOffset;
     const isTab = token.chars.some((char): boolean => char.char === "\t");
+    // `w:overflowPunct`: trailing closing punctuation may hang past the right
+    // margin instead of wrapping the whole token to the next line.
+    let hangingAllowance = 0;
+    if (
+      effectiveParagraphStyle.overflowPunct !== false &&
+      token.kind === "text"
+    ) {
+      for (let index = token.chars.length - 1; index >= 0; index -= 1) {
+        if (!isHangingPunctuation(token.chars[index]!.char)) break;
+        hangingAllowance += token.chars[index]!.width;
+      }
+    }
     // A shrinkable justified line keeps its spaces (they hang or shrink) and
     // fits a word while the overflow stays within the spaces' allowance.
     const fitsCurrentLine =
-      lineWidth + tokenWidth <= lineAvailableWidth + shrinkAllowance() ||
+      lineWidth + tokenWidth <=
+        lineAvailableWidth + shrinkAllowance() + hangingAllowance ||
       (shrinkSpaces && token.kind === "whitespace" && !isTab);
 
     if (token.kind === "whitespace") {

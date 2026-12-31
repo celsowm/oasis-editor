@@ -79,7 +79,7 @@ export function buildContentTypesXml(
     })
     .join("");
   const fontTypes = hasEmbeddedFonts
-    ? '<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/><Default Extension="ttf" ContentType="application/x-font-ttf"/>'
+    ? '<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/><Default Extension="ttf" ContentType="application/x-font-ttf"/><Default Extension="otf" ContentType="font/otf"/><Default Extension="woff" ContentType="font/woff"/><Default Extension="woff2" ContentType="font/woff2"/>'
     : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${imageContentTypeDefaults(
     imageExtensions,
@@ -228,7 +228,8 @@ export function buildFontTableXml(
         const face = font.embedded?.faces[style];
         if (!face || !zip) continue;
         const id = `rId${relationships.length + 1}`;
-        const path = `fonts/font${relationships.length + 1}.${face.fontKey ? "odttf" : "ttf"}`;
+        const extension = face.fontKey ? "odttf" : (face.format ?? "ttf");
+        const path = `fonts/font${relationships.length + 1}.${extension}`;
         zip.file("word/" + path, face.data, { base64: true });
         relationships.push(
           `<Relationship Id="${id}" Type="${OFFICE_REL_NS}/font" Target="${path}"/>`,

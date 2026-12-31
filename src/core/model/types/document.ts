@@ -241,6 +241,8 @@ export interface EditorFontInfo {
           data: string;
           fontKey?: string;
           subsetted?: string;
+          /** Unobfuscated container format of the original font part. */
+          format?: "ttf" | "otf" | "woff" | "woff2";
         }
       >
     >;

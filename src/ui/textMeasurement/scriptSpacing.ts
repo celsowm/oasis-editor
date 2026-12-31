@@ -7,11 +7,27 @@ import type { MeasuredChar } from "./types.js";
 const eastAsianText =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Bopomofo}]/u;
 const eastAsianCell =
-  /[\p{Script=Hangul}\u3000-\u303f\uff01-\uff60\uffe0-\uffe6]/u;
+  /[\p{Script=Hangul}\u2e80-\u2fff\u3000-\u303f\u3040-\u312f\u3190-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff01-\uff60\uffe0-\uffef\u{20000}-\u{3ffff}]/u;
 const latin = /\p{Script=Latin}/u;
-const cannotStartLine =
-  /^[、。，．・：；？！〉》」』】〕〗〙〛〞〟）］｝｠｡｣､･％￠ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ]$/u;
-const cannotEndLine = /^[〈《「『【〔〖〘〚〝（［｛｟｢＄￡￥]$/u;
+/** 行頭禁則: East Asian characters a line may not start with (JIS X 4051 / Word). */
+const cannotStartLineChars =
+  "ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿｧｨｩｪｫｬｭｮｯーｰ゛゜ヽヾゝゞ々〻ﾞﾟ、。，．・：；？！〉》」』】〕〗〙〛〞〟）］｝｠｡｣､･％￠";
+/** 行末禁則: East Asian characters a line may not end with. */
+const cannotEndLineChars = "〈《「『【〔〖〘〚〝（［｛｟｢＄￡￥";
+/** Closing punctuation that may hang past the right margin with `w:overflowPunct`. */
+const hangingPunctuationChars =
+  "、。，．・：；？！〉》」』】〕〗〙〛〞〟）］｝｠｡｣､･％￠";
+const cannotStartLine = new RegExp(`^[${cannotStartLineChars}]$`, "u");
+const cannotEndLine = new RegExp(`^[${cannotEndLineChars}]$`, "u");
+const hangingPunctuation = new RegExp(`^[${hangingPunctuationChars}]$`, "u");
+
+export function isHangingPunctuation(char: string): boolean {
+  return hangingPunctuation.test(char);
+}
+
+export function isOpeningPunctuation(char: string): boolean {
+  return cannotEndLine.test(char);
+}
 
 export function canBreakBetween(
   left: string,
