@@ -964,26 +964,58 @@ export async function importDocxToEditorDocument(
       doc.styles = { ...doc.styles, ...assets.chunkStyles };
     }
     let result = doc;
-    if (editorFootnotes) {
-      result.footnotes = editorFootnotes;
+    const mergeNoteStories = <T extends { items: Record<string, unknown> }>(
+      parent: T | undefined,
+      chunk: T | undefined,
+    ): T | undefined => {
+      if (!parent && !chunk) return undefined;
+      return {
+        ...(chunk ?? {}),
+        ...(parent ?? {}),
+        items: { ...(chunk?.items ?? {}), ...(parent?.items ?? {}) },
+      } as T;
+    };
+    const mergedFootnotes = mergeNoteStories(
+      editorFootnotes,
+      assets.chunkFootnotes,
+    );
+    const mergedEndnotes = mergeNoteStories(
+      editorEndnotes,
+      assets.chunkEndnotes,
+    );
+    if (mergedFootnotes) {
+      result.footnotes = mergedFootnotes;
     }
-    if (editorEndnotes) {
-      result.endnotes = editorEndnotes;
+    if (mergedEndnotes) {
+      result.endnotes = mergedEndnotes;
     }
-    if (editorFootnotes) {
+    if (mergedFootnotes) {
       // Materialize markers ("1", "2", ...) from references in document order
       // and prune any footnote body that ends up unreferenced.
       result = renumberFootnotesForDocument(result);
     }
-    if (editorEndnotes) {
+    if (mergedEndnotes) {
       result = renumberEndnotesForDocument(result);
     }
     result = normalizeCustomNoteMarks(result);
     if (editorBookmarks) {
       result.bookmarks = editorBookmarks;
     }
-    if (editorComments) {
-      result.comments = editorComments;
+    if (editorComments || assets.chunkComments) {
+      const chunkComments = assets.chunkComments;
+      const parentComments = editorComments;
+      result.comments = {
+        items: {
+          ...(chunkComments?.items ?? {}),
+          ...(parentComments?.items ?? {}),
+        },
+        order: [
+          ...new Set([
+            ...(parentComments?.order ?? []),
+            ...(chunkComments?.order ?? []),
+          ]),
+        ],
+      };
     }
     if (commentMetadataParts) {
       result.commentMetadataParts = commentMetadataParts;

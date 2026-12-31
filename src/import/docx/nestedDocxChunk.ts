@@ -1,4 +1,8 @@
-import type { EditorBlockNode, EditorNamedStyle } from "@/core/model.js";
+import type {
+  EditorBlockNode,
+  EditorFootnotes,
+  EditorNamedStyle,
+} from "@/core/model.js";
 import {
   EDITOR_ASSET_REF_PREFIX,
   resolveDefaultParagraphStyleId,
@@ -17,6 +21,19 @@ export async function readNestedDocxChunk(
   const prefix = "chunk-" + nested.id.replace(":", "-");
   const blocks = nested.sections?.flatMap((section) => section.blocks) ?? [];
   const defaultStyle = resolveDefaultParagraphStyleId(nested.styles);
+  const footnoteIds = new Map<string, string>();
+  const endnoteIds = new Map<string, string>();
+  const commentIds = new Map<string, string>();
+  for (const id of Object.keys(nested.footnotes?.items ?? {})) {
+    footnoteIds.set(id, `${prefix}-${id}`);
+  }
+  for (const id of Object.keys(nested.endnotes?.items ?? {})) {
+    endnoteIds.set(id, `${prefix}-${id}`);
+  }
+  for (const id of nested.comments?.order ??
+    Object.keys(nested.comments?.items ?? {})) {
+    commentIds.set(id, `${prefix}-${id}`);
+  }
   const styleIds = new Map<string, string>();
   const parent = Object.values(assets.parentStyles ?? {});
   const matched = new Set<string>();
@@ -71,6 +88,24 @@ export async function readNestedDocxChunk(
         if (run.styles?.styleId)
           run.styles.styleId = styleIds.get(run.styles.styleId);
         if (run.kind === "textBox") remap(run.textBox.blocks);
+        if (run.kind === "footnoteReference") {
+          const mapped = footnoteIds.get(run.footnoteReference.footnoteId);
+          if (mapped) {
+            run.footnoteReference = {
+              ...run.footnoteReference,
+              footnoteId: mapped,
+            };
+          }
+        }
+        if (run.kind === "endnoteReference") {
+          const mapped = endnoteIds.get(run.endnoteReference.endnoteId);
+          if (mapped) {
+            run.endnoteReference = {
+              ...run.endnoteReference,
+              endnoteId: mapped,
+            };
+          }
+        }
         if (
           run.kind === "image" &&
           run.image.src.startsWith(EDITOR_ASSET_REF_PREFIX)
@@ -86,5 +121,60 @@ export async function readNestedDocxChunk(
     }
   }
   remap(blocks);
+
+  const registerNoteStory = (
+    target: EditorFootnotes,
+    source: EditorFootnotes | undefined,
+    ids: Map<string, string>,
+  ): void => {
+    if (!source) return;
+    if (!target.settings && source.settings) {
+      target.settings = structuredClone(source.settings);
+    }
+    for (const key of [
+      "separator",
+      "continuationSeparator",
+      "continuationNotice",
+    ] as const) {
+      if (!target[key] && source[key]) {
+        const copy = structuredClone(source[key]!);
+        remap(copy);
+        target[key] = copy;
+      }
+    }
+    for (const [oldId, note] of Object.entries(source.items)) {
+      const newId = ids.get(oldId);
+      if (!newId) continue;
+      const copy = structuredClone(note);
+      copy.id = newId;
+      remap(copy.blocks);
+      target.items[newId] = copy;
+    }
+  };
+
+  if (nested.footnotes) {
+    assets.chunkFootnotes ??= { items: {} };
+    registerNoteStory(assets.chunkFootnotes, nested.footnotes, footnoteIds);
+  }
+  if (nested.endnotes) {
+    assets.chunkEndnotes ??= { items: {} };
+    registerNoteStory(assets.chunkEndnotes, nested.endnotes, endnoteIds);
+  }
+  if (nested.comments) {
+    const target = (assets.chunkComments ??= { items: {}, order: [] });
+    for (const oldId of nested.comments.order) {
+      const comment = nested.comments.items[oldId];
+      const newId = commentIds.get(oldId);
+      if (!comment || !newId) continue;
+      const copy = structuredClone(comment);
+      copy.id = newId;
+      if (copy.parentId) {
+        copy.parentId = commentIds.get(copy.parentId) ?? copy.parentId;
+      }
+      if (copy.blocks) remap(copy.blocks);
+      target.items[newId] = copy;
+      if (!target.order.includes(newId)) target.order.push(newId);
+    }
+  }
   return blocks;
 }

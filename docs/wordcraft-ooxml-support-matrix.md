@@ -20,7 +20,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 19 | 0 | 8 | 0 | 0 | 27 |
-| [Document structure and alternative content](#document-structure-and-alternative-content) | 9 | 2 | 0 | 0 | 0 | 11 |
+| [Document structure and alternative content](#document-structure-and-alternative-content) | 10 | 1 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 23 | 1 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 23 | 1 | 1 | 0 | 0 | 25 |
@@ -34,7 +34,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 12 | 1 | 1 | 0 | 0 | 14 |
-| **Total** | 239 | 41 | 27 | 1 | 0 | **308** |
+| **Total** | 240 | 40 | 27 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -104,7 +104,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Plain-text chunks | Plain text through the format reader | Yes | Creates paragraphs at line breaks; recognizes UTF-8 and UTF-16 byte-order marks, BOM-less UTF-16 null-byte patterns and declared charsets, validates UTF-8 fatally and falls back to Windows-1252 for undeclared legacy bytes. |
 | RTF chunks | Rich text and paragraph formatting | Yes | Reads code pages, Unicode, text styles and paragraph formatting, and imports embedded `\pict` pictures and OLE object preview pictures as editable image runs with dimensions. |
 | MHTML chunks | MHT and MIME multipart HTML | Yes | Decodes MIME archives including nested multipart/related and multipart/alternative structures, quoted-printable and base64 HTML, and images resolved by Content-ID, Content-Location, URL base or filename. |
-| Nested DOCX chunks | Recursive package import with a four-level limit | Partial | Imports body blocks, styles and images with a five-level limit. Does not merge nested section settings or secondary stories into the parent. |
+| Nested DOCX chunks | Recursive package import with a four-level limit | Yes | Imports body blocks, styles, numbering, images, text boxes, footnotes, endnotes and comments recursively with a five-level limit, remapping note and comment ids, and flattens nested section breaks into the containing section like WordCraft. |
 | Chunk style matching | `w:altChunkPr` and `w:matchSrc` for nested DOCX styles | Yes | An enabled matchSrc isolates nested styles. Otherwise, matching parent styles take precedence by ID or name, with the same style type. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/chunk.rs) · [alternativeChunk.ts](../src/import/docx/alternativeChunk.ts) · [docxImport.alternativeChunk.test.ts](../tests/vitest/__tests__/import/docxImport.alternativeChunk.test.ts)

@@ -1,6 +1,9 @@
 import type {
   EditorAsset,
+  EditorComments,
   EditorDocument,
+  EditorEndnotes,
+  EditorFootnotes,
   EditorNamedStyle,
 } from "@/core/model.js";
 import { EDITOR_ASSET_REF_PREFIX } from "@/core/model.js";
@@ -20,6 +23,9 @@ export interface AssetRegistry {
   nextId: number;
   importNestedDocument?: (bytes: ArrayBuffer) => Promise<EditorDocument>;
   chunkStyles: Record<string, EditorNamedStyle>;
+  chunkFootnotes?: EditorFootnotes;
+  chunkEndnotes?: EditorEndnotes;
+  chunkComments?: EditorComments;
   parentStyles?: Record<string, EditorNamedStyle>;
   /** Number of local alternative-format chunks processed for this document. */
   chunkCount?: number;
