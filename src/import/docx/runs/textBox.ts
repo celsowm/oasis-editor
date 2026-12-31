@@ -24,8 +24,11 @@ import { parseDrawingMetadata, parseTextWarp } from "./drawingMetadata.js";
 import { parseOutlineLineStyle } from "../outlineLine.js";
 import type {
   EditorDrawingRelativeSize,
+  EditorShapeEffects,
   EditorTextWarp,
 } from "@/core/model.js";
+import type { DocxImportTheme } from "../theme.js";
+import { DRAWINGML_NS } from "../xmlHelpers.js";
 import { roundTo } from "@/utils/round.js";
 import {
   parseVmlStyle,
@@ -36,7 +39,91 @@ import {
 
 const EMU_DEFAULT_TEXTBOX_SIZE_PX = 300;
 
-function parseTextBoxShape(wsp: XmlElement): EditorTextBoxShape | undefined {
+function parseShapeEffectColor(
+  container: XmlElement,
+  theme?: DocxImportTheme,
+): { color: string; alpha?: number } | undefined {
+  const srgb = findElementDeep(container, "srgbClr");
+  let color: string | null | undefined;
+  let colorElement: XmlElement | undefined;
+  if (srgb) {
+    color = normalizeHexColor(srgb.getAttribute("val"));
+    colorElement = srgb;
+  } else {
+    const scheme = findElementDeep(container, "schemeClr");
+    if (scheme) {
+      const token = scheme.getAttribute("val") ?? "";
+      const slot =
+        (
+          { tx1: "dk1", bg1: "lt1", tx2: "dk2", bg2: "lt2" } as Record<
+            string,
+            string
+          >
+        )[token] ?? token;
+      color = theme?.colors[slot as keyof typeof theme.colors];
+      colorElement = scheme;
+    }
+  }
+  if (!color) return undefined;
+  let alpha: number | undefined;
+  if (colorElement) {
+    for (let i = 0; i < colorElement.childNodes.length; i += 1) {
+      const node = colorElement.childNodes[i];
+      if (node?.nodeType !== node.ELEMENT_NODE) continue;
+      const child = node as XmlElement;
+      if (child.namespaceURI === DRAWINGML_NS && child.localName === "alpha") {
+        const raw = Number(child.getAttribute("val"));
+        if (Number.isFinite(raw)) {
+          alpha = Math.max(0, Math.min(1, raw / 100000));
+        }
+      }
+    }
+  }
+  return { color, ...(alpha !== undefined ? { alpha } : {}) };
+}
+
+function parseShapeEffects(
+  effectLst: XmlElement,
+  theme?: DocxImportTheme,
+): EditorShapeEffects | undefined {
+  const effects: EditorShapeEffects = {};
+  for (let i = 0; i < effectLst.childNodes.length; i += 1) {
+    const node = effectLst.childNodes[i];
+    if (node?.nodeType !== node.ELEMENT_NODE) continue;
+    const el = node as XmlElement;
+    if (el.namespaceURI !== DRAWINGML_NS) continue;
+    if (el.localName === "outerShdw") {
+      const color = parseShapeEffectColor(el, theme);
+      if (!color) continue;
+      const blur = parseOptionalInt(el.getAttribute("blurRad"));
+      const dist = parseOptionalInt(el.getAttribute("dist"));
+      const dir = parseOptionalInt(el.getAttribute("dir"));
+      effects.outerShadow = {
+        ...color,
+        blurPt: blur !== undefined ? blur / EMU_PER_PT : 0,
+        distPt: dist !== undefined ? dist / EMU_PER_PT : 0,
+        dirDeg: dir !== undefined ? dir / OOXML_ROTATION_UNITS : 0,
+      };
+    } else if (el.localName === "glow") {
+      const color = parseShapeEffectColor(el, theme);
+      if (!color) continue;
+      const rad = parseOptionalInt(el.getAttribute("rad"));
+      effects.glow = {
+        ...color,
+        radiusPt: rad !== undefined ? rad / EMU_PER_PT : 0,
+      };
+    } else if (el.localName === "softEdge") {
+      const rad = parseOptionalInt(el.getAttribute("rad"));
+      if (rad !== undefined) effects.softEdge = { radiusPt: rad / EMU_PER_PT };
+    }
+  }
+  return Object.keys(effects).length > 0 ? effects : undefined;
+}
+
+function parseTextBoxShape(
+  wsp: XmlElement,
+  theme?: DocxImportTheme,
+): EditorTextBoxShape | undefined {
   const spPr = findElementDeep(wsp, "spPr");
   if (!spPr) {
     return undefined;
@@ -75,6 +162,9 @@ function parseTextBoxShape(wsp: XmlElement): EditorTextBoxShape | undefined {
       if (lineStyle.customDash) {
         shape.borderCustomDash = lineStyle.customDash;
       }
+    } else if (el.localName === "effectLst") {
+      const effects = parseShapeEffects(el, theme);
+      if (effects) shape.effects = effects;
     }
   }
   return Object.keys(shape).length > 0 ? shape : undefined;
@@ -131,6 +221,7 @@ export async function parseTextBox(
   drawing: XmlElement,
   parseNestedBlocks: ParseNestedBlocks | undefined,
   relsMap: Map<string, string> = new Map(),
+  theme?: DocxImportTheme,
 ): Promise<EditorTextBoxData | undefined> {
   const wsp = findElementDeep(drawing, "wsp");
   if (!wsp) {
@@ -168,7 +259,7 @@ export async function parseTextBox(
     txbxContent && parseNestedBlocks
       ? await parseNestedBlocks(txbxContent)
       : [];
-  const shape = parseTextBoxShape(wsp);
+  const shape = parseTextBoxShape(wsp, theme);
   const body = parseTextBoxBody(wsp);
   const rotation = parseTextBoxRotation(wsp);
   const textWarp = parseTextBoxWarp(wsp);

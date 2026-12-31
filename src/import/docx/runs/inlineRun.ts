@@ -261,6 +261,7 @@ async function appendMixed(
         context.assets,
         context.parseNestedBlocks,
         [child],
+        context.theme,
       );
       appendNative(runs, native, styles ? { ...styles } : undefined);
     } else {
@@ -339,6 +340,8 @@ export async function appendInlineRun(
     context.relsMap,
     context.assets,
     context.parseNestedBlocks,
+    undefined,
+    context.theme,
   );
   appendNative(runs, native, styles, inheritedLink);
 }

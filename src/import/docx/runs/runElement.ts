@@ -2,6 +2,7 @@ import type JSZip from "jszip";
 import type { Element as XmlElement } from "@xmldom/xmldom";
 import type { EditorImageRunData, EditorTextBoxData } from "@/core/model.js";
 import type { AssetRegistry } from "../assetRegistry.js";
+import type { DocxImportTheme } from "../theme.js";
 import { WORD_NS, getAttributeValue } from "../xmlHelpers.js";
 import { parseDrawingImage } from "./drawingImage.js";
 import { parseVmlImage } from "./vmlImage.js";
@@ -25,6 +26,7 @@ export async function parseRunElement(
   assets: AssetRegistry,
   parseNestedBlocks?: ParseNestedBlocks,
   selectedChildren?: readonly XmlElement[],
+  theme?: DocxImportTheme,
 ): Promise<{
   text: string;
   image?: EditorImageRunData;
@@ -105,6 +107,7 @@ export async function parseRunElement(
             element,
             parseNestedBlocks,
             relsMap,
+            theme,
           );
           if (parsedTextBox) {
             pushText("\uFFFC");
@@ -146,6 +149,7 @@ export async function parseRunElement(
           drawing,
           parseNestedBlocks,
           relsMap,
+          theme,
         );
         if (parsedTextBox) {
           pushText("\uFFFC");

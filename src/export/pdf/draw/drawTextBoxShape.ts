@@ -21,7 +21,7 @@ import { pxToPt, textStyleToFontSizePt } from "@/export/pdf/units.js";
 import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
 import { resolveOutlineDashPatternPt } from "@/core/lineDash.js";
-import { DEFAULT_FONT_SIZE_PX } from "@/core/units.js";
+import { DEFAULT_FONT_SIZE_PX, PX_PER_POINT } from "@/core/units.js";
 import { layoutStackedGlyphs } from "@/ui/canvas/verticalText.js";
 import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
@@ -59,13 +59,17 @@ function drawShapeGeometry(
   widthPx: number,
   heightPx: number,
 ): void {
-  const segments = getPresetPathSegments(
-    textBox.shape?.preset,
-    pxToPt(xPx),
-    pxToPt(yPx),
-    pxToPt(widthPx),
-    pxToPt(heightPx),
-  );
+  const segmentsAt = (
+    offsetXPx = 0,
+    offsetYPx = 0,
+  ): ReturnType<typeof getPresetPathSegments> =>
+    getPresetPathSegments(
+      textBox.shape?.preset,
+      pxToPt(xPx + offsetXPx),
+      pxToPt(yPx + offsetYPx),
+      pxToPt(widthPx),
+      pxToPt(heightPx),
+    );
 
   const fill = textBox.shape?.fill;
   const borderColor = textBox.shape?.borderColor;
@@ -76,19 +80,64 @@ function drawShapeGeometry(
     customDash: textBox.shape?.borderCustomDash,
     lineWidthPt: borderWidthPt,
   });
+  const effects = textBox.shape?.effects;
+  const opacityAround = (
+    opacity: number | undefined,
+    draw: () => void,
+  ): void => {
+    if (opacity === undefined || opacity >= 1) {
+      draw();
+      return;
+    }
+    writer.saveGraphicsState(pageIndex);
+    writer.setOpacity(pageIndex, Math.max(0, opacity));
+    draw();
+    writer.restoreGraphicsState(pageIndex);
+  };
 
-  writer.drawPath(pageIndex, {
-    segments,
-    fill,
-    stroke: borderColor && borderWidthPt > 0 ? borderColor : undefined,
-    lineWidth: borderWidthPt,
-    lineCap: textBox.shape?.borderCap,
-    lineJoin: textBox.shape?.borderJoin,
-    miterLimit:
-      textBox.shape?.borderMiterLimit ??
-      (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
-    ...(dashArray.length > 0 ? { dashArray } : {}),
-  });
+  if (effects?.outerShadow) {
+    const shadow = effects.outerShadow;
+    const radians = (shadow.dirDeg * Math.PI) / 180;
+    const distPx = shadow.distPt * PX_PER_POINT;
+    opacityAround(shadow.alpha ?? 1, () =>
+      writer.drawPath(pageIndex, {
+        segments: segmentsAt(
+          Math.cos(radians) * distPx,
+          Math.sin(radians) * distPx,
+        ),
+        fill: shadow.color,
+      }),
+    );
+  }
+  if (effects?.glow) {
+    const glow = effects.glow;
+    opacityAround(glow.alpha ?? 0.7, () =>
+      writer.drawPath(pageIndex, {
+        segments: segmentsAt(),
+        stroke: glow.color,
+        lineWidth: Math.max(0.5, glow.radiusPt * 2),
+        lineJoin: "round",
+      }),
+    );
+  }
+
+  const softEdgeOpacity = effects?.softEdge
+    ? Math.max(0.35, 1 - Math.min(0.5, effects.softEdge.radiusPt / 20))
+    : undefined;
+  opacityAround(softEdgeOpacity, () =>
+    writer.drawPath(pageIndex, {
+      segments: segmentsAt(),
+      fill,
+      stroke: borderColor && borderWidthPt > 0 ? borderColor : undefined,
+      lineWidth: borderWidthPt,
+      lineCap: textBox.shape?.borderCap,
+      lineJoin: textBox.shape?.borderJoin,
+      miterLimit:
+        textBox.shape?.borderMiterLimit ??
+        (textBox.shape?.borderJoin === "miter" ? 8 : undefined),
+      ...(dashArray.length > 0 ? { dashArray } : {}),
+    }),
+  );
 }
 
 /**

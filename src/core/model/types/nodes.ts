@@ -39,6 +39,33 @@ import type {
   EditorTextStyle,
 } from "./styles.js";
 
+/** DrawingML shape outer shadow (`a:effectLst/a:outerShdw`). */
+export interface EditorShapeOuterShadow {
+  color: string;
+  alpha?: number;
+  blurPt: number;
+  distPt: number;
+  dirDeg: number;
+}
+
+/** DrawingML shape glow (`a:effectLst/a:glow`). */
+export interface EditorShapeGlow {
+  color: string;
+  alpha?: number;
+  radiusPt: number;
+}
+
+/** DrawingML soft edge (`a:effectLst/a:softEdge`). */
+export interface EditorShapeSoftEdge {
+  radiusPt: number;
+}
+
+export interface EditorShapeEffects {
+  outerShadow?: EditorShapeOuterShadow;
+  glow?: EditorShapeGlow;
+  softEdge?: EditorShapeSoftEdge;
+}
+
 /**
  * Geometry/appearance of a text box shape (`wps:spPr`). All values are
  * optional; an unset field means "inherit Word's default / leave as-is".
@@ -62,6 +89,8 @@ export interface EditorTextBoxShape {
   borderDash?: EditorLineDash;
   /** `a:ln/a:custDash`; overrides `borderDash` when non-empty. */
   borderCustomDash?: EditorLineDashStop[];
+  /** `a:effectLst` shape effects (outer shadow, glow, soft edge). */
+  effects?: EditorShapeEffects;
 }
 
 /**

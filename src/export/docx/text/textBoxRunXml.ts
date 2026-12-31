@@ -1,12 +1,18 @@
 import type {
   EditorBlockNode,
   EditorNamedStyle,
+  EditorShapeEffects,
   EditorTextBoxData,
   EditorTextRun,
 } from "@/core/model.js";
 import type { DocContext } from "@/export/docx/docxTypes.js";
 import { escapeXml } from "@/export/docx/xmlUtils.js";
-import { EMU_PER_PX, OOXML_ROTATION_UNITS } from "./constants.js";
+import {
+  EMU_PER_PT,
+  EMU_PER_PX,
+  OOXML_PERCENT_DENOMINATOR,
+  OOXML_ROTATION_UNITS,
+} from "./constants.js";
 import { buildDrawingContainerXml } from "./drawingContainerXml.js";
 import { buildOutlineLineXml } from "./outlineLineXml.js";
 import { sanitizeTextWarp } from "@/ooxml/word/textWarp.js";
@@ -22,6 +28,52 @@ export type SerializeBlocksXml = (
   context: DocContext,
   styles: Record<string, EditorNamedStyle> | undefined,
 ) => string;
+
+function serializeShapeEffectColor(
+  color: string,
+  alpha: number | undefined,
+): string {
+  const hex = escapeXml(color.replace(/^#/, ""));
+  const alphaXml =
+    alpha !== undefined
+      ? `<a:alpha val="${Math.round(Math.max(0, Math.min(1, alpha)) * OOXML_PERCENT_DENOMINATOR)}"/>`
+      : "";
+  return alphaXml
+    ? `<a:srgbClr val="${hex}">${alphaXml}</a:srgbClr>`
+    : `<a:srgbClr val="${hex}"/>`;
+}
+
+function serializeShapeEffectsXml(
+  effects: EditorShapeEffects | undefined,
+): string {
+  if (!effects) return "";
+  const parts: string[] = [];
+  if (effects.outerShadow) {
+    const s = effects.outerShadow;
+    parts.push(
+      `<a:outerShdw blurRad="${Math.round(Math.max(0, s.blurPt) * EMU_PER_PT)}" ` +
+        `dist="${Math.round(Math.max(0, s.distPt) * EMU_PER_PT)}" ` +
+        `dir="${Math.round(s.dirDeg * OOXML_ROTATION_UNITS)}" ` +
+        `sx="100000" sy="100000" kx="0" ky="0" algn="tl">` +
+        serializeShapeEffectColor(s.color, s.alpha) +
+        `</a:outerShdw>`,
+    );
+  }
+  if (effects.glow) {
+    const g = effects.glow;
+    parts.push(
+      `<a:glow rad="${Math.round(Math.max(0, g.radiusPt) * EMU_PER_PT)}">` +
+        serializeShapeEffectColor(g.color, g.alpha) +
+        `</a:glow>`,
+    );
+  }
+  if (effects.softEdge) {
+    parts.push(
+      `<a:softEdge rad="${Math.round(Math.max(0, effects.softEdge.radiusPt) * EMU_PER_PT)}"/>`,
+    );
+  }
+  return parts.length > 0 ? `<a:effectLst>${parts.join("")}</a:effectLst>` : "";
+}
 
 function buildTextBoxGraphicXml(
   textBox: EditorTextBoxData,
@@ -67,6 +119,8 @@ function buildTextBoxGraphicXml(
       },
     });
   }
+
+  const effectsXml = serializeShapeEffectsXml(shape?.effects);
 
   const body = textBox.body;
   const bodyAttrs: string[] = [
@@ -124,6 +178,7 @@ function buildTextBoxGraphicXml(
     `<a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>` +
     fillXml +
     lnXml +
+    effectsXml +
     "</wps:spPr>" +
     txbxXml +
     `<wps:bodyPr ${bodyAttrs.join(" ")}>${warpXml}${autoFitXml}</wps:bodyPr>` +

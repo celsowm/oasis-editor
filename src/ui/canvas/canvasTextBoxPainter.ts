@@ -10,6 +10,7 @@ import { PX_PER_POINT } from "@/core/units.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import { buildPresetPath } from "./presetGeometry.js";
+import { hexToRgba } from "./paragraph/canvasTextEffects.js";
 import {
   defaultDragPreviewStore,
   type DragPreviewStore,
@@ -42,36 +43,68 @@ export function drawTextBoxShape(
   width: number,
   height: number,
 ): void {
-  const fill = textBox.shape?.fill;
-  const borderColor = textBox.shape?.borderColor;
-  const borderWidth = textBox.shape?.borderWidthPt ?? (borderColor ? 0.75 : 0);
-
-  const path = buildPresetPath(textBox.shape?.preset, x, y, width, height);
-
-  ctx.save();
-
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill(path);
-  }
-
-  if (borderColor && borderWidth > 0) {
+  const shape = textBox.shape;
+  const fill = shape?.fill;
+  const borderColor = shape?.borderColor;
+  const borderWidth = shape?.borderWidthPt ?? (borderColor ? 0.75 : 0);
+  const effects = shape?.effects;
+  const path = buildPresetPath(shape?.preset, x, y, width, height);
+  const strokeShape = (): void => {
+    if (!borderColor || borderWidth <= 0) return;
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = Math.max(1, borderWidth * PX_PER_POINT);
     applyCanvasOutlineStyle(
       ctx,
       {
-        cap: textBox.shape?.borderCap,
-        join: textBox.shape?.borderJoin,
-        miterLimit: textBox.shape?.borderMiterLimit,
-        dash: textBox.shape?.borderDash,
-        customDash: textBox.shape?.borderCustomDash,
+        cap: shape?.borderCap,
+        join: shape?.borderJoin,
+        miterLimit: shape?.borderMiterLimit,
+        dash: shape?.borderDash,
+        customDash: shape?.borderCustomDash,
       },
       borderWidth,
     );
     ctx.stroke(path);
+  };
+
+  ctx.save();
+
+  if (effects?.outerShadow || effects?.glow) {
+    ctx.save();
+    if (effects.outerShadow) {
+      const shadow = effects.outerShadow;
+      const radians = (shadow.dirDeg * Math.PI) / 180;
+      const distPx = shadow.distPt * PX_PER_POINT;
+      ctx.shadowColor = hexToRgba(shadow.color, shadow.alpha ?? 1);
+      ctx.shadowBlur = Math.max(0, shadow.blurPt) * PX_PER_POINT;
+      ctx.shadowOffsetX = Math.cos(radians) * distPx;
+      ctx.shadowOffsetY = Math.sin(radians) * distPx;
+    } else if (effects.glow) {
+      const glow = effects.glow;
+      ctx.shadowColor = hexToRgba(glow.color, glow.alpha ?? 0.7);
+      ctx.shadowBlur = Math.max(0, glow.radiusPt) * PX_PER_POINT;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+    }
+    strokeShape();
+    ctx.restore();
   }
 
+  if (effects?.softEdge) {
+    const filterCtx = ctx as CanvasRenderingContext2D & { filter?: string };
+    if ("filter" in filterCtx) {
+      filterCtx.filter = `blur(${Math.max(0, effects.softEdge.radiusPt) * PX_PER_POINT}px)`;
+    }
+  }
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill(path);
+  }
+  strokeShape();
   ctx.restore();
 }
 
