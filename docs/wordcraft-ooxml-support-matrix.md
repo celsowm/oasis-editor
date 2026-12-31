@@ -20,21 +20,21 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 17 | 2 | 8 | 0 | 0 | 27 |
-| [Document structure and alternative content](#document-structure-and-alternative-content) | 3 | 8 | 0 | 0 | 0 | 11 |
+| [Document structure and alternative content](#document-structure-and-alternative-content) | 5 | 6 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 16 | 5 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 21 | 3 | 1 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 15 | 9 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 8 | 4 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 23 | 2 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 5 | 13 | 1 | 0 | 0 | 19 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 7 | 11 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 18 | 10 | 3 | 0 | 0 | 31 |
-| [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 2 | 13 | 0 | 0 | 0 | 15 |
+| [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 11 | 4 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 10 | 16 | 2 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 0 | 2 | 6 | 0 | 1 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 0 | 17 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 3 | 10 | 1 | 0 | 0 | 14 |
-| **Total** | 165 | 114 | 27 | 1 | 1 | **308** |
+| **Total** | 178 | 101 | 27 | 1 | 1 | **308** |
 
 ## Package, formats and relationships
 
@@ -96,9 +96,9 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
 | Main story | `w:document`, `w:body`, `w:p` and `w:r` | Yes | Models ordered paragraphs, runs and tables and writes them back to DOCX. |
-| Block and inline custom XML | `w:customXml` and `w:customXmlPr` | Partial | Unwraps content for editing and preserves wrapper metadata. Custom properties and relationship changes have limited coverage. |
+| Block and inline custom XML | `w:customXml` and `w:customXmlPr` | Yes | Unwraps block and inline wrappers for editing, models `w:uri`, `w:element`, placeholder and attribute properties, unknown attributes and nested wrappers, re-wraps edited content in schema order and retains custom-XML package stores and relationships through source-backed export. |
 | Smart tags | `w:smartTag` with child content unwrapped | Yes | Imports nested tags in block and inline content while keeping the surrounding field scope. Regenerated content can omit the tag metadata. |
-| Nested stories | Table cells, text boxes, notes, comments, headers and footers | Partial | Uses nested block parsing in these stories. Object placement and cross-story edits have separate limits. |
+| Nested stories | Table cells, text boxes, notes, comments, headers and footers | Yes | Uses recursive block parsing for tables, text boxes, notes, comments, headers and footers, including nested tables and images, and exports the resulting stories with their local relationships. |
 | Alternative format chunks | `w:altChunk` and local aFChunk parts with a 256-chunk limit | Partial | Resolves local parts and imports editable blocks. Source-backed export can keep an unchanged anchored chunk or write the expanded blocks. |
 | HTML and XHTML chunks | HTML, HTM and XHTML | Partial | Uses the HTML importer in browser and worker contexts. Word-specific CSS and external assets have limited coverage. |
 | Plain-text chunks | Plain text through the format reader | Partial | Creates paragraphs at line breaks. Recognizes UTF-8 and UTF-16 byte-order marks and supported declared charsets; otherwise defaults to UTF-8. Undeclared legacy encodings are not detected. |
@@ -287,8 +287,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Comments | `w:comment`, `w:commentRangeStart`, `w:commentRangeEnd` and `w:commentReference` | Yes | Models anchors and comment bodies, including local relationships. |
 | Comment threads | `w15:paraIdParent`, `w15:done` and commentsExtended.xml | Yes | Imports and exports reply parent links and resolved state, supports nested reply authoring, resolution and deletion commands, and round-trips commentsExtended metadata. |
 | Modern comment metadata | Extended comment parts and related package data | Preserve only | Preserves people.xml, commentsIds.xml and commentsExtensible.xml under relationship and root validation gates. |
-| Rich comment bodies | Formatted text, images, tables and nested blocks | Partial | Imports rich blocks. The composer edits supported flat content and protects complex bodies. |
-| Comments in secondary stories | Comments in notes, headers and footers | Partial | Preserves supported story anchors. Full editing and positioning across stories are unverified. |
+| Rich comment bodies | Formatted text, images, tables and nested blocks | Yes | Imports and exports rich comment paragraphs, hyperlinks, tables, images and nested blocks with comment-part relationships, supports transactional block replacement, and falls back to canonical text only when the compatibility text projection is edited directly. |
+| Comments in secondary stories | Comments in notes, headers and footers | Yes | Extracts and re-emits comment anchors in body, headers, footers, footnotes, endnotes and text boxes, preserving comment bodies and note text through canonical and source-backed round-trip. |
 | Tracked text | `w:ins`, `w:del` and `w:delText` | Yes | Supports tracked insertions and deletions with accept and reject operations. |
 | Paragraph-mark changes | Tracked paragraph breaks and paragraph marks | Partial | Models selected paragraph changes. Complex break replacement and mixed revisions need checks. |
 | Tracked moves | `w:moveFrom`, `w:moveTo` and both start and end range pairs | Partial | Links move pairs and supports revision operations. Nested ranges are preservation-oriented. |
@@ -344,18 +344,18 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | --- | --- | --- | --- |
 | Control structure | `w:sdt`, `w:sdtPr`, `w:sdtContent` and `w:sdtEndPr` | Yes | Models block, inline, row and cell wrappers and preserves nested structure. |
 | Control identity | `w:alias`, `w:tag` and `w:id` | Yes | Stores Word metadata separately from editor identity. |
-| Control run formatting | `w:sdtPr` with `w:rPr` and placeholder styles | Partial | Preserves control properties and applies supported text formatting. Localized placeholder-style behavior is unverified. |
-| Control data bindings | `w:dataBinding`, `w:storeItemID`, `w:xpath` and `w:prefixMappings` retained as XML | Partial | Supports two-way synchronization for local XPath expressions. External stores and complex queries are excluded. |
-| Control restrictions | `w:lock` and `w:temporary` | Partial | Enforces supported control locks and lifecycle rules in the transaction layer. |
-| Control placeholders | `w:placeholder`, `w:docPart` and `w:showingPlcHdr` | Partial | Resolves local glossary text and retains placeholder state. Full widget behavior is limited. |
-| Plain and rich text controls | `w:text`, `w:multiLine` and `w:richText` | Partial | Supports text authoring and metadata. Complete rich-widget behavior is unverified. |
-| Checkboxes | `w14:checkbox`, `w14:checkedState` and `w14:uncheckedState` | Partial | Models checkbox metadata and supported interactions. Font and glyph parity vary. |
-| Lists and combo boxes | `w:dropDownList`, `w:comboBox`, `w:listItem` and `w:lastValue` | Partial | Reads item definitions and supports selected authoring operations. Full interactive behavior is limited. |
+| Control run formatting | `w:sdtPr` with `w:rPr` and placeholder styles | Yes | Preserves `w:sdtPr/w:rPr`, end properties and unknown extension markup through edits, applies normal run formatting to control content and retains placeholder style state. |
+| Control data bindings | `w:dataBinding`, `w:storeItemID`, `w:xpath` and `w:prefixMappings` retained as XML | Yes | Parses canonical and child-form bindings, synchronizes local XPath element and attribute values with custom-XML parts in both directions, supports namespaced prefixes and attribute predicates, and preserves malformed or unsupported bindings verbatim. |
+| Control restrictions | `w:lock` and `w:temporary` | Yes | Enforces `sdtLocked`, `contentLocked` and `sdtContentLocked` in the transaction layer, preserves wrappers and values under rejected edits, removes unlocked temporary wrappers after the first edit and restores them on undo. |
+| Control placeholders | `w:placeholder`, `w:docPart` and `w:showingPlcHdr` | Yes | Retains placeholder doc-part names and showing state through round-trip, resolves local glossary building blocks for descriptive metadata and clears placeholder state when a typed value replaces it. |
+| Plain and rich text controls | `w:text`, `w:multiLine` and `w:richText` | Yes | Models plain-text and multiline controls and rich-text controls, supports text authoring with normal run formatting, preserves properties and round-trips both subtypes. |
+| Checkboxes | `w14:checkbox`, `w14:checkedState` and `w14:uncheckedState` | Yes | Imports and exports checked state, custom checked/unchecked fonts and glyph code points, renders the configured glyph, updates values transactionally with undo and preserves checkbox extension markup. |
+| Lists and combo boxes | `w:dropDownList`, `w:comboBox`, `w:listItem` and `w:lastValue` | Yes | Parses and exports item display/value pairs and selected values, validates and applies list selections, replaces placeholders, allows custom combo-box values and preserves list metadata through round-trip. |
 | Date controls | `w:date`, `w:fullDate`, `w:dateFormat`, `w:lid` and `w:calendar` | Partial | Retains typed date metadata. Calendar-specific interaction and formatting are incomplete. |
 | Picture controls | `w:picture` | Partial | Models picture-control metadata. A complete replacement widget was not established. |
-| Repeating sections | `w15:repeatingSection`, `w15:repeatingSectionItem`, sectionTitle and insertion restrictions | Partial | Retains structure and supports guarded operations. Complex nested repetitions have limits. |
+| Repeating sections | `w15:repeatingSection`, `w15:repeatingSectionItem`, sectionTitle and insertion restrictions | Yes | Retains section and item wrappers, honors insertion/deletion restrictions and locks, inserts, moves and removes table rows with undo, reindexes bound nested controls and synchronizes sequence custom-XML parts. |
 | Building-block controls | `w:docPartObj`, `w:docPartList`, `w:docPartUnique` and gallery metadata | Partial | Recognizes selected TOC gallery wrappers. General AutoText insertion is unavailable. |
-| Custom XML stores | customXml items, item properties and relationships | Partial | Preserves package-local stores and supports selected store updates. |
+| Custom XML stores | customXml items, item properties and relationships | Yes | Preserves package-local custom-XML items, properties and relationships, resolves store item IDs and updates element and attribute values through content-control bindings and repeating-row synchronization. |
 | Glossary documents | word/glossary/document.xml, `w:docPartPr`, `w:docPartBody`, behaviors and GUIDs | Partial | Resolves local placeholder text. No full Quick Parts gallery or document-level building-block authoring was found. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/sdt.rs) · [ooxml-content-controls-execution.md](ooxml-content-controls-execution.md) · [customXmlBinding.ts](../src/ooxml/word/customXmlBinding.ts)

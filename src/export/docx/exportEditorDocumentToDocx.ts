@@ -611,7 +611,9 @@ async function buildDocx(
         numberingContext,
         buildState,
         (blocks): DocContext =>
-          buildPartContext(blocks, numberingContext, buildState, document),
+          annotateContext(
+            buildPartContext(blocks, numberingContext, buildState, document),
+          ),
         document.styles,
         footnoteIdMap,
       )
@@ -626,7 +628,9 @@ async function buildDocx(
         numberingContext,
         buildState,
         (blocks): DocContext =>
-          buildPartContext(blocks, numberingContext, buildState, document),
+          annotateContext(
+            buildPartContext(blocks, numberingContext, buildState, document),
+          ),
         document.styles,
         endnoteIdMap,
       )

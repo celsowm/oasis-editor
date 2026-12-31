@@ -646,8 +646,17 @@ export async function importDocxToEditorDocument(
 
   // Comments: pair the `__importedComment` range markers (start/end anchors)
   // with the comment bodies in `word/comments.xml` (+ resolved flags in
-  // `word/commentsExtended.xml`) into a document-level registry.
-  const commentRanges = extractCommentRangesFromSections(sections);
+  // `word/commentsExtended.xml`) into a document-level registry. Anchors may
+  // live in body, headers/footers, notes or text boxes.
+  const noteStories: Array<EditorBlockNode[] | undefined> = [
+    ...Object.values(editorFootnotes?.items ?? {}).map((note) => note.blocks),
+    editorFootnotes?.separator,
+    editorFootnotes?.continuationSeparator,
+    ...Object.values(editorEndnotes?.items ?? {}).map((note) => note.blocks),
+    editorEndnotes?.separator,
+    editorEndnotes?.continuationSeparator,
+  ];
+  const commentRanges = extractCommentRangesFromSections(sections, noteStories);
   const commentsXml =
     (await zip.file("word/comments.xml")?.async("string")) ?? null;
   const commentsExtendedXml =

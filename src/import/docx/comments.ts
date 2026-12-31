@@ -64,6 +64,13 @@ function collectFromBlock(
     if (kept.length !== block.runs.length) {
       block.runs = kept.length > 0 ? kept : [createEditorRun("")];
     }
+    for (const run of block.runs) {
+      if (run.kind === "textBox") {
+        for (const child of run.textBox.blocks) {
+          collectFromBlock(child, out, seqRef);
+        }
+      }
+    }
     return;
   }
   for (const row of block.rows) {
@@ -82,6 +89,7 @@ function collectFromBlock(
  */
 export function extractCommentRangesFromSections(
   sections: EditorSection[],
+  extraStories: readonly (EditorBlockNode[] | undefined)[] = [],
 ): Map<string, CommentRange> {
   const boundaries: CollectedBoundary[] = [];
   const seqRef = { value: 0 };
@@ -100,6 +108,7 @@ export function extractCommentRangesFromSections(
     visit(section.firstPageFooter);
     visit(section.evenPageFooter);
   }
+  for (const story of extraStories) visit(story);
 
   const ranges = new Map<string, CommentRange>();
   for (const { marker, anchor } of boundaries) {
