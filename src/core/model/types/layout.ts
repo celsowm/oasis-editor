@@ -194,6 +194,12 @@ export interface EditorLayoutPage {
   maxHeight: number;
   blocks: EditorLayoutBlock[];
   pageSettings: EditorPageSettings;
+  /** Logical page axes for a rotated main story. Headers and footers use pageSettings. */
+  bodyFlow?: {
+    mode: "rotate-cw" | "rotate-ccw";
+    pageSettings: EditorPageSettings;
+    top: number;
+  };
   headerBlocks?: EditorLayoutBlock[];
   footerBlocks?: EditorLayoutBlock[];
   footnoteBlocks?: EditorLayoutBlock[];

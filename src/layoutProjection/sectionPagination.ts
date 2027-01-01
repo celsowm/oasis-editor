@@ -1,3 +1,4 @@
+import { sectionBodyMode, sectionBodySettings } from "./sectionBodyFlow.js";
 import { applySectionLineGrid } from "./sectionLineGrid.js";
 import type {
   EditorBlockNode,
@@ -280,7 +281,11 @@ function followedByContinuousSection(
   sections: SectionPaginationContext["sections"],
   index: number,
 ): boolean {
-  return sections[index + 1]?.breakType === "continuous";
+  const next = sections[index + 1];
+  return (
+    next?.breakType === "continuous" &&
+    sectionBodyMode(sections[index]!) === sectionBodyMode(next)
+  );
 }
 
 function calculateTotalPages(
@@ -308,9 +313,18 @@ function calculateTotalPages(
       headerBlocks,
       footerBlocks,
     );
-    const pageHeight = context.maxPageHeightOverride ?? metrics.contentHeight;
+    const bodySettings = sectionBodySettings(section, metrics);
+    const pageHeight =
+      context.maxPageHeightOverride ??
+      (bodySettings === section.pageSettings
+        ? metrics.contentHeight
+        : getPageContentWidth(section.pageSettings));
     const startIndex = resolveSectionStartPageIndex(
-      section.breakType,
+      section.breakType === "continuous" &&
+        sectionIndex > 0 &&
+        !followedByContinuousSection(context.sections, sectionIndex - 1)
+        ? "nextPage"
+        : section.breakType,
       currentTotal,
     );
     if (startIndex > currentTotal) currentTotal = startIndex;
@@ -321,10 +335,16 @@ function calculateTotalPages(
         section,
         context.projectionContext?.adjustLineHeightInTable,
       ),
-      pageSettings: section.pageSettings,
+      pageSettings: bodySettings,
       maxPageHeight: pageHeight,
-      measuredHeights: context.measuredHeights,
-      measuredParagraphLayouts: context.measuredParagraphLayouts,
+      measuredHeights:
+        bodySettings === section.pageSettings
+          ? context.measuredHeights
+          : undefined,
+      measuredParagraphLayouts:
+        bodySettings === section.pageSettings
+          ? context.measuredParagraphLayouts
+          : undefined,
       pageOffset: isContinuous ? currentTotal - 1 : currentTotal,
       existingPages: isContinuous ? [activePages[activePages.length - 1]] : [],
       balanceTrailingColumns: followedByContinuousSection(
@@ -376,11 +396,20 @@ function projectAllPages(
       sectionHeaderBlocks,
       sectionFooterBlocks,
     );
+    const bodySettings = sectionBodySettings(section, sectionMetrics);
+    const mode = sectionBodyMode(section);
     const pageHeight =
-      context.maxPageHeightOverride ?? sectionMetrics.contentHeight;
+      context.maxPageHeightOverride ??
+      (mode
+        ? getPageContentWidth(section.pageSettings)
+        : sectionMetrics.contentHeight);
     const nextFree = allPages.length;
     const startIndex = resolveSectionStartPageIndex(
-      section.breakType,
+      section.breakType === "continuous" &&
+        sectionIndex > 0 &&
+        !followedByContinuousSection(context.sections, sectionIndex - 1)
+        ? "nextPage"
+        : section.breakType,
       nextFree,
     );
     if (startIndex > nextFree) {
@@ -416,10 +445,16 @@ function projectAllPages(
         section,
         context.projectionContext?.adjustLineHeightInTable,
       ),
-      pageSettings: section.pageSettings,
+      pageSettings: bodySettings,
       maxPageHeight: pageHeight,
-      measuredHeights: context.measuredHeights,
-      measuredParagraphLayouts: context.measuredParagraphLayouts,
+      measuredHeights:
+        bodySettings === section.pageSettings
+          ? context.measuredHeights
+          : undefined,
+      measuredParagraphLayouts:
+        bodySettings === section.pageSettings
+          ? context.measuredParagraphLayouts
+          : undefined,
       styles: context.documentStyles,
       pageOffset: sectionPageOffset,
       totalPages,
@@ -447,6 +482,7 @@ function projectAllPages(
     for (const page of sectionPages) {
       page.sectionIndex = sharedSectionIndex ?? sectionIndex;
       const pageIndexInSection = page.index - sectionPageOffset;
+      if (mode) page.pageSettings = section.pageSettings;
       const pageContentWidth = getPageContentWidth(page.pageSettings);
       const headerBlocks =
         projectHeaderFooterVariant(
@@ -488,13 +524,24 @@ function projectAllPages(
       page.footerTop = pageMetrics.footerTop;
       page.maxHeight = Math.max(
         24,
-        (context.maxPageHeightOverride ?? pageMetrics.contentHeight) -
+        (mode
+          ? pageHeight
+          : (context.maxPageHeightOverride ?? pageMetrics.contentHeight)) -
           reservedHeight,
       );
+      if (mode) page.bodyTop = bodySettings.margins.top;
       alignPageBody(
         page,
         context.sections[page.sectionIndex ?? sectionIndex]?.verticalAlignment,
       );
+      if (mode) {
+        page.bodyFlow = {
+          mode,
+          pageSettings: bodySettings,
+          top: page.bodyTop!,
+        };
+        page.bodyTop = pageMetrics.bodyTop;
+      }
       allPages.push(page);
     }
   }

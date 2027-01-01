@@ -180,6 +180,9 @@ export interface EditorLineNumbering {
 export type EditorSectionBreakType =
   "nextPage" | "continuous" | "evenPage" | "oddPage" | "nextColumn";
 
+export type EditorSectionTextDirection =
+  "lrTb" | "tbRl" | "btLr" | "lrTbV" | "tbRlV" | "tbLrV";
+
 /** Previous semantic section properties stored by `w:sectPrChange`. */
 export interface EditorSectionPropertiesSnapshot {
   pageSettings: EditorPageSettings;
@@ -190,6 +193,8 @@ export interface EditorSectionPropertiesSnapshot {
   noEndnote?: boolean;
   footnoteColumns?: number;
   verticalAlignment?: EditorSectionVerticalAlign;
+  /** Direction of the main story in w:sectPr. */
+  textDirection?: EditorSectionTextDirection;
   bidi?: boolean;
   /** Previous `w:type`: how that section began. */
   breakType?: EditorSectionBreakType;
@@ -238,6 +243,8 @@ export interface EditorSection {
   lineGrid?: { pitch: number; type?: string | null; charSpace?: number };
   /** `w:vAlign` — vertical justification of page contents. Round-trip only. */
   verticalAlignment?: EditorSectionVerticalAlign;
+  /** Direction of the main story in w:sectPr. */
+  textDirection?: EditorSectionTextDirection;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
   bidi?: boolean;
   /** Previous section-property snapshot from `w:sectPrChange`. */

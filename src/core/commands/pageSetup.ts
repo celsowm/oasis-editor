@@ -14,6 +14,7 @@ import type {
   EditorColumnsSettings,
   EditorDocument,
   EditorSectionVerticalAlign,
+  EditorSectionTextDirection,
   EditorState,
 } from "@/core/model.js";
 import { getDocumentSections } from "@/core/model.js";
@@ -283,6 +284,25 @@ export function setSectionVerticalAlign(
       ? undefined
       : align;
   return updateSectionSettings(state, sectionIndex, { verticalAlignment });
+}
+
+export function getSectionTextDirection(
+  state: EditorState,
+): EditorSectionTextDirection | undefined {
+  const index = resolveActiveSectionIndex(state);
+  return getDocumentSections(state.document)[index]?.textDirection;
+}
+
+export function setSectionTextDirection(
+  state: EditorState,
+  direction: EditorSectionTextDirection | null,
+): EditorState {
+  const index = resolveActiveSectionIndex(state);
+  if (index < 0 || getSectionTextDirection(state) === (direction ?? undefined))
+    return state;
+  return updateSectionSettings(state, index, {
+    textDirection: direction ?? undefined,
+  });
 }
 
 /** Read the active section's right-to-left layout flag (`w:bidi`). */

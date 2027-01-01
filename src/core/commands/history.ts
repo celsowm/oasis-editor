@@ -288,6 +288,7 @@ function transformSectionRevision(
       pageBorder: previous.pageBorder,
       pageNumbering: previous.pageNumbering,
       verticalAlignment: previous.verticalAlignment,
+      textDirection: previous.textDirection,
       bidi: previous.bidi,
       propertyRevision: undefined,
     };

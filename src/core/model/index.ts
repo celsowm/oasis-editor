@@ -205,6 +205,7 @@ export type {
   EditorLineNumbering,
   EditorPageNumbering,
   EditorSectionVerticalAlign,
+  EditorSectionTextDirection,
   EditorFontInfo,
   EditorFootnoteSettings,
   EditorNotePosition,
