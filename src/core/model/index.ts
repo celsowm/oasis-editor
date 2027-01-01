@@ -23,6 +23,7 @@ export type {
   EditorNumberSpacing,
   EditorNumberForm,
   EditorTextLanguage,
+  EditorEastAsianLayout,
   EditorRubyAlign,
   EditorRubyData,
   EditorBorderStyle,

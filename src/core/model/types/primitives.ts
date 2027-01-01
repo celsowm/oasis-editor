@@ -127,6 +127,8 @@ export interface EditorTextStyle {
   /** `w:shd` pattern foreground/val when the fill is not a plain clear fill. */
   shadingPattern?: EditorShadingPattern | null;
   language?: EditorTextLanguage | null;
+  /** `w:eastAsianLayout`: East Asian combined text (two-line / horizontal-in-vertical). */
+  eastAsianLayout?: EditorEastAsianLayout | null;
   link?: string | null;
   /** `w:hyperlink/@w:tooltip`: screen tip shown for the hyperlink. */
   linkTooltip?: string | null;
@@ -172,6 +174,18 @@ export interface EditorTextLanguage {
   value?: string | null;
   eastAsia?: string | null;
   bidi?: string | null;
+}
+
+/** `w:eastAsianLayout`: East Asian combined text (two-line / horizontal-in-vertical). */
+export interface EditorEastAsianLayout {
+  /** `w:eastAsianLayout/@w:combine`: combine glyphs into two lines. */
+  combine?: boolean;
+  /** `w:eastAsianLayout/@w:combineBrackets`: brackets used around combined text. */
+  combineBrackets?: string | null;
+  /** `w:eastAsianLayout/@w:vert`: vertical text orientation. */
+  vert?: boolean;
+  /** `w:eastAsianLayout/@w:vertCompress`: compress vertically combined text. */
+  vertCompress?: boolean;
 }
 
 /** `w:shd` pattern foreground over a background fill. */

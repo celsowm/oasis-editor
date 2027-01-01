@@ -435,6 +435,7 @@ export function normalizeImportedRunStyle(
       defaultEffective.shadingPattern,
     ),
     language: dd(effective.language, defaultEffective.language),
+    eastAsianLayout: style.eastAsianLayout,
     link: dd(effective.link, defaultEffective.link),
     linkTooltip: style.linkTooltip ?? effective.linkTooltip,
     linkHistory: style.linkHistory ?? effective.linkHistory,
@@ -883,6 +884,45 @@ export function parseRunStyle(
     if (bidi) parsedLanguage.bidi = bidi;
     if (Object.keys(parsedLanguage).length > 0) {
       styles.language = parsedLanguage;
+    }
+  }
+
+  // `w:eastAsianLayout`: East Asian combined text (two-line / horizontal-in-vertical).
+  const eastAsianLayout = getFirstChildByTagNameNS(
+    runProperties,
+    WORD_NS,
+    "eastAsianLayout",
+  );
+  if (eastAsianLayout) {
+    const combine = getAttributeValue(eastAsianLayout, "combine");
+    const combineBrackets = getAttributeValue(
+      eastAsianLayout,
+      "combineBrackets",
+    );
+    const vert = getAttributeValue(eastAsianLayout, "vert");
+    const vertCompress = getAttributeValue(eastAsianLayout, "vertCompress");
+    const parsedEastAsianLayout: NonNullable<
+      EditorTextStyle["eastAsianLayout"]
+    > = {};
+    if (combine !== null && combine !== undefined) {
+      parsedEastAsianLayout.combine = isWordTrue(combine);
+    }
+    if (combineBrackets !== null && combineBrackets !== undefined) {
+      parsedEastAsianLayout.combineBrackets = combineBrackets;
+    }
+    if (vert !== null && vert !== undefined) {
+      parsedEastAsianLayout.vert = isWordTrue(vert);
+    }
+    if (vertCompress !== null && vertCompress !== undefined) {
+      parsedEastAsianLayout.vertCompress = isWordTrue(vertCompress);
+    }
+    if (
+      parsedEastAsianLayout.combine !== undefined ||
+      parsedEastAsianLayout.combineBrackets !== undefined ||
+      parsedEastAsianLayout.vert !== undefined ||
+      parsedEastAsianLayout.vertCompress !== undefined
+    ) {
+      styles.eastAsianLayout = parsedEastAsianLayout;
     }
   }
 

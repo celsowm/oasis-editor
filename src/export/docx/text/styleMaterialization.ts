@@ -134,6 +134,7 @@ export function materializeRunStyle(
     shading: effective.shading,
     shadingPattern: effective.shadingPattern,
     language: effective.language,
+    eastAsianLayout: effective.eastAsianLayout,
     propertyRevision: run.styles?.propertyRevision,
   };
 

@@ -518,6 +518,26 @@ export function serializeRunProperties(styles?: EditorTextStyle): string {
     }
   }
 
+  if (styles.eastAsianLayout) {
+    const eal = styles.eastAsianLayout;
+    const attrs: string[] = [];
+    if (eal.combine !== undefined) {
+      attrs.push(`w:combine="${Number(eal.combine)}"`);
+    }
+    if (eal.combineBrackets !== undefined && eal.combineBrackets !== null) {
+      attrs.push(`w:combineBrackets="${escapeXml(eal.combineBrackets)}"`);
+    }
+    if (eal.vert !== undefined) {
+      attrs.push(`w:vert="${Number(eal.vert)}"`);
+    }
+    if (eal.vertCompress !== undefined) {
+      attrs.push(`w:vertCompress="${Number(eal.vertCompress)}"`);
+    }
+    if (attrs.length > 0) {
+      parts.push(`<w:eastAsianLayout ${attrs.join(" ")}/>`);
+    }
+  }
+
   if (styles.propertyRevision) {
     parts.push(serializeRunPropertyRevision(styles.propertyRevision));
   }

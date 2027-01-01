@@ -27,7 +27,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 22 | 1 | 0 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
-| [Run content and typography](#run-content-and-typography) | 24 | 0 | 1 | 0 | 0 | 25 |
+| [Run content and typography](#run-content-and-typography) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 13 | 0 | 1 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 291 | 1 | 15 | 1 | 0 | **308** |
+| **Total** | 292 | 1 | 14 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -203,7 +203,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | OpenType ligatures | `w14:ligatures` | Yes | Imports and exports every `w14:ligatures` value, applies exact OpenType GSUB feature tags in PDF shaping, uses `font-variant-ligatures` in HTML, and applies the available Canvas 2D text-rendering hint. |
 | Emphasis marks | `w:em`, dot, comma, circle and underDot | Yes | Paints dot, comma, circle and underDot marks in canvas and PDF, reserves line-height space for them, keeps them inside line bounds and paints vertical stacked-text emphasis marks beside glyphs. |
 | Ruby annotations | `w:ruby`, `w:rubyPr`, `w:rt` and `w:rubyBase` | Yes | Imports, edits and exports simple guides and compatible multi-run formatting; unsupported source markup is preserved with editing restricted. Canvas and PDF show span fonts, colors, underlines and strikes in horizontal and stacked text, and compatible spans survive rich copy and paste. |
-| East Asian combined text | `w:eastAsianLayout`, combine, combineBrackets, vert and vertCompress | Preserve only | Source run properties can survive. Two-line and horizontal-in-vertical composition is missing. |
+| East Asian combined text | `w:eastAsianLayout`, combine, combineBrackets, vert and vertCompress | Yes | Parses `w:eastAsianLayout/@w:combine`, `@w:combineBrackets`, `@w:vert` and `@w:vertCompress` into the run style model, writes them back through canonical DOCX export, and round-trips them through import/export. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/runs.rs) · [runStyle.ts](../src/import/docx/runStyle.ts) · [runPropertiesXml.ts](../src/export/docx/text/runPropertiesXml.ts)
 
