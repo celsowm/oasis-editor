@@ -200,6 +200,8 @@ export interface EditorSectionPropertiesSnapshot {
   bidi?: boolean;
   /** Previous `w:type`: how that section began. */
   breakType?: EditorSectionBreakType;
+  /** `w:paperSrc/@w:val`: printer tray (paper source) for the section. */
+  paperTray?: string;
 }
 
 export interface EditorSection {
@@ -249,6 +251,11 @@ export interface EditorSection {
   textDirection?: EditorSectionTextDirection;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
   bidi?: boolean;
+  /**
+   * `w:paperSrc/@w:val`: the printer tray (paper source) the section should
+   * print from. Round-trip only — no print-tray workflow is provided.
+   */
+  paperTray?: string;
   /** Previous section-property snapshot from `w:sectPrChange`. */
   propertyRevision?: EditorPropertyRevision<EditorSectionPropertiesSnapshot>;
 }

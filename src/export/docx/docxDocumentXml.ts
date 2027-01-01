@@ -46,6 +46,7 @@ function sectionFromSnapshot(
       : {}),
     ...(snapshot.bidi !== undefined ? { bidi: snapshot.bidi } : {}),
     ...(snapshot.breakType ? { breakType: snapshot.breakType } : {}),
+    ...(snapshot.paperTray ? { paperTray: snapshot.paperTray } : {}),
   };
 }
 
@@ -166,6 +167,9 @@ function serializeSectionPropertiesWithReferences(
     ? `<w:textDirection w:val="${section.textDirection}"/>`
     : "";
   const bidiXml = section.bidi ? "<w:bidi/>" : "";
+  const paperTrayXml = section.paperTray
+    ? `<w:paperSrc w:val="${escapeXml(section.paperTray)}"/>`
+    : "";
 
   const border = section.pageBorder;
   const borderXml = border
@@ -198,7 +202,7 @@ function serializeSectionPropertiesWithReferences(
       )}</w:sectPrChange>`
     : "";
 
-  return `<w:sectPr>${referencesXml}${footnotePrXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${noEndnoteXml}${directionXml}${bidiXml}${borderXml}${docGridXml}${footnoteColumnsXml}${propertyRevisionXml}</w:sectPr>`;
+  return `<w:sectPr>${referencesXml}${footnotePrXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${noEndnoteXml}${directionXml}${bidiXml}${paperTrayXml}${borderXml}${docGridXml}${footnoteColumnsXml}${propertyRevisionXml}</w:sectPr>`;
 }
 
 export function buildDocumentXml(

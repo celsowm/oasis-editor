@@ -61,6 +61,11 @@ export interface SectionProperties {
   textDirection?: EditorSectionTextDirection;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
   bidi?: boolean;
+  /**
+   * `w:paperSrc/@w:val` — printer tray (paper source) for the section.
+   * ST_PaperSource; arbitrary tray names and decimal values are preserved.
+   */
+  paperTray?: string;
   propertyRevision?: EditorPropertyRevision<EditorSectionPropertiesSnapshot>;
 }
 
@@ -111,6 +116,7 @@ function sectionPropertiesSnapshot(
       ? { textDirection: properties.textDirection }
       : {}),
     ...(properties.bidi !== undefined ? { bidi: properties.bidi } : {}),
+    ...(properties.paperTray ? { paperTray: properties.paperTray } : {}),
     ...(properties.breakType ? { breakType: properties.breakType } : {}),
   };
 }
@@ -400,6 +406,13 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
   // w:bidi — right-to-left section layout (on/off element).
   const bidi = parseOnOffProperty(sectPr, "bidi");
 
+  // w:paperSrc/@w:val — printer tray (paper source) for the section.
+  const paperTray =
+    getAttributeValue(
+      getFirstChildByTagNameNS(sectPr, WORD_NS, "paperSrc"),
+      "val",
+    ) ?? undefined;
+
   const propertyChange = getFirstChildByTagNameNS(
     sectPr,
     WORD_NS,
@@ -456,6 +469,7 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     verticalAlignment,
     textDirection,
     bidi,
+    ...(paperTray ? { paperTray } : {}),
     propertyRevision,
   };
 }

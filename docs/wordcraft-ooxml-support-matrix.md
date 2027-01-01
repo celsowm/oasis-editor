@@ -25,7 +25,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 21 | 0 | 6 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 1 | 1 | 0 | 0 | 23 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 22 | 1 | 0 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 24 | 0 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 13 | 0 | 1 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 287 | 1 | 19 | 1 | 0 | **308** |
+| **Total** | 288 | 1 | 18 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -124,7 +124,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Page margins and gutter | `w:pgMar`, header and footer distances, gutter | Yes | Maps page geometry into the layout and preserves dimensions on save. |
 | Mirrored margins | `w:mirrorMargins` | Yes | Applies alternating page margins and retains the setting. |
 | Top gutter | `w:gutterAtTop` | Yes | Moves the binding allowance to the top of each page, including mirrored pages. Export retains the original section margins and the setting. |
-| Paper source | `w:paperSrc` | Preserve only | The section overlay can retain printer tray selection. No print-tray workflow was found. |
+| Paper source | `w:paperSrc` | Yes | Imports `w:paperSrc/@w:val` as the section's paper tray, writes it back through canonical export, and retains the original setting through source-backed export. No print-tray workflow is provided. |
 | Page borders | `w:pgBorders` and edge properties | Yes | Imports, exports, and renders per-edge page borders with style, width, color, spacing, display modes, page/text offsets, front/back layering, double lines, and preserved artistic border source values. |
 | Vertical page alignment | `w:vAlign` with top, center, bottom and both | Yes | Reads and writes all four values and adjusts body placement in section pagination. |
 | Section text direction | `w:textDirection` in `w:sectPr` | Partial | Page Setup and `setSectionTextDirection` control horizontal, top-to-bottom (`tbRl`) and bottom-to-top (`btLr`) body flow. DOCX, pagination, canvas, selection and PDF share the rotated body geometry. Headers and footers remain horizontal. `tbRlV` uses the clockwise layout. `tbLrV` round-trips without left-to-right vertical stacking. Drawings rotate with the body. |

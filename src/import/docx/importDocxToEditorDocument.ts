@@ -130,7 +130,8 @@ export async function importDocxToEditorDocument(
   // Bibliography sources: Word's source store lives in a `b:Sources` custom
   // XML package part (`customXml/item1.xml`) discovered from the main part's
   // relationships. Parse it into the document-level registry.
-  const sourcesXml = (await zip.file("customXml/item1.xml")?.async("string")) ?? null;
+  const sourcesXml =
+    (await zip.file("customXml/item1.xml")?.async("string")) ?? null;
   const editorBibliographySources = parseBibliographySources(sourcesXml);
   const fontTableXml =
     (await zip.file("word/fontTable.xml")?.async("string")) ?? null;
@@ -609,6 +610,7 @@ export async function importDocxToEditorDocument(
         : undefined;
     const verticalAlignment = props.verticalAlignment;
     const bidi = props.bidi;
+    const paperTray = props.paperTray;
     const propertyRevision = props.propertyRevision
       ? {
           ...props.propertyRevision,
@@ -647,6 +649,7 @@ export async function importDocxToEditorDocument(
       ...(verticalAlignment ? { verticalAlignment } : {}),
       ...(props.textDirection ? { textDirection: props.textDirection } : {}),
       ...(bidi ? { bidi } : {}),
+      ...(paperTray ? { paperTray } : {}),
       ...(propertyRevision ? { propertyRevision } : {}),
     });
   }
@@ -802,6 +805,7 @@ export async function importDocxToEditorDocument(
         section.verticalAlignment !== undefined ||
         section.textDirection !== undefined ||
         section.bidi !== undefined ||
+        section.paperTray !== undefined ||
         section.pageBorder !== undefined,
     );
 
