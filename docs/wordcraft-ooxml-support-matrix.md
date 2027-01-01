@@ -35,10 +35,10 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Links, fields and references](#links-fields-and-references) | 29 | 0 | 2 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 27 | 0 | 1 | 0 | 0 | 28 |
-| [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
+| [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 5 | 0 | 4 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 298 | 1 | 8 | 1 | 0 | **308** |
+| **Total** | 299 | 1 | 7 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -404,7 +404,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
 | VML pictures | `w:pict`, `v:shape` and `v:imagedata` | Yes | Imports legacy VML pictures with dimensions, crop, alt text, rotation and anchored positioning/wrap/stacking; canonical export converts them to editable DrawingML pictures and relationships. |
-| VML shapes | `v:rect`, `v:oval`, `v:roundrect`, `v:fill` and `v:stroke` | Preserve only | Source-backed export can retain eligible legacy shapes. Native DrawingML shape support is separate. |
+| VML shapes | `v:rect`, `v:oval`, `v:roundrect`, `v:fill` and `v:stroke` | Yes | Imports simple legacy VML rectangle, oval and rounded-rectangle shapes with solid fills, outlines, position and rotation as editable shapes, and canonical export writes native DrawingML shapes with fills and strokes. Gradient fills, hidden or flipped transforms and shapes with embedded content remain opaque and source-backed export can retain them. |
 | VML text boxes | `v:textbox`, `w:txbxContent` and frame properties | Yes | Imports independent VML text boxes as editable text-box runs with nested blocks, geometry, anchored positioning, fill/stroke, rotation, insets and auto-fit, and canonical export converts them to DrawingML shapes while preserving text-box fallback pairs. |
 | VML freeforms and groups | `v:group`, `v:path`, formulas and shape types | Preserve only | Source-backed export can preserve opaque VML. No complete path or group engine was found. |
 | VML horizontal rules | `o:hr`, `o:hralign` and `o:hrpct` | Yes | Imports inline VML rules with width percentage, own width, alignment, colour, opacity and stroke, lays them across the paragraph line in canvas and PDF, and writes the same VML markup back through canonical and source-backed export. Positioned, hidden, rotated or flipped rules remain opaque shapes. |

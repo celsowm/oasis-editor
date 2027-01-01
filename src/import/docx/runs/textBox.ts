@@ -994,6 +994,8 @@ export async function parseVmlTextBox(
       if (stroke.color) shapeStyle.borderColor = stroke.color;
       if (stroke.widthPt !== undefined)
         shapeStyle.borderWidthPt = stroke.widthPt;
+      if (stroke.dash && stroke.dash !== "solid")
+        shapeStyle.borderDash = stroke.dash;
     }
     const preset = shape.getAttribute("type")?.includes("_t202")
       ? "rect"

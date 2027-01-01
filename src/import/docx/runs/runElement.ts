@@ -7,6 +7,7 @@ import type { DocxImportTheme } from "../theme.js";
 import { WORD_NS, getAttributeValue } from "../xmlHelpers.js";
 import { parseDrawingImage } from "./drawingImage.js";
 import { parseVmlHorizontalRule } from "./vmlHorizontalRule.js";
+import { parseVmlShape } from "./vmlShape.js";
 import { parseVmlImage } from "./vmlImage.js";
 import { loadEmbeddedImage } from "./relationships.js";
 import { resolveOpcRelationshipTarget } from "@/ooxml/opc/packageXml.js";
@@ -170,6 +171,12 @@ export async function parseRunElement(
             if (vmlRule) {
               pushText("\uFFFC");
               horizontalRule = vmlRule;
+            } else {
+              const vmlShape = parseVmlShape(element);
+              if (vmlShape) {
+                pushText("\uFFFC");
+                textBox = vmlShape;
+              }
             }
           }
         }

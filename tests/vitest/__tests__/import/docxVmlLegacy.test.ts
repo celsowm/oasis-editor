@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
-import { getDocumentParagraphs, getRunImage, getRunTextBox } from "@/core/model.js";
+import {
+  getDocumentParagraphs,
+  getRunImage,
+  getRunTextBox,
+} from "@/core/model.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -12,7 +16,10 @@ const O = "urn:schemas-microsoft-com:office:office";
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-async function buildDocx(body: string, withImage = false): Promise<ArrayBuffer> {
+async function buildDocx(
+  body: string,
+  withImage = false,
+): Promise<ArrayBuffer> {
   const zip = new JSZip();
   zip.file(
     "word/document.xml",
@@ -31,7 +38,11 @@ async function buildDocx(body: string, withImage = false): Promise<ArrayBuffer> 
 
 async function documentXml(buffer: ArrayBuffer): Promise<string> {
   return (
-    (await (await JSZip.loadAsync(buffer)).file("word/document.xml")!.async("string")) ?? ""
+    (await (
+      await JSZip.loadAsync(buffer)
+    )
+      .file("word/document.xml")!
+      .async("string")) ?? ""
   );
 }
 
@@ -42,7 +53,9 @@ describe("legacy VML import and canonical DrawingML conversion", () => {
       true,
     );
     const document = await importDocxToEditorDocument(docx);
-    const imageRun = getDocumentParagraphs(document)[0]!.runs.find((run) => getRunImage(run))!;
+    const imageRun = getDocumentParagraphs(document)[0]!.runs.find((run) =>
+      getRunImage(run),
+    )!;
     const image = getRunImage(imageRun)!;
     expect(image).toMatchObject({
       width: 96,
@@ -82,7 +95,9 @@ describe("legacy VML import and canonical DrawingML conversion", () => {
       `<w:p><w:r><w:pict><v:shape id="LegacyBox" alt="legacy box" style="position:absolute;margin-left:12pt;margin-top:6pt;width:120pt;height:60pt;z-index:2;mso-position-horizontal-relative:margin;mso-position-vertical-relative:page" fillcolor="#ffeeaa" strokecolor="#112233" strokeweight="1.5pt"><v:textbox inset="2mm,3mm,4mm,5mm" style="mso-fit-shape-to-text:t"><w:txbxContent><w:p><w:r><w:t>Legacy inside</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>`,
     );
     const document = await importDocxToEditorDocument(docx);
-    const boxRun = getDocumentParagraphs(document)[0]!.runs.find((run) => getRunTextBox(run))!;
+    const boxRun = getDocumentParagraphs(document)[0]!.runs.find((run) =>
+      getRunTextBox(run),
+    )!;
     const box = getRunTextBox(boxRun)!;
     expect(box.width).toBe(160);
     expect(box.height).toBe(80);
@@ -118,8 +133,100 @@ describe("legacy VML import and canonical DrawingML conversion", () => {
     const reopenedBox = getRunTextBox(reopenedRun)!;
     expect(
       reopenedBox.blocks.flatMap((block) =>
-        block.type === "paragraph" ? block.runs.map((run) => run.text).join("") : "",
+        block.type === "paragraph"
+          ? block.runs.map((run) => run.text).join("")
+          : "",
       ),
     ).toContain("Legacy inside");
+  });
+
+  it("imports legacy VML rect shapes and converts them to editable DrawingML", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:rect id="Rect1" alt="legacy rect" style="position:absolute;margin-left:9pt;margin-top:4.5pt;width:120pt;height:60pt" fillcolor="#ffeeaa" strokecolor="#112233" strokeweight="1.5pt"/></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const boxRun = getDocumentParagraphs(document)[0]!.runs.find((run) =>
+      getRunTextBox(run),
+    )!;
+    const box = getRunTextBox(boxRun)!;
+    expect(box).toMatchObject({
+      width: 160,
+      height: 80,
+      name: "Rect1",
+      alt: "legacy rect",
+      blocks: [],
+      shape: {
+        preset: "rect",
+        fill: "#ffeeaa",
+        borderColor: "#112233",
+        borderWidthPt: 1.5,
+      },
+    });
+    expect(box.floating).toMatchObject({
+      type: "floating",
+      positionH: { relativeFrom: "column", offset: 114300 },
+      positionV: { relativeFrom: "paragraph", offset: 57150 },
+    });
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const xml = await documentXml(exported);
+    expect(xml).toContain("<wps:wsp>");
+    expect(xml).toContain('<a:prstGeom prst="rect">');
+    expect(xml).toContain('<a:srgbClr val="ffeeaa"/>');
+    expect(xml).toContain('<a:srgbClr val="112233"/>');
+    expect(xml).not.toContain("<w:pict");
+    const reopened = await importDocxToEditorDocument(exported);
+    const reopenedBox = getRunTextBox(
+      getDocumentParagraphs(reopened)[0]!.runs.find((run) =>
+        getRunTextBox(run),
+      )!,
+    )!;
+    expect(reopenedBox.shape).toMatchObject({
+      preset: "rect",
+      fill: "#FFEEAA",
+      borderColor: "#112233",
+      borderWidthPt: 1.5,
+    });
+  });
+
+  it("imports legacy VML oval and roundrect fills and strokes", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:oval style="width:72pt;height:36pt"><v:fill color="#ff0000"/><v:stroke color="#00ff00" weight="2pt" dashstyle="dash"/></v:oval></w:pict></w:r></w:p>` +
+        `<w:p><w:r><w:pict><v:roundrect style="width:48pt;height:24pt"><v:fill color="#00ff00"/></v:roundrect></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const paragraphs = getDocumentParagraphs(document);
+    const oval = getRunTextBox(
+      paragraphs[0]!.runs.find((run) => getRunTextBox(run))!,
+    )!;
+    expect(oval.shape).toEqual({
+      preset: "ellipse",
+      fill: "#ff0000",
+      borderColor: "#00ff00",
+      borderWidthPt: 2,
+      borderDash: "dash",
+    });
+    const roundRect = getRunTextBox(
+      paragraphs[1]!.runs.find((run) => getRunTextBox(run))!,
+    )!;
+    expect(roundRect.shape).toEqual({
+      preset: "roundRect",
+      fill: "#00ff00",
+    });
+
+    const xml = await documentXml(await exportEditorDocumentToDocx(document));
+    expect(xml).toContain('<a:prstGeom prst="ellipse">');
+    expect(xml).toContain('<a:prstGeom prst="roundRect">');
+    expect(xml).toContain('<a:prstDash val="dash"/>');
+  });
+
+  it("keeps unsupported VML shape fills opaque", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:rect style="width:100pt;height:50pt"><v:fill type="gradient" color="#ffffff" color2="#000000"/></v:rect></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const runs = getDocumentParagraphs(document)[0]!.runs;
+    expect(runs.some((run) => getRunTextBox(run))).toBe(false);
+    expect(runs.some((run) => run.kind === "opaque")).toBe(true);
   });
 });

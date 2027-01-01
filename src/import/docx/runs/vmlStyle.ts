@@ -1,4 +1,8 @@
-import type { EditorImageFloatingLayout } from "@/core/model.js";
+import type { Element as XmlElement } from "@xmldom/xmldom";
+import type {
+  EditorImageFloatingLayout,
+  EditorLineDash,
+} from "@/core/model.js";
 import { EMU_PER_PX, PX_PER_INCH, PX_PER_POINT } from "@/core/units.js";
 import { OOXML_ROTATION_UNITS } from "./units.js";
 
@@ -50,13 +54,23 @@ function mapRelativeFrom(
   if (axis === "horizontal") {
     if (value === "text") return "column";
     if (value === "char") return "character";
-    if (value === "page" || value === "margin" || value === "column" || value === "character") {
+    if (
+      value === "page" ||
+      value === "margin" ||
+      value === "column" ||
+      value === "character"
+    ) {
       return value;
     }
     return undefined;
   }
   if (value === "text") return "paragraph";
-  if (value === "page" || value === "margin" || value === "line" || value === "paragraph") {
+  if (
+    value === "page" ||
+    value === "margin" ||
+    value === "line" ||
+    value === "paragraph"
+  ) {
     return value;
   }
   return undefined;
@@ -76,7 +90,9 @@ export interface ParsedVmlStyle {
   verticalRelative?: string;
 }
 
-export function parseVmlStyle(style: string | null | undefined): ParsedVmlStyle {
+export function parseVmlStyle(
+  style: string | null | undefined,
+): ParsedVmlStyle {
   const result: ParsedVmlStyle = { positionAbsolute: false };
   if (!style) return result;
   for (const declaration of style.split(";")) {
@@ -108,17 +124,25 @@ export function parseVmlStyle(style: string | null | undefined): ParsedVmlStyle 
     } else if (property === "mso-position-horizontal") {
       result.horizontalAlign = parseVmlAlign(value.toLowerCase());
     } else if (property === "mso-position-horizontal-relative") {
-      result.horizontalRelative = mapRelativeFrom(value.toLowerCase(), "horizontal");
+      result.horizontalRelative = mapRelativeFrom(
+        value.toLowerCase(),
+        "horizontal",
+      );
     } else if (property === "mso-position-vertical") {
       result.verticalAlign = parseVmlAlign(value.toLowerCase());
     } else if (property === "mso-position-vertical-relative") {
-      result.verticalRelative = mapRelativeFrom(value.toLowerCase(), "vertical");
+      result.verticalRelative = mapRelativeFrom(
+        value.toLowerCase(),
+        "vertical",
+      );
     }
   }
   return result;
 }
 
-export function vmlRotationToOoxml(degrees: number | undefined): number | undefined {
+export function vmlRotationToOoxml(
+  degrees: number | undefined,
+): number | undefined {
   return degrees === undefined
     ? undefined
     : Math.round(degrees * OOXML_ROTATION_UNITS);
@@ -155,33 +179,94 @@ export function vmlFloatingLayout(
   };
 }
 
-export function vmlShapeFill(
-  shape: { getAttribute(name: string): string | null },
-): string | undefined {
-  const fill = shape.getAttribute("fillcolor")?.trim();
-  if (!fill || fill.toLowerCase() === "none") return undefined;
-  const color = /^#[0-9a-f]{3,8}$/i.test(fill)
-    ? fill
-    : /^[0-9a-f]{6}$/i.test(fill)
-      ? `#${fill}`
+function directVmlChild(
+  shape: XmlElement,
+  localName: string,
+): XmlElement | undefined {
+  for (let index = 0; index < shape.childNodes.length; index += 1) {
+    const node = shape.childNodes[index];
+    if (
+      node?.nodeType === node.ELEMENT_NODE &&
+      (node as XmlElement).localName === localName
+    ) {
+      return node as XmlElement;
+    }
+  }
+  return undefined;
+}
+
+function parseVmlColor(raw: string | undefined): string | undefined {
+  const value = raw?.trim();
+  if (!value || value.toLowerCase() === "none") return undefined;
+  return /^#[0-9a-f]{3,8}$/i.test(value)
+    ? value
+    : /^[0-9a-f]{6}$/i.test(value)
+      ? `#${value}`
       : undefined;
-  return color;
+}
+
+function isVmlFalse(value: string | null | undefined): boolean {
+  const normalized = value?.trim().toLowerCase();
+  return normalized === "f" || normalized === "false" || normalized === "0";
+}
+
+function parseVmlDashStyle(
+  value: string | null | undefined,
+): EditorLineDash | undefined {
+  switch (value?.trim().toLowerCase()) {
+    case "solid":
+      return "solid";
+    case "dash":
+      return "dash";
+    case "dot":
+      return "dot";
+    case "dashdot":
+      return "dashDot";
+    case "dashdotdot":
+      return "lgDashDotDot";
+    case "shortdash":
+      return "sysDash";
+    case "shortdot":
+      return "sysDot";
+    case "shortdashdot":
+      return "dashDot";
+    case "shortdashdotdot":
+      return "lgDashDotDot";
+    case "longdash":
+      return "lgDash";
+    case "longdashdot":
+      return "lgDashDot";
+    case "longdashdotdot":
+      return "lgDashDotDot";
+    default:
+      return undefined;
+  }
+}
+
+export function vmlShapeFill(shape: XmlElement): string | undefined {
+  if (isVmlFalse(shape.getAttribute("filled"))) return undefined;
+  const fillChild = directVmlChild(shape, "fill");
+  const fillType = fillChild?.getAttribute("type")?.trim().toLowerCase();
+  const childColor =
+    !fillType || fillType === "solid"
+      ? parseVmlColor(fillChild?.getAttribute("color") ?? undefined)
+      : undefined;
+  return (
+    childColor ?? parseVmlColor(shape.getAttribute("fillcolor") ?? undefined)
+  );
 }
 
 export function vmlShapeStroke(
-  shape: { getAttribute(name: string): string | null },
-): { color?: string; widthPt?: number } | undefined {
-  if (shape.getAttribute("stroked")?.toLowerCase() === "f") return undefined;
-  const raw = shape.getAttribute("strokecolor")?.trim();
+  shape: XmlElement,
+): { color?: string; widthPt?: number; dash?: EditorLineDash } | undefined {
+  if (isVmlFalse(shape.getAttribute("stroked"))) return undefined;
+  const strokeChild = directVmlChild(shape, "stroke");
   const color =
-    raw && raw.toLowerCase() !== "none"
-      ? /^#[0-9a-f]{3,8}$/i.test(raw)
-        ? raw
-        : /^[0-9a-f]{6}$/i.test(raw)
-          ? `#${raw}`
-          : undefined
-      : undefined;
-  const weight = shape.getAttribute("strokeweight")?.trim();
+    parseVmlColor(strokeChild?.getAttribute("color") ?? undefined) ??
+    parseVmlColor(shape.getAttribute("strokecolor") ?? undefined);
+  const weight =
+    strokeChild?.getAttribute("weight")?.trim() ||
+    shape.getAttribute("strokeweight")?.trim();
   let widthPt: number | undefined;
   if (weight) {
     const match = /^(\d+(?:\.\d+)?)(pt|px|in|cm|mm)?$/i.exec(weight);
@@ -203,6 +288,13 @@ export function vmlShapeStroke(
       widthPt = px / PX_PER_POINT;
     }
   }
-  if (!color && widthPt === undefined) return undefined;
-  return { ...(color ? { color } : {}), ...(widthPt !== undefined ? { widthPt } : {}) };
+  const dash = parseVmlDashStyle(
+    strokeChild?.getAttribute("dashstyle") ?? shape.getAttribute("dashstyle"),
+  );
+  if (!color && widthPt === undefined && !dash) return undefined;
+  return {
+    ...(color ? { color } : {}),
+    ...(widthPt !== undefined ? { widthPt } : {}),
+    ...(dash ? { dash } : {}),
+  };
 }
