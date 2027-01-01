@@ -403,6 +403,7 @@ export function buildSettingsXml(
   zoomFitMode?: EditorZoomFitMode,
   math?: EditorMathSettings,
   characterSpacingControl?: string,
+  displayBackgroundShape?: boolean,
 ): string {
   const parts: string[] = [];
   const zoomAttrs: string[] = [];
@@ -420,6 +421,9 @@ export function buildSettingsXml(
   }
   if (removeDateAndTime) {
     parts.push("<w:removeDateAndTime/>");
+  }
+  if (displayBackgroundShape) {
+    parts.push("<w:displayBackgroundShape/>");
   }
   // CT_Settings order: mirrorMargins precedes documentProtection.
   if (mirrorMargins) parts.push("<w:mirrorMargins/>");

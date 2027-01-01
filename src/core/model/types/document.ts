@@ -416,6 +416,8 @@ export interface EditorDocument {
     removePersonalInformation?: boolean;
     /** `w:removeDateAndTime`: omit annotation dates when saving comments and revisions. */
     removeDateAndTime?: boolean;
+    /** `w:displayBackgroundShape`: display the document background color or image. */
+    displayBackgroundShape?: boolean;
     /** `w:allowSpaceOfSameStyleInTable`: keep spacing between same-style paragraphs in table cells. */
     allowSpaceOfSameStyleInTable?: boolean;
     /** `w:doNotUseHTMLParagraphAutoSpacing`: add space before and after adjacent paragraphs instead of collapsing to the larger. */

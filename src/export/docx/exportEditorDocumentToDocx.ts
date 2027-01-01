@@ -788,6 +788,9 @@ async function buildDocx(
     document.settings?.doNotTrackMoves !== undefined ||
     document.settings?.removePersonalInformation !== undefined ||
     document.settings?.removeDateAndTime !== undefined ||
+    document.settings?.displayBackgroundShape !== undefined ||
+    document.settings?.mailMerge !== undefined ||
+    document.settings?.characterSpacingControl !== undefined ||
     document.settings?.defaultTabStop !== undefined ||
     document.settings?.zoomPercent !== undefined ||
     document.settings?.zoomFitMode !== undefined ||
@@ -1055,6 +1058,7 @@ async function buildDocx(
         document.settings?.zoomFitMode,
         document.settings?.math,
         document.settings?.characterSpacingControl,
+        document.settings?.displayBackgroundShape,
       ),
     );
     if (document.settings?.attachedTemplate) {

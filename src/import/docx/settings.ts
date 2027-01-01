@@ -32,6 +32,7 @@ export interface DocxSettings {
   doNotTrackMoves?: boolean;
   removePersonalInformation?: boolean;
   removeDateAndTime?: boolean;
+  displayBackgroundShape?: boolean;
   documentProtection?: {
     edit?: string;
     enforcement: boolean;
@@ -302,6 +303,13 @@ export function parseSettings(
     );
     if (removeDateAndTime !== undefined) {
       settings.removeDateAndTime = removeDateAndTime;
+    }
+    const displayBackgroundShape = parseOnOffProperty(
+      doc.documentElement,
+      "displayBackgroundShape",
+    );
+    if (displayBackgroundShape !== undefined) {
+      settings.displayBackgroundShape = displayBackgroundShape;
     }
   }
   const protection = getFirstChildByTagNameNS(

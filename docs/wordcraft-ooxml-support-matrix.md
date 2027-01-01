@@ -23,7 +23,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 23 | 0 | 4 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 24 | 0 | 3 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 22 | 1 | 0 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 295 | 1 | 11 | 1 | 0 | **308** |
+| **Total** | 296 | 1 | 10 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -77,7 +77,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Document privacy settings | `w:removePersonalInformation` and `w:removeDateAndTime` | Yes | Reads and exports both settings. On save, personal-information mode redacts comment and revision authors to `Author`, comment initials to `A`, people identities and core creator metadata; date mode removes annotation dates while keeping the open model intact. Source-backed export applies redaction and preserves unrelated settings. |
 | Spelling and grammar visibility | `w:hideSpellingErrors` and `w:hideGrammaticalErrors` | Yes | Imports and exports both settings; Review controls independently toggle page annotations while retaining review results. |
 | Even and odd headers | `w:evenAndOddHeaders` | Yes | Imports and exports separate page variants and selects them by page parity. |
-| Background display flag | `w:displayBackgroundShape` | Preserve only | The settings overlay can retain the flag. Its effect on background shapes is unverified. |
+| Background display flag | `w:displayBackgroundShape` | Yes | Parses `w:displayBackgroundShape` from settings.xml into document settings, writes it back through canonical DOCX export, and round-trips through import/export; source-backed export retains the original settings. |
 | Compatibility mode | `w:compat` and `w:compatSetting` | Yes | Reads and exports the compatibility mode and related compatibility switches, applies mode 15 justified space shrinking and automatic-page-break paragraph spacing, and preserves unmodeled compat settings through source export. |
 | Default tab interval | `w:defaultTabStop` | Yes | Uses the stored interval for text composition and re-emits it on save. |
 | Automatic hyphenation | `w:autoHyphenation`, `w:hyphenationZone`, `w:doNotHyphenateCaps` and `w:consecutiveHyphenLimit` | Yes | Imports, exports and applies all four settings in layout with bundled hyphenation dictionaries, zone thresholds, all-caps suppression, consecutive-line limits and paragraph-level suppression. |

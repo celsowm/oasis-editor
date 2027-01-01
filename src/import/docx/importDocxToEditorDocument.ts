@@ -938,6 +938,8 @@ export async function importDocxToEditorDocument(
     if (docSettings.documentProtection)
       settingsPatch.documentProtection = docSettings.documentProtection;
     if (docSettings.mailMerge) settingsPatch.mailMerge = docSettings.mailMerge;
+    if (docSettings.displayBackgroundShape !== undefined)
+      settingsPatch.displayBackgroundShape = docSettings.displayBackgroundShape;
     if (docSettings.defaultTabStop !== undefined)
       settingsPatch.defaultTabStop = docSettings.defaultTabStop;
     if (docSettings.zoomPercent !== undefined)
