@@ -6,7 +6,9 @@ import {
 import {
   OFFICE_REL_NS,
   WORD_NS,
+  getChildrenByTagNameNS,
   getFirstChildByTagNameNS,
+  getFirstW14Child,
   getAttributeValue,
   parseOnOffProperty,
 } from "./xmlHelpers.js";
@@ -67,6 +69,13 @@ export interface DocxSettings {
   characterSpacingControl?: string;
   drawingGridHorizontalSpacing?: number;
   drawingGridVerticalSpacing?: number;
+  proofState?: {
+    spelling?: "clean" | "dirty";
+    grammar?: "clean" | "dirty";
+  };
+  rsidRoot?: string;
+  rsids?: string[];
+  docId?: string;
   mailMerge?: {
     viewMergedData?: boolean;
     mainDocumentType?: string;
@@ -104,6 +113,17 @@ const NOTE_POSITIONS: Record<string, EditorNotePosition> = {
   sectEnd: "sectEnd",
   docEnd: "docEnd",
 };
+
+function parseProofingState(
+  value: string | null,
+): "clean" | "dirty" | undefined {
+  return value === "clean" || value === "dirty" ? value : undefined;
+}
+
+function normalizeHexIdentifier(value: string | null): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && /^[0-9A-Fa-f]{1,32}$/.test(trimmed) ? trimmed : undefined;
+}
 
 export function parseNoteSettings(
   element: XmlElement | null,
@@ -597,6 +617,48 @@ export function parseSettings(
   if (drawingGridVerticalSpacing !== undefined) {
     settings.drawingGridVerticalSpacing = drawingGridVerticalSpacing;
   }
+  const proofStateElement = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "proofState",
+  );
+  if (proofStateElement) {
+    const spelling = parseProofingState(
+      getAttributeValue(proofStateElement, "spelling"),
+    );
+    const grammar = parseProofingState(
+      getAttributeValue(proofStateElement, "grammar"),
+    );
+    if (spelling || grammar) {
+      settings.proofState = {
+        ...(spelling ? { spelling } : {}),
+        ...(grammar ? { grammar } : {}),
+      };
+    }
+  }
+  const rsidsElement = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "rsids",
+  );
+  if (rsidsElement) {
+    const rsidRoot = normalizeHexIdentifier(
+      getAttributeValue(
+        getFirstChildByTagNameNS(rsidsElement, WORD_NS, "rsidRoot"),
+        "val",
+      ),
+    );
+    if (rsidRoot) settings.rsidRoot = rsidRoot;
+    const rsids = getChildrenByTagNameNS(rsidsElement, WORD_NS, "rsid")
+      .map((element) =>
+        normalizeHexIdentifier(getAttributeValue(element, "val")),
+      )
+      .filter((value): value is string => value !== undefined);
+    if (rsids.length > 0) settings.rsids = rsids;
+  }
+  const docIdElement = getFirstW14Child(doc.documentElement, "docId");
+  const docId = normalizeHexIdentifier(getAttributeValue(docIdElement, "val"));
+  if (docId) settings.docId = docId;
   const parseRegionalSymbol = (localName: string): string | undefined => {
     const value = getAttributeValue(
       getFirstChildByTagNameNS(doc.documentElement, WORD_NS, localName),

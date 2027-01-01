@@ -793,6 +793,11 @@ async function buildDocx(
     document.settings?.characterSpacingControl !== undefined ||
     document.settings?.drawingGridHorizontalSpacing !== undefined ||
     document.settings?.drawingGridVerticalSpacing !== undefined ||
+    document.settings?.proofState !== undefined ||
+    document.settings?.rsidRoot !== undefined ||
+    (document.settings?.rsids !== undefined &&
+      document.settings.rsids.length > 0) ||
+    document.settings?.docId !== undefined ||
     document.settings?.defaultTabStop !== undefined ||
     document.settings?.zoomPercent !== undefined ||
     document.settings?.zoomFitMode !== undefined ||
@@ -1063,6 +1068,10 @@ async function buildDocx(
         document.settings?.displayBackgroundShape,
         document.settings?.drawingGridHorizontalSpacing,
         document.settings?.drawingGridVerticalSpacing,
+        document.settings?.proofState,
+        document.settings?.rsidRoot,
+        document.settings?.rsids,
+        document.settings?.docId,
       ),
     );
     if (document.settings?.attachedTemplate) {

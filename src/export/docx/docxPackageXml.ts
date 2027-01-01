@@ -371,6 +371,12 @@ function serializeMathSettings(math: EditorMathSettings): string {
   return parts.length > 0 ? `<m:mathPr>${parts.join("")}</m:mathPr>` : "";
 }
 
+const HEX_IDENTIFIER_PATTERN = /^[0-9A-Fa-f]{1,32}$/;
+
+function isExportableHexIdentifier(value: string | undefined): value is string {
+  return typeof value === "string" && HEX_IDENTIFIER_PATTERN.test(value);
+}
+
 export function buildSettingsXml(
   hasEvenAndOddHeaders: boolean,
   defaultTabStop?: number,
@@ -406,6 +412,13 @@ export function buildSettingsXml(
   displayBackgroundShape?: boolean,
   drawingGridHorizontalSpacing?: number,
   drawingGridVerticalSpacing?: number,
+  proofState?: {
+    spelling?: "clean" | "dirty";
+    grammar?: "clean" | "dirty";
+  },
+  rsidRoot?: string,
+  rsids?: string[],
+  docId?: string,
 ): string {
   const parts: string[] = [];
   const zoomAttrs: string[] = [];
@@ -441,6 +454,19 @@ export function buildSettingsXml(
     parts.push(
       `<w:hideGrammaticalErrors w:val="${Number(hideGrammaticalErrors)}"/>`,
     );
+  if (proofState) {
+    const proofAttrs = [
+      proofState.spelling === "clean" || proofState.spelling === "dirty"
+        ? `w:spelling="${proofState.spelling}"`
+        : "",
+      proofState.grammar === "clean" || proofState.grammar === "dirty"
+        ? `w:grammar="${proofState.grammar}"`
+        : "",
+    ].filter(Boolean);
+    if (proofAttrs.length > 0) {
+      parts.push(`<w:proofState ${proofAttrs.join(" ")}/>`);
+    }
+  }
   if (trackRevisions !== undefined)
     parts.push(`<w:trackRevisions w:val="${Number(trackRevisions)}"/>`);
   if (doNotTrackMoves !== undefined)
@@ -522,6 +548,17 @@ export function buildSettingsXml(
   ].join("");
   if (compat) parts.push(`<w:compat>${compat}</w:compat>`);
   parts.push(serializeDocumentVariables(documentVariables));
+  const validRsidRoot = isExportableHexIdentifier(rsidRoot)
+    ? rsidRoot
+    : undefined;
+  const validRsids = (rsids ?? []).filter(isExportableHexIdentifier);
+  if (validRsidRoot || validRsids.length > 0) {
+    const rsidChildren = [
+      validRsidRoot ? `<w:rsidRoot w:val="${escapeXml(validRsidRoot)}"/>` : "",
+      ...validRsids.map((rsid) => `<w:rsid w:val="${escapeXml(rsid)}"/>`),
+    ].join("");
+    parts.push(`<w:rsids>${rsidChildren}</w:rsids>`);
+  }
   if (themeFontLang) {
     const attrs = [
       themeFontLang.val ? `w:val="${escapeXml(themeFontLang.val)}"` : "",
@@ -555,10 +592,17 @@ export function buildSettingsXml(
       `<w:characterSpacingControl w:val="${escapeXml(characterSpacingControl)}"/>`,
     );
   }
+  const validDocId = isExportableHexIdentifier(docId) ? docId : undefined;
+  if (validDocId) {
+    parts.push(`<w14:docId w14:val="${escapeXml(validDocId)}"/>`);
+  }
   const mathNamespace = mathXml
     ? ' xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
     : "";
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}"${mathNamespace}>${parts.join("")}</w:settings>`;
+  const word14Namespace = validDocId
+    ? ' xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="w14"'
+    : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}"${mathNamespace}${word14Namespace}>${parts.join("")}</w:settings>`;
 }
 
 export function buildPartRelationshipsXml(

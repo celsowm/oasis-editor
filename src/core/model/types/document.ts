@@ -459,6 +459,17 @@ export interface EditorDocument {
     drawingGridHorizontalSpacing?: number;
     /** `w:drawingGridVerticalSpacing`: vertical drawing grid spacing (points). */
     drawingGridVerticalSpacing?: number;
+    /** `w:proofState`: document spelling/grammar proofing state. */
+    proofState?: {
+      spelling?: "clean" | "dirty";
+      grammar?: "clean" | "dirty";
+    };
+    /** `w:rsids/w:rsidRoot/@w:val`: root Word revision save identifier. */
+    rsidRoot?: string;
+    /** `w:rsids/w:rsid/@w:val`: Word revision save identifiers. */
+    rsids?: string[];
+    /** `w14:docId/@w:val`: Word document identifier. */
+    docId?: string;
     /**
      * `w:mailMerge`: mail-merge settings (`w:mailMerge` attributes plus
      * `w:headerSource`/`w:dataSource` child elements). Round-trip only — no
