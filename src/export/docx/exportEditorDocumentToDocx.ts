@@ -791,6 +791,8 @@ async function buildDocx(
     document.settings?.displayBackgroundShape !== undefined ||
     document.settings?.mailMerge !== undefined ||
     document.settings?.characterSpacingControl !== undefined ||
+    document.settings?.drawingGridHorizontalSpacing !== undefined ||
+    document.settings?.drawingGridVerticalSpacing !== undefined ||
     document.settings?.defaultTabStop !== undefined ||
     document.settings?.zoomPercent !== undefined ||
     document.settings?.zoomFitMode !== undefined ||
@@ -1059,6 +1061,8 @@ async function buildDocx(
         document.settings?.math,
         document.settings?.characterSpacingControl,
         document.settings?.displayBackgroundShape,
+        document.settings?.drawingGridHorizontalSpacing,
+        document.settings?.drawingGridVerticalSpacing,
       ),
     );
     if (document.settings?.attachedTemplate) {

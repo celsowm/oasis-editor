@@ -23,7 +23,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 24 | 0 | 3 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 25 | 0 | 2 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 22 | 1 | 0 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 296 | 1 | 10 | 1 | 0 | **308** |
+| **Total** | 297 | 1 | 9 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -85,7 +85,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Contextual spacing in tables | `w:allowSpaceOfSameStyleInTable` | Yes | Pagination and painting now agree on whether same-style paragraphs retain their gap. |
 | HTML paragraph spacing compatibility | `w:doNotUseHTMLParagraphAutoSpacing` | Yes | Reads and exports the compatibility switch. When enabled, adjacent body and table-cell paragraphs add space-after and space-before instead of collapsing to the larger value; contextual spacing still collapses. |
 | Justification on soft line breaks | `w:doNotExpandShiftReturn` | Yes | Reads and exports the compatibility switch. It controls whether justified lines ending in Shift+Enter expand to the available width. |
-| Drawing grid | `w:drawingGridHorizontalSpacing` and `w:drawingGridVerticalSpacing` | Preserve only | The original settings can survive. Document-specific drawing grid behavior is unverified. |
+| Drawing grid | `w:drawingGridHorizontalSpacing` and `w:drawingGridVerticalSpacing` | Yes | Parses both twip spacing values into document settings as points, writes them back through canonical DOCX export, and round-trips through import/export; source-backed export retains the original settings. |
 | Revision tracking preferences | `w:trackRevisions` and `w:doNotTrackMoves` | Yes | Initializes and saves `w:trackRevisions`/`w:doNotTrackMoves`, and creates paired `moveFrom`/`moveTo` tracked move revisions for paragraph moves unless move tracking is disabled. |
 | Editing restrictions | `w:documentProtection` with read-only and comments modes | Yes | Enforces read-only, comments, forms and tracked-changes protection in the command/transaction layer: body edits are blocked for read-only/comments, forms edits stay inside the content-control layer, and tracked-changes protection forces revision tracking on and cannot be disabled. |
 | Formatting restrictions | `w:locked`, formatting enforcement and permitted styles | Yes | Imports and exports `w:style/w:locked` and `w:documentProtection/@w:formatting`; when formatting restriction is enforced, direct paragraph/run formatting and application of locked paragraph or character styles are rejected while unlocked styles remain available. |

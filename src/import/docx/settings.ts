@@ -65,6 +65,8 @@ export interface DocxSettings {
   endnoteSettings?: EditorEndnoteSettings;
   math?: EditorMathSettings;
   characterSpacingControl?: string;
+  drawingGridHorizontalSpacing?: number;
+  drawingGridVerticalSpacing?: number;
   mailMerge?: {
     viewMergedData?: boolean;
     mainDocumentType?: string;
@@ -571,6 +573,29 @@ export function parseSettings(
   );
   if (hyphenationZone !== undefined) {
     settings.hyphenationZone = hyphenationZone;
+  }
+  const parseNonNegativeTwips = (localName: string): number | undefined => {
+    const value = twipsToPoints(
+      getAttributeValue(
+        getFirstChildByTagNameNS(doc.documentElement, WORD_NS, localName),
+        "val",
+      ),
+    );
+    return value !== undefined && Number.isFinite(value) && value >= 0
+      ? value
+      : undefined;
+  };
+  const drawingGridHorizontalSpacing = parseNonNegativeTwips(
+    "drawingGridHorizontalSpacing",
+  );
+  if (drawingGridHorizontalSpacing !== undefined) {
+    settings.drawingGridHorizontalSpacing = drawingGridHorizontalSpacing;
+  }
+  const drawingGridVerticalSpacing = parseNonNegativeTwips(
+    "drawingGridVerticalSpacing",
+  );
+  if (drawingGridVerticalSpacing !== undefined) {
+    settings.drawingGridVerticalSpacing = drawingGridVerticalSpacing;
   }
   const parseRegionalSymbol = (localName: string): string | undefined => {
     const value = getAttributeValue(

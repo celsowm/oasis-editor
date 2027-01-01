@@ -455,6 +455,10 @@ export interface EditorDocument {
     math?: import("./math.js").EditorMathSettings;
     /** `w:characterSpacingControl`: East Asian character spacing compression policy. */
     characterSpacingControl?: string;
+    /** `w:drawingGridHorizontalSpacing`: horizontal drawing grid spacing (points). */
+    drawingGridHorizontalSpacing?: number;
+    /** `w:drawingGridVerticalSpacing`: vertical drawing grid spacing (points). */
+    drawingGridVerticalSpacing?: number;
     /**
      * `w:mailMerge`: mail-merge settings (`w:mailMerge` attributes plus
      * `w:headerSource`/`w:dataSource` child elements). Round-trip only — no

@@ -404,6 +404,8 @@ export function buildSettingsXml(
   math?: EditorMathSettings,
   characterSpacingControl?: string,
   displayBackgroundShape?: boolean,
+  drawingGridHorizontalSpacing?: number,
+  drawingGridVerticalSpacing?: number,
 ): string {
   const parts: string[] = [];
   const zoomAttrs: string[] = [];
@@ -481,6 +483,22 @@ export function buildSettingsXml(
   }
   if (hasEvenAndOddHeaders) {
     parts.push("<w:evenAndOddHeaders/>");
+  }
+  const drawingGridHorizontalSpacingTwips = pointsToTwips(
+    drawingGridHorizontalSpacing,
+  );
+  if (drawingGridHorizontalSpacingTwips !== null) {
+    parts.push(
+      `<w:drawingGridHorizontalSpacing w:val="${drawingGridHorizontalSpacingTwips}"/>`,
+    );
+  }
+  const drawingGridVerticalSpacingTwips = pointsToTwips(
+    drawingGridVerticalSpacing,
+  );
+  if (drawingGridVerticalSpacingTwips !== null) {
+    parts.push(
+      `<w:drawingGridVerticalSpacing w:val="${drawingGridVerticalSpacingTwips}"/>`,
+    );
   }
   if (gutterAtTop !== undefined) {
     parts.push(`<w:gutterAtTop w:val="${Number(gutterAtTop)}"/>`);
