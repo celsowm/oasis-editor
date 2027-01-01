@@ -11,6 +11,7 @@ import type {
   EditorParagraphNode,
   EditorParagraphStyle,
   EditorSectionVerticalAlign,
+  EditorSectionTextDirection,
   EditorSectionPropertiesSnapshot,
   EditorPropertyRevision,
   EditorFootnoteSettings,
@@ -25,6 +26,7 @@ import {
   getFirstChildByTagNameNS,
   getAttributeValue,
   parseOnOffProperty,
+  parseTextDirection,
   WORD15_NS,
 } from "./xmlHelpers.js";
 import { twipsToExactPx, twipsToPx } from "./units.js";
@@ -56,6 +58,7 @@ export interface SectionProperties {
   footnoteColumns?: number;
   /** `w:vAlign` — vertical justification of page contents. */
   verticalAlignment?: EditorSectionVerticalAlign;
+  textDirection?: EditorSectionTextDirection;
   /** `w:bidi` — right-to-left section layout. Round-trip only. */
   bidi?: boolean;
   propertyRevision?: EditorPropertyRevision<EditorSectionPropertiesSnapshot>;
@@ -103,6 +106,9 @@ function sectionPropertiesSnapshot(
       : {}),
     ...(properties.verticalAlignment
       ? { verticalAlignment: properties.verticalAlignment }
+      : {}),
+    ...(properties.textDirection
+      ? { textDirection: properties.textDirection }
       : {}),
     ...(properties.bidi !== undefined ? { bidi: properties.bidi } : {}),
     ...(properties.breakType ? { breakType: properties.breakType } : {}),
@@ -384,6 +390,13 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
       ? vAlignValue
       : undefined;
 
+  const direction = getAttributeValue(
+    getFirstChildByTagNameNS(sectPr, WORD_NS, "textDirection"),
+    "val",
+  );
+  const textDirection =
+    direction === "tbLrV" ? direction : parseTextDirection(direction);
+
   // w:bidi — right-to-left section layout (on/off element).
   const bidi = parseOnOffProperty(sectPr, "bidi");
 
@@ -441,6 +454,7 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     ...(noEndnote !== undefined ? { noEndnote } : {}),
     ...(footnoteColumns !== undefined ? { footnoteColumns } : {}),
     verticalAlignment,
+    textDirection,
     bidi,
     propertyRevision,
   };

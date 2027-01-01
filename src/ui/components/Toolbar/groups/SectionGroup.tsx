@@ -15,6 +15,8 @@ const LINE_NUMBER_MODES = [
   "restartSection",
 ] as const;
 
+const TEXT_DIRECTIONS = ["lrTb", "tbRl", "btLr"] as const;
+
 /** Section page-setup panel (orientation, section breaks) — command-driven. */
 export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
   const t = useI18n();
@@ -23,6 +25,12 @@ export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
     api.commands.state("toggleOrientation");
   const lineNumberMode = (): unknown =>
     api.commands.state("setSectionLineNumbering").value;
+  const textDirection = (): unknown => {
+    const value = api.commands.state("setSectionTextDirection").value;
+    if (value === "tbRlV") return "tbRl";
+    if (value === "lrTbV" || value === undefined) return "lrTb";
+    return value;
+  };
   const editable = (): boolean =>
     api.commands.state("setOrientation").isEnabled;
 
@@ -74,6 +82,32 @@ export function SectionGroup(props: { api: ToolbarActionApi }): JSX.Element {
         />
       </div>
 
+      <div class="oasis-editor-command-menu-section">
+        <div class="oasis-editor-command-menu-heading">
+          {t("section.textDirection")}
+        </div>
+        <For each={TEXT_DIRECTIONS}>
+          {(direction) => (
+            <Button
+              label={t(`section.textDirection.${direction}`)}
+              class="oasis-editor-section-text-direction"
+              active={textDirection() === direction}
+              pressed={textDirection() === direction}
+              disabled={
+                !api.commands.state("setSectionTextDirection").isEnabled
+              }
+              data-testid={`editor-toolbar-section-direction-${direction}`}
+              onClick={(): unknown =>
+                api.commands.execute({
+                  name: "setSectionTextDirection",
+                  payload: direction,
+                })
+              }
+              tooltip={t(`section.textDirection.${direction}`)}
+            />
+          )}
+        </For>
+      </div>
       <div class="oasis-editor-command-menu-section">
         <div class="oasis-editor-command-menu-heading">
           {t("section.breaksHeading")}

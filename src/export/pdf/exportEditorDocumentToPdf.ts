@@ -1,8 +1,8 @@
+import { pageBodyLayout } from "@/layoutProjection/sectionBodyFlow.js";
 import type { EditorDocument } from "@/core/model.js";
 import { renumberImageCaptionsInDocument } from "@/core/document/imageCaptions.js";
 import {
   resolveEffectiveTextStyleForParagraph,
-  getPageBodyTop,
   getPageContentWidth,
   getPageColumnRects,
   getPageHeaderZoneTop,
@@ -181,7 +181,15 @@ export async function exportEditorDocumentToPdf(
       listOrdinals,
       page.pageSettings,
     );
-    const bodyTop = page.bodyTop ?? getPageBodyTop(page.pageSettings);
+    const body = pageBodyLayout(page);
+    if (page.bodyFlow) {
+      const clockwise = page.bodyFlow.mode === "rotate-cw";
+      const pivot = pxToPt(
+        (clockwise ? page.pageSettings.width : page.pageSettings.height) / 2,
+      );
+      writer.saveGraphicsState(pageIndex);
+      writer.rotateAbout(pageIndex, pivot, pivot, clockwise ? 90 : -90);
+    }
     const chartLayers = collectPageChartPaint(page, document);
     for (const { entry, scene } of chartLayers.behind) {
       drawNativeChartSceneToPdf(
@@ -197,7 +205,7 @@ export async function exportEditorDocumentToPdf(
       (block): boolean => block.columnIndex !== undefined,
     );
     if (hasColumns) {
-      const columnRects = getPageColumnRects(page.pageSettings);
+      const columnRects = getPageColumnRects(body.settings);
       const byColumn = new Map<number, typeof page.blocks>();
       for (const block of page.blocks) {
         const column = block.columnIndex ?? 0;
@@ -213,11 +221,11 @@ export async function exportEditorDocumentToPdf(
           columnBlocks,
           document,
           rect.left,
-          bodyTop,
+          body.top,
           rect.width,
           fontRegistry,
           listOrdinals,
-          page.pageSettings,
+          body.settings,
           registerBookmarkDestinations(
             writer,
             pageIndex,
@@ -234,16 +242,16 @@ export async function exportEditorDocumentToPdf(
         pageIndex,
         page.blocks,
         document,
-        originX,
-        bodyTop,
-        contentWidth,
+        body.left,
+        body.top,
+        body.width,
         fontRegistry,
         listOrdinals,
-        page.pageSettings,
+        body.settings,
         registerBookmarkDestinations(
           writer,
           pageIndex,
-          originX,
+          body.left,
           bookmarkNamesByParagraph,
           headingByParagraph,
         ),
@@ -260,6 +268,7 @@ export async function exportEditorDocumentToPdf(
         entry.object.bounds.top,
       );
     }
+    if (page.bodyFlow) writer.restoreGraphicsState(pageIndex);
     await drawBlockList(
       writer,
       pageIndex,

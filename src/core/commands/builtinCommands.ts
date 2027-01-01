@@ -229,6 +229,7 @@ export const OASIS_BUILTIN_COMMANDS = [
   "setSectionVerticalAlign",
   "setSectionLineNumbering",
   "setSectionStart",
+  "setSectionTextDirection",
   "setSectionBidi",
   "setHyphenation",
   "editHeader",

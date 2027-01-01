@@ -11,6 +11,7 @@ import type {
   EditorPageNumbering,
   EditorPosition,
   EditorSectionBreakType,
+  EditorSectionTextDirection,
   EditorWatermark,
 } from "@/core/model.js";
 import type { SectionPageNumberFormat } from "@/core/commands/pageNumber.js";
@@ -639,6 +640,10 @@ export interface EssentialsSectionCapability {
   getBidi: () => boolean | undefined;
   /** Set the active section's right-to-left layout flag (`w:bidi`). */
   setBidi: (enabled: boolean) => void;
+  /** Read the active section's text direction (`w:textDirection`). */
+  getTextDirection: () => EditorSectionTextDirection | undefined;
+  /** Set the active section's text direction (`w:textDirection`). */
+  setTextDirection: (direction: EditorSectionTextDirection | null) => void;
   /** Read the document's automatic hyphenation settings (layout.hyphenation). */
   getHyphenation: () => {
     value: boolean;

@@ -25,7 +25,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 20 | 0 | 7 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
-| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
+| [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 1 | 1 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 24 | 0 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 12 | 0 | 2 | 0 | 0 | 14 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 284 | 0 | 23 | 1 | 0 | **308** |
+| **Total** | 284 | 1 | 22 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -127,7 +127,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Paper source | `w:paperSrc` | Preserve only | The section overlay can retain printer tray selection. No print-tray workflow was found. |
 | Page borders | `w:pgBorders` and edge properties | Yes | Imports, exports, and renders per-edge page borders with style, width, color, spacing, display modes, page/text offsets, front/back layering, double lines, and preserved artistic border source values. |
 | Vertical page alignment | `w:vAlign` with top, center, bottom and both | Yes | Reads and writes all four values and adjusts body placement in section pagination. |
-| Section text direction | `w:textDirection` in `w:sectPr` | Preserve only | The section patcher can retain the property. Vertical cell text does not establish vertical section layout. |
+| Section text direction | `w:textDirection` in `w:sectPr` | Partial | Page Setup and `setSectionTextDirection` control horizontal, top-to-bottom (`tbRl`) and bottom-to-top (`btLr`) body flow. DOCX, pagination, canvas, selection and PDF share the rotated body geometry. Headers and footers remain horizontal. `tbRlV` uses the clockwise layout. `tbLrV` round-trips without left-to-right vertical stacking. Drawings rotate with the body. |
 | Section bidi | `w:bidi` and right-to-left section layout | Yes | Reads, writes and applies the section flag to newspaper-column order so the first reading-order column sits at the right edge for equal and unequal column widths across layout, canvas and PDF. |
 | Columns | `w:cols` and `w:col`, spacing, widths and separators | Yes | Lays out equal and explicit-width newspaper columns with separators, balances trailing columns, flows hard column breaks in-page and honors section column transitions. |
 | Page numbering | `w:pgNumType`, start, format and chapter attributes | Yes | Resolves section starts, formats and numbered heading prefixes for PAGE, PAGEREF and TOC entries, including continuous-section restarts applied from the first full page after the shared page, matching WordCraft. |
@@ -483,9 +483,7 @@ show whether the cause is an environment dependency or a behavior regression;
 the WordCraft hyphenation and paginated-cell navigation claims therefore remain
 unconfirmed by this run.
 
-**Comparison of preservation-only rows.** WordCraft implements vertical section
-layout (`crates/layout/src/vertical.rs`),
-VML horizontal-rule
+**Comparison of preservation-only rows.** WordCraft implements VML horizontal-rule
 painting (`crates/layout/src/display/objects.rs`), editable permission ranges
 (`crates/engine/src/cmd/protect.rs`), and citation and bibliography commands
 (`crates/engine/src/cmd/citations/`). WordCraft also offers linked-style

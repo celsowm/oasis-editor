@@ -495,6 +495,25 @@ export function buildParagraphAndSectionCommands({
         value: section.getSectionStart(),
       }),
     ),
+    setSectionTextDirection: actionCommand(
+      "setSectionTextDirection",
+      (p): void => {
+        if (
+          p === null ||
+          p === "lrTb" ||
+          p === "tbRl" ||
+          p === "btLr" ||
+          p === "lrTbV" ||
+          p === "tbRlV" ||
+          p === "tbLrV"
+        ) {
+          section.setTextDirection(p);
+        }
+      },
+      (): { value: string } => ({
+        value: section.getTextDirection() ?? "lrTb",
+      }),
+    ),
     setSectionBidi: actionCommand(
       "setSectionBidi",
       (p): void => {

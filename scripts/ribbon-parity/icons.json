@@ -284,35 +284,35 @@
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 31,
+      "line": 39,
       "role": "icon",
       "name": "pageOrientation",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 44,
+      "line": 52,
       "role": "icon",
       "name": "pagePortrait",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 60,
+      "line": 68,
       "role": "icon",
       "name": "pageLandscape",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 82,
+      "line": 116,
       "role": "icon",
       "name": "sectionBreakNext",
       "origin": "oasis"
     },
     {
       "file": "src/ui/components/Toolbar/groups/SectionGroup.tsx",
-      "line": 91,
+      "line": 125,
       "role": "icon",
       "name": "sectionBreakContinuous",
       "origin": "oasis"

@@ -22,6 +22,8 @@ export interface CanvasSnapshotSlot {
   left: number;
   top: number;
   height: number;
+  /** Width of a horizontal caret in a rotated section. */
+  caretWidth?: number;
   /** Content-space typographic metrics used by caret geometry (CARET-02). */
   baseline?: number;
   ascent?: number;

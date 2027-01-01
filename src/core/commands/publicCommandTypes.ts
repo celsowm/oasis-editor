@@ -17,6 +17,7 @@ import type {
   EditorMathExpression,
   EditorUnderlineStyle,
   EditorPageBorder,
+  EditorSectionTextDirection,
   EditorTabStop,
   EditorWatermark,
 } from "@/core/model.js";
@@ -336,6 +337,7 @@ export interface OasisCommandPayloads {
     "none" | "continuous" | "restartPage" | "restartSection";
   setSectionStart:
     "nextPage" | "continuous" | "evenPage" | "oddPage" | "nextColumn" | null;
+  setSectionTextDirection: EditorSectionTextDirection | null;
   setSectionBidi: boolean | null;
   setHyphenation: {
     value?: boolean;

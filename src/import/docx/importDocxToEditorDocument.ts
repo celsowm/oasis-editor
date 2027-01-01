@@ -637,6 +637,7 @@ export async function importDocxToEditorDocument(
       ...(footnoteColumns !== undefined ? { footnoteColumns } : {}),
       ...(lineGrid ? { lineGrid } : {}),
       ...(verticalAlignment ? { verticalAlignment } : {}),
+      ...(props.textDirection ? { textDirection: props.textDirection } : {}),
       ...(bidi ? { bidi } : {}),
       ...(propertyRevision ? { propertyRevision } : {}),
     });
@@ -785,6 +786,7 @@ export async function importDocxToEditorDocument(
         section.footnoteColumns !== undefined ||
         section.lineGrid !== undefined ||
         section.verticalAlignment !== undefined ||
+        section.textDirection !== undefined ||
         section.bidi !== undefined ||
         section.pageBorder !== undefined,
     );

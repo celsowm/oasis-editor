@@ -810,9 +810,10 @@ export function collectPageChartPaint(
   document: EditorDocument,
 ): { behind: PlacedChartPaint[]; front: PlacedChartPaint[] } {
   if (!hasFloatingNativeCharts(document)) return { behind: [], front: [] };
-  const settings = page.pageSettings;
+  const settings = page.bodyFlow?.pageSettings ?? page.pageSettings;
   const marginLeft = settings.margins.left + settings.margins.gutter;
-  const bodyTop = page.bodyTop ?? getPageBodyTop(settings);
+  const bodyTop =
+    page.bodyFlow?.top ?? page.bodyTop ?? getPageBodyTop(settings);
   const refs = {
     pageLeft: 0,
     pageTop: 0,

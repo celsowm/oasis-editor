@@ -9,9 +9,11 @@ import {
   getActivePaperSize,
   getActiveColumns,
   getSectionBidi,
+  getSectionTextDirection,
   getSectionLineNumberMode,
   getSectionVerticalAlign,
   setSectionBidi,
+  setSectionTextDirection,
   setSectionColumns,
   setSectionLineNumbering,
   setSectionMarginsPreset,
@@ -151,6 +153,13 @@ export function buildEssentialsSection(
       options.commandsController.applyUpdateSectionSettingsCommand(idx, {
         breakType,
       });
+    },
+    getTextDirection: () => getSectionTextDirection(options.state()),
+    setTextDirection: (direction): void => {
+      options.applyTransactionalState((state) =>
+        setSectionTextDirection(state, direction),
+      );
+      options.focusInput();
     },
     getBidi: () => getSectionBidi(options.state()),
     setBidi: (enabled): void => {

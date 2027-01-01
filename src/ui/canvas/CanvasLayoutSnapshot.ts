@@ -8,6 +8,8 @@ import {
   type EditorEditingZone,
 } from "@/core/model.js";
 import type { PlacedObjectPlacement } from "@/layoutProjection/objectScene.js";
+import { pageBodyLayout } from "@/layoutProjection/sectionBodyFlow.js";
+import { turnSectionSnapshot } from "./sectionSnapshot.js";
 import { collectFloatingChartPlacements } from "./canvasChartPlacements.js";
 import { hasFloatingNativeCharts } from "@/layoutProjection/floatingNativeCharts.js";
 import { buildObjectScene } from "@/layoutProjection/objectScene.js";
@@ -206,7 +208,7 @@ export function buildCanvasLayoutSnapshot(
       // column's rect. All downstream geometry (caret slots, hit-testing,
       // images, tables) is derived from blockContentLeft/Width, so columns work
       // through this single placement change.
-      const columnRects = getPageColumnRects(page.pageSettings);
+      const columnRects = getPageColumnRects(walkContext.page.pageSettings);
       let lastColumnIndex: number | undefined;
       const explicitColumnCursors = new Map<number, number>();
       for (const block of blocks) {
@@ -261,7 +263,25 @@ export function buildCanvasLayoutSnapshot(
       page.headerBlocks ?? [],
       pageRect.top + headerTop,
     );
-    collectParagraphBlock("main", page.blocks, pageRect.top + bodyTop);
+    const body = pageBodyLayout(page);
+    const firstParagraph = snapshotParagraphs.length;
+    if (page.bodyFlow) {
+      walkContext.page = { ...page, pageSettings: body.settings };
+      walkContext.pageRect = {
+        ...pageRect,
+        width: body.settings.width,
+        height: body.settings.height,
+      };
+    }
+    collectParagraphBlock("main", page.blocks, pageRect.top + body.top, {
+      contentLeft: pageRect.left + body.left,
+      contentWidth: body.width,
+    });
+    if (page.bodyFlow) {
+      walkContext.page = page;
+      walkContext.pageRect = pageRect;
+      turnSectionSnapshot(walkContext, firstParagraph);
+    }
     if (page.footnoteBlocks && page.footnoteTop !== undefined) {
       const footnoteReferenceIds = page.footnoteReferenceIds ?? [];
       const footnoteColumnCount = Math.max(1, page.footnoteColumns ?? 1);

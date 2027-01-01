@@ -3947,6 +3947,7 @@
   text-align: start;
   color: var(--oasis-text-muted);
 }
+.oasis-editor-command-menu .oasis-editor-section-text-direction[aria-pressed="true"],
 .oasis-editor-command-menu .oasis-editor-section-action[aria-pressed="true"] {
   background: var(--oasis-accent-soft);
   border-color: var(--oasis-accent);

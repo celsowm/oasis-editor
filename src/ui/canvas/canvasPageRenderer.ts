@@ -1,3 +1,4 @@
+import { pageBodyLayout } from "@/layoutProjection/sectionBodyFlow.js";
 import type {
   EditorEditingZone,
   EditorLayoutPage,
@@ -286,31 +287,42 @@ export function createCanvasPageRenderer(options: {
       ctx.restore();
     }
 
-    const columns = page.pageSettings.columns;
+    const body = pageBodyLayout(page);
+    const rotateBody = (): void => {
+      if (!page.bodyFlow) return;
+      const clockwise = page.bodyFlow.mode === "rotate-cw";
+      ctx.translate(clockwise ? width : 0, clockwise ? 0 : height);
+      ctx.rotate(clockwise ? Math.PI / 2 : -Math.PI / 2);
+    };
+    const columns = body.settings.columns;
+    ctx.save();
+    rotateBody();
     const columnRects =
-      columns && columns.count > 1
-        ? getPageColumnRects(page.pageSettings)
-        : null;
+      columns && columns.count > 1 ? getPageColumnRects(body.settings) : null;
 
     if (state.showMargins) {
-      const contentHeight = Math.max(24, Math.floor(zoneBodyBottom - bodyTop));
+      const contentHeight = page.bodyFlow
+        ? page.maxHeight
+        : Math.max(24, Math.floor(zoneBodyBottom - body.top));
       ctx.save();
       ctx.strokeStyle = CANVAS_MARGIN_GUIDE_COLOR;
       ctx.lineWidth = 1;
       ctx.setLineDash([5, 5]);
       if (columnRects) {
         for (const rect of columnRects) {
-          ctx.strokeRect(rect.left, bodyTop, rect.width, contentHeight);
+          ctx.strokeRect(rect.left, body.top, rect.width, contentHeight);
         }
       } else {
-        ctx.strokeRect(marginX, bodyTop, bodyWidth, contentHeight);
+        ctx.strokeRect(body.left, body.top, body.width, contentHeight);
       }
       ctx.restore();
     }
 
     // Vertical rule between columns (`w:sep`).
     if (columnRects && columns?.separator) {
-      const contentHeight = Math.max(24, Math.floor(zoneBodyBottom - bodyTop));
+      const contentHeight = page.bodyFlow
+        ? page.maxHeight
+        : Math.max(24, Math.floor(zoneBodyBottom - body.top));
       ctx.save();
       ctx.strokeStyle = CANVAS_MUTED_MARK_COLOR;
       ctx.lineWidth = 1;
@@ -320,13 +332,14 @@ export function createCanvasPageRenderer(options: {
         const ruleX =
           Math.round((rect.left + rect.width + next.left) / 2) + 0.5;
         ctx.beginPath();
-        ctx.moveTo(ruleX, bodyTop);
-        ctx.lineTo(ruleX, bodyTop + contentHeight);
+        ctx.moveTo(ruleX, body.top);
+        ctx.lineTo(ruleX, body.top + contentHeight);
         ctx.stroke();
       }
       ctx.restore();
     }
 
+    ctx.restore();
     const inHeaderFooterMode =
       activeZone === "header" || activeZone === "footer";
     const bodyAlpha = inHeaderFooterMode || activeZone === "footnote" ? 0.5 : 1;
@@ -355,6 +368,7 @@ export function createCanvasPageRenderer(options: {
 
     ctx.save();
     ctx.globalAlpha = bodyAlpha;
+    rotateBody();
     const collectedChartLayers = hasFloatingNativeCharts(state.document)
       ? collectPageChartPaint(page, state.document)
       : undefined;
@@ -404,11 +418,11 @@ export function createCanvasPageRenderer(options: {
           state,
           columnBlocks,
           rect.left,
-          bodyTop,
+          body.top,
           rect.width,
           page.index,
           onUpdate,
-          page.pageSettings,
+          body.settings,
           options.dragPreviewStore,
           false,
         );
@@ -418,12 +432,12 @@ export function createCanvasPageRenderer(options: {
         ctx,
         state,
         page.blocks,
-        marginX,
-        bodyTop,
-        bodyWidth,
+        body.left,
+        body.top,
+        body.width,
         page.index,
         onUpdate,
-        page.pageSettings,
+        body.settings,
         options.dragPreviewStore,
         false,
       );

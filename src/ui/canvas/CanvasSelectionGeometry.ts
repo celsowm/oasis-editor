@@ -143,6 +143,7 @@ function getParagraphSelectionRange(
 }
 
 interface CaretSlotBox {
+  caretWidth?: number;
   left: number;
   top: number;
   height: number;
@@ -232,6 +233,7 @@ function resolveCaretSlot(
       bestDistance = distance;
     }
   }
+  if (best.caretWidth) return best;
   const firstLine = containingSegment.lines[0];
   const shouldIncludeSpacingBefore =
     containingSegment.startOffset === 0 &&
@@ -807,6 +809,15 @@ export function computeCanvasSelectionGeometry(
           line.slots.find((slot): boolean => slot.offset === lineEnd) ??
           line.slots[line.slots.length - 1];
         if (!startSlot || !endSlot) continue;
+        if (startSlot.caretWidth) {
+          selectionBoxes.push({
+            left: startSlot.left - surfaceRect.left,
+            top: Math.min(startSlot.top, endSlot.top) - surfaceRect.top,
+            width: startSlot.caretWidth,
+            height: Math.max(1, Math.abs(endSlot.top - startSlot.top)),
+          });
+          continue;
+        }
         const shouldIncludeSpacingBefore =
           paragraph.startOffset === 0 &&
           line.startOffset === paragraph.startOffset &&
@@ -851,16 +862,17 @@ export function computeCanvasSelectionGeometry(
   // the old arbitrary 18 px floor / 28 px fallback. The bar is anchored at the
   // real ascent above the shared painter baseline, so its top can differ from
   // the line box; `inputBox` follows the same bar for IME placement.
-  const caretMetrics = caret
-    ? resolveCaretMetrics({
-        left: caret.left,
-        top: caret.top,
-        height: caret.height,
-        baseline: caret.baseline,
-        ascent: caret.ascent,
-        descent: caret.descent,
-      })
-    : null;
+  const caretMetrics =
+    caret && !caret.caretWidth
+      ? resolveCaretMetrics({
+          left: caret.left,
+          top: caret.top,
+          height: caret.height,
+          baseline: caret.baseline,
+          ascent: caret.ascent,
+          descent: caret.descent,
+        })
+      : null;
   const caretLeft =
     (caretMetrics?.bar.start.x ?? caret?.left ?? surfaceRect.left) -
     surfaceRect.left;
@@ -872,7 +884,8 @@ export function computeCanvasSelectionGeometry(
   const caretBox: CaretBox = {
     left: caretLeft,
     top: caretTop,
-    height: caretHeight,
+    height: caret?.caretWidth ? 2 : caretHeight,
+    ...(caret?.caretWidth ? { width: caret.caretWidth } : {}),
     visible:
       focusParagraphSegments.length > 0 &&
       !isMultiCellSelection &&

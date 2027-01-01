@@ -197,7 +197,15 @@ function resolveClosestOffsetInLine(
           ? clientY - (slot.top + slot.height)
           : 0;
     const horizontalDelta = Math.abs(clientX - slot.left);
-    const score = verticalDelta * VERTICAL_HIT_WEIGHT + horizontalDelta;
+    const score = slot.caretWidth
+      ? Math.abs(clientY - slot.top) +
+        Math.max(
+          0,
+          slot.left - clientX,
+          clientX - slot.left - slot.caretWidth,
+        ) *
+          VERTICAL_HIT_WEIGHT
+      : verticalDelta * VERTICAL_HIT_WEIGHT + horizontalDelta;
     if (score < bestScore) {
       bestScore = score;
       bestOffset = slot.offset;

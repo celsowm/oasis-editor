@@ -9,6 +9,7 @@ export interface InputBox {
 }
 
 export interface CaretBox extends InputBox {
+  width?: number;
   visible: boolean;
 }
 

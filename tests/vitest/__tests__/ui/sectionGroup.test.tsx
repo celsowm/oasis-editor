@@ -28,9 +28,9 @@ describe("SectionGroup", () => {
 
     const panel = container.querySelector(".oasis-editor-section-panel");
     expect(panel).not.toBeNull();
-    expect(panel?.querySelectorAll(".oasis-editor-section-action")).toHaveLength(
-      4,
-    );
+    expect(
+      panel?.querySelectorAll(".oasis-editor-section-action"),
+    ).toHaveLength(4);
     expect(
       panel?.querySelectorAll(".oasis-editor-section-line-number"),
     ).toHaveLength(4);
@@ -39,12 +39,33 @@ describe("SectionGroup", () => {
     expect(panel?.textContent).toContain("Próxima Página");
     expect(panel?.textContent).toContain("Contínua");
     expect(panel?.textContent).toContain("Quebras de seção");
-    expect(panel?.querySelectorAll(".oasis-editor-section-action > svg")).toHaveLength(4);
-    expect(panel?.querySelector('[data-testid="editor-toolbar-orientation-portrait"]')?.getAttribute("aria-pressed")).toBe("true");
-    expect(panel?.querySelector('[data-testid="editor-toolbar-orientation-landscape"]')?.getAttribute("aria-pressed")).toBe("false");
+    expect(panel?.textContent).toContain("Direção do texto");
+    expect(
+      panel
+        ?.querySelector('[data-testid="editor-toolbar-section-direction-lrTb"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      panel?.querySelectorAll(".oasis-editor-section-action > svg"),
+    ).toHaveLength(4);
+    expect(
+      panel
+        ?.querySelector('[data-testid="editor-toolbar-orientation-portrait"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      panel
+        ?.querySelector('[data-testid="editor-toolbar-orientation-landscape"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("false");
 
     expect(panel?.textContent).toContain("Números de linha");
-    for (const mode of ["none", "continuous", "restartPage", "restartSection"]) {
+    for (const mode of [
+      "none",
+      "continuous",
+      "restartPage",
+      "restartSection",
+    ]) {
       const option = panel?.querySelector(
         `[data-testid="editor-toolbar-line-numbers-${mode}"]`,
       );
@@ -82,6 +103,15 @@ describe("SectionGroup", () => {
     expect(executed).toEqual([
       { name: "setSectionLineNumbering", payload: "continuous" },
     ]);
+    container
+      .querySelector<HTMLButtonElement>(
+        '[data-testid="editor-toolbar-section-direction-tbRl"]',
+      )!
+      .click();
+    expect(executed[1]).toEqual({
+      name: "setSectionTextDirection",
+      payload: "tbRl",
+    });
 
     dispose();
   });

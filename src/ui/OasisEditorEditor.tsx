@@ -818,6 +818,10 @@ export function OasisEditorEditor(props: OasisEditorEditorProps): JSX.Element {
                   (overlays().paintedCaretBox?.() ?? overlays().caretBox())
                     .height
                 }
+                width={
+                  (overlays().paintedCaretBox?.() ?? overlays().caretBox())
+                    .width
+                }
                 opacity={overlays().caretOpacity?.()}
               />
             </Show>

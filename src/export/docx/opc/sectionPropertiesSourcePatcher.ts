@@ -21,6 +21,7 @@ const MODELED_SECTION_PROPERTY_NAMES = new Set([
   "noEndnote",
   "cols",
   "vAlign",
+  "textDirection",
   "bidi",
 ]);
 

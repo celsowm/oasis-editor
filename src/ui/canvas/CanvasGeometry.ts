@@ -112,7 +112,12 @@ export function getCaretRectFromSnapshot(
           : best,
       line.slots[0]!,
     );
-  return rectFromBox(slot.left, slot.top, 1, slot.height || line.height);
+  return rectFromBox(
+    slot.left,
+    slot.top,
+    slot.caretWidth ?? 1,
+    slot.height || line.height,
+  );
 }
 
 /**
@@ -131,6 +136,17 @@ export function collectParagraphCharRectsFromSnapshot(
       for (let i = 0; i < line.slots.length; i += 1) {
         const slot = line.slots[i]!;
         const next = line.slots[i + 1];
+        if (slot.caretWidth) {
+          const end = next?.top ?? slot.top;
+          rects.push({
+            left: slot.left,
+            right: slot.left + slot.caretWidth,
+            top: Math.min(slot.top, end),
+            bottom: Math.max(slot.top, end),
+            height: Math.abs(end - slot.top),
+          });
+          continue;
+        }
         const right = next ? next.left : slot.left + 8;
         rects.push({
           left: slot.left,

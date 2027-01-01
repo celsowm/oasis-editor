@@ -16,26 +16,44 @@ describe("section text direction", () => {
     ["tbRl", "rotate-cw", 40, 30],
     ["btLr", "rotate-ccw", 60, 25],
     ["tbRlV", "rotate-cw", 40, 30],
-  ] as const)("paginates %s on the rotated body axes", (direction, mode, left, top) => {
-    const document = createEditorDocument([createEditorParagraph("A")], {
-      width: 300,
-      height: 500,
-      margins: { left: 20, right: 30, top: 40, bottom: 60, gutter: 5, header: 5, footer: 5 },
-    });
-    document.sections![0]!.header = [createEditorParagraph("Header")];
-    const state = setSectionTextDirection(createEditorStateFromDocument(document), direction);
-    const page = projectDocumentLayout(state.document).pages[0]!;
-    expect(page.pageSettings).toMatchObject({ width: 300, height: 500 });
-    expect(page.bodyFlow?.mode).toBe(mode);
-    expect(pageBodyLayout(page)).toMatchObject({ left, top, width: 400 });
-    expect(page.maxHeight).toBe(245);
-    expect(page.blocks[0]!.layout!.lines[0]!.availableWidth).toBe(400);
-    expect(page.headerBlocks![0]!.layout!.lines[0]!.availableWidth).toBe(245);
-    expect(getSectionTextDirection(setSectionTextDirection(state, null))).toBeUndefined();
-  });
+  ] as const)(
+    "paginates %s on the rotated body axes",
+    (direction, mode, left, top) => {
+      const document = createEditorDocument([createEditorParagraph("A")], {
+        width: 300,
+        height: 500,
+        margins: {
+          left: 20,
+          right: 30,
+          top: 40,
+          bottom: 60,
+          gutter: 5,
+          header: 5,
+          footer: 5,
+        },
+      });
+      document.sections![0]!.header = [createEditorParagraph("Header")];
+      const state = setSectionTextDirection(
+        createEditorStateFromDocument(document),
+        direction,
+      );
+      const page = projectDocumentLayout(state.document).pages[0]!;
+      expect(page.pageSettings).toMatchObject({ width: 300, height: 500 });
+      expect(page.bodyFlow?.mode).toBe(mode);
+      expect(pageBodyLayout(page)).toMatchObject({ left, top, width: 400 });
+      expect(page.maxHeight).toBe(245);
+      expect(page.blocks[0]!.layout!.lines[0]!.availableWidth).toBe(400);
+      expect(page.headerBlocks![0]!.layout!.lines[0]!.availableWidth).toBe(245);
+      expect(
+        getSectionTextDirection(setSectionTextDirection(state, null)),
+      ).toBeUndefined();
+    },
+  );
 
   it("starts a new sheet when a continuous section changes the flow axes", () => {
-    const document = createEditorDocument([createEditorParagraph("Horizontal")]);
+    const document = createEditorDocument([
+      createEditorParagraph("Horizontal"),
+    ]);
     document.sections!.push({
       id: "vertical",
       blocks: [createEditorParagraph("Vertical")],

@@ -41,6 +41,9 @@ function sectionFromSnapshot(
     ...(snapshot.verticalAlignment
       ? { verticalAlignment: snapshot.verticalAlignment }
       : {}),
+    ...(snapshot.textDirection
+      ? { textDirection: snapshot.textDirection }
+      : {}),
     ...(snapshot.bidi !== undefined ? { bidi: snapshot.bidi } : {}),
     ...(snapshot.breakType ? { breakType: snapshot.breakType } : {}),
   };
@@ -159,6 +162,9 @@ function serializeSectionPropertiesWithReferences(
       : "";
 
   // w:bidi — right-to-left section layout (on/off element).
+  const directionXml = section.textDirection
+    ? `<w:textDirection w:val="${section.textDirection}"/>`
+    : "";
   const bidiXml = section.bidi ? "<w:bidi/>" : "";
 
   const border = section.pageBorder;
@@ -192,7 +198,7 @@ function serializeSectionPropertiesWithReferences(
       )}</w:sectPrChange>`
     : "";
 
-  return `<w:sectPr>${referencesXml}${footnotePrXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${noEndnoteXml}${bidiXml}${borderXml}${docGridXml}${footnoteColumnsXml}${propertyRevisionXml}</w:sectPr>`;
+  return `<w:sectPr>${referencesXml}${footnotePrXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${noEndnoteXml}${directionXml}${bidiXml}${borderXml}${docGridXml}${footnoteColumnsXml}${propertyRevisionXml}</w:sectPr>`;
 }
 
 export function buildDocumentXml(

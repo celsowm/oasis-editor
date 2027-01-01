@@ -5,6 +5,7 @@ interface CaretOverlayProps {
   left: number;
   top: number;
   height: number;
+  width?: number;
   fixed?: boolean;
   /** Presentation controller opacity; defaults to a steady visible caret. */
   opacity?: number;
@@ -26,6 +27,7 @@ export function CaretOverlay(props: CaretOverlayProps): JSX.Element {
         left: `${props.left}px`,
         top: `${props.top}px`,
         height: `${props.height}px`,
+        ...(props.width ? { width: `${props.width}px` } : {}),
         ...(opacity() !== undefined ? { opacity: `${opacity()}` } : {}),
         ...(props.fixed ? { position: "fixed", zIndex: 10002 } : {}),
       }}
