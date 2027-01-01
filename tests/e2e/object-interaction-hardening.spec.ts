@@ -362,6 +362,15 @@ async function setZoom(page: Page, pct: number): Promise<void> {
       { timeout: 10_000 },
     )
     .toContain(`${pct}%`);
+  // The editor re-centres the viewport inside a requestAnimationFrame after
+  // zoom changes; on slow CI WebKit runners that frame can land after the
+  // status text updates, moving targets measured too early.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
   await page.waitForTimeout(250);
 }
 
