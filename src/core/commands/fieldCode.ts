@@ -48,8 +48,13 @@ function marker(
 }
 
 /** Insert an arbitrary, lexically valid field code as a complex field with an
- * empty cached result. The begin marker is marked dirty so Word updates it. */
-export function insertFieldCode(state: EditorState, raw: string): EditorState {
+ * optional initial cached result (empty by default). The begin marker is
+ * marked dirty so Word updates it. */
+export function insertFieldCode(
+  state: EditorState,
+  raw: string,
+  resultText = "",
+): EditorState {
   if (
     typeof raw !== "string" ||
     parseFieldInstruction(raw).error ||
@@ -80,7 +85,7 @@ export function insertFieldCode(state: EditorState, raw: string): EditorState {
   const result: EditorTextRun = {
     id: newId("run:result"),
     kind: "text",
-    text: "",
+    text: resultText,
     styles: styles ? { ...styles } : undefined,
   };
   // Keep the zero-length result run: normalizeRuns in buildParagraphFromRuns

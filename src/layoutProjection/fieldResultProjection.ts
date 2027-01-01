@@ -200,7 +200,11 @@ export const isPlainFieldRun = (run: EditorTextRun): boolean =>
     run.kind === "endnoteReference") &&
   !run.revision &&
   !run.revisionRangeMarker &&
-  !run.sdtWrappers?.length &&
+  (!run.sdtWrappers?.length ||
+    run.sdtWrappers.every(
+      (wrapper) =>
+        wrapper.sdtPr.subtype?.kind === "citation" && !wrapper.sdtPr.lock,
+    )) &&
   !run.styles?.hidden &&
   !run.styles?.rtl;
 

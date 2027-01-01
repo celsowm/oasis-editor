@@ -19,6 +19,7 @@ import { formatSectionPageLabel } from "@/core/format/pageNumberFormat.js";
 import { getHeadingLevel } from "@/core/headings.js";
 import { createTocOutlineResolver } from "./tocOutline.js";
 import { collectBodyFieldParagraphs } from "./bodyFieldParagraphs.js";
+import { scanBibliographyCitations } from "./bibliographyFields.js";
 import type { FieldEvaluationContext } from "./fieldEvaluation.js";
 
 /** Typed projection returned by `createDocumentFieldContext`. */
@@ -77,6 +78,15 @@ export function createDocumentFieldContext(
 ): DocumentFieldContext {
   const sections = getDocumentSections(document);
   const body = collectBodyFieldParagraphs(document);
+  const bibliography = document.bibliographySources
+    ? scanBibliographyCitations(document)
+    : undefined;
+  const bibliographyContext: Partial<FieldEvaluationContext> = bibliography
+    ? {
+        bibliographySources: document.bibliographySources,
+        bibliographyCitationOrder: bibliography.order,
+      }
+    : {};
   const bodyIndex = new Map<string, number>();
   for (const [index, { paragraph }] of body.entries()) {
     bodyIndex.set(paragraph.id, bodyIndex.has(paragraph.id) ? -1 : index);
@@ -519,6 +529,7 @@ export function createDocumentFieldContext(
   function forPage(pageIndex: number): FieldEvaluationContext {
     const fact = facts.get(pageIndex);
     return {
+      ...bibliographyContext,
       decimalSymbol: document.settings?.decimalSymbol,
       pageNumber: fact?.displayNumber,
       pageLabel: fact?.label,
@@ -543,6 +554,7 @@ export function createDocumentFieldContext(
     const context =
       index === undefined
         ? {
+            ...bibliographyContext,
             decimalSymbol: document.settings?.decimalSymbol,
             totalPages:
               layout && simpleSections && validPageOrder

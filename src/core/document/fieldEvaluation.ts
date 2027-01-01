@@ -24,6 +24,12 @@ import {
   resolveDocumentProperty,
   type DocumentPropertyValues,
 } from "@/ooxml/opc/documentProperties.js";
+import type { EditorBibliographySources } from "@/core/model.js";
+import {
+  formatCitationField,
+  parseCitationTokens,
+  type CitationField,
+} from "./bibliographyFormat.js";
 
 export type NumericFieldCommand =
   "PAGE" | "NUMPAGES" | "SECTION" | "SECTIONPAGES";
@@ -84,6 +90,7 @@ export type EvaluatableField = (
       location?: string;
       tooltip?: string;
     }
+  | CitationField
 ) & { formatSwitches?: FieldFormatSwitches };
 
 export type FieldDependency =
@@ -94,7 +101,8 @@ export type FieldDependency =
   | { kind: "style-text"; name: string; lastOnPage: boolean }
   | { kind: "literal-condition" }
   | { kind: "document-variable"; name: string }
-  | { kind: "document-property"; name: string };
+  | { kind: "document-property"; name: string }
+  | { kind: "bibliography-source"; tag: string };
 
 /** All numbers are the caller's one-based display values, not array indexes.
  * No DOM, clock, mutable editor state or layout service is consulted here.
@@ -106,6 +114,10 @@ export interface FieldEvaluationContext {
   decimalSymbol?: string;
   documentVariables?: Readonly<Record<string, string>>;
   documentProperties?: Readonly<DocumentPropertyValues>;
+  /** Document-level `b:Sources` registry used by CITATION fields. */
+  bibliographySources?: EditorBibliographySources;
+  /** Citation tag to one-based document citation number (IEEE/Vancouver). */
+  bibliographyCitationOrder?: ReadonlyMap<string, number>;
   /** Precomputed value for this exact SEQ occurrence, never a mutable counter. */
   sequenceValue?: number;
   pageNumber?: number;
@@ -258,6 +270,11 @@ export function compileFieldInstruction(
     )
       return undefined;
     return withFormat({ type: "DOCVARIABLE", name });
+  }
+  if (parsed.command === "CITATION") {
+    const citation = parseCitationTokens(args);
+    if (!citation) return undefined;
+    return withFormat(citation);
   }
   if (parsed.command === "IF") {
     // No nested evaluation, dereferencing or expansion of field code.
@@ -665,6 +682,30 @@ export function evaluateField(
       context.documentVariables,
       field.name,
     );
+    if (value === undefined)
+      return preserved(cachedText, "unresolved", dependencies);
+    const formatted = applyFieldFormatting(
+      value,
+      field.formatSwitches,
+      undefined,
+      context.decimalSymbol,
+    );
+    return formatted === undefined
+      ? preserved(cachedText, "unsupported", dependencies)
+      : { status: "resolved", text: formatted, dependencies };
+  }
+  if (field.type === "CITATION") {
+    const dependencies: FieldDependency[] = [
+      field.tag,
+      ...field.additionalTags,
+    ].map((tag) => ({ kind: "bibliography-source", tag }));
+    const value = context.bibliographySources
+      ? formatCitationField(
+          context.bibliographySources,
+          field,
+          context.bibliographyCitationOrder,
+        )
+      : undefined;
     if (value === undefined)
       return preserved(cachedText, "unresolved", dependencies);
     const formatted = applyFieldFormatting(

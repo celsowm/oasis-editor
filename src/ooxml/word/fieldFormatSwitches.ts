@@ -58,6 +58,8 @@ export const FIELD_FORMAT_SWITCH_PROFILES: Readonly<
   IF: { text: true },
   DOCPROPERTY: { text: true },
   DOCVARIABLE: { text: true },
+  CITATION: { text: true },
+  BIBLIOGRAPHY: { text: true },
   STYLEREF: { text: true },
   TITLE: { text: true },
   SUBJECT: { text: true },
