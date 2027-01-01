@@ -105,6 +105,12 @@ export function FloatingLayoutOptions(
 ): JSX.Element {
   const t = useI18n();
   const [open, setOpen] = createSignal(false);
+  const [destination, setDestination] = createSignal("");
+  const links = createMemo(() =>
+    open() && props.layoutOptions.target() === "textBox"
+      ? props.layoutOptions.textBoxLinks()
+      : undefined,
+  );
   const {
     rect: surfaceRect,
     tick,
@@ -115,6 +121,7 @@ export function FloatingLayoutOptions(
   createMemo((): void => {
     props.layoutOptions.target();
     props.box();
+    setDestination("");
     setOpen(false);
     scheduleRefresh();
   });
@@ -324,6 +331,59 @@ export function FloatingLayoutOptions(
                   {t("layoutOptions.fixPosition")}
                 </label>
               </div>
+              <Show when={links()?.canBreak || links()?.targets.length}>
+                <div class="oasis-editor-layout-options-links">
+                  <Show
+                    when={links()?.canBreak}
+                    fallback={
+                      <>
+                        <select
+                          aria-label={t("layoutOptions.continueIn")}
+                          value={destination()}
+                          onMouseDown={(event): void => event.stopPropagation()}
+                          onChange={(event): void => {
+                            setDestination(event.currentTarget.value);
+                          }}
+                        >
+                          <option value="">
+                            {t("layoutOptions.continueIn")}
+                          </option>
+                          <For each={links()?.targets}>
+                            {(target): JSX.Element => (
+                              <option value={target.runId}>
+                                {target.name || t("layoutOptions.textBox")}{" "}
+                                {target.ordinal}
+                              </option>
+                            )}
+                          </For>
+                        </select>
+                        <button
+                          type="button"
+                          data-testid="editor-layout-options-create-link"
+                          disabled={!destination()}
+                          onClick={(): void => {
+                            props.layoutOptions.linkTextBox(destination());
+                            setOpen(false);
+                          }}
+                        >
+                          {t("layoutOptions.createLink")}
+                        </button>
+                      </>
+                    }
+                  >
+                    <button
+                      type="button"
+                      data-testid="editor-layout-options-break-link"
+                      onClick={(): void => {
+                        props.layoutOptions.breakTextBoxLink();
+                        setOpen(false);
+                      }}
+                    >
+                      {t("layoutOptions.breakLink")}
+                    </button>
+                  </Show>
+                </div>
+              </Show>
             </div>
           </Show>
         </Portal>

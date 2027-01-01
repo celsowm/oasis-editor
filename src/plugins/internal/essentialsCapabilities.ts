@@ -1,3 +1,4 @@
+import type { TextBoxLinkOptions } from "@/core/commands/textBoxLinks.js";
 import type { SmartArtSourceTextNode } from "@/ooxml/word/nativeSmartArtTextEdit.js";
 import type { NativeChartPresetRef } from "@/core/nativeChartPresets.js";
 import type {
@@ -395,6 +396,9 @@ export interface EssentialsDocumentCapability {
   ) => void;
   /** Change the selected shape's DrawingML preset geometry. */
   setShapePreset: (preset: string) => void;
+  getTextBoxLinkOptions: () => TextBoxLinkOptions;
+  linkTextBox: (targetRunId: string) => void;
+  breakTextBoxLink: () => void;
   /** Set the selected text box's text-direction flow. */
   setTextBoxTextDirection: (
     dir: "horz" | "vert" | "vert270" | "wordArtVert",

@@ -5569,15 +5569,20 @@
     {
       "id": "shape.createLink",
       "wordcraftCommand": "shape.link",
-      "oasisCommand": "link",
-      "ribbonId": "editor-toolbar-link",
-      "tab": "insert",
-      "group": "links",
-      "status": "partial",
-      "exposure": "partial",
+      "oasisCommand": "linkTextBox",
+      "ribbonId": null,
+      "tab": "shapeFormat",
+      "group": "text",
+      "status": "menu-only",
+      "exposure": "menu-only",
       "semantics": "partial",
       "persistence": "partial",
-      "notes": "Oasis provides the shared Insert Link dialog/command, which can create a hyperlink from a selected text range; it is located on Insert and is not a Shape Format text action. Link targeting within text-box body selection needs workflow verification."
+      "notes": "Select an empty destination in the active section and extend the selected text box chain. DOCX stores the story in the head and the continuation references in sequence order. The layout options popup also breaks outgoing links.",
+      "uiPath": "Selected text box > Layout Options > Create link",
+      "uiEvidence": {
+        "file": "src/ui/components/FloatingToolbar/FloatingLayoutOptions.tsx",
+        "token": "editor-layout-options-create-link"
+      }
     },
     {
       "id": "editing.typeText",

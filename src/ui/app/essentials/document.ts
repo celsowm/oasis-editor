@@ -77,6 +77,12 @@ import {
   setSelectedTextBoxVerticalAlign,
   setSelectedTextBoxWidthCm,
 } from "@/core/commands/textBoxBodyCommands.js";
+import {
+  breakSelectedTextBoxLink,
+  getTextBoxLinkOptions,
+  linkSelectedTextBox,
+  type TextBoxLinkOptions,
+} from "@/core/commands/textBoxLinks.js";
 import { getSelectedTextBoxRun } from "@/core/commands/textBox.js";
 import { insertHtmlAtSelection } from "@/core/commands/html.js";
 import { MERGE_KEYS } from "@/core/transactionMergeKeys.js";
@@ -364,6 +370,14 @@ export function buildEssentialsDocument(
         (current): EditorState => setSelectedShapePreset(current, preset),
         { mergeKey: MERGE_KEYS.shapePreset },
       ),
+    getTextBoxLinkOptions: (): TextBoxLinkOptions =>
+      getTextBoxLinkOptions(options.state()),
+    linkTextBox: (targetRunId: string): void =>
+      options.applyTransactionalState((current): EditorState =>
+        linkSelectedTextBox(current, targetRunId),
+      ),
+    breakTextBoxLink: (): void =>
+      options.applyTransactionalState(breakSelectedTextBoxLink),
     setTextBoxTextDirection: (
       dir: "horz" | "vert" | "vert270" | "wordArtVert",
     ): void =>

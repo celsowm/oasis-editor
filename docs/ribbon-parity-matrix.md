@@ -483,7 +483,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 | `shape.textFill` | `wordArt.textFill` | — | — | missing | missing | missing | unverified |
 | `shape.textOutline` | `wordArt.textOutline` | — | — | missing | missing | missing | unverified |
 | `shape.textTransform` | `wordArt.transform` | — | — | missing | missing | missing | unverified |
-| `shape.createLink` | `shape.link` | `link` | `insert/links` | partial | partial | partial | partial |
+| `shape.createLink` | `shape.link` | `linkTextBox` | Selected text box > Layout Options > Create link | menu-only | menu-only | partial | partial |
 | `editing.typeText` | `text.insert` | — | Canvas editor > text input | ui-only | ui-only | partial | not-applicable |
 | `editing.newParagraph` | `text.newParagraph` | — | Canvas editor > Enter | ui-only | ui-only | partial | not-applicable |
 | `editing.tab` | `text.tab` | — | Canvas editor > Tab | ui-only | ui-only | partial | not-applicable |
@@ -1037,7 +1037,7 @@ The three dimensions below are independent of overall status. A legacy Ribbon-bo
 470. **shape.textFill:** Text Fill: No WordArt text-fill control exists; shape fill targets the container rather than its text.
 471. **shape.textOutline:** Text Outline: No WordArt text-outline control exists; shape outline targets the container rather than its text.
 472. **shape.textTransform:** Text Effects Transform: No WordArt transform/effect workflow is exposed.
-473. **shape.createLink:** Oasis provides the shared Insert Link dialog/command, which can create a hyperlink from a selected text range; it is located on Insert and is not a Shape Format text action. Link targeting within text-box body selection needs workflow verification.
+473. **shape.createLink:** Select an empty destination in the active section and extend the selected text box chain. DOCX stores the story in the head and the continuation references in sequence order. The layout options popup also breaks outgoing links.
 474. **editing.typeText:** Type Text: Text is entered through the editor input pipeline, including IME composition; direct command and formatting parity remain separate.
 475. **editing.newParagraph:** New Paragraph: Enter splits the current block and supports list behavior; paragraph/line break distinctions and undo need workflow verification.
 476. **editing.tab:** Tab: Tab indents/outdents lists or moves between table cells; it does not insert a tab stop in ordinary text, so this is only a related keyboard action.

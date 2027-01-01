@@ -26,6 +26,8 @@
 }
 
 .oasis-editor-layout-options-popup {
+  max-height: min(65vh, 420px);
+  overflow-y: auto;
   position: fixed;
   z-index: 2147483601;
   width: 248px;
@@ -143,4 +145,36 @@
 .oasis-editor-layout-options-radio[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
+}
+
+.oasis-editor-layout-options-links {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid #ececec;
+  padding-top: 8px;
+  margin-top: 10px;
+}
+
+.oasis-editor-layout-options-links :is(select, button) {
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid #dadce0;
+  border-radius: 5px;
+  color: #3c4043;
+  background: white;
+  font: inherit;
+  font-size: 12px;
+}
+
+.oasis-editor-layout-options-links button:enabled {
+  cursor: pointer;
+  color: #1558b0;
+}
+
+.oasis-editor-layout-options-links button:enabled:hover {
+  background: #e8f0fe;
+}
+
+.oasis-editor-layout-options-links button:disabled {
+  opacity: 0.55;
 }

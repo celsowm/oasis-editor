@@ -186,6 +186,22 @@ export function buildDocumentAndBrowserCommands({
     setShapePreset: actionCommand("setShapePreset", (p): void =>
       document.setShapePreset(p == null ? "rect" : String(p)),
     ),
+    linkTextBox: actionCommand(
+      "linkTextBox",
+      (p): void => {
+        if (typeof p === "string") document.linkTextBox(p);
+      },
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getTextBoxLinkOptions().targets.length > 0,
+      }),
+    ),
+    breakTextBoxLink: actionCommand(
+      "breakTextBoxLink",
+      (): void => document.breakTextBoxLink(),
+      (): { isEnabled: boolean } => ({
+        isEnabled: document.getTextBoxLinkOptions().canBreak,
+      }),
+    ),
     setTextBoxTextDirection: actionCommand(
       "setTextBoxTextDirection",
       (p): void =>

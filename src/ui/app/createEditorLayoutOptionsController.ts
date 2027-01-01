@@ -23,6 +23,12 @@ import {
   setSelectedTextBoxFixedPosition,
   setSelectedTextBoxWrapPreset,
 } from "@/core/commands/textBox.js";
+import {
+  breakSelectedTextBoxLink,
+  getTextBoxLinkOptions,
+  linkSelectedTextBox,
+  type TextBoxLinkOptions,
+} from "@/core/commands/textBoxLinks.js";
 import type { WrapPreset } from "@/core/commands/floatingLayout.js";
 import type { CapturedPlacement } from "@/core/commands/floatingReference.js";
 import { getCachedCanvasImage } from "@/ui/canvas/canvasImageCache.js";
@@ -106,7 +112,19 @@ export function createEditorLayoutOptionsController(
     }
   };
 
+  const applyLink = (
+    transform: (current: EditorState) => EditorState,
+  ): void => {
+    resetTransactionGrouping();
+    applyTransactionalState(transform);
+    focusInput();
+  };
+
   return {
+    textBoxLinks: (): TextBoxLinkOptions => getTextBoxLinkOptions(state()),
+    linkTextBox: (targetRunId): void =>
+      applyLink((current) => linkSelectedTextBox(current, targetRunId)),
+    breakTextBoxLink: (): void => applyLink(breakSelectedTextBoxLink),
     target: layoutOptionsTarget,
     preset: (): WrapPreset | null => {
       const target = layoutOptionsTarget();

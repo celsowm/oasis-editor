@@ -2,7 +2,11 @@
 
 This comparison covers 308 WordCraft features across 16 areas of Word document handling. It includes DOCX package formats, WordprocessingML, DrawingML, Office Math and related Office extensions. Each row describes a feature or a group of related properties. Standalone spreadsheet, presentation and legacy binary formats are outside the scope.
 
-**Source snapshot** — December 27, 2026. WordCraft [`5fc9abb1f`](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/docs/file-format-parity.md#docx-in-depth) delegates DOCX handling to [`craft-docx` at `c09cc99`](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/lib.rs). Oasis Editor was reviewed at `1e987b1a` with the local working changes, including alternative chunks, embedded fonts, positional tabs, section alignment, Strict namespace mapping, section numbering and pagination fixes.
+**Source snapshot** — December 31, 2026. WordCraft [`d4c90251f`](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/docs/file-format-parity.md#docx-in-depth) delegates DOCX handling to [`craft-docx` at `c09cc99`](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/lib.rs). Oasis Editor was reviewed at `e544b975`.
+
+WordCraft's linked parity document was last updated December 15, 2026. This
+review uses the December 31 source tree; its only later table-layout change in
+the inspected range was the December 28 legacy-column continuation fix.
 
 ## Reading the matrix
 
@@ -30,11 +34,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 26 | 0 | 2 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 26 | 1 | 1 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 280 | 0 | 27 | 1 | 0 | **308** |
+| **Total** | 280 | 1 | 26 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -388,7 +392,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Warped text | `a:prstTxWarp` | Yes | Imports, exports, and renders all listed `a:prstTxWarp` presets, including arch, wave, slant, cascade, inflate/deflate, pour and per-glyph fade opacity, consistently in canvas and PDF. |
 | Text boxes | `wps:txbx`, `w:txbxContent` and nested stories | Yes | Imports and exports editable text-box content, including nested blocks. |
 | Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Yes | Applies insets, vertical anchor, autofit and vertical text flow in canvas and PDF export. |
-| Linked text boxes | `wps:linkedTxbx` | Preserve only | Source markup can survive. Chained text flow and link editing are missing. |
+| Linked text boxes | `wps:txbx/@id` and `wps:linkedTxbx` | Partial | Imports and exports the chain with a single text story. Canvas and PDF flow the remaining text into each successive box using its dimensions and insets. Layout Options links an empty destination in the active section or breaks the selected outgoing link. Linked boxes use fixed sizes. Stacked text still uses independent box layout. |
 | Freeform paths | `a:custGeom`, `a:pathLst`, points and curves | Yes | Imports, exports, and renders `a:custGeom` paths with lines, Bézier curves, arcs, guides, open/closed paths and fill-none semantics across canvas and PDF, with editable point paths and freehand ink conversion. |
 | Grouped objects | `wpg:wgp` and `wpg:grpSpPr` | Yes | Imports and exports nested `wpg:wgp`/`wpg:grpSp` hierarchies with `wpg:grpSpPr` transforms (`off`/`ext`/`chOff`/`chExt`, rotation, flips), editable child shapes/text boxes and picture fills, renders group transforms across Canvas and PDF, clones group children during edits, and round-trips group XML. |
 | Drawing canvases | `wpc:wpc` and locked canvases | Preserve only | Unsupported drawings can remain opaque with their dependencies. No general canvas editor was found. |
@@ -458,8 +462,40 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 ## Evidence and limitations
 
-The review used WordCraft's [format notes](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/docs/file-format-parity.md), [application bridge](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/docx/src/lib.rs), [DOCX tests](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/docx/tests/it), [field evaluation](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/engine/src/cmd/references/fields.rs) and [alternative-format import](https://github.com/storytold/wordcraft/blob/5fc9abb1fe42585fef2d2f3d588cb90abc44216f/crates/engine/src/io.rs). Where the format notes repeat or conflict, the pinned codec and application code take precedence.
+The review used WordCraft's [format notes](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/docs/file-format-parity.md), [application bridge](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/docx/src/lib.rs), [DOCX tests](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/docx/tests/it), [field evaluation](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/engine/src/cmd/references/fields.rs) and [alternative-format import](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/engine/src/io.rs). Where the format notes repeat or conflict, the pinned codec and application code take precedence.
 
 The Oasis comparison used the current importer, model, layout, export paths and focused tests. The [capability registry](../src/ooxml/capabilities/seed.json) supplies evidence for individual cases. The [registry methodology](ooxml-capability-tooling.md) explains why these cases do not establish full schema coverage. The [historical checklist](ooxml-coverage-matrix-2026-06.md) helped identify features, but its original ratings were not reused.
+
+**Dynamic check — December 31, 2026.** Oasis `npm test` and
+`npm run test:word-parity` each passed 4,553 tests (6 skipped); the UI project
+passed 827 tests, and `npm run ooxml:audit` passed 10 checks. On WordCraft
+`d4c90251f`, `cargo test -p wordcraft-docx` passed 477 tests. The combined
+engine/layout run did not pass: engine had 2,560 passes and 2 failures, and
+layout had 1,252 passes, 4 failures and 2 ignored tests. The failures were
+three automatic-hyphenation cases plus a Swiss German hyphenation case, and
+one hidden-paragraph navigation case beside a paginated table cell. The two
+engine failures reproduced when run alone. These failures do not by themselves
+show whether the cause is an environment dependency or a behavior regression;
+the WordCraft hyphenation and paginated-cell navigation claims therefore remain
+unconfirmed by this run.
+
+**Comparison of preservation-only rows.** WordCraft implements vertical section
+layout (`crates/layout/src/vertical.rs`), positioned paragraph frames
+(`crates/layout/src/flow.rs`),
+manual math breaks (`crates/layout/src/math/rows.rs`), VML horizontal-rule
+painting (`crates/layout/src/display/objects.rs`), editable permission ranges
+(`crates/engine/src/cmd/protect.rs`), and citation and bibliography commands
+(`crates/engine/src/cmd/citations/`). Its DOCX writer generates application,
+word and paragraph counts in `docProps/app.xml`; Oasis preserves the source
+part. WordCraft also offers linked-style management and a mail-merge workflow
+with recipient selection; Oasis supports mail merge with caller-supplied records.
+WordCraft preserves imported mail-merge settings without automatically opening
+their external sources. Native InkML remains opaque in WordCraft, and its
+signature-line command inserts text rather than creating an OOXML signature
+line. WordCraft preserves latent-style XML; these are not established as
+functional differences. The remaining preservation-only rows need individual
+behavioral comparison before being counted as WordCraft advantages.
+
+The linked text box update after the Oasis snapshot is covered by the [DOCX and PDF tests](../tests/vitest/__tests__/export/docxExport.linkedTextBox.test.ts) and [canvas tests](../tests/vitest/__tests__/ui/textBoxVerticalAnchor.test.ts). The [link commands](../tests/vitest/__tests__/core/textBoxLinks.test.ts) and [Layout Options](../tests/vitest/__tests__/ui/textBoxLinks.test.tsx) cover creation and removal.
 
 WordCraft's published format notes list 3D models, subdocuments and run-level `w:fitText` as unsupported. These are outside the comparison. Table-cell fitting uses a different property, `w:tcFitText`.

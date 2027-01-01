@@ -509,6 +509,8 @@ export interface OasisCommandPayloads {
     | "bottomCenter"
     | "bottomRight";
   setShapePreset: string;
+  linkTextBox: string;
+  breakTextBoxLink: void;
   setTextBoxTextDirection: "horz" | "vert" | "vert270" | "wordArtVert";
   setTextBoxVerticalAlign: "t" | "ctr" | "b";
   editTextBoxAlt: string | null;

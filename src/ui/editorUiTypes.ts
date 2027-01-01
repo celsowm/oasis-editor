@@ -1,3 +1,4 @@
+import type { TextBoxLinkOptions } from "@/core/commands/textBoxLinks.js";
 import type { EditorEditingZone } from "@/core/model.js";
 import type { DragPreviewStore } from "./canvas/dragPreview.js";
 
@@ -157,6 +158,9 @@ export interface LayoutOptionsOverlay {
   /** True when the selected object is pinned to the page. */
   fixedPosition: Accessor<boolean>;
   setPreset: (preset: WrapPreset) => void;
+  textBoxLinks: Accessor<TextBoxLinkOptions>;
+  linkTextBox: (targetRunId: string) => void;
+  breakTextBoxLink: () => void;
   setFixedPosition: (fixed: boolean) => void;
 }
 

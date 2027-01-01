@@ -370,6 +370,8 @@ export const OASIS_BUILTIN_COMMANDS = [
   "setFloatingWrapText",
   "setFloatingPositionPreset",
   "setShapePreset",
+  "linkTextBox",
+  "breakTextBoxLink",
   "setTextBoxTextDirection",
   "setTextBoxVerticalAlign",
   "editTextBoxAlt",
