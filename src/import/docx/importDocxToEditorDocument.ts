@@ -973,6 +973,9 @@ export async function importDocxToEditorDocument(
     if (docSettings.clrSchemeMapping !== undefined)
       settingsPatch.clrSchemeMapping = docSettings.clrSchemeMapping;
     if (docSettings.math !== undefined) settingsPatch.math = docSettings.math;
+    if (docSettings.characterSpacingControl !== undefined)
+      settingsPatch.characterSpacingControl =
+        docSettings.characterSpacingControl;
     if (docSettings.consecutiveHyphenLimit !== undefined)
       settingsPatch.consecutiveHyphenLimit = docSettings.consecutiveHyphenLimit;
     if (docSettings.hyphenationZone !== undefined)

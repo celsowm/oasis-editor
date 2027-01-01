@@ -402,6 +402,7 @@ export function buildSettingsXml(
   clrSchemeMapping?: Record<string, string>,
   zoomFitMode?: EditorZoomFitMode,
   math?: EditorMathSettings,
+  characterSpacingControl?: string,
 ): string {
   const parts: string[] = [];
   const zoomAttrs: string[] = [];
@@ -527,6 +528,11 @@ export function buildSettingsXml(
   }
   const mathXml = math ? serializeMathSettings(math) : "";
   if (mathXml) parts.push(mathXml);
+  if (characterSpacingControl) {
+    parts.push(
+      `<w:characterSpacingControl w:val="${escapeXml(characterSpacingControl)}"/>`,
+    );
+  }
   const mathNamespace = mathXml
     ? ' xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
     : "";

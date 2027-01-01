@@ -451,6 +451,8 @@ export interface EditorDocument {
     compatibilityMode?: number;
     /** Document-wide equation options from `m:mathPr`. */
     math?: import("./math.js").EditorMathSettings;
+    /** `w:characterSpacingControl`: East Asian character spacing compression policy. */
+    characterSpacingControl?: string;
     /**
      * `w:mailMerge`: mail-merge settings (`w:mailMerge` attributes plus
      * `w:headerSource`/`w:dataSource` child elements). Round-trip only — no

@@ -1054,6 +1054,7 @@ async function buildDocx(
         document.settings?.clrSchemeMapping,
         document.settings?.zoomFitMode,
         document.settings?.math,
+        document.settings?.characterSpacingControl,
       ),
     );
     if (document.settings?.attachedTemplate) {

@@ -23,7 +23,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 22 | 0 | 5 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 23 | 0 | 4 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 22 | 1 | 0 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 294 | 1 | 12 | 1 | 0 | **308** |
+| **Total** | 295 | 1 | 11 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -73,7 +73,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Document view and zoom | `w:zoom` and saved view preferences | Yes | Imports and exports `w:zoom` percentages and `fullPage`/`bestFit`/`textFit` fit modes. Editor zoom clamps out-of-range source percentages while preserving the original value for round-trip; fit modes drive viewport-aware page-width and whole-page zoom and manual zoom changes clear the saved fit mode. |
 | Proofing and revision metadata | `w:proofState`, `w:rsids`, `w:rsidRoot` and `w14:docId` | Preserve only | The settings overlay can retain these values. The editor does not recreate Word revision identifiers for every change. |
 | Regional settings | `w:decimalSymbol` and `w:listSeparator` | Yes | Reads and exports both symbols. Single-character values configure formula-field parsing, argument separators, numeric comparisons, numeric-picture decimals and table-formula input/output; other locale-specific formatting keeps the editor defaults. |
-| Character spacing control | `w:characterSpacingControl` | Preserve only | Source settings can preserve the value. No complete East Asian compression policy was found. |
+| Character spacing control | `w:characterSpacingControl` | Yes | Parses `w:characterSpacingControl/@w:val` from settings.xml into document settings, writes it back through canonical DOCX export, and round-trips through import/export. |
 | Document privacy settings | `w:removePersonalInformation` and `w:removeDateAndTime` | Yes | Reads and exports both settings. On save, personal-information mode redacts comment and revision authors to `Author`, comment initials to `A`, people identities and core creator metadata; date mode removes annotation dates while keeping the open model intact. Source-backed export applies redaction and preserves unrelated settings. |
 | Spelling and grammar visibility | `w:hideSpellingErrors` and `w:hideGrammaticalErrors` | Yes | Imports and exports both settings; Review controls independently toggle page annotations while retaining review results. |
 | Even and odd headers | `w:evenAndOddHeaders` | Yes | Imports and exports separate page variants and selects them by page parity. |

@@ -63,6 +63,7 @@ export interface DocxSettings {
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
   math?: EditorMathSettings;
+  characterSpacingControl?: string;
   mailMerge?: {
     viewMergedData?: boolean;
     mainDocumentType?: string;
@@ -629,6 +630,17 @@ export function parseSettings(
       if (getAttributeValue(setting, "name") !== "compatibilityMode") continue;
       const mode = Number.parseInt(getAttributeValue(setting, "val") ?? "", 10);
       if (Number.isFinite(mode) && mode > 0) settings.compatibilityMode = mode;
+    }
+  }
+  const characterSpacingControl = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "characterSpacingControl",
+  );
+  if (characterSpacingControl) {
+    const val = getAttributeValue(characterSpacingControl, "val");
+    if (typeof val === "string" && val.length > 0) {
+      settings.characterSpacingControl = val;
     }
   }
   if (doc.documentElement) {
