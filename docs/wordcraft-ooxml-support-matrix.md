@@ -31,14 +31,14 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 13 | 0 | 1 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
-| [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
+| [Notes, comments and revisions](#notes-comments-and-revisions) | 19 | 0 | 0 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 27 | 0 | 1 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 289 | 1 | 17 | 1 | 0 | **308** |
+| **Total** | 290 | 1 | 16 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -290,7 +290,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Custom note marks | `w:customMarkFollows` and explicit markers | Yes | Extracts the following custom mark text into footnote and endnote references, excludes custom marks from automatic counters, normalizes matching note-body marks, re-emits custom mark text and preserves both custom and automatic marks through renumbering and DOCX round-trip. |
 | Comments | `w:comment`, `w:commentRangeStart`, `w:commentRangeEnd` and `w:commentReference` | Yes | Models anchors and comment bodies, including local relationships. |
 | Comment threads | `w15:paraIdParent`, `w15:done` and commentsExtended.xml | Yes | Imports and exports reply parent links and resolved state, supports nested reply authoring, resolution and deletion commands, and round-trips commentsExtended metadata. |
-| Modern comment metadata | Extended comment parts and related package data | Preserve only | Preserves people.xml, commentsIds.xml and commentsExtensible.xml under relationship and root validation gates. |
+| Modern comment metadata | Extended comment parts and related package data | Yes | Discovers people.xml, commentsIds.xml and commentsExtensible.xml through their relationship types on import, validates part roots and namespaces, stores them on the document model, and re-emits them through canonical export with proper content-type overrides and relationship entries. |
 | Rich comment bodies | Formatted text, images, tables and nested blocks | Yes | Imports and exports rich comment paragraphs, hyperlinks, tables, images and nested blocks with comment-part relationships, supports transactional block replacement, and falls back to canonical text only when the compatibility text projection is edited directly. |
 | Comments in secondary stories | Comments in notes, headers and footers | Yes | Extracts and re-emits comment anchors in body, headers, footers, footnotes, endnotes and text boxes, preserving comment bodies and note text through canonical and source-backed round-trip. |
 | Tracked text | `w:ins`, `w:del` and `w:delText` | Yes | Supports tracked insertions and deletions with accept and reject operations. |
