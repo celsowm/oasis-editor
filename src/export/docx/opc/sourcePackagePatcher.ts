@@ -18,6 +18,7 @@ import {
   serializeOpcRelationships,
 } from "@/ooxml/opc/packageXml.js";
 import { hashDocxPartBytes } from "./rebuiltPartHashes.js";
+import { writePackageApplicationProperties } from "@/ooxml/opc/applicationProperties.js";
 
 const CONVENTIONAL_MAIN_DOCUMENT_PATH = "word/document.xml";
 const OFFICE_DOCUMENT_RELATIONSHIP_SUFFIX = "/officeDocument";
@@ -615,6 +616,7 @@ export async function patchRebuiltDocxWithSourcePackage(
   }
 
   await pruneUnreferencedAttachedTemplateRelationships(output, aliases);
+  await writePackageApplicationProperties(output, document);
 
   return output.generateAsync({ type: "arraybuffer" });
 }

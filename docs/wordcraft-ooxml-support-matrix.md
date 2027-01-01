@@ -23,7 +23,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 19 | 0 | 8 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 20 | 0 | 7 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 283 | 0 | 24 | 1 | 0 | **308** |
+| **Total** | 284 | 0 | 23 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -66,7 +66,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Feature | WordCraft coverage | Oasis support | Status in Oasis |
 | --- | --- | --- | --- |
 | Core properties | docProps/core.xml, authorship, title and timestamps | Yes | Reads and writes core properties and timestamps. Field evaluation can use imported snapshots. |
-| Extended application properties | docProps/app.xml and application statistics | Preserve only | Source-backed export can retain the original part, including page counts that may be stale after edits. |
+| Extended application properties | docProps/app.xml and application statistics | Yes | New and source-backed DOCX exports identify Oasis Editor and recompute body word and paragraph counts, including table cells and numbered labels. Source-backed export follows the package relationship, retains template and other metadata, removes stale statistics and strips Company and Manager when personal information removal is enabled. |
 | Custom properties | docProps/custom.xml and typed property values | Yes | Reads and writes text, boolean, integer and floating-point custom property values, retains non-text value types through canonical export, preserves original parts on source-backed export and resolves bounded DOCPROPERTY queries. |
 | Document variables | `w:docVars` and `w:docVar` retained with settings | Yes | Imports and exports document variables and supports variable fields. |
 | Attached templates | `w:attachedTemplate` and `w:linkStyles` | Yes | Reads and writes the attached template target through the settings external relationship and round-trips `w:linkStyles`. Source-backed export merges unrelated settings, updates or removes the template relationship with the preference, and does not resurrect disabled values. No template synchronization workflow is provided. |
@@ -93,7 +93,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Permission ranges | `w:permStart`, `w:permEnd`, `w:ed` and `w:edGrp` | Preserve only | Source paragraph markup can survive. No editor permission model for these ranges was found. |
 | Form-only sections | `w:formProt` | Preserve only | Section source properties can survive. Section-specific form enforcement is unverified. |
 
-[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/meta.rs) · [settings.ts](../src/import/docx/settings.ts) · [documentProperties.ts](../src/ooxml/opc/documentProperties.ts)
+[WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/meta.rs) · [settings.ts](../src/import/docx/settings.ts) · [documentProperties.ts](../src/ooxml/opc/documentProperties.ts) · [applicationProperties.ts](../src/ooxml/opc/applicationProperties.ts)
 
 ## Document structure and alternative content
 
@@ -466,7 +466,11 @@ The review used WordCraft's [format notes](https://github.com/storytold/wordcraf
 
 The Oasis comparison used the current importer, model, layout, export paths and focused tests. The [capability registry](../src/ooxml/capabilities/seed.json) supplies evidence for individual cases. The [registry methodology](ooxml-capability-tooling.md) explains why these cases do not establish full schema coverage. The [historical checklist](ooxml-coverage-matrix-2026-06.md) helped identify features, but its original ratings were not reused.
 
-**Dynamic check — December 31, 2026.** Oasis `npm test` and
+**Oasis follow-up — December 31, 2026.** After adding extended application
+properties, `npm test` passed 4,575 tests with 6 skipped. The DOCX tests cover
+new documents, relocated application properties, edited counts and privacy.
+
+**Initial dynamic check — December 31, 2026.** Oasis `npm test` and
 `npm run test:word-parity` each passed 4,553 tests (6 skipped); the UI project
 passed 827 tests, and `npm run ooxml:audit` passed 10 checks. On WordCraft
 `d4c90251f`, `cargo test -p wordcraft-docx` passed 477 tests. The combined
@@ -484,9 +488,8 @@ layout (`crates/layout/src/vertical.rs`),
 VML horizontal-rule
 painting (`crates/layout/src/display/objects.rs`), editable permission ranges
 (`crates/engine/src/cmd/protect.rs`), and citation and bibliography commands
-(`crates/engine/src/cmd/citations/`). Its DOCX writer generates application,
-word and paragraph counts in `docProps/app.xml`; Oasis preserves the source
-part. WordCraft also offers linked-style management and a mail-merge workflow
+(`crates/engine/src/cmd/citations/`). WordCraft also offers linked-style
+management and a mail-merge workflow
 with recipient selection; Oasis supports mail merge with caller-supplied records.
 WordCraft preserves imported mail-merge settings without automatically opening
 their external sources. Native InkML remains opaque in WordCraft, and its

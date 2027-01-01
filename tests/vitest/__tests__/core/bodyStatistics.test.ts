@@ -21,8 +21,12 @@ describe("main story statistics", () => {
     const table = createEditorTable([
       createEditorTableRow([createEditorTableCell([bullet])]),
     ]);
-    const document = createEditorDocument([numbered, table, createEditorParagraph()]);
-    document.sections[0]!.header = [createEditorParagraph("Page header")];
+    const document = createEditorDocument([
+      numbered,
+      table,
+      createEditorParagraph(),
+    ]);
+    document.sections![0]!.header = [createEditorParagraph("Page header")];
     expect(getBodyStatistics(document)).toEqual({ words: 7, paragraphs: 3 });
   });
 });

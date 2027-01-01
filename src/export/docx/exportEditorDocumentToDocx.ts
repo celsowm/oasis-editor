@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { applyPackageCoreTimestamps } from "@/ooxml/opc/coreProperties.js";
+import { writePackageApplicationProperties } from "@/ooxml/opc/applicationProperties.js";
 import { applyCanonicalDocumentProperties } from "@/ooxml/opc/documentProperties.js";
 import type {
   EditorBlockNode,
@@ -1015,6 +1016,9 @@ async function buildDocx(
     }
   }
 
+  if (!authorizedOpaqueFragments) {
+    await writePackageApplicationProperties(zip, document);
+  }
   return zip.generateAsync({ type: "arraybuffer" });
 }
 
