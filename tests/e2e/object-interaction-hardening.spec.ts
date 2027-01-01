@@ -146,21 +146,27 @@ async function selectByEntryClick(page: Page, entry: Entry): Promise<void> {
  * carry the same build-time coordinates as entries).
  */
 async function entryClientCenter(page: Page, entry: Entry): Promise<Pt> {
+  // Capture the entry's page-local offset once: the snapshot is rebuilt in
+  // current client coordinates during hit testing, so both the entry and the
+  // page move together with scroll. Re-reading the page rect without the
+  // matching entry snapshot would double-count the scroll.
+  const initialSnapshot = await page.evaluate(() => {
+    const s = window.__oasisCanvasDebug?.getLayoutSnapshot();
+    return s ? { pages: s.pages } : null;
+  });
+  const initialPageInfo = initialSnapshot?.pages[entry.pageIndex];
+  if (!initialPageInfo) throw new Error("snapshot page info missing");
+  const localLeft = entry.left - initialPageInfo.left;
+  const localTop = entry.top - initialPageInfo.top;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const snapshot = await page.evaluate(() => {
-      const s = window.__oasisCanvasDebug?.getLayoutSnapshot();
-      return s ? { pages: s.pages } : null;
-    });
-    const pageInfo = snapshot?.pages[entry.pageIndex];
-    if (!pageInfo) throw new Error("snapshot page info missing");
     const pageRect = await page
       .locator('[data-testid="editor-page"][data-renderer="canvas"]')
       .nth(entry.pageIndex)
       .boundingBox();
     if (!pageRect) throw new Error("canvas page rect unavailable");
     const client = {
-      x: pageRect.x + (entry.left - pageInfo.left) + entry.width / 2,
-      y: pageRect.y + (entry.top - pageInfo.top) + entry.height / 2,
+      x: pageRect.x + localLeft + entry.width / 2,
+      y: pageRect.y + localTop + entry.height / 2,
     };
     const vh = await page.evaluate(() => window.innerHeight);
     // Center the object well below the ruler: near the viewport top its

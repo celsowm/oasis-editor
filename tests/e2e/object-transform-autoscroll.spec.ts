@@ -28,6 +28,7 @@ type Snapshot = {
     width: number;
     height: number;
   } | null;
+  page: { left: number; top: number } | null;
   scrollTop: number;
 };
 
@@ -66,6 +67,7 @@ async function readSnapshot(page: Page): Promise<Snapshot> {
     const entry = layout?.floatingImages.find(
       (candidate) => candidate.zone === "main",
     );
+    const page = entry ? (layout?.pages[entry.pageIndex] ?? null) : null;
     const scrollers = [...document.querySelectorAll("*")].filter(
       (element) =>
         element.scrollHeight > element.clientHeight + 50 &&
@@ -76,6 +78,7 @@ async function readSnapshot(page: Page): Promise<Snapshot> {
     )[0];
     return {
       image: entry ? { ...entry } : null,
+      page: page ? { left: page.left, top: page.top } : null,
       scrollTop: viewport ? viewport.scrollTop : 0,
     };
   });
@@ -140,10 +143,11 @@ test("holding a floating drag at the viewport edge autoscrolls and drops on a la
   expect(Math.abs(restored.image.left - before.image.left)).toBeLessThanOrEqual(
     2,
   );
-  // Snapshot tops are client-space; compare in document space via scrollTop.
-  const restoredDocumentTop = restored.image.top + restored.scrollTop;
-  const beforeDocumentTop = before.image.top + before.scrollTop;
-  expect(Math.abs(restoredDocumentTop - beforeDocumentTop)).toBeLessThanOrEqual(
-    2,
-  );
+  // Entry and page coordinates come from the same snapshot rebuild, so their
+  // difference is page-local and independent of any scroll that happened
+  // after that rebuild (the snapshot is only refreshed by hit testing).
+  if (!before.page || !restored.page) throw new Error("image page missing");
+  const restoredPageTop = restored.image.top - restored.page.top;
+  const beforePageTop = before.image.top - before.page.top;
+  expect(Math.abs(restoredPageTop - beforePageTop)).toBeLessThanOrEqual(2);
 });
