@@ -611,6 +611,7 @@ export async function importDocxToEditorDocument(
     const verticalAlignment = props.verticalAlignment;
     const bidi = props.bidi;
     const paperTray = props.paperTray;
+    const formProtected = props.formProtected;
     const propertyRevision = props.propertyRevision
       ? {
           ...props.propertyRevision,
@@ -650,6 +651,7 @@ export async function importDocxToEditorDocument(
       ...(props.textDirection ? { textDirection: props.textDirection } : {}),
       ...(bidi ? { bidi } : {}),
       ...(paperTray ? { paperTray } : {}),
+      ...(formProtected !== undefined ? { formProtected } : {}),
       ...(propertyRevision ? { propertyRevision } : {}),
     });
   }
@@ -806,6 +808,7 @@ export async function importDocxToEditorDocument(
         section.textDirection !== undefined ||
         section.bidi !== undefined ||
         section.paperTray !== undefined ||
+        section.formProtected !== undefined ||
         section.pageBorder !== undefined,
     );
 

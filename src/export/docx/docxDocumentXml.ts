@@ -47,6 +47,9 @@ function sectionFromSnapshot(
     ...(snapshot.bidi !== undefined ? { bidi: snapshot.bidi } : {}),
     ...(snapshot.breakType ? { breakType: snapshot.breakType } : {}),
     ...(snapshot.paperTray ? { paperTray: snapshot.paperTray } : {}),
+    ...(snapshot.formProtected !== undefined
+      ? { formProtected: snapshot.formProtected }
+      : {}),
   };
 }
 
@@ -157,6 +160,7 @@ function serializeSectionPropertiesWithReferences(
 
   // w:vAlign — vertical justification of page contents. `top` is the Word
   // default and is omitted.
+  const formProtXml = section.formProtected ? "<w:formProt/>" : "";
   const vAlignXml =
     section.verticalAlignment && section.verticalAlignment !== "top"
       ? `<w:vAlign w:val="${section.verticalAlignment}"/>`
@@ -202,7 +206,7 @@ function serializeSectionPropertiesWithReferences(
       )}</w:sectPrChange>`
     : "";
 
-  return `<w:sectPr>${referencesXml}${footnotePrXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${vAlignXml}${noEndnoteXml}${directionXml}${bidiXml}${paperTrayXml}${borderXml}${docGridXml}${footnoteColumnsXml}${propertyRevisionXml}</w:sectPr>`;
+  return `<w:sectPr>${referencesXml}${footnotePrXml}${endnotePrXml}${titlePageXml}${typeXml}<w:pgSz w:w="${width}" w:h="${height}"${orientationAttr}/><w:pgMar w:top="${pxToTwips(margins.top, 1440)}" w:right="${pxToTwips(margins.right, 1440)}" w:bottom="${pxToTwips(margins.bottom, 1440)}" w:left="${pxToTwips(margins.left, 1440)}" w:header="${pxToTwips(margins.header, 720)}" w:footer="${pxToTwips(margins.footer, 720)}" w:gutter="${pxToTwips(margins.gutter, 0)}"/>${lnNumTypeXml}${pgNumTypeXml}${columnsXml}${formProtXml}${vAlignXml}${noEndnoteXml}${directionXml}${bidiXml}${paperTrayXml}${borderXml}${docGridXml}${footnoteColumnsXml}${propertyRevisionXml}</w:sectPr>`;
 }
 
 export function buildDocumentXml(

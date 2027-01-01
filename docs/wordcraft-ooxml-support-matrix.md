@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 288 | 1 | 18 | 1 | 0 | **308** |
+| **Total** | 289 | 1 | 17 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -91,7 +91,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Formatting restrictions | `w:locked`, formatting enforcement and permitted styles | Yes | Imports and exports `w:style/w:locked` and `w:documentProtection/@w:formatting`; when formatting restriction is enforced, direct paragraph/run formatting and application of locked paragraph or character styles are rejected while unlocked styles remain available. |
 | Protection passwords | Hash, salt, algorithm and spin-count attributes | Preserve only | Preserves imported protection XML. No password verification workflow was found. |
 | Permission ranges | `w:permStart`, `w:permEnd`, `w:ed` and `w:edGrp` | Yes | Imports paragraph- and run-level permission markers into a document-level range registry, writes them back through canonical and source-backed export, keeps anchors aligned across edits, and honors `everyone` or case-insensitive named-editor exceptions while read-only or comments-only protection is enforced. Edits outside the matching ranges are rejected; open ranges extend to the end of their story. |
-| Form-only sections | `w:formProt` | Preserve only | Section source properties can survive. Section-specific form enforcement is unverified. |
+| Form-only sections | `w:formProt` | Yes | Imports `w:formProt` as the section's form-protected flag, writes it back through canonical export, and retains the original setting through source-backed export. Section-specific form enforcement is unverified. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/meta.rs) · [settings.ts](../src/import/docx/settings.ts) · [documentProperties.ts](../src/ooxml/opc/documentProperties.ts) · [applicationProperties.ts](../src/ooxml/opc/applicationProperties.ts)
 

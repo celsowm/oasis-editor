@@ -66,6 +66,8 @@ export interface SectionProperties {
    * ST_PaperSource; arbitrary tray names and decimal values are preserved.
    */
   paperTray?: string;
+  /** `w:formProt` — section-level form protection (protects form fields). */
+  formProtected?: boolean;
   propertyRevision?: EditorPropertyRevision<EditorSectionPropertiesSnapshot>;
 }
 
@@ -117,6 +119,9 @@ function sectionPropertiesSnapshot(
       : {}),
     ...(properties.bidi !== undefined ? { bidi: properties.bidi } : {}),
     ...(properties.paperTray ? { paperTray: properties.paperTray } : {}),
+    ...(properties.formProtected !== undefined
+      ? { formProtected: properties.formProtected }
+      : {}),
     ...(properties.breakType ? { breakType: properties.breakType } : {}),
   };
 }
@@ -413,6 +418,9 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
       "val",
     ) ?? undefined;
 
+  // w:formProt — section-level form protection (presence means on).
+  const formProtected = parseOnOffProperty(sectPr, "formProt");
+
   const propertyChange = getFirstChildByTagNameNS(
     sectPr,
     WORD_NS,
@@ -470,6 +478,7 @@ export function parseSectionProperties(sectPr: XmlElement): SectionProperties {
     textDirection,
     bidi,
     ...(paperTray ? { paperTray } : {}),
+    ...(formProtected !== undefined ? { formProtected } : {}),
     propertyRevision,
   };
 }

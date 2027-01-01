@@ -202,6 +202,8 @@ export interface EditorSectionPropertiesSnapshot {
   breakType?: EditorSectionBreakType;
   /** `w:paperSrc/@w:val`: printer tray (paper source) for the section. */
   paperTray?: string;
+  /** `w:formProt`: section-level form protection (protects form fields). */
+  formProtected?: boolean;
 }
 
 export interface EditorSection {
@@ -256,6 +258,8 @@ export interface EditorSection {
    * print from. Round-trip only — no print-tray workflow is provided.
    */
   paperTray?: string;
+  /** `w:formProt`: section-level form protection (protects form fields). */
+  formProtected?: boolean;
   /** Previous section-property snapshot from `w:sectPrChange`. */
   propertyRevision?: EditorPropertyRevision<EditorSectionPropertiesSnapshot>;
 }
