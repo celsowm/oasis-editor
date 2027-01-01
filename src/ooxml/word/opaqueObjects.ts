@@ -16,7 +16,11 @@ import type {
   EditorDocxSourcePackage,
 } from "@/core/model/types/docxSourcePackage.js";
 import { findVmlHorizontalRuleRect } from "./vmlHorizontalRule.js";
-import { findVmlSimpleShape } from "./vmlShape.js";
+import {
+  findVmlFreeform,
+  findVmlGroup,
+  findVmlSimpleShape,
+} from "./vmlShape.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const WP =
@@ -62,6 +66,8 @@ function kindOf(e: XmlElement): EditorDocxOpaqueObject["kind"] | undefined {
     }
     if (findVmlHorizontalRuleRect(e)) return undefined;
     if (findVmlSimpleShape(e)) return undefined;
+    if (findVmlFreeform(e)) return undefined;
+    if (findVmlGroup(e)) return undefined;
     return "vml";
   }
   if (!is(e, W, "drawing")) return undefined;

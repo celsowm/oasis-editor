@@ -111,7 +111,11 @@ export function parseVmlStyle(
       result.positionAbsolute = value.toLowerCase() === "absolute";
     } else if (property === "margin-left") {
       result.marginLeftPx = parseSignedLengthPx(value);
+    } else if (property === "left") {
+      result.marginLeftPx = parseSignedLengthPx(value);
     } else if (property === "margin-top") {
+      result.marginTopPx = parseSignedLengthPx(value);
+    } else if (property === "top") {
       result.marginTopPx = parseSignedLengthPx(value);
     } else if (property === "rotation") {
       const parsed = Number(value);
