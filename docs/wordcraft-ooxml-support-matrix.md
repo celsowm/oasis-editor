@@ -32,13 +32,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 19 | 0 | 0 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 29 | 0 | 2 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 31 | 0 | 0 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 27 | 0 | 1 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 5 | 0 | 4 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 299 | 1 | 7 | 1 | 0 | **308** |
+| **Total** | 301 | 1 | 5 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -334,8 +334,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Captions and figures | Caption labels, SEQ and tables of figures or tables | Yes | Parses caption TOC `\c`/`\a` switches, caption labels and SEQ fields, inventories figure and table captions, and generates convergent tables of figures or tables with custom separators, chapter prefixes, omitted pages, linked entries and DOCX round-trip. |
 | Index | XE and INDEX | Yes | Compiles XE entries and INDEX fields including type identifiers, hierarchy, page, cross-reference and range references, locale, columns, heading, run-in, letter ranges, sequence prefixes and yomi; refreshes convergently with bookmark scopes, authoring commands and DOCX round-trip. |
 | Table of authorities | TA and TOA | Yes | Compiles TA and TOA fields with categories, short and long citations, page emphasis, passim, headings, source-format stripping, separators, sequence prefixes and bookmark-scoped or range references; refreshes convergently with authoring commands and DOCX round-trip. |
-| Citations | CITATION, ADDIN and Word bibliography records | Preserve only | Field text and source parts can survive. No equivalent citation source manager or refresh engine was found. |
-| Bibliography | BIBLIOGRAPHY and bibliography source lists | Preserve only | A bibliography source manager (`b:Sources`) now exists: sources are imported into a document-level registry, authored through add/remove/edit commands, and written back through canonical export; source-backed export preserves the original `b:Sources` part. The `BIBLIOGRAPHY` field generator and `CITATION` field rendering remain unimplemented. |
+| Citations | CITATION, ADDIN and Word bibliography records | Yes | Compiles and renders CITATION fields with tag, multi-source, locale, prefix, suffix, page and volume switches and author/year/title suppression; formats APA, MLA, Chicago, IEEE, Harvard and Vancouver citations from the `b:Sources` registry with document-order numbering, refreshes caches through a transactional authoring command, and preserves cached results for unknown styles or missing sources. ADDIN and third-party citation fields remain preserved. |
+| Bibliography | BIBLIOGRAPHY and bibliography source lists | Yes | Imports, edits and exports the `b:Sources` source registry, generates BIBLIOGRAPHY fields with marker paragraphs and Bibliography-styled entries filtered by cited sources, named tag or locale, refreshes convergently while refusing locks, anchors and unsupported cache formatting, and round-trips entries and sources through canonical DOCX export. |
 | Mail merge fields | MERGEFIELD, NEXT, NEXTIF, SKIPIF and IF rules | Yes | Parses MERGEFIELD formatting/prefix/suffix/mapping switches and NEXT/NEXTIF/SKIPIF rules, projects records into merged documents, groups record breaks, skips documents and preserves source instructions. |
 | Mail merge settings | `w:mailMerge`, document type and data source relationships | Yes | Parses `w:mailMerge` attributes (`viewMergedData`, `mainDocumentType`, `dataType`, `checkErrors`, `destination`, `sendMailMessage`, `mailSubject`, `mailAsAttachment`, `doNotSuppressBlankLines`, `updateFields`) plus `w:headerSource`/`w:dataSource` child elements from settings.xml, stores them on the document model, and re-emits them through canonical DOCX export. No mail-merge connection setup or field authoring workflow is provided. |
 | Legacy forms | `w:ffData`, FORMTEXT, FORMCHECKBOX and FORMDROPDOWN | Yes | Imports, validates, exports and round-trips text, checkbox and dropdown form definitions; supports transactional value changes and checkbox toggles with max-length, numeric, list-domain, enabled and protected-form checks while retaining entry/exit macros as non-executed text. |
@@ -483,10 +483,11 @@ show whether the cause is an environment dependency or a behavior regression;
 the WordCraft hyphenation and paginated-cell navigation claims therefore remain
 unconfirmed by this run.
 
-**Comparison of preservation-only rows.** WordCraft implements citation and
-bibliography commands (`crates/engine/src/cmd/citations/`). WordCraft also
-offers a mail-merge workflow with recipient selection; Oasis supports mail
-merge with caller-supplied records.
+**Comparison of preservation-only rows.** Both tools implement citation and
+bibliography commands (`crates/engine/src/cmd/citations/` in WordCraft), and
+the matrix now counts both features as supported. WordCraft also offers a
+mail-merge workflow with recipient selection; Oasis supports mail merge with
+caller-supplied records.
 WordCraft preserves imported mail-merge settings without automatically opening
 their external sources. Native InkML remains opaque in WordCraft, and its
 signature-line command inserts text rather than creating an OOXML signature
