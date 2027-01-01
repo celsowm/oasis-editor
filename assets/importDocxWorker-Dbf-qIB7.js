@@ -12001,6 +12001,8 @@ while (r === a[++o] && r === a[++o] && r === a[++o] && r === a[++o] && r === a[+
 			void 0 !== e && (n.removePersonalInformation = e);
 			const t = Eo(r.documentElement, "removeDateAndTime");
 			void 0 !== t && (n.removeDateAndTime = t);
+			const o = Eo(r.documentElement, "displayBackgroundShape");
+			void 0 !== o && (n.displayBackgroundShape = o);
 		}
 		const o = go(r.documentElement, io, "documentProtection");
 		if (o) {
@@ -45695,7 +45697,7 @@ while (r === a[++o] && r === a[++o] && r === a[++o] && r === a[++o] && r === a[+
 				watermark: W
 			});
 			const t = {};
-			void 0 !== h.hideSpellingErrors && (t.hideSpellingErrors = h.hideSpellingErrors), void 0 !== h.hideGrammaticalErrors && (t.hideGrammaticalErrors = h.hideGrammaticalErrors), void 0 !== h.trackRevisions && (t.trackRevisions = h.trackRevisions), void 0 !== h.doNotTrackMoves && (t.doNotTrackMoves = h.doNotTrackMoves), void 0 !== h.removePersonalInformation && (t.removePersonalInformation = h.removePersonalInformation), void 0 !== h.removeDateAndTime && (t.removeDateAndTime = h.removeDateAndTime), h.documentProtection && (t.documentProtection = h.documentProtection), h.mailMerge && (t.mailMerge = h.mailMerge), void 0 !== h.defaultTabStop && (t.defaultTabStop = h.defaultTabStop), void 0 !== h.zoomPercent && (t.zoomPercent = h.zoomPercent), void 0 !== h.zoomFitMode && (t.zoomFitMode = h.zoomFitMode), h.adjustLineHeightInTable || (t.adjustLineHeightInTable = !1), void 0 !== h.doNotExpandShiftReturn && (t.doNotExpandShiftReturn = h.doNotExpandShiftReturn), void 0 !== h.decimalSymbol && (t.decimalSymbol = h.decimalSymbol), void 0 !== h.listSeparator && (t.listSeparator = h.listSeparator), h.allowSpaceOfSameStyleInTable && (t.allowSpaceOfSameStyleInTable = !0), void 0 !== h.doNotUseHTMLParagraphAutoSpacing && (t.doNotUseHTMLParagraphAutoSpacing = h.doNotUseHTMLParagraphAutoSpacing), h.autoHyphenation && (t.autoHyphenation = !0), h.doNotHyphenateCaps && (t.doNotHyphenateCaps = !0), h.mirrorMargins && (t.mirrorMargins = !0), void 0 !== h.gutterAtTop && (t.gutterAtTop = h.gutterAtTop), void 0 !== h.attachedTemplate && (t.attachedTemplate = h.attachedTemplate), void 0 !== h.linkStyles && (t.linkStyles = h.linkStyles), void 0 !== h.compatibilityMode && (t.compatibilityMode = h.compatibilityMode), void 0 !== h.themeFontLang && (t.themeFontLang = h.themeFontLang), void 0 !== h.clrSchemeMapping && (t.clrSchemeMapping = h.clrSchemeMapping), void 0 !== h.math && (t.math = h.math), void 0 !== h.characterSpacingControl && (t.characterSpacingControl = h.characterSpacingControl), void 0 !== h.consecutiveHyphenLimit && (t.consecutiveHyphenLimit = h.consecutiveHyphenLimit), void 0 !== h.hyphenationZone && (t.hyphenationZone = h.hyphenationZone), Object.keys(t).length > 0 && (e.settings = {
+			void 0 !== h.hideSpellingErrors && (t.hideSpellingErrors = h.hideSpellingErrors), void 0 !== h.hideGrammaticalErrors && (t.hideGrammaticalErrors = h.hideGrammaticalErrors), void 0 !== h.trackRevisions && (t.trackRevisions = h.trackRevisions), void 0 !== h.doNotTrackMoves && (t.doNotTrackMoves = h.doNotTrackMoves), void 0 !== h.removePersonalInformation && (t.removePersonalInformation = h.removePersonalInformation), void 0 !== h.removeDateAndTime && (t.removeDateAndTime = h.removeDateAndTime), h.documentProtection && (t.documentProtection = h.documentProtection), h.mailMerge && (t.mailMerge = h.mailMerge), void 0 !== h.displayBackgroundShape && (t.displayBackgroundShape = h.displayBackgroundShape), void 0 !== h.defaultTabStop && (t.defaultTabStop = h.defaultTabStop), void 0 !== h.zoomPercent && (t.zoomPercent = h.zoomPercent), void 0 !== h.zoomFitMode && (t.zoomFitMode = h.zoomFitMode), h.adjustLineHeightInTable || (t.adjustLineHeightInTable = !1), void 0 !== h.doNotExpandShiftReturn && (t.doNotExpandShiftReturn = h.doNotExpandShiftReturn), void 0 !== h.decimalSymbol && (t.decimalSymbol = h.decimalSymbol), void 0 !== h.listSeparator && (t.listSeparator = h.listSeparator), h.allowSpaceOfSameStyleInTable && (t.allowSpaceOfSameStyleInTable = !0), void 0 !== h.doNotUseHTMLParagraphAutoSpacing && (t.doNotUseHTMLParagraphAutoSpacing = h.doNotUseHTMLParagraphAutoSpacing), h.autoHyphenation && (t.autoHyphenation = !0), h.doNotHyphenateCaps && (t.doNotHyphenateCaps = !0), h.mirrorMargins && (t.mirrorMargins = !0), void 0 !== h.gutterAtTop && (t.gutterAtTop = h.gutterAtTop), void 0 !== h.attachedTemplate && (t.attachedTemplate = h.attachedTemplate), void 0 !== h.linkStyles && (t.linkStyles = h.linkStyles), void 0 !== h.compatibilityMode && (t.compatibilityMode = h.compatibilityMode), void 0 !== h.themeFontLang && (t.themeFontLang = h.themeFontLang), void 0 !== h.clrSchemeMapping && (t.clrSchemeMapping = h.clrSchemeMapping), void 0 !== h.math && (t.math = h.math), void 0 !== h.characterSpacingControl && (t.characterSpacingControl = h.characterSpacingControl), void 0 !== h.consecutiveHyphenLimit && (t.consecutiveHyphenLimit = h.consecutiveHyphenLimit), void 0 !== h.hyphenationZone && (t.hyphenationZone = h.hyphenationZone), Object.keys(t).length > 0 && (e.settings = {
 				...e.settings ?? {},
 				...t
 			}), g && (e.fontTable = g), o && (e.coreTimestamps = o), i && (e.documentProperties = i), p && (e.documentVariables = p), Object.keys(L.chunkStyles).length && (e.styles = {
@@ -49877,25 +49879,25 @@ while (r === a[++o] && r === a[++o] && r === a[++o] && r === a[++o] && r === a[+
 		return t.position && n.push(`<w:pos w:val="${Oz[t.position]}"/>`), t.numberFormat && n.push(`<w:numFmt w:val="${Lz[t.numberFormat]}"/>`), void 0 !== t.startAt && n.push(`<w:numStart w:val="${Math.max(1, t.startAt)}"/>`), t.restart && n.push(`<w:numRestart w:val="${Vz[t.restart]}"/>`), n.length > 0 ? `<w:${e}>${n.join("")}</w:${e}>` : null;
 	}
 	const Uz = "rIdAttachedTemplate";
-	function Fz(e, t, n, r, o, i, s, a, A, l, c, u, d, h, p, f, m, g, b, w, v, y, x, S, E, C, k, I, T, N, M) {
-		const B = [], R = [];
-		void 0 !== w && Bi(w) && R.push(`w:percent="${w}"`), T && R.push(`w:val="${T}"`), R.length > 0 && B.push(`<w:zoom ${R.join(" ")}/>`), x && B.push("<w:removePersonalInformation/>"), S && B.push("<w:removeDateAndTime/>"), c && B.push("<w:mirrorMargins/>"), E && B.push(`<w:attachedTemplate r:id="${Uz}"/>`), C && B.push("<w:linkStyles/>"), void 0 !== g && B.push(`<w:hideSpellingErrors w:val="${Number(g)}"/>`), void 0 !== b && B.push(`<w:hideGrammaticalErrors w:val="${Number(b)}"/>`), void 0 !== f && B.push(`<w:trackRevisions w:val="${Number(f)}"/>`), void 0 !== m && B.push(`<w:doNotTrackMoves w:val="${Number(m)}"/>`), A && B.push(A), l && B.push(l);
-		const q = Ji(t);
-		null !== q && Number.isFinite(q) && q > 0 && B.push(`<w:defaultTabStop w:val="${q}"/>`), s?.autoHyphenation && B.push("<w:autoHyphenation/>"), void 0 !== s?.consecutiveHyphenLimit && s.consecutiveHyphenLimit >= 0 && B.push(`<w:consecutiveHyphenLimit w:val="${s.consecutiveHyphenLimit}"/>`);
-		const L = Ji(s?.hyphenationZone);
-		null !== L && B.push(`<w:hyphenationZone w:val="${L}"/>`), s?.doNotHyphenateCaps && B.push("<w:doNotHyphenateCaps/>");
-		const V = Pz("footnotePr", n);
-		V && B.push(V);
-		const O = Pz("endnotePr", r);
-		O && B.push(O), e && B.push("<w:evenAndOddHeaders/>"), void 0 !== p && B.push(`<w:gutterAtTop w:val="${Number(p)}"/>`);
-		const P = [
+	function Fz(e, t, n, r, o, i, s, a, A, l, c, u, d, h, p, f, m, g, b, w, v, y, x, S, E, C, k, I, T, N, M, B) {
+		const R = [], q = [];
+		void 0 !== w && Bi(w) && q.push(`w:percent="${w}"`), T && q.push(`w:val="${T}"`), q.length > 0 && R.push(`<w:zoom ${q.join(" ")}/>`), x && R.push("<w:removePersonalInformation/>"), S && R.push("<w:removeDateAndTime/>"), B && R.push("<w:displayBackgroundShape/>"), c && R.push("<w:mirrorMargins/>"), E && R.push(`<w:attachedTemplate r:id="${Uz}"/>`), C && R.push("<w:linkStyles/>"), void 0 !== g && R.push(`<w:hideSpellingErrors w:val="${Number(g)}"/>`), void 0 !== b && R.push(`<w:hideGrammaticalErrors w:val="${Number(b)}"/>`), void 0 !== f && R.push(`<w:trackRevisions w:val="${Number(f)}"/>`), void 0 !== m && R.push(`<w:doNotTrackMoves w:val="${Number(m)}"/>`), A && R.push(A), l && R.push(l);
+		const L = Ji(t);
+		null !== L && Number.isFinite(L) && L > 0 && R.push(`<w:defaultTabStop w:val="${L}"/>`), s?.autoHyphenation && R.push("<w:autoHyphenation/>"), void 0 !== s?.consecutiveHyphenLimit && s.consecutiveHyphenLimit >= 0 && R.push(`<w:consecutiveHyphenLimit w:val="${s.consecutiveHyphenLimit}"/>`);
+		const V = Ji(s?.hyphenationZone);
+		null !== V && R.push(`<w:hyphenationZone w:val="${V}"/>`), s?.doNotHyphenateCaps && R.push("<w:doNotHyphenateCaps/>");
+		const O = Pz("footnotePr", n);
+		O && R.push(O);
+		const P = Pz("endnotePr", r);
+		P && R.push(P), e && R.push("<w:evenAndOddHeaders/>"), void 0 !== p && R.push(`<w:gutterAtTop w:val="${Number(p)}"/>`);
+		const U = [
 			void 0 === h ? "" : `<w:doNotExpandShiftReturn w:val="${Number(h)}"/>`,
 			o ? "<w:allowSpaceOfSameStyleInTable/>" : "",
 			void 0 === i ? "" : `<w:doNotUseHTMLParagraphAutoSpacing w:val="${Number(i)}"/>`,
 			!1 === u ? "<w:adjustLineHeightInTable w:val=\"0\"/>" : "",
 			d && Number.isSafeInteger(d) && d > 0 ? `<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="${d}"/>` : ""
 		].join("");
-		if (P && B.push(`<w:compat>${P}</w:compat>`), B.push(function(e) {
+		if (U && R.push(`<w:compat>${U}</w:compat>`), R.push(function(e) {
 			if (!e) return "";
 			const t = Object.entries(e);
 			if (t.length > 256) return "";
@@ -49913,14 +49915,14 @@ while (r === a[++o] && r === a[++o] && r === a[++o] && r === a[++o] && r === a[+
 				k.eastAsia ? `w:eastAsia="${Qi(k.eastAsia)}"` : "",
 				k.bidi ? `w:bidi="${Qi(k.bidi)}"` : ""
 			].filter(Boolean);
-			e.length > 0 && B.push(`<w:themeFontLang ${e.join(" ")}/>`);
+			e.length > 0 && R.push(`<w:themeFontLang ${e.join(" ")}/>`);
 		}
 		if (I && Object.keys(I).length > 0) {
 			const e = Object.entries(I).filter(([e, t]) => /^[A-Za-z0-9]+$/.test(e) && t).map(([e, t]) => `w:${e}="${Qi(t)}"`);
-			e.length > 0 && B.push(`<w:clrSchemeMapping ${e.join(" ")}/>`);
+			e.length > 0 && R.push(`<w:clrSchemeMapping ${e.join(" ")}/>`);
 		}
-		v && B.push(`<w:decimalSymbol w:val="${Qi(v)}"/>`), y && B.push(`<w:listSeparator w:val="${Qi(y)}"/>`);
-		const U = N ? function(e) {
+		v && R.push(`<w:decimalSymbol w:val="${Qi(v)}"/>`), y && R.push(`<w:listSeparator w:val="${Qi(y)}"/>`);
+		const F = N ? function(e) {
 			const t = [], n = (e, t) => `<m:${e} m:val="${Qi(t)}"/>`;
 			e.mathFont && t.push(n("mathFont", e.mathFont)), e.brkBin && t.push(n("brkBin", e.brkBin)), e.brkBinSub && t.push(n("brkBinSub", e.brkBinSub)), void 0 !== e.smallFrac && t.push(n("smallFrac", e.smallFrac ? "1" : "0")), void 0 !== e.dispDef && t.push(n("dispDef", e.dispDef ? "1" : "0"));
 			const r = (e, r) => {
@@ -49928,7 +49930,7 @@ while (r === a[++o] && r === a[++o] && r === a[++o] && r === a[++o] && r === a[+
 			};
 			return r("lMargin", e.lMargin), r("rMargin", e.rMargin), e.defJc && t.push(n("defJc", e.defJc)), r("preSp", e.preSp), r("postSp", e.postSp), r("interSp", e.interSp), r("intraSp", e.intraSp), e.wrapRight ? t.push("<m:wrapRight/>") : r("wrapIndent", e.wrapIndent), e.intLim && t.push(n("intLim", e.intLim)), e.naryLim && t.push(n("naryLim", e.naryLim)), t.length > 0 ? `<m:mathPr>${t.join("")}</m:mathPr>` : "";
 		}(N) : "";
-		return U && B.push(U), M && B.push(`<w:characterSpacingControl w:val="${Qi(M)}"/>`), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${zi}" xmlns:r="${Gi}"${U ? " xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"" : ""}>${B.join("")}</w:settings>`;
+		return F && R.push(F), M && R.push(`<w:characterSpacingControl w:val="${Qi(M)}"/>`), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="${zi}" xmlns:r="${Gi}"${F ? " xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"" : ""}>${R.join("")}</w:settings>`;
 	}
 	function Dz(e, t, n = [], r = [], o = "") {
 		let i = "";
@@ -51261,7 +51263,7 @@ while (r === a[++o] && r === a[++o] && r === a[++o] && r === a[++o] && r === a[+
 			};
 			o("header", "first", t.firstPageHeader), o("header", "even", t.evenPageHeader), o("header", "default", t.header), o("footer", "first", t.firstPageFooter), o("footer", "even", t.evenPageFooter), o("footer", "default", t.footer);
 		});
-		const B = r.definitions.length > 0, R = A.some((e) => (e.evenPageHeader?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0), q = R || void 0 !== e.settings?.documentProtection || void 0 !== e.settings?.hideSpellingErrors || void 0 !== e.settings?.hideGrammaticalErrors || void 0 !== e.settings?.trackRevisions || void 0 !== e.settings?.doNotTrackMoves || void 0 !== e.settings?.removePersonalInformation || void 0 !== e.settings?.removeDateAndTime || void 0 !== e.settings?.defaultTabStop || void 0 !== e.settings?.zoomPercent || void 0 !== e.settings?.zoomFitMode || void 0 !== e.settings?.adjustLineHeightInTable || void 0 !== e.settings?.compatibilityMode || void 0 !== e.settings?.doNotExpandShiftReturn || void 0 !== e.settings?.decimalSymbol || void 0 !== e.settings?.listSeparator || void 0 !== e.settings?.allowSpaceOfSameStyleInTable || void 0 !== e.settings?.doNotUseHTMLParagraphAutoSpacing || void 0 !== e.settings?.autoHyphenation || void 0 !== e.settings?.consecutiveHyphenLimit || void 0 !== e.settings?.hyphenationZone || void 0 !== e.settings?.doNotHyphenateCaps || void 0 !== e.settings?.mirrorMargins || void 0 !== e.settings?.gutterAtTop || void 0 !== e.settings?.attachedTemplate || void 0 !== e.settings?.linkStyles || void 0 !== e.settings?.themeFontLang || void 0 !== e.settings?.clrSchemeMapping || void 0 !== e.settings?.math || void 0 !== e.footnotes?.settings || void 0 !== e.endnotes?.settings || void 0 !== e.documentVariables && Object.keys(e.documentVariables).length > 0, L = b ? RW(b.comments.flatMap(({ comment: e }) => uz(e) ?? []), r, a, e) : null;
+		const B = r.definitions.length > 0, R = A.some((e) => (e.evenPageHeader?.length ?? 0) > 0 || (e.evenPageFooter?.length ?? 0) > 0), q = R || void 0 !== e.settings?.documentProtection || void 0 !== e.settings?.hideSpellingErrors || void 0 !== e.settings?.hideGrammaticalErrors || void 0 !== e.settings?.trackRevisions || void 0 !== e.settings?.doNotTrackMoves || void 0 !== e.settings?.removePersonalInformation || void 0 !== e.settings?.removeDateAndTime || void 0 !== e.settings?.displayBackgroundShape || void 0 !== e.settings?.mailMerge || void 0 !== e.settings?.characterSpacingControl || void 0 !== e.settings?.defaultTabStop || void 0 !== e.settings?.zoomPercent || void 0 !== e.settings?.zoomFitMode || void 0 !== e.settings?.adjustLineHeightInTable || void 0 !== e.settings?.compatibilityMode || void 0 !== e.settings?.doNotExpandShiftReturn || void 0 !== e.settings?.decimalSymbol || void 0 !== e.settings?.listSeparator || void 0 !== e.settings?.allowSpaceOfSameStyleInTable || void 0 !== e.settings?.doNotUseHTMLParagraphAutoSpacing || void 0 !== e.settings?.autoHyphenation || void 0 !== e.settings?.consecutiveHyphenLimit || void 0 !== e.settings?.hyphenationZone || void 0 !== e.settings?.doNotHyphenateCaps || void 0 !== e.settings?.mirrorMargins || void 0 !== e.settings?.gutterAtTop || void 0 !== e.settings?.attachedTemplate || void 0 !== e.settings?.linkStyles || void 0 !== e.settings?.themeFontLang || void 0 !== e.settings?.clrSchemeMapping || void 0 !== e.settings?.math || void 0 !== e.footnotes?.settings || void 0 !== e.endnotes?.settings || void 0 !== e.documentVariables && Object.keys(e.documentVariables).length > 0, L = b ? RW(b.comments.flatMap(({ comment: e }) => uz(e) ?? []), r, a, e) : null;
 		const V = void 0 !== e.glossary, O = V ? RW((e.glossary ?? []).flatMap((e) => e.blocks), r, a, e) : null, P = [
 			...S.images,
 			...I.flatMap((e) => e.context.images),
@@ -51371,7 +51373,7 @@ while (r === a[++o] && r === a[++o] && r === a[++o] && r === a[++o] && r === a[+
 			e.headerSource && n.push(`<w:headerSource w:val="${Qi(e.headerSource)}"/>`), e.dataSource && n.push(`<w:dataSource w:val="${Qi(e.dataSource)}"/>`);
 			const r = n.length > 0 ? n.join("") : "";
 			return `<w:mailMerge ${t.join(" ")}>${r}</w:mailMerge>`;
-		}(e.settings?.mailMerge), e.settings?.mirrorMargins, e.settings?.adjustLineHeightInTable, e.settings?.compatibilityMode, e.settings?.doNotExpandShiftReturn, e.settings?.gutterAtTop, e.settings?.trackRevisions, e.settings?.doNotTrackMoves, e.settings?.hideSpellingErrors, e.settings?.hideGrammaticalErrors, e.settings?.zoomPercent, e.settings?.decimalSymbol, e.settings?.listSeparator, e.settings?.removePersonalInformation, e.settings?.removeDateAndTime, e.settings?.attachedTemplate, e.settings?.linkStyles, e.settings?.themeFontLang, e.settings?.clrSchemeMapping, e.settings?.zoomFitMode, e.settings?.math, e.settings?.characterSpacingControl)), e.settings?.attachedTemplate && n.file("word/_rels/settings.xml.rels", (K = e.settings.attachedTemplate, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${Wi}"><Relationship Id="${Uz}" Type="${Gi}/attachedTemplate" Target="${Qi(K)}" TargetMode="External"/></Relationships>`)));
+		}(e.settings?.mailMerge), e.settings?.mirrorMargins, e.settings?.adjustLineHeightInTable, e.settings?.compatibilityMode, e.settings?.doNotExpandShiftReturn, e.settings?.gutterAtTop, e.settings?.trackRevisions, e.settings?.doNotTrackMoves, e.settings?.hideSpellingErrors, e.settings?.hideGrammaticalErrors, e.settings?.zoomPercent, e.settings?.decimalSymbol, e.settings?.listSeparator, e.settings?.removePersonalInformation, e.settings?.removeDateAndTime, e.settings?.attachedTemplate, e.settings?.linkStyles, e.settings?.themeFontLang, e.settings?.clrSchemeMapping, e.settings?.zoomFitMode, e.settings?.math, e.settings?.characterSpacingControl, e.settings?.displayBackgroundShape)), e.settings?.attachedTemplate && n.file("word/_rels/settings.xml.rels", (K = e.settings.attachedTemplate, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${Wi}"><Relationship Id="${Uz}" Type="${Gi}/attachedTemplate" Target="${Qi(K)}" TargetMode="External"/></Relationships>`)));
 		for (const w of I) n.file(`word/${w.path}`, Xz(w.kind, w.blocks, w.context, e.styles, e.design?.watermark)), (w.context.images.length > 0 || w.context.hyperlinks.length > 0 || w.context.charts.length > 0 || w.context.smartArts.length > 0) && n.file(`word/_rels/${w.path}.rels`, Dz(w.context.images, w.context.hyperlinks, w.context.charts, w.context.smartArts));
 		qW(n, "footnotes", U), qW(n, "endnotes", F), b && (n.file("word/comments.xml", dz(b, L ?? void 0, e.styles)), L && (L.images.length > 0 || L.hyperlinks.length > 0 || L.charts.length > 0 || L.smartArts.length > 0) && n.file("word/_rels/comments.xml.rels", Dz(L.images, L.hyperlinks, L.charts, L.smartArts)), n.file("word/commentsExtended.xml", function(e) {
 			const t = new Map(e.comments.map(({ comment: e, paraId: t }) => [e.id, t])), n = e.comments.map(({ comment: e, paraId: n }) => {
