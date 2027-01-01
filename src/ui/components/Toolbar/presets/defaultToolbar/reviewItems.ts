@@ -30,7 +30,7 @@ export function appendReviewItems(items: ToolbarItem[], t: TranslateFn): void {
     id: "editor-toolbar-spelling-marks",
     testId: "editor-toolbar-spelling-marks",
     iconName: "eye",
-    labelKey: "proofing.showSpellingMarks",
+    labelKey: "ribbon.reviewShort.spellingMarks",
     tooltipKey: "proofing.showSpellingMarks",
     command: "toggleSpellingMarks",
   });
@@ -39,7 +39,7 @@ export function appendReviewItems(items: ToolbarItem[], t: TranslateFn): void {
     id: "editor-toolbar-grammar-marks",
     testId: "editor-toolbar-grammar-marks",
     iconName: "eye",
-    labelKey: "proofing.showGrammarMarks",
+    labelKey: "ribbon.reviewShort.grammarMarks",
     tooltipKey: "proofing.showGrammarMarks",
     command: "toggleGrammarMarks",
   });

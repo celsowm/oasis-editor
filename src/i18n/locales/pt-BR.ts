@@ -860,6 +860,8 @@ export const ptBR = {
   "ribbon.reviewShort.delete": "Excluir",
   "ribbon.reviewShort.spelling": "Ortografia e gramática",
   "ribbon.reviewShort.recheck": "Verificar novamente",
+  "ribbon.reviewShort.spellingMarks": "Marcas de ortografia",
+  "ribbon.reviewShort.grammarMarks": "Marcas de gramática",
   "ribbon.reviewShort.noProof": "Não verificar",
   "ribbon.reviewShort.markup": "Exibir revisões",
   "ribbon.reviewShort.pane": "Painel",

@@ -852,6 +852,8 @@ export const en = {
   "ribbon.reviewShort.delete": "Delete",
   "ribbon.reviewShort.spelling": "Spelling & Grammar",
   "ribbon.reviewShort.recheck": "Check again",
+  "ribbon.reviewShort.spellingMarks": "Spelling marks",
+  "ribbon.reviewShort.grammarMarks": "Grammar marks",
   "ribbon.reviewShort.noProof": "Do not check",
   "ribbon.reviewShort.markup": "Show revisions",
   "ribbon.reviewShort.pane": "Review pane",
