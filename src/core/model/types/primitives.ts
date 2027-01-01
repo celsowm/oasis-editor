@@ -188,6 +188,42 @@ export interface EditorEastAsianLayout {
   vertCompress?: boolean;
 }
 
+/** One `w:lsdException` entry inside `w:latentStyles`. */
+export interface EditorLsdException {
+  /** Style name (e.g. "Heading 1", "Normal (Web)"). */
+  name: string;
+  /** Whether the exception is locked. */
+  locked?: boolean;
+  /** UI priority for sorting in the styles pane. */
+  priority?: number;
+  /** Whether the style is hidden by default. */
+  semiHidden?: boolean;
+  /** Whether the style shows when used. */
+  unhideWhenUsed?: boolean;
+  /** Whether the style appears in the quick styles gallery. */
+  qFormat?: boolean;
+}
+
+/** `w:latentStyles`: document-level latent style definitions and defaults. */
+export interface EditorLatentStyles {
+  /** Default state for latent styles not listed as exceptions. */
+  defaultState?: boolean;
+  /** Default UI priority for latent styles. */
+  defUIPriority?: number;
+  /** Default semi-hidden state. */
+  defSemiHidden?: boolean;
+  /** Default unhide-when-used state. */
+  defUnhideWhenUsed?: boolean;
+  /** Default quick-format state. */
+  defQFormat?: boolean;
+  /** Number of latent style definitions. */
+  count?: number;
+  /** Default locked state. */
+  defLockedState?: boolean;
+  /** Per-style exceptions (`w:lsdException` entries). */
+  exceptions?: EditorLsdException[];
+}
+
 /** `w:shd` pattern foreground over a background fill. */
 export interface EditorShadingPattern {
   /** OOXML `w:val` pattern token (solid, pct25, horzStripe, ...). */

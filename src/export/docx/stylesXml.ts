@@ -1,6 +1,7 @@
 import { STYLE_CHILD_ORDER, TBL_PR_CHILD_ORDER } from "@/ooxml/schemaOrder.js";
 import { orderedPropertyFragments } from "./propertyFragmentOrder.js";
 import type {
+  EditorLatentStyles,
   EditorNamedStyle,
   EditorTableCellStyle,
   EditorTableConditionalFormat,
@@ -233,6 +234,7 @@ function serializeNamedStyle(
 export function buildStylesXml(
   styles: Record<string, EditorNamedStyle>,
   styleNumbering?: ReadonlyMap<string, { numId: number; level: number }>,
+  latentStyles?: EditorLatentStyles,
 ): string {
   let defaultPPr = "";
   let defaultRPr = "";
@@ -270,5 +272,55 @@ export function buildStylesXml(
     defaultPPr || defaultRPr
       ? `<w:docDefaults>${defaultPPr ? `<w:pPrDefault>${defaultPPr}</w:pPrDefault>` : ""}${defaultRPr ? `<w:rPrDefault>${defaultRPr}</w:rPrDefault>` : ""}</w:docDefaults>`
       : "";
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}">${docDefaults}${styleElements}</w:styles>`;
+  const latentXml = latentStyles ? serializeLatentStylesXml(latentStyles) : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${WORD_NS}" xmlns:w14="${WORD14_NS}">${docDefaults}${latentXml}${styleElements}</w:styles>`;
+}
+
+function serializeLatentStylesXml(latentStyles: EditorLatentStyles): string {
+  const attrs: string[] = [];
+  if (latentStyles.defaultState !== undefined) {
+    attrs.push(`w:defaultState="${Number(latentStyles.defaultState)}"`);
+  }
+  if (latentStyles.defUIPriority !== undefined) {
+    attrs.push(`w:defUIPriority="${latentStyles.defUIPriority}"`);
+  }
+  if (latentStyles.defSemiHidden !== undefined) {
+    attrs.push(`w:defSemiHidden="${Number(latentStyles.defSemiHidden)}"`);
+  }
+  if (latentStyles.defUnhideWhenUsed !== undefined) {
+    attrs.push(
+      `w:defUnhideWhenUsed="${Number(latentStyles.defUnhideWhenUsed)}"`,
+    );
+  }
+  if (latentStyles.defQFormat !== undefined) {
+    attrs.push(`w:defQFormat="${Number(latentStyles.defQFormat)}"`);
+  }
+  if (latentStyles.count !== undefined) {
+    attrs.push(`w:count="${latentStyles.count}"`);
+  }
+  if (latentStyles.defLockedState !== undefined) {
+    attrs.push(`w:defLockedState="${Number(latentStyles.defLockedState)}"`);
+  }
+  const exceptionXml = (latentStyles.exceptions ?? [])
+    .map((exc): string => {
+      const parts: string[] = [`w:name="${escapeXml(exc.name)}"`];
+      if (exc.locked !== undefined) {
+        parts.push(`w:locked="${Number(exc.locked)}"`);
+      }
+      if (exc.priority !== undefined) {
+        parts.push(`w:priority="${exc.priority}"`);
+      }
+      if (exc.semiHidden !== undefined) {
+        parts.push(`w:semiHidden="${Number(exc.semiHidden)}"`);
+      }
+      if (exc.unhideWhenUsed !== undefined) {
+        parts.push(`w:unhideWhenUsed="${Number(exc.unhideWhenUsed)}"`);
+      }
+      if (exc.qFormat !== undefined) {
+        parts.push(`w:qFormat="${Number(exc.qFormat)}"`);
+      }
+      return `<w:lsdException ${parts.join(" ")}/>`;
+    })
+    .join("");
+  return `<w:latentStyles ${attrs.join(" ")}>${exceptionXml}</w:latentStyles>`;
 }

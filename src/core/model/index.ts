@@ -24,6 +24,8 @@ export type {
   EditorNumberForm,
   EditorTextLanguage,
   EditorEastAsianLayout,
+  EditorLsdException,
+  EditorLatentStyles,
   EditorRubyAlign,
   EditorRubyData,
   EditorBorderStyle,

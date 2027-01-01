@@ -39,7 +39,7 @@ import { setThemeColorMapping } from "./themeColors.js";
 import { parseSettings } from "./settings.js";
 import { readDocumentVariables } from "@/ooxml/word/documentVariables.js";
 import { parseNumbering } from "./numbering.js";
-import { parseImportedStyles } from "./stylesXml.js";
+import { parseImportedStyles, parseLatentStyles } from "./stylesXml.js";
 import {
   importedBodyChunks,
   readAlternativeChunk,
@@ -149,6 +149,7 @@ export async function importDocxToEditorDocument(
   };
   setThemeColorMapping(theme.colors, docSettings.clrSchemeMapping);
   const importedStyles = parseImportedStyles(stylesXml, theme, numberingMaps);
+  const importedLatentStyles = parseLatentStyles(stylesXml);
   options.onProgress?.("parsing-document");
   const document = new DOMParser().parseFromString(
     documentXml,
@@ -1065,6 +1066,9 @@ export async function importDocxToEditorDocument(
     if (importedStyles) {
       doc.styles = importedStyles;
     }
+    if (importedLatentStyles) {
+      doc.latentStyles = importedLatentStyles;
+    }
     if (hasAssets) {
       doc.assets = assets.assets;
     }
@@ -1084,6 +1088,9 @@ export async function importDocxToEditorDocument(
   }
   if (importedStyles) {
     doc.styles = importedStyles;
+  }
+  if (importedLatentStyles) {
+    doc.latentStyles = importedLatentStyles;
   }
   return finalize(doc);
 }

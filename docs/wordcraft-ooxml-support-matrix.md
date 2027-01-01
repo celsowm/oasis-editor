@@ -28,7 +28,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 22 | 1 | 0 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 25 | 0 | 0 | 0 | 0 | 25 |
-| [Styles, fonts and themes](#styles-fonts-and-themes) | 13 | 0 | 1 | 0 | 0 | 14 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 14 | 0 | 0 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 19 | 0 | 0 | 0 | 0 | 19 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 292 | 1 | 14 | 1 | 0 | **308** |
+| **Total** | 293 | 1 | 13 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -216,7 +216,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Inheritance | `w:basedOn` and `w:next` | Yes | Resolves paragraph, character and table style chains with cycle protection, retains `w:next` metadata and merges inherited properties in the documented cascade order. |
 | Linked styles | `w:link` and linked paragraph and character styles | Yes | Imports `w:link` on paragraph and character styles into the named-style registry, writes it back through canonical export, and retains it through source-backed export. Numbering style links (`w:numStyleLink`) remain a separate implementation. |
 | Style gallery metadata | `w:qFormat`, `w:uiPriority`, `w:semiHidden`, `w:unhideWhenUsed` and `w:customStyle` | Yes | Imports, models and exports all listed gallery and visibility metadata with explicit on/off values and round-trips it through DOCX. |
-| Latent styles | `w:latentStyles` and `w:lsdException` | Preserve only | Preserves source metadata without a latent-style editor. |
+| Latent styles | `w:latentStyles` and `w:lsdException` | Yes | Parses `w:latentStyles` defaults and `w:lsdException` overrides from styles.xml, stores them on the document model, and re-emits them through canonical DOCX export with proper attribute serialization. |
 | Style locks | `w:locked` | Yes | Imports and exports `w:style/w:locked` and enforces locked paragraph/character styles when document formatting restriction is enabled. |
 | Table styles | `w:tblStylePr`, row and column band sizes | Yes | Applies conditional formatting and table-level inheritance to cell layout. |
 | Font declarations | `w:font`, `w:altName`, family, pitch, charset, panose1 and sig | Yes | Reads and writes the font table. Font availability still affects rendering. |

@@ -7,6 +7,7 @@ import type {
   EditorAsset,
   EditorFootnoteNumberFormat,
   EditorFootnoteRestart,
+  EditorLatentStyles,
   EditorPropertyRevision,
 } from "./primitives.js";
 import type { EditorBlockNode, EditorShapeEffects } from "./nodes.js";
@@ -519,6 +520,8 @@ export interface EditorDocument {
   assets?: Record<string, EditorAsset>;
   footnotes?: EditorFootnotes;
   endnotes?: EditorEndnotes;
+  /** `w:latentStyles`: document-level latent style definitions and defaults. */
+  latentStyles?: EditorLatentStyles;
   /**
    * Bookmark registry (`w:bookmarkStart`/`w:bookmarkEnd`). Targets for internal
    * hyperlinks (`#name`) and cross-references.

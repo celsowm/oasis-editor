@@ -1,6 +1,8 @@
 import { DOMParser } from "@xmldom/xmldom";
 import { identifyImportedBuiltinStyle } from "@/core/model/builtinStyles.js";
 import type {
+  EditorLatentStyles,
+  EditorLsdException,
   EditorNamedStyle,
   EditorParagraphStyle,
   EditorTableConditionalFormat,
@@ -355,4 +357,103 @@ export function parseImportedStyles(
   }
 
   return emptyOrUndefined(styles);
+}
+
+/** `w:latentStyles`: document-level latent style definitions and defaults. */
+export function parseLatentStyles(
+  stylesXml: string | null,
+): EditorLatentStyles | undefined {
+  if (!stylesXml) {
+    return undefined;
+  }
+  const document = new DOMParser().parseFromString(
+    stylesXml,
+    "application/xml",
+  );
+  const root = document.documentElement;
+  if (!root) {
+    return undefined;
+  }
+  const latentStyles = getFirstChildByTagNameNS(root, WORD_NS, "latentStyles");
+  if (!latentStyles) {
+    return undefined;
+  }
+  const result: EditorLatentStyles = {};
+  const defaultState = getAttributeValue(latentStyles, "defaultState");
+  if (defaultState !== null && defaultState !== undefined) {
+    result.defaultState = isWordTrue(defaultState);
+  }
+  const defUIPriority = getAttributeValue(latentStyles, "defUIPriority");
+  if (defUIPriority !== null && defUIPriority !== undefined) {
+    const parsed = Number(defUIPriority);
+    if (Number.isFinite(parsed)) {
+      result.defUIPriority = parsed;
+    }
+  }
+  const defSemiHidden = getAttributeValue(latentStyles, "defSemiHidden");
+  if (defSemiHidden !== null && defSemiHidden !== undefined) {
+    result.defSemiHidden = isWordTrue(defSemiHidden);
+  }
+  const defUnhideWhenUsed = getAttributeValue(
+    latentStyles,
+    "defUnhideWhenUsed",
+  );
+  if (defUnhideWhenUsed !== null && defUnhideWhenUsed !== undefined) {
+    result.defUnhideWhenUsed = isWordTrue(defUnhideWhenUsed);
+  }
+  const defQFormat = getAttributeValue(latentStyles, "defQFormat");
+  if (defQFormat !== null && defQFormat !== undefined) {
+    result.defQFormat = isWordTrue(defQFormat);
+  }
+  const count = getAttributeValue(latentStyles, "count");
+  if (count !== null && count !== undefined) {
+    const parsed = Number(count);
+    if (Number.isFinite(parsed)) {
+      result.count = parsed;
+    }
+  }
+  const defLockedState = getAttributeValue(latentStyles, "defLockedState");
+  if (defLockedState !== null && defLockedState !== undefined) {
+    result.defLockedState = isWordTrue(defLockedState);
+  }
+  const exceptions: EditorLsdException[] = [];
+  for (const child of getChildrenByTagNameNS(
+    latentStyles,
+    WORD_NS,
+    "lsdException",
+  )) {
+    const name = getAttributeValue(child, "name");
+    if (!name) {
+      continue;
+    }
+    const exception: EditorLsdException = { name };
+    const locked = getAttributeValue(child, "locked");
+    if (locked !== null && locked !== undefined) {
+      exception.locked = isWordTrue(locked);
+    }
+    const priority = getAttributeValue(child, "priority");
+    if (priority !== null && priority !== undefined) {
+      const parsed = Number(priority);
+      if (Number.isFinite(parsed)) {
+        exception.priority = parsed;
+      }
+    }
+    const semiHidden = getAttributeValue(child, "semiHidden");
+    if (semiHidden !== null && semiHidden !== undefined) {
+      exception.semiHidden = isWordTrue(semiHidden);
+    }
+    const unhideWhenUsed = getAttributeValue(child, "unhideWhenUsed");
+    if (unhideWhenUsed !== null && unhideWhenUsed !== undefined) {
+      exception.unhideWhenUsed = isWordTrue(unhideWhenUsed);
+    }
+    const qFormat = getAttributeValue(child, "qFormat");
+    if (qFormat !== null && qFormat !== undefined) {
+      exception.qFormat = isWordTrue(qFormat);
+    }
+    exceptions.push(exception);
+  }
+  if (exceptions.length > 0) {
+    result.exceptions = exceptions;
+  }
+  return result;
 }

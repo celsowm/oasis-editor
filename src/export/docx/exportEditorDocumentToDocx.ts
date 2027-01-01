@@ -875,7 +875,11 @@ async function buildDocx(
   if (hasStyles) {
     zip.file(
       "word/styles.xml",
-      buildStylesXml(document.styles!, numberingContext.styleNumbering),
+      buildStylesXml(
+        document.styles!,
+        numberingContext.styleNumbering,
+        document.latentStyles,
+      ),
     );
   }
 
