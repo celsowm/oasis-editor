@@ -21,6 +21,11 @@ export interface EditorState {
   activeSectionIndex?: number;
   activeZone?: EditorEditingZone;
   /**
+   * Current user name used to match named permission-range exceptions
+   * (`w:permStart/@w:ed`). `everyone` exceptions need no author.
+   */
+  author?: string;
+  /**
    * Identifies the footnote currently being edited when `activeZone === "footnote"`.
    * Ignored for other zones.
    */

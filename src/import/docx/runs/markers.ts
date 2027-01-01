@@ -1,7 +1,11 @@
 import { XMLSerializer, type Element as XmlElement } from "@xmldom/xmldom";
 import type { EditorRevision, EditorRunBase } from "@/core/model.js";
 import { getAttributeValue } from "../xmlHelpers.js";
-import type { ImportedBookmarkMarker, ImportedCommentMarker } from "./types.js";
+import type {
+  ImportedBookmarkMarker,
+  ImportedCommentMarker,
+  ImportedPermissionMarker,
+} from "./types.js";
 
 /**
  * Parse a `w:bookmarkStart` / `w:bookmarkEnd` element into a transient marker.
@@ -28,6 +32,42 @@ export function parseBookmarkMarker(
     kind: "start",
     docxId,
     ...(name !== undefined ? { name } : {}),
+    ...(colFirst !== undefined && !Number.isNaN(colFirst) ? { colFirst } : {}),
+    ...(colLast !== undefined && !Number.isNaN(colLast) ? { colLast } : {}),
+  };
+}
+
+/**
+ * Parse a `w:permStart` / `w:permEnd` element into a transient marker.
+ * Returns `undefined` when the element has no usable `w:id`, or when a start
+ * carries neither an editing group nor a named editor.
+ */
+export function parsePermissionMarker(
+  element: XmlElement,
+): ImportedPermissionMarker | undefined {
+  const docxId = getAttributeValue(element, "id")?.trim();
+  if (!docxId) {
+    return undefined;
+  }
+  if (element.localName === "permEnd") {
+    return { kind: "end", docxId };
+  }
+  const editorGroup = getAttributeValue(element, "edGrp")?.trim() || undefined;
+  const editor = getAttributeValue(element, "ed")?.trim() || undefined;
+  if (!editorGroup && !editor) {
+    return undefined;
+  }
+  const colFirstRaw = getAttributeValue(element, "colFirst");
+  const colLastRaw = getAttributeValue(element, "colLast");
+  const colFirst =
+    colFirstRaw !== null ? Number.parseInt(colFirstRaw, 10) : undefined;
+  const colLast =
+    colLastRaw !== null ? Number.parseInt(colLastRaw, 10) : undefined;
+  return {
+    kind: "start",
+    docxId,
+    ...(editorGroup !== undefined ? { editorGroup } : {}),
+    ...(editor !== undefined ? { editor } : {}),
     ...(colFirst !== undefined && !Number.isNaN(colFirst) ? { colFirst } : {}),
     ...(colLast !== undefined && !Number.isNaN(colLast) ? { colLast } : {}),
   };

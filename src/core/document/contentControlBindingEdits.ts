@@ -11,6 +11,8 @@ import {
 } from "@/core/model.js";
 import { transformBookmarksAcrossParagraphEdit } from "./bookmarkAnchors.js";
 import { transformCommentsAcrossParagraphEdit } from "./commentAnchors.js";
+import { guardPermissionRangeEdit } from "./permissionRangeGuard.js";
+import { transformPermissionRangesAcrossParagraphEdit } from "./permissionRanges.js";
 import { traverseContentControlStories } from "./contentControlTraversal.js";
 import type { Control, ControlSpan } from "./contentControlIndex.js";
 
@@ -31,7 +33,7 @@ export function applyBindingEdits(
     if (list) list.push(edit);
     else byParagraph.set(edit.span.paragraph.id, [edit]);
   }
-  let { bookmarks, comments } = state.document;
+  let { bookmarks, comments, permissionRanges } = state.document;
   let { anchor, focus } = state.selection;
   const document = traverseContentControlStories(state.document, {
     block: (block) => {
@@ -108,13 +110,26 @@ export function applyBindingEdits(
             [old],
             [paragraph],
           );
+        if (permissionRanges)
+          permissionRanges = transformPermissionRangesAcrossParagraphEdit(
+            permissionRanges,
+            [old],
+            [paragraph],
+          );
       }
       return paragraph;
     },
   });
-  return {
+  return guardPermissionRangeEdit(state, {
     ...state,
-    document: { ...document, bookmarks, comments },
+    document: {
+      ...document,
+      bookmarks,
+      comments,
+      ...(permissionRanges !== state.document.permissionRanges
+        ? { permissionRanges }
+        : {}),
+    },
     selection: { ...state.selection, anchor, focus },
-  };
+  });
 }

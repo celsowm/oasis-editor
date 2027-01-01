@@ -45,6 +45,7 @@ function appendNative(
     horizontalRule,
     innerBookmarks,
     innerComments,
+    innerPermissions,
     sym,
     noteSeparator,
   } = native;
@@ -65,6 +66,10 @@ function appendNative(
     ...(innerComments ?? []).map(({ offset, marker }) => ({
       offset,
       run: { text: "", comment: marker },
+    })),
+    ...(innerPermissions ?? []).map(({ offset, marker }) => ({
+      offset,
+      run: { text: "", permission: marker },
     })),
   ];
   if (markers.length && !image && !textBox && !horizontalRule) {
@@ -92,6 +97,9 @@ function appendNative(
   });
   for (const inner of innerBookmarks ?? []) {
     runs.push({ text: "", bookmark: inner.marker });
+  }
+  for (const inner of innerPermissions ?? []) {
+    runs.push({ text: "", permission: inner.marker });
   }
 }
 
@@ -134,6 +142,8 @@ function isStructuredChild(child: XmlElement): boolean {
         "bookmarkEnd",
         "commentRangeStart",
         "commentRangeEnd",
+        "permStart",
+        "permEnd",
       ].includes(child.localName ?? "")) ||
     (child.namespaceURI === MARKUP_COMPATIBILITY_NS &&
       child.localName === "AlternateContent")

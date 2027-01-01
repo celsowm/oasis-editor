@@ -15,11 +15,16 @@ import {
   parseVmlTextBox,
   resolveAlternateContentDrawing,
 } from "./textBox.js";
-import { parseBookmarkMarker, parseCommentMarker } from "./markers.js";
+import {
+  parseBookmarkMarker,
+  parseCommentMarker,
+  parsePermissionMarker,
+} from "./markers.js";
 import { readRunText } from "./runText.js";
 import type {
   ImportedBookmarkMarker,
   ImportedCommentMarker,
+  ImportedPermissionMarker,
   ParseNestedBlocks,
 } from "./types.js";
 
@@ -38,6 +43,10 @@ export async function parseRunElement(
   horizontalRule?: EditorHorizontalRuleRunData;
   innerBookmarks?: Array<{ offset: number; marker: ImportedBookmarkMarker }>;
   innerComments?: Array<{ offset: number; marker: ImportedCommentMarker }>;
+  innerPermissions?: Array<{
+    offset: number;
+    marker: ImportedPermissionMarker;
+  }>;
   sym?: { font: string; char: string };
   noteSeparator?: "separator" | "continuationSeparator";
 }> {
@@ -69,6 +78,10 @@ export async function parseRunElement(
   const innerComments: Array<{
     offset: number;
     marker: ImportedCommentMarker;
+  }> = [];
+  const innerPermissions: Array<{
+    offset: number;
+    marker: ImportedPermissionMarker;
   }> = [];
   const pushText = (value: string): void => {
     textParts.push(value);
@@ -106,10 +119,17 @@ export async function parseRunElement(
         }
         continue;
       } else if (
-        element.localName === "proofErr" ||
-        element.localName === "commentReference" ||
         element.localName === "permStart" ||
         element.localName === "permEnd"
+      ) {
+        const marker = parsePermissionMarker(element);
+        if (marker) {
+          innerPermissions.push({ offset: textLength, marker });
+        }
+        continue;
+      } else if (
+        element.localName === "proofErr" ||
+        element.localName === "commentReference"
       ) {
         continue;
       } else if (element.localName === "drawing") {
@@ -194,6 +214,7 @@ export async function parseRunElement(
     ...(horizontalRule ? { horizontalRule } : {}),
     ...(innerBookmarks.length > 0 ? { innerBookmarks } : {}),
     ...(innerComments.length > 0 ? { innerComments } : {}),
+    ...(innerPermissions.length > 0 ? { innerPermissions } : {}),
     ...(sym ? { sym } : {}),
     ...(noteSeparator ? { noteSeparator } : {}),
   };

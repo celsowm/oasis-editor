@@ -178,6 +178,11 @@ export type {
   EditorBookmarks,
 } from "./types/documentBookmarks.js";
 export type {
+  EditorPermissionRange,
+  EditorPermissionRangeAnchor,
+  EditorPermissionRanges,
+} from "./types/documentPermissionRanges.js";
+export type {
   EditorComment,
   EditorCommentAnchor,
   EditorComments,

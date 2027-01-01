@@ -107,12 +107,22 @@ function locate(
  * split/merge operations share one exact mapping path. Registries/items that do
  * not change retain identity for structural sharing.
  */
+export interface TransformTextRangeOptions {
+  /**
+   * Treat a pure insertion at a range's end anchor as inside the range,
+   * extending the end past the inserted text. Used by editable permission
+   * ranges so typing at the end boundary stays editable.
+   */
+  expandEndAtInsertion?: boolean;
+}
+
 export function transformTextRangeRegistryAcrossParagraphEdit<
   Registry extends TextRangeRegistry,
 >(
   registry: Registry,
   oldParagraphs: EditorParagraphNode[],
   newParagraphs: EditorParagraphNode[],
+  options: TransformTextRangeOptions = {},
 ): Registry {
   const old = buildStream(oldParagraphs);
 
@@ -142,18 +152,26 @@ export function transformTextRangeRegistryAcrossParagraphEdit<
   const limit = Math.min(oldLength, newLength);
   const suffix = commonSuffixLength(old.text, next.text, limit);
   const prefix = commonPrefixLength(old.text, next.text, limit - suffix);
+  const insertedAtPrefix =
+    options.expandEndAtInsertion &&
+    newLength > oldLength &&
+    prefix + suffix === oldLength;
+  const insertedLength = newLength - oldLength;
 
-  const remap = <Anchor extends TextRangeAnchor>(anchor: Anchor): Anchor => {
+  const remap = <Anchor extends TextRangeAnchor>(
+    anchor: Anchor,
+    role: "start" | "end",
+  ): Anchor => {
     const base = old.baseById.get(anchor.paragraphId);
     if (base === undefined) {
       return anchor;
     }
     const globalOffset = base + clamp(anchor.offset, 0, oldLength - base);
-    const mapped = clamp(
-      mapGlobalOffset(globalOffset, oldLength, newLength, prefix, suffix),
-      0,
-      newLength,
-    );
+    const mappedOffset =
+      insertedAtPrefix && role === "end" && globalOffset === prefix
+        ? prefix + insertedLength
+        : mapGlobalOffset(globalOffset, oldLength, newLength, prefix, suffix);
+    const mapped = clamp(mappedOffset, 0, newLength);
     const located = locate(mapped, next.spans);
     if (
       located.paragraphId === anchor.paragraphId &&
@@ -175,11 +193,11 @@ export function transformTextRangeRegistryAcrossParagraphEdit<
     if (!item) continue;
     let updated = item;
     if (item.start && old.baseById.has(item.start.paragraphId)) {
-      const start = remap(item.start);
+      const start = remap(item.start, "start");
       if (start !== item.start) updated = { ...updated, start };
     }
     if (item.end && old.baseById.has(item.end.paragraphId)) {
-      const end = remap(item.end);
+      const end = remap(item.end, "end");
       if (end !== item.end) updated = { ...updated, end };
     }
     if (updated !== item) {

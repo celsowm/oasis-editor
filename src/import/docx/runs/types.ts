@@ -45,6 +45,21 @@ export interface ImportedCommentMarker {
   docxId: string;
 }
 
+/**
+ * A `w:permStart` / `w:permEnd` marker carried through the run stream as a
+ * zero-length transient run. The import driver extracts these into the
+ * document-level permission-range registry once paragraph ids and offsets are
+ * known.
+ */
+export interface ImportedPermissionMarker {
+  kind: "start" | "end";
+  docxId: string;
+  editorGroup?: string;
+  editor?: string;
+  colFirst?: number;
+  colLast?: number;
+}
+
 export interface ImportedRun {
   opaque?: EditorOpaqueRunData;
   text: string;
@@ -98,6 +113,7 @@ export interface ImportedRun {
   noteSeparator?: "separator" | "continuationSeparator";
   bookmark?: ImportedBookmarkMarker;
   comment?: ImportedCommentMarker;
+  permission?: ImportedPermissionMarker;
   sym?: { font: string; char: string };
   math?: EditorMathExpression;
   ruby?: EditorRubyData;

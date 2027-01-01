@@ -1,6 +1,6 @@
 import { replaceInlineContentControlText } from "@/core/document/inlineContentControlEdit.js";
 import { snapRubyOffset } from "@/core/document/rubyBoundaries.js";
-import { isDocumentReadOnly } from "@/core/document/documentProtection.js";
+import { isDocumentTextLocked } from "@/core/document/documentProtection.js";
 import { validateContentControlLocks } from "@/core/document/contentControlTransactions.js";
 import {
   fieldSelectionProtected,
@@ -71,7 +71,7 @@ export function deleteSelectionRange(state: EditorState): EditorState {
 }
 
 function deleteSelectionRangeImpl(state: EditorState): EditorState {
-  if (isDocumentReadOnly(state)) return state;
+  if (isDocumentTextLocked(state)) return state;
   const paragraphs = getParagraphs(state);
   const normalized = normalizeSelection(state, paragraphs);
   if (

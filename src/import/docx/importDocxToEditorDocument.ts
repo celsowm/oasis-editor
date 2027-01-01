@@ -70,6 +70,7 @@ import {
 } from "@/core/document/noteRenumberLayout.js";
 import { extractBookmarksFromSections } from "./bookmarks.js";
 import { extractCommentRangesFromSections } from "./comments.js";
+import { extractPermissionRangesFromSections } from "./permissionRanges.js";
 import { parseCommentsXml } from "./commentsXml.js";
 import { parseGlossaryDocument } from "./glossary.js";
 import { readCommentMetadataParts } from "@/ooxml/word/commentMetadataParts.js";
@@ -725,6 +726,12 @@ export async function importDocxToEditorDocument(
     editorEndnotes?.continuationNotice,
   ];
   const commentRanges = extractCommentRangesFromSections(sections, noteStories);
+  // Permission ranges share the same marker-stream lifetime as bookmarks and
+  // comments; extract after notes exist so note-story anchors resolve too.
+  const editorPermissionRanges = extractPermissionRangesFromSections(
+    sections,
+    noteStories,
+  );
   const commentsXml =
     (await zip.file("word/comments.xml")?.async("string")) ?? null;
   const commentsExtendedXml =
@@ -1003,6 +1010,9 @@ export async function importDocxToEditorDocument(
     result = normalizeCustomNoteMarks(result);
     if (editorBookmarks) {
       result.bookmarks = editorBookmarks;
+    }
+    if (editorPermissionRanges) {
+      result.permissionRanges = editorPermissionRanges;
     }
     if (editorComments || assets.chunkComments) {
       const chunkComments = assets.chunkComments;

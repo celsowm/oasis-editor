@@ -26,6 +26,7 @@ export type EditorNodeKind =
   | "table-cell"
   | "footnote"
   | "bookmark"
+  | "permission-range"
   | "comment"
   | "review-activity"
   | "sdt"
@@ -46,6 +47,10 @@ export function createEditorBookmarkId(): string {
 
 export function createEditorCommentId(): string {
   return createEditorNodeId("comment");
+}
+
+export function createEditorPermissionRangeId(): string {
+  return createEditorNodeId("permission-range");
 }
 
 export function createEditorRun(text = ""): EditorTextRun {

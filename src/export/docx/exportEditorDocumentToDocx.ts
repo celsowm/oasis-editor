@@ -19,6 +19,7 @@ import type {
   SectionReferenceDefinition,
 } from "./docxTypes.js";
 import { buildBookmarkExportPlan } from "./bookmarksXml.js";
+import { buildPermissionRangeExportPlan } from "./permissionRangesXml.js";
 import {
   buildCommentExportPlan,
   buildCommentsPartXml,
@@ -551,6 +552,13 @@ async function buildDocx(
   const bookmarkEvents = buildBookmarkExportPlan(document);
   // Comments: same id-assignment + per-paragraph event sharing as bookmarks.
   const commentPlan = buildCommentExportPlan(document);
+  // Permission ranges share the annotation id space with comments.
+  const commentIds = new Set(
+    (commentPlan?.comments ?? []).map((entry): number => entry.wId),
+  );
+  const permissionRangeEvents = buildPermissionRangeExportPlan(document, {
+    reservedIds: commentIds,
+  });
 
   // Stamp the shared cross-part references (footnote/endnote id maps, bookmark
   // and comment event maps) onto a context produced by buildPartContext.
@@ -558,6 +566,7 @@ async function buildDocx(
     ctx.footnoteIdMap = footnoteIdMap;
     ctx.endnoteIdMap = endnoteIdMap;
     ctx.bookmarkEventsByParagraph = bookmarkEvents;
+    ctx.permissionRangeEventsByParagraph = permissionRangeEvents;
     ctx.commentEventsByParagraph = commentPlan?.eventsByParagraph;
     return ctx;
   };

@@ -19,6 +19,8 @@ import {
 } from "@/core/model.js";
 import { transformBookmarksAcrossParagraphEdit } from "./bookmarkAnchors.js";
 import { transformCommentsAcrossParagraphEdit } from "./commentAnchors.js";
+import { guardPermissionRangeEdit } from "./permissionRangeGuard.js";
+import { transformPermissionRangesAcrossParagraphEdit } from "./permissionRanges.js";
 
 export function blocksContainTables(nodes: EditorBlockNode[]): boolean {
   for (const node of nodes) {
@@ -98,6 +100,13 @@ export function cloneStateWithParagraphs(
   selection: EditorSelection,
 ): EditorState {
   const zone = getActiveZone(state);
+  const oldParagraphs = getParagraphs(state);
+  const permissionRanges = state.document.permissionRanges;
+  const nextPermissionRanges = transformPermissionRangesAcrossParagraphEdit(
+    permissionRanges,
+    oldParagraphs,
+    paragraphs,
+  );
 
   if (zone === "footnote") {
     const footnoteId = state.activeFootnoteId;
@@ -110,10 +119,13 @@ export function cloneStateWithParagraphs(
       currentFootnote.blocks,
       paragraphs,
     );
-    return {
+    const proposed: EditorState = {
       ...state,
       document: {
         ...state.document,
+        ...(nextPermissionRanges !== permissionRanges
+          ? { permissionRanges: nextPermissionRanges }
+          : {}),
         footnotes: {
           ...footnotes,
           items: {
@@ -124,6 +136,7 @@ export function cloneStateWithParagraphs(
       },
       selection,
     };
+    return guardPermissionRangeEdit(state, proposed);
   }
 
   const sections = getDocumentSections(state.document);
@@ -147,7 +160,6 @@ export function cloneStateWithParagraphs(
 
   // Keep bookmark anchors pointing at the right text as paragraphs mutate.
   const bookmarks = state.document.bookmarks;
-  const oldParagraphs = getParagraphs(state);
   const nextBookmarks =
     bookmarks && bookmarks.order.length > 0
       ? transformBookmarksAcrossParagraphEdit(
@@ -167,16 +179,20 @@ export function cloneStateWithParagraphs(
         )
       : comments;
 
-  return {
+  const proposed: EditorState = {
     ...state,
     document: {
       ...state.document,
       sections: updatedSections,
       ...(nextBookmarks !== bookmarks ? { bookmarks: nextBookmarks } : {}),
       ...(nextComments !== comments ? { comments: nextComments } : {}),
+      ...(nextPermissionRanges !== permissionRanges
+        ? { permissionRanges: nextPermissionRanges }
+        : {}),
     },
     selection,
   };
+  return guardPermissionRangeEdit(state, proposed);
 }
 
 export function updateTableCellsInBlocks(

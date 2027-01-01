@@ -14,6 +14,7 @@ import type {
 } from "@/core/model.js";
 import type { EditorListOoxmlNumberingMetadata } from "@/ooxml/word/numberingMetadata.js";
 import type { BookmarkEventsByParagraph } from "./bookmarksXml.js";
+import type { PermissionRangeEventsByParagraph } from "./permissionRangesXml.js";
 
 /** Comment range boundary projected into a paragraph's inline run stream. */
 export interface CommentBoundaryEvent {
@@ -155,6 +156,12 @@ export interface DocContext {
    * paragraph ids are globally unique.
    */
   bookmarkEventsByParagraph?: BookmarkEventsByParagraph;
+  /**
+   * Per-paragraph permission-range boundary events (`w:permStart`/`w:permEnd`),
+   * keyed by `EditorParagraphNode.id`. Shared across all part contexts since
+   * paragraph ids are globally unique.
+   */
+  permissionRangeEventsByParagraph?: PermissionRangeEventsByParagraph;
   /**
    * Per-paragraph comment boundary events (`w:commentRangeStart`/`End` +
    * `w:commentReference`), keyed by `EditorParagraphNode.id`. Shared across all

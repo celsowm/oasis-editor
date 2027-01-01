@@ -20,6 +20,7 @@ import {
   parseBookmarkMarker,
   parseCommentMarker,
   parseMoveRangeMarker,
+  parsePermissionMarker,
   parseRevisionContainer,
 } from "./runs/markers.js";
 import { RunFields } from "./runs/fields.js";
@@ -117,6 +118,15 @@ async function parseContainer(
         continue;
       }
       runs.push({ text: "", comment: marker });
+      continue;
+    }
+
+    if (element.localName === "permStart" || element.localName === "permEnd") {
+      const marker = parsePermissionMarker(element);
+      if (!marker) {
+        continue;
+      }
+      runs.push({ text: "", permission: marker });
       continue;
     }
 

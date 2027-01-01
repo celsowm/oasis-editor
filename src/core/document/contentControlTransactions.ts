@@ -12,6 +12,7 @@ import {
 } from "@/ooxml/word/customXmlBinding.js";
 import { traverseContentControlStories } from "./contentControlTraversal.js";
 import { isDocumentReadOnly } from "./documentProtection.js";
+import { guardPermissionRangeEdit } from "./permissionRangeGuard.js";
 import {
   contentControlStoredValue,
   contentControlValueFromStore,
@@ -127,6 +128,8 @@ export function applyCoreContentControlEdit(
   }
   const locked = validateContentControlLocks(previous, proposed);
   if (locked === previous) return locked;
+  const guarded = guardPermissionRangeEdit(previous, locked);
+  if (guarded !== locked) return guarded;
   if (contentControlProjections.has(previous.document)) return locked;
   if (!previous.document.sourcePackage) {
     if (
@@ -461,16 +464,26 @@ function validateContentControlTransaction(
   removedBindings: ReadonlySet<string>,
 ): EditorState {
   if (
-    isDocumentReadOnly(previous) &&
     previous.document.id === proposed.document.id &&
     previous.document !== proposed.document
   ) {
-    report({
-      level: "warning",
-      code: "document-protected",
-      message: "The document is protected against editing.",
-    });
-    return previous;
+    const protection = previous.document.settings?.documentProtection;
+    const protectedAgainstEdit =
+      isDocumentReadOnly(previous) ||
+      (protection?.enforcement === true && protection.edit === "comments");
+    if (
+      protectedAgainstEdit &&
+      (previous.document.permissionRanges?.order.length
+        ? guardPermissionRangeEdit(previous, proposed) !== proposed
+        : isDocumentReadOnly(previous))
+    ) {
+      report({
+        level: "warning",
+        code: "document-protected",
+        message: "The document is protected against editing.",
+      });
+      return previous;
+    }
   }
   if (
     previous.document.settings?.documentProtection?.enforcement &&

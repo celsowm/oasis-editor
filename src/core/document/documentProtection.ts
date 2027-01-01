@@ -1,4 +1,5 @@
 import type { EditorState } from "@/core/model.js";
+import { isSelectionEditableInPermissionRanges } from "./permissionRanges.js";
 
 /** Whether Word's enforced read-only mode applies to document edits. */
 export function isDocumentReadOnly(state: EditorState): boolean {
@@ -17,10 +18,15 @@ export function isDocumentReadOnly(state: EditorState): boolean {
  */
 export function isDocumentTextLocked(state: EditorState): boolean {
   const protection = state.document.settings?.documentProtection;
-  return (
+  if (!(
     protection?.enforcement === true &&
     (protection.edit === "readOnly" || protection.edit === "comments")
-  );
+  )) {
+    return false;
+  }
+  // Editable permission ranges (w:permStart/w:permEnd) stay open even while
+  // read-only or comments-only protection is enforced.
+  return !isSelectionEditableInPermissionRanges(state);
 }
 
 /** Whether enforced `trackedChanges` protection forces revision tracking on. */

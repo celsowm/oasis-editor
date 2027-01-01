@@ -13,6 +13,7 @@ import type { EditorBlockNode, EditorShapeEffects } from "./nodes.js";
 import type { EditorFootnote } from "./documentFootnotes.js";
 import type { EditorEndnote } from "./documentEndnotes.js";
 import type { EditorBookmarks } from "./documentBookmarks.js";
+import type { EditorPermissionRanges } from "./documentPermissionRanges.js";
 import type {
   CommentMetadataParts,
   EditorComments,
@@ -501,6 +502,12 @@ export interface EditorDocument {
    * hyperlinks (`#name`) and cross-references.
    */
   bookmarks?: EditorBookmarks;
+  /**
+   * Editable permission-range registry (`w:permStart`/`w:permEnd`). Ranges
+   * matching the current author stay editable while read-only or comments-only
+   * document protection is enforced.
+   */
+  permissionRanges?: EditorPermissionRanges;
   /**
    * Comment registry (`w:commentRangeStart`/`w:commentRangeEnd` +
    * `word/comments.xml` bodies). Each comment owns a highlighted range and a

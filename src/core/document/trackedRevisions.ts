@@ -440,6 +440,7 @@ function resolve(
   applySectionPropertyRevisions(sections, context);
   next.bookmarks = transformAnchors(next.bookmarks, context);
   next.comments = transformAnchors(next.comments, context);
+  next.permissionRanges = transformAnchors(next.permissionRanges, context);
 
   if (revisionId !== undefined && !context.matched) {
     context.unresolved.push({

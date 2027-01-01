@@ -9,6 +9,8 @@ import type {
 import type { DocContext } from "@/export/docx/docxTypes.js";
 import type { BookmarkBoundaryEvent } from "@/export/docx/bookmarksXml.js";
 import { serializeBookmarkEvent } from "@/export/docx/bookmarksXml.js";
+import type { PermissionRangeBoundaryEvent } from "@/export/docx/permissionRangesXml.js";
+import { serializePermissionRangeEvent } from "@/export/docx/permissionRangesXml.js";
 import type { CommentBoundaryEvent } from "@/export/docx/docxTypes.js";
 import { serializeCommentRangeEvent } from "@/export/docx/commentBoundaryXml.js";
 import { serializeTableXmlPreservingSource } from "@/export/docx/tableSourceXml.js";
@@ -134,6 +136,7 @@ function blockHasGeneratedBoundaryTokens(
     case "paragraph":
       return Boolean(
         context.bookmarkEventsByParagraph?.has(block.id) ||
+        context.permissionRangeEventsByParagraph?.has(block.id) ||
         context.commentEventsByParagraph?.has(block.id),
       );
     case "table":
@@ -290,6 +293,9 @@ export function serializeParagraphXml(
     ? serializeDropCapFrameParagraph(paragraph.dropCap)
     : "";
   const bookmarkEvents = context.bookmarkEventsByParagraph?.get(paragraph.id);
+  const permissionRangeEvents = context.permissionRangeEventsByParagraph?.get(
+    paragraph.id,
+  );
   const commentEvents = context.commentEventsByParagraph?.get(paragraph.id);
   const boundaryTokens: BoundaryToken[] = [
     ...(bookmarkEvents ?? []).map(
@@ -299,6 +305,15 @@ export function serializeParagraphXml(
         offset: e.offset,
         seq: e.seq,
         xml: serializeBookmarkEvent(e),
+      }),
+    ),
+    ...(permissionRangeEvents ?? []).map(
+      (
+        e: PermissionRangeBoundaryEvent,
+      ): { offset: number; seq: number; xml: string } => ({
+        offset: e.offset,
+        seq: e.seq,
+        xml: serializePermissionRangeEvent(e),
       }),
     ),
     ...(commentEvents ?? []).map(

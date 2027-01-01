@@ -34,6 +34,7 @@ import { type ImportedRun, parseRunsContainer } from "./runs.js";
 import type {
   ImportedBookmarkMarker,
   ImportedCommentMarker,
+  ImportedPermissionMarker,
   ParseNestedBlocks,
 } from "./runs/types.js";
 import { parseRevisionContainer } from "./runs/markers.js";
@@ -219,6 +220,7 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
     };
     __importedBookmark?: ImportedBookmarkMarker;
     __importedComment?: ImportedCommentMarker;
+    __importedPermission?: ImportedPermissionMarker;
   };
   if (run.footnoteReference) {
     withMarkers.__importedFootnoteRef = { ...run.footnoteReference };
@@ -231,6 +233,9 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
   }
   if (run.comment) {
     withMarkers.__importedComment = { ...run.comment };
+  }
+  if (run.permission) {
+    withMarkers.__importedPermission = { ...run.permission };
   }
   return withMarkers;
 }
@@ -329,6 +334,7 @@ function splitRunsAtPageBreaks(runs: ImportedRun[]): {
       run.fieldInstruction === undefined &&
       !run.bookmark &&
       !run.comment &&
+      !run.permission &&
       !run.revisionRangeMarker &&
       !run.sdtWrappers?.length &&
       !run.noteSeparator
@@ -372,6 +378,7 @@ function paragraphHasVisibleContent(runs: ImportedRun[]): boolean {
       run.fieldInstruction !== undefined ||
       run.bookmark ||
       run.comment ||
+      run.permission ||
       run.revisionRangeMarker ||
       run.noteSeparator ||
       run.text.replace(/\s/g, "").length > 0,
@@ -410,7 +417,8 @@ function resolveImportedCustomNoteMarks(runs: ImportedRun[]): ImportedRun[] {
       remaining.fieldChar === undefined &&
       remaining.fieldInstruction === undefined &&
       remaining.bookmark === undefined &&
-      remaining.comment === undefined
+      remaining.comment === undefined &&
+      remaining.permission === undefined
     ) {
       runs.splice(index + 1, 1);
     } else {
