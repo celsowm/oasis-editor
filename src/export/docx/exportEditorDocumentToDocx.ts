@@ -52,6 +52,7 @@ import { buildNumberingContext, buildNumberingXml } from "./docxNumbering.js";
 import { visitBlocks } from "./docxBlockVisitor.js";
 import { buildDocumentXml, buildHeaderFooterXml } from "./docxDocumentXml.js";
 import { buildGlossaryXml } from "./glossaryXml.js";
+import { buildBibliographySourcesXml } from "./bibliographySourcesXml.js";
 import { renumberImageCaptionsInDocument } from "@/core/document/imageCaptions.js";
 import { COMMENT_METADATA_PARTS } from "@/ooxml/word/commentMetadataParts.js";
 import { buildThemeXml } from "./themeXml.js";
@@ -430,6 +431,9 @@ function writeNotePart(
   }
 }
 
+const BIBLIOGRAPHY_ITEM_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps" Target="itemProps1.xml"/></Relationships>`;
+const BIBLIOGRAPHY_ITEM_PROPS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><ds:datastoreItem xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/customXml" ds:itemID="{3315B9A8-2323-4554-B8B2-1234567890AB}"><ds:schemaRefs><ds:schemaRef ds:uri="http://schemas.openxmlformats.org/officeDocument/2006/bibliography"/></ds:schemaRefs></ds:datastoreItem>`;
+
 /** Canonical export never emits an unbound opaque XML fragment. */
 export async function exportEditorDocumentToDocx(
   document: EditorDocument,
@@ -771,6 +775,8 @@ async function buildDocx(
     document.styles != null && Object.keys(document.styles).length > 0;
   const hasFontTable = (document.fontTable?.length ?? 0) > 0;
   const hasTheme = document.design !== undefined;
+  const hasBibliographySources =
+    (document.bibliographySources?.order?.length ?? 0) > 0;
 
   zip.file(
     "[Content_Types].xml",
@@ -793,6 +799,7 @@ async function buildDocx(
         document.packageFlavor ?? document.sourcePackage?.flavor ?? "docx",
       ),
       hasGlossary,
+      hasBibliographySources,
     ),
   );
   zip.file("_rels/.rels", buildRootRelationshipsXml());
@@ -854,6 +861,7 @@ async function buildDocx(
         bodyContext.charts,
         bodyContext.smartArts,
         hasGlossary,
+        hasBibliographySources,
       ),
     );
   }
@@ -1023,6 +1031,17 @@ async function buildDocx(
         ),
       );
     }
+  }
+
+  // Bibliography sources: Word discovers the `b:Sources` data store through
+  // the main part's relationships, as a default-typed custom XML part.
+  if (hasBibliographySources && document.bibliographySources) {
+    zip.file(
+      "customXml/item1.xml",
+      buildBibliographySourcesXml(document.bibliographySources),
+    );
+    zip.file("customXml/_rels/item1.xml.rels", BIBLIOGRAPHY_ITEM_RELS);
+    zip.file("customXml/itemProps1.xml", BIBLIOGRAPHY_ITEM_PROPS);
   }
 
   if (!authorizedOpaqueFragments) {

@@ -14,6 +14,7 @@ import type { EditorFootnote } from "./documentFootnotes.js";
 import type { EditorEndnote } from "./documentEndnotes.js";
 import type { EditorBookmarks } from "./documentBookmarks.js";
 import type { EditorPermissionRanges } from "./documentPermissionRanges.js";
+import type { EditorBibliographySources } from "./bibliographySources.js";
 import type {
   CommentMetadataParts,
   EditorComments,
@@ -508,6 +509,11 @@ export interface EditorDocument {
    * document protection is enforced.
    */
   permissionRanges?: EditorPermissionRanges;
+  /**
+   * Bibliography source registry (Word's `b:Sources` data store). Sources can
+   * be referenced by `CITATION` fields and emitted by a `BIBLIOGRAPHY` field.
+   */
+  bibliographySources?: EditorBibliographySources;
   /**
    * Comment registry (`w:commentRangeStart`/`w:commentRangeEnd` +
    * `word/comments.xml` bodies). Each comment owns a highlighted range and a

@@ -71,6 +71,7 @@ import {
 import { extractBookmarksFromSections } from "./bookmarks.js";
 import { extractCommentRangesFromSections } from "./comments.js";
 import { extractPermissionRangesFromSections } from "./permissionRanges.js";
+import { parseBibliographySources } from "./bibliographySources.js";
 import { parseCommentsXml } from "./commentsXml.js";
 import { parseGlossaryDocument } from "./glossary.js";
 import { readCommentMetadataParts } from "@/ooxml/word/commentMetadataParts.js";
@@ -125,6 +126,12 @@ export async function importDocxToEditorDocument(
   );
   const docSettings = parseSettings(settingsXml, settingsRelationships);
   const documentVariables = readDocumentVariables(settingsXml);
+
+  // Bibliography sources: Word's source store lives in a `b:Sources` custom
+  // XML package part (`customXml/item1.xml`) discovered from the main part's
+  // relationships. Parse it into the document-level registry.
+  const sourcesXml = (await zip.file("customXml/item1.xml")?.async("string")) ?? null;
+  const editorBibliographySources = parseBibliographySources(sourcesXml);
   const fontTableXml =
     (await zip.file("word/fontTable.xml")?.async("string")) ?? null;
   const fontTable = parseFontTable(fontTableXml);
@@ -1013,6 +1020,9 @@ export async function importDocxToEditorDocument(
     }
     if (editorPermissionRanges) {
       result.permissionRanges = editorPermissionRanges;
+    }
+    if (editorBibliographySources) {
+      result.bibliographySources = editorBibliographySources;
     }
     if (editorComments || assets.chunkComments) {
       const chunkComments = assets.chunkComments;

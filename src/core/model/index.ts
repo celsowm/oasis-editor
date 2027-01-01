@@ -183,6 +183,10 @@ export type {
   EditorPermissionRanges,
 } from "./types/documentPermissionRanges.js";
 export type {
+  EditorBibliographySource,
+  EditorBibliographySources,
+} from "./types/bibliographySources.js";
+export type {
   EditorComment,
   EditorCommentAnchor,
   EditorComments,

@@ -51,6 +51,7 @@ export function buildContentTypesXml(
   hasEmbeddedFonts = false,
   mainDocumentContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
   hasGlossary = false,
+  hasBibliographySources = false,
 ): string {
   const commentMetadataOverrides = commentMetadataParts
     ? (Object.keys(COMMENT_METADATA_PARTS) as CommentMetadataKind[])
@@ -120,6 +121,10 @@ export function buildContentTypesXml(
     hasGlossary
       ? '<Override PartName="/word/glossary/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml"/>'
       : ""
+  }${
+    hasBibliographySources
+      ? '<Override PartName="/customXml/itemProps1.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/>'
+      : ""
   }${commentMetadataOverrides}${chartOverrides}${diagramOverrides}${overrides}</Types>`;
 }
 
@@ -143,6 +148,7 @@ export function buildDocumentRelationshipsXml(
   charts: DocContext["charts"] = [],
   smartArts: DocContext["smartArts"] = [],
   hasGlossary = false,
+  hasBibliographySources = false,
 ): string {
   let rels = "";
   if (hasStyles)
@@ -199,6 +205,9 @@ export function buildDocumentRelationshipsXml(
   }
   if (hasGlossary) {
     rels += `<Relationship Id="rIdGlossary" Type="${OFFICE_REL_NS}/glossaryDocument" Target="glossary/document.xml"/>`;
+  }
+  if (hasBibliographySources) {
+    rels += `<Relationship Id="rIdCustomXml" Type="${OFFICE_REL_NS}/customXml" Target="customXml/item1.xml"/>`;
   }
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PACKAGE_REL_NS}">${rels}</Relationships>`;
 }
