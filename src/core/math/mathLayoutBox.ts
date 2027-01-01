@@ -3,6 +3,7 @@ import type {
   EditorMathSettings,
   EditorMathStyle,
 } from "@/core/model.js";
+import { TEXT_BASELINE_RATIO } from "@/core/layoutConstants.js";
 import type { MathConstants } from "./mathConstants.js";
 import type { MathTable } from "./mathTable.js";
 
@@ -61,7 +62,19 @@ export interface MathLayoutBox {
   height: number;
   ascent: number;
   descent: number;
+  multiline?: boolean;
   ops: MathLayoutOp[];
+}
+
+/** Paragraph baselines are relative to the whole line. A multiline equation
+ * starts on its first baseline, with the remaining rows below it. */
+export function mathBaselineOffset(
+  layout: MathLayoutBox,
+  lineHeight?: number,
+): number {
+  return layout.multiline
+    ? layout.ascent - (lineHeight ?? layout.height) * TEXT_BASELINE_RATIO
+    : 0;
 }
 
 export type LayoutChildren = (

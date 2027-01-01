@@ -131,6 +131,50 @@ describe("document equation settings (m:mathPr)", () => {
     });
   });
 
+  it("aligns forced continuations to operators inside the first run", () => {
+    const expression = displayExpression([
+      text("a+b=c"),
+      { kind: "text", value: "+d", style: { breakBefore: true, alignAt: 2 } },
+      { kind: "text", value: "e", style: { breakBefore: true } },
+    ]);
+    const options = {
+      fontSize: 20,
+      advanceWidth: (value: string) => value.length * 10,
+      mathSettings: { wrapIndent: 12 },
+    };
+    const layout = layoutMathExpression(expression, options);
+    const glyphs = layout.ops.filter((op) => op.kind === "glyph");
+    expect(glyphs[5]).toMatchObject({ text: "+", x: 30, baseline: 25 });
+    expect(glyphs[7]).toMatchObject({ text: "e", x: 16, baseline: 50 });
+    expect(layout.width).toBe(50);
+    expect(layoutMathExpression({ ...expression, display: false }, options).height).toBe(20);
+    const right = layoutMathExpression(expression, {
+      ...options,
+      maxWidth: 400,
+      mathSettings: { wrapRight: true },
+    });
+    expect(right.width).toBe(50);
+    expect(right.ops[7]).toMatchObject({ x: 40 });
+  });
+
+  it("repeats the operator only at the actual break and applies brkBinSub", () => {
+    const layout = layoutMathExpression(
+      displayExpression([
+        text("a+b"),
+        { kind: "text", value: "-c", style: { breakBefore: true } },
+      ]),
+      {
+        fontSize: 20,
+        maxWidth: 400,
+        mathSettings: { brkBin: "repeat", brkBinSub: "+-", wrapIndent: 0 },
+      },
+    );
+    expect(layout.ops.filter((op) => op.kind === "glyph").map((op) => op.text))
+      .toEqual(["a", "+", "b", "+", "-", "c"]);
+    expect(layout.ops[3]).toMatchObject({ baseline: 0 });
+    expect(layout.ops[4]).toMatchObject({ baseline: 25, x: 0 });
+  });
+
   it("applies default display justification from mathPr", () => {
     const expression = displayExpression([text("x")]);
     const paragraph = {
