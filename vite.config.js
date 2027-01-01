@@ -72,6 +72,11 @@ export default defineConfig(({ mode }) => {
         mangle: true,
       },
     },
+    worker: {
+      // Worker bundles do not inherit top-level plugins by default, so the
+      // base64 asset inliner must be registered explicitly for them too.
+      plugins: () => [fontBase64Plugin(), solidPlugin()],
+    },
     plugins: [
       fontBase64Plugin(),
       solidPlugin(),
