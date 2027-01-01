@@ -229,4 +229,114 @@ describe("legacy VML import and canonical DrawingML conversion", () => {
     expect(runs.some((run) => getRunTextBox(run))).toBe(false);
     expect(runs.some((run) => run.kind === "opaque")).toBe(true);
   });
+
+  it("imports legacy VML freeforms (v:shape with path) as editable custom geometry", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:shape id="Freeform1" alt="legacy freeform" style="position:absolute;margin-left:12pt;margin-top:6pt;width:120pt;height:60pt;z-index:2;mso-position-horizontal-relative:margin;mso-position-vertical-relative:page" fillcolor="#ffeeaa" strokecolor="#112233" strokeweight="1.5pt" coordsize="1000,1000" path="m0,0l500,0l500,500l0,500xe"><v:fill opacity=".5"/><v:stroke opacity=".75"/></v:shape></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const boxRun = getDocumentParagraphs(document)[0]!.runs.find((run) =>
+      getRunTextBox(run),
+    )!;
+    const box = getRunTextBox(boxRun)!;
+    expect(box.width).toBe(160);
+    expect(box.height).toBe(80);
+    expect(box.name).toBe("Freeform1");
+    expect(box.alt).toBe("legacy freeform");
+    expect(box.floating).toMatchObject({
+      type: "floating",
+      behindDoc: false,
+      wrap: "square",
+      positionH: { relativeFrom: "margin", offset: 152400 },
+      positionV: { relativeFrom: "page", offset: 76200 },
+    });
+    expect(box.shape).toMatchObject({
+      fill: "#ffeeaa",
+      borderColor: "#112233",
+      borderWidthPt: 1.5,
+    });
+    expect(box.shape?.freeform).toBeDefined();
+    expect(box.shape?.freeform?.paths).toHaveLength(1);
+    expect(box.shape?.freeform?.paths[0]!.points).toHaveLength(4);
+    expect(box.shape?.freeform?.paths[0]!.closed).toBe(true);
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const xml = await documentXml(exported);
+    expect(xml).toContain("<wps:wsp>");
+    expect(xml).toContain("<a:custGeom");
+    expect(xml).not.toContain("<w:pict");
+    const reopened = await importDocxToEditorDocument(exported);
+    const reopenedBox = getRunTextBox(
+      getDocumentParagraphs(reopened)[0]!.runs.find((run) =>
+        getRunTextBox(run),
+      )!,
+    )!;
+    expect(reopenedBox.shape?.freeform).toBeDefined();
+    expect(reopenedBox.shape?.freeform?.paths).toHaveLength(1);
+  });
+
+  it("imports legacy VML groups (v:group) as editable grouped shapes", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:group id="Group1" alt="legacy group" style="position:absolute;width:200pt;height:100pt" coordsize="2000,1000" coordorigin="0,0"><v:rect style="left:0;top:0;width:500;height:500" fillcolor="#ff0000"/><v:oval style="left:1000;top:250;width:500;height:500" fillcolor="#00ff00"/></v:group></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const boxRun = getDocumentParagraphs(document)[0]!.runs.find((run) =>
+      getRunTextBox(run),
+    )!;
+    const box = getRunTextBox(boxRun)!;
+    expect(box.width).toBe(267);
+    expect(box.height).toBe(133);
+    expect(box.name).toBe("Group1");
+    expect(box.alt).toBe("legacy group");
+    expect(box.group).toBeDefined();
+    expect(box.group!.children).toHaveLength(2);
+    expect(box.group!.childExtentX).toBe(267);
+    expect(box.group!.childExtentY).toBe(133);
+
+    const child1 = box.group!.children[0]!;
+    expect(child1.data.shape?.preset).toBe("rect");
+    expect(child1.data.shape?.fill).toBe("#ff0000");
+    expect(child1.offsetX).toBe(0);
+    expect(child1.offsetY).toBe(0);
+
+    const child2 = box.group!.children[1]!;
+    expect(child2.data.shape?.preset).toBe("ellipse");
+    expect(child2.data.shape?.fill).toBe("#00ff00");
+    expect(child2.offsetX).toBeCloseTo(133.5);
+    expect(child2.offsetY).toBeCloseTo(33.25);
+
+    const exported = await exportEditorDocumentToDocx(document);
+    const xml = await documentXml(exported);
+    expect(xml).toContain("<wps:wsp>");
+    expect(xml).toContain("<wpg:wgp");
+    expect(xml).not.toContain("<w:pict");
+    const reopened = await importDocxToEditorDocument(exported);
+    const reopenedBox = getRunTextBox(
+      getDocumentParagraphs(reopened)[0]!.runs.find((run) =>
+        getRunTextBox(run),
+      )!,
+    )!;
+    expect(reopenedBox.group).toBeDefined();
+    expect(reopenedBox.group!.children).toHaveLength(2);
+  });
+
+  it("rejects VML freeforms that use formulas (@n in path)", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:shape style="width:100pt;height:50pt" path="m@0,@0l@1000,@0xe"/></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const runs = getDocumentParagraphs(document)[0]!.runs;
+    expect(runs.some((run) => getRunTextBox(run))).toBe(false);
+    expect(runs.some((run) => run.kind === "opaque")).toBe(true);
+  });
+
+  it("rejects VML groups with no drawable members", async () => {
+    const docx = await buildDocx(
+      `<w:p><w:r><w:pict><v:group style="width:100pt;height:50pt" coordsize="1000,1000"><v:shapetype id="t1" o:spt="202"/></v:group></w:pict></w:r></w:p>`,
+    );
+    const document = await importDocxToEditorDocument(docx);
+    const runs = getDocumentParagraphs(document)[0]!.runs;
+    expect(runs.some((run) => getRunTextBox(run))).toBe(false);
+    expect(runs.some((run) => run.kind === "opaque")).toBe(true);
+  });
 });
