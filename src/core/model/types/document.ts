@@ -384,6 +384,16 @@ export interface EditorDocument {
       enforcement: boolean;
       /** `w:formatting="1"`: restrict formatting to unlocked styles. */
       formatting?: boolean;
+      /** `w:documentProtection/@w:cryptProviderType`: cryptographic provider type. */
+      cryptProviderType?: string;
+      /** `w:documentProtection/@w:hash`: password hash value. */
+      hash?: string;
+      /** `w:documentProtection/@w:salt`: password salt value. */
+      salt?: string;
+      /** `w:documentProtection/@w:spinCount`: password hash iteration count. */
+      spinCount?: number;
+      /** `w:documentProtection/@w:cryptAlgorithmSid`: password algorithm identifier. */
+      algorithm?: string;
       sourceXml: string;
     };
     defaultTabStop?: number;

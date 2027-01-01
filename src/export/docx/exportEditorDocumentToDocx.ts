@@ -18,6 +18,7 @@ import type {
   PartDefinition,
   SectionReferenceDefinition,
 } from "./docxTypes.js";
+import { escapeXml } from "./xmlUtils.js";
 import { buildBookmarkExportPlan } from "./bookmarksXml.js";
 import { buildPermissionRangeExportPlan } from "./permissionRangesXml.js";
 import {
@@ -359,6 +360,64 @@ function buildPartContext(
     hyperlinks,
     hyperlinkMap,
   };
+}
+
+function buildDocumentProtectionXml(
+  protection:
+    | {
+        edit?: string;
+        enforcement: boolean;
+        formatting?: boolean;
+        cryptProviderType?: string;
+        hash?: string;
+        salt?: string;
+        spinCount?: number;
+        algorithm?: string;
+        sourceXml: string;
+      }
+    | undefined,
+): string | undefined {
+  if (!protection) {
+    return undefined;
+  }
+  // When password-related attributes are modeled, rebuild w:documentProtection
+  // from the model so the hash/salt/spinCount/algorithm round-trip through
+  // canonical export. Otherwise fall back to the preserved source XML.
+  const hasPasswordAttrs =
+    protection.cryptProviderType !== undefined ||
+    protection.hash !== undefined ||
+    protection.salt !== undefined ||
+    protection.spinCount !== undefined ||
+    protection.algorithm !== undefined;
+  if (!hasPasswordAttrs) {
+    return protection.sourceXml;
+  }
+  const attrs: string[] = [];
+  if (protection.edit) {
+    attrs.push(`w:edit="${escapeXml(protection.edit)}"`);
+  }
+  attrs.push(`w:enforcement="${Number(protection.enforcement)}"`);
+  if (protection.formatting !== undefined) {
+    attrs.push(`w:formatting="${Number(protection.formatting)}"`);
+  }
+  if (protection.cryptProviderType) {
+    attrs.push(
+      `w:cryptProviderType="${escapeXml(protection.cryptProviderType)}"`,
+    );
+  }
+  if (protection.hash) {
+    attrs.push(`w:hash="${escapeXml(protection.hash)}"`);
+  }
+  if (protection.salt) {
+    attrs.push(`w:salt="${escapeXml(protection.salt)}"`);
+  }
+  if (protection.spinCount !== undefined) {
+    attrs.push(`w:spinCount="${protection.spinCount}"`);
+  }
+  if (protection.algorithm) {
+    attrs.push(`w:cryptAlgorithmSid="${escapeXml(protection.algorithm)}"`);
+  }
+  return `<w:documentProtection ${attrs.join(" ")} />`;
 }
 
 function pageBackgroundImageEntry(
@@ -902,7 +961,7 @@ async function buildDocx(
           doNotHyphenateCaps: document.settings?.doNotHyphenateCaps,
         },
         document.documentVariables,
-        document.settings?.documentProtection?.sourceXml,
+        buildDocumentProtectionXml(document.settings?.documentProtection),
         document.settings?.mirrorMargins,
         document.settings?.adjustLineHeightInTable,
         document.settings?.compatibilityMode,

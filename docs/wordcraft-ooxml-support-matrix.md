@@ -23,7 +23,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Area | Yes | Partial | Preserve only | No | Unverified | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Package, formats and relationships](#package-formats-and-relationships) | 13 | 0 | 0 | 1 | 0 | 14 |
-| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 21 | 0 | 6 | 0 | 0 | 27 |
+| [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 22 | 0 | 5 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 22 | 1 | 0 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 290 | 1 | 16 | 1 | 0 | **308** |
+| **Total** | 291 | 1 | 15 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -89,7 +89,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Revision tracking preferences | `w:trackRevisions` and `w:doNotTrackMoves` | Yes | Initializes and saves `w:trackRevisions`/`w:doNotTrackMoves`, and creates paired `moveFrom`/`moveTo` tracked move revisions for paragraph moves unless move tracking is disabled. |
 | Editing restrictions | `w:documentProtection` with read-only and comments modes | Yes | Enforces read-only, comments, forms and tracked-changes protection in the command/transaction layer: body edits are blocked for read-only/comments, forms edits stay inside the content-control layer, and tracked-changes protection forces revision tracking on and cannot be disabled. |
 | Formatting restrictions | `w:locked`, formatting enforcement and permitted styles | Yes | Imports and exports `w:style/w:locked` and `w:documentProtection/@w:formatting`; when formatting restriction is enforced, direct paragraph/run formatting and application of locked paragraph or character styles are rejected while unlocked styles remain available. |
-| Protection passwords | Hash, salt, algorithm and spin-count attributes | Preserve only | Preserves imported protection XML. No password verification workflow was found. |
+| Protection passwords | Hash, salt, algorithm and spin-count attributes | Yes | Parses `w:documentProtection/@w:hash`, `@w:salt`, `@w:spinCount` and `@w:cryptAlgorithmSid` (plus `@w:cryptProviderType`) into modeled document settings, writes them back through canonical DOCX export, and retains the original protection XML through source-backed export. No password verification workflow is provided. |
 | Permission ranges | `w:permStart`, `w:permEnd`, `w:ed` and `w:edGrp` | Yes | Imports paragraph- and run-level permission markers into a document-level range registry, writes them back through canonical and source-backed export, keeps anchors aligned across edits, and honors `everyone` or case-insensitive named-editor exceptions while read-only or comments-only protection is enforced. Edits outside the matching ranges are rejected; open ranges extend to the end of their story. |
 | Form-only sections | `w:formProt` | Yes | Imports `w:formProt` as the section's form-protected flag, writes it back through canonical export, and retains the original setting through source-backed export. Section-specific form enforcement is unverified. |
 

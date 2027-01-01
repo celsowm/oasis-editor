@@ -297,6 +297,14 @@ export function parseSettings(
   if (protection) {
     const enforcement = getAttributeValue(protection, "enforcement");
     const formatting = getAttributeValue(protection, "formatting");
+    const hash = getAttributeValue(protection, "hash");
+    const salt = getAttributeValue(protection, "salt");
+    const spinCount = getAttributeValue(protection, "spinCount");
+    const algorithm = getAttributeValue(protection, "cryptAlgorithmSid");
+    const cryptProviderType = getAttributeValue(
+      protection,
+      "cryptProviderType",
+    );
     settings.documentProtection = {
       edit: getAttributeValue(protection, "edit") ?? undefined,
       enforcement:
@@ -309,6 +317,11 @@ export function parseSettings(
               formatting === "on",
           }
         : {}),
+      ...(cryptProviderType !== null ? { cryptProviderType } : {}),
+      ...(hash !== null ? { hash } : {}),
+      ...(salt !== null ? { salt } : {}),
+      ...(spinCount !== null ? { spinCount: Number(spinCount) } : {}),
+      ...(algorithm !== null ? { algorithm } : {}),
       sourceXml: new XMLSerializer().serializeToString(protection),
     };
   }
