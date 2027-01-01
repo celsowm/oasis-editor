@@ -646,6 +646,7 @@ export function drawParagraph(
             styles.color ?? "#000000",
             {
               mathSettings: state.document.settings?.math,
+              lineHeight: line.height,
               maxWidth: line.availableWidth,
             },
           );

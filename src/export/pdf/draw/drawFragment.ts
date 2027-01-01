@@ -556,6 +556,7 @@ export async function drawFragmentText(
       fontSizePx: ptToPx(textStyleToFontSizePt(styles)),
       color: styles.color ?? "#000000",
       mathSettings: document.settings?.math,
+      lineHeight: line.height,
       maxWidth: line.availableWidth,
     });
     return;

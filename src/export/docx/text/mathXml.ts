@@ -61,7 +61,7 @@ function serializeRun(node: Extract<EditorMathNode, { kind: "text" }>): string {
     ? namedValue("scr", SCRIPT_VALUES[style.script])
     : namedValue("sty", sty);
   const breakXml = style?.breakBefore
-    ? `<m:brk${style.alignAt !== undefined ? ` m:val="${style.alignAt}"` : ""}/>`
+    ? `<m:brk${attr("alnAt", style.alignAt)}/>`
     : style?.alignAt !== undefined
       ? "<m:aln/>"
       : "";

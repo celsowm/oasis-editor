@@ -33,6 +33,23 @@ const expression = {
 };
 
 describe("math PDF geometry oracle", () => {
+  it("exports manual continuation rows as separate searchable lines", async () => {
+    const document = createEditorDocument([createEditorParagraph("")]);
+    const state = insertMathAtSelection(createEditorStateFromDocument(document), {
+      version: 1,
+      display: true,
+      children: [
+        { kind: "text", value: "a=b" },
+        { kind: "text", value: "+c", style: { breakBefore: true, alignAt: 1 } },
+      ],
+    });
+    const pdf = await exportEditorDocumentToPdfBlob(state.document);
+    const lines = extractPdfPages(Buffer.from(await pdf.arrayBuffer()))[0]!.lines;
+    expect(lines.map((line) => line.text)).toEqual(["a=b", "+c"]);
+    expect(lines[1]!.x).toBeGreaterThan(lines[0]!.x);
+    expect(lines[1]!.y).toBeGreaterThan(lines[0]!.y);
+  });
+
   it("exports a font-driven equation with searchable text and a fraction rule", async () => {
     const document = createEditorDocument([
       createEditorParagraph("Math geometry fixture"),

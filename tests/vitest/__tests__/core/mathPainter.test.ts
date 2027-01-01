@@ -49,6 +49,32 @@ describe("Canvas math painting", () => {
     expect(measureMathExpression(expression, 20).width).toBeGreaterThan(0);
   });
 
+  it("keeps manual continuation baselines inside the measured paragraph line", () => {
+    const ctx = canvasStub();
+    const expression = {
+      version: 1 as const,
+      display: true,
+      children: [
+        { kind: "text" as const, value: "a=b" },
+        { kind: "text" as const, value: "+c", style: { breakBefore: true, alignAt: 1 } },
+      ],
+    };
+    const { height } = measureMathExpression(expression, 20);
+    drawMathExpression(
+      ctx as unknown as CanvasRenderingContext2D,
+      expression,
+      100,
+      200 + height * 0.8,
+      20,
+      "#000",
+      { lineHeight: height },
+    );
+    const calls = ctx.fillText.mock.calls;
+    expect(calls[1]).toEqual(["=", 111, 216]);
+    expect(calls[3]).toEqual(["+", 111, 241]);
+    expect(calls[4]![2]).toBeLessThan(200 + height);
+  });
+
   it("paints scripts without falling back to linear text", () => {
     const ctx = canvasStub();
     drawMathExpression(

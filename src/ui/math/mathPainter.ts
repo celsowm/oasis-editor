@@ -4,6 +4,7 @@ import type {
   EditorMathSettings,
 } from "@/core/model.js";
 import { serializeLinearMath } from "@/core/math/linear.js";
+import { mathBaselineOffset } from "@/core/math/mathLayoutBox.js";
 import { layoutMathExpression } from "@/core/math/mathLayout.js";
 
 export function mathDisplayText(expression: EditorMathExpression): string {
@@ -18,6 +19,7 @@ export interface MathMeasure {
 export interface MathPaintOptions {
   mathSettings?: EditorMathSettings;
   maxWidth?: number;
+  lineHeight?: number;
 }
 
 export function measureMathExpression(
@@ -51,6 +53,8 @@ export function drawMathExpression(
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
+  const firstBaseline =
+    baseline + mathBaselineOffset(layout, options.lineHeight);
   for (const op of layout.ops) {
     if (op.kind === "glyph") {
       const style = op.style;
@@ -61,17 +65,17 @@ export function drawMathExpression(
       ctx.font =
         `${style?.italic ? "italic " : ""}${style?.bold ? "bold " : ""}` +
         `${op.fontSize}px ${family}`;
-      ctx.fillText(op.text, x + op.x, baseline + op.baseline);
+      ctx.fillText(op.text, x + op.x, firstBaseline + op.baseline);
       continue;
     }
     ctx.lineWidth = op.thickness;
     ctx.beginPath();
     if (op.kind === "line") {
-      ctx.moveTo(x + op.x1, baseline + op.y1);
-      ctx.lineTo(x + op.x2, baseline + op.y2);
+      ctx.moveTo(x + op.x1, firstBaseline + op.y1);
+      ctx.lineTo(x + op.x2, firstBaseline + op.y2);
     } else {
-      ctx.moveTo(x + op.x1, baseline + op.y);
-      ctx.lineTo(x + op.x2, baseline + op.y);
+      ctx.moveTo(x + op.x1, firstBaseline + op.y);
+      ctx.lineTo(x + op.x2, firstBaseline + op.y);
     }
     ctx.stroke();
   }

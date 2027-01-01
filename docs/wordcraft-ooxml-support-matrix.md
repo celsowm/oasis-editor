@@ -37,8 +37,8 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 27 | 0 | 1 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
-| [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 282 | 0 | 25 | 1 | 0 | **308** |
+| [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
+| **Total** | 283 | 0 | 24 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -454,7 +454,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Matrices | `m:m` and `m:mr` | Yes | Supports structured matrix rows and cells, `m:mPr` base justification, placeholder hiding, spacing rules and gaps, `m:mcs` per-column justifications, matching layout geometry and DOCX round-trip. |
 | Equation arrays | `m:eqArr` and alignment points | Yes | Supports multi-row arrays with `&` column splits, per-column justification metadata, `m:eqArrPr` alignment and spacing properties, and custom equation-number text after `#` with layout and DOCX round-trip. |
 | Other math structures | `m:func`, `m:groupChr`, `m:box`, `m:borderBox` and `m:phant` | Yes | Supports structured `m:func` names and arguments, `m:groupChr`, `m:box`, `m:borderBox` with diagonal strikes, and `m:phant` show and zero-dimension options through layout, painting, editing, linear and accessible representations. |
-| Manual equation breaks | `m:brk` and wrapping behavior | Preserve only | Source equation XML can survive. Manual math breaks have no verified semantic layout path. |
+| Manual equation breaks | `m:brk` and `m:alnAt` | Yes | Display equations honor manual breaks on top-level runs even when the equation fits. Continuations align to a numbered operator on the first line or use the configured indent or right edge. DOCX export writes `m:alnAt`. Canvas and PDF share the row layout. |
 | Equation settings | `m:mathPr`, font selection, justification and wrapping options | Yes | Imports and exports `m:mathPr` font, binary-break, wrap indent/right, justification, spacing and limit options; applies the configured math font and default display justification; and wraps overflowing display equations at binary operators with `brkBin`/`brkBinSub`, indent or right alignment consistently across canvas and PDF. |
 | Equation paragraph alignment | `m:oMathParaPr` and `m:jc` | Yes | Applies display alignment in paragraph layout and supports multiple `m:oMath` children per display paragraph with vertical stacking and DOCX round-trip. |
 
@@ -481,7 +481,7 @@ unconfirmed by this run.
 
 **Comparison of preservation-only rows.** WordCraft implements vertical section
 layout (`crates/layout/src/vertical.rs`),
-manual math breaks (`crates/layout/src/math/rows.rs`), VML horizontal-rule
+VML horizontal-rule
 painting (`crates/layout/src/display/objects.rs`), editable permission ranges
 (`crates/engine/src/cmd/protect.rs`), and citation and bibliography commands
 (`crates/engine/src/cmd/citations/`). Its DOCX writer generates application,

@@ -22,9 +22,11 @@ describe("PDF math rendering", () => {
       await exportEditorDocumentToPdfBlob(state.document);
       expect(lines).toHaveBeenCalled();
       const mathTexts = texts.mock.calls
-        .map((call) => call[1]?.text)
-        .filter((text) => text === "a" || text === "b");
-      expect(mathTexts).toEqual(["a", "b"]);
+        .map((call) => call[1])
+        .filter(({ text }) => text === "a" || text === "b");
+      expect(mathTexts.map(({ text }) => text)).toEqual(["a", "b"]);
+      expect(mathTexts[0]!.y).toBeLessThan(lines.mock.calls[0]![1].y1);
+      expect(mathTexts[1]!.y).toBeGreaterThan(lines.mock.calls[0]![1].y1);
       expect(
         lines.mock.calls.some(
           (call) => call[1]?.y1 === call[1]?.y2 && (call[1]?.x2 ?? 0) > (call[1]?.x1 ?? 0),

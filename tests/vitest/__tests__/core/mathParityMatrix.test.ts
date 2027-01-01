@@ -87,7 +87,7 @@ describe("Office Math parity", () => {
     expect(out).toContain("<m:lit/>");
     expect(out).toContain("<m:nor/>");
     expect(out).toContain('m:scr m:val="fraktur"');
-    expect(out).toContain('<m:brk m:val="2"/>');
+    expect(out).toContain('<m:brk m:alnAt="2"/>');
     expect(out).toContain('w:ascii="Cambria Math"');
     expect(out).toContain('<w:sz w:val="28"/>');
     expect(out).toContain('<w:color w:val="FF0000"/>');
@@ -105,6 +105,24 @@ describe("Office Math parity", () => {
     });
     const layout = layoutMathExpression(expression, { fontSize: 20 });
     expect(glyphOps(layout)[0]!.style?.color).toBe("#FF0000");
+  });
+
+  it("preserves manual breaks in each equation of an OMML display", () => {
+    const expression = parse(
+      `<m:oMathPara xmlns:m="${M}"><m:oMath><m:r><m:t>a=b</m:t></m:r><m:r><m:rPr><m:brk m:alnAt="1"/></m:rPr><m:t>+c</m:t></m:r></m:oMath><m:oMath><m:r><m:t>x</m:t></m:r><m:r><m:rPr><m:brk/></m:rPr><m:t>y</m:t></m:r></m:oMath></m:oMathPara>`,
+    );
+    const xml = serializeMathExpression(expression);
+    expect(xml).toContain('<m:brk m:alnAt="1"/>');
+    expect(xml).toContain("<m:brk/>");
+    const layout = layoutMathExpression(parse(xml), {
+      fontSize: 20,
+      advanceWidth: fixedAdvance,
+      mathSettings: { wrapIndent: 0 },
+    });
+    const glyphs = glyphOps(layout);
+    expect(glyphs[3]).toMatchObject({ text: "+", x: 10, baseline: 25 });
+    expect(glyphs[5]!.baseline).toBeGreaterThan(glyphs[4]!.baseline);
+    expect(glyphs[6]!.baseline).toBeGreaterThan(glyphs[5]!.baseline);
   });
 
   it("clamps delimiter growth to minSize/maxSize and keeps options round-trippable", () => {
