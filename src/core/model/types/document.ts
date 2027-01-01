@@ -451,6 +451,37 @@ export interface EditorDocument {
     compatibilityMode?: number;
     /** Document-wide equation options from `m:mathPr`. */
     math?: import("./math.js").EditorMathSettings;
+    /**
+     * `w:mailMerge`: mail-merge settings (`w:mailMerge` attributes plus
+     * `w:headerSource`/`w:dataSource` child elements). Round-trip only — no
+     * mail-merge connection setup or field authoring workflow is provided.
+     */
+    mailMerge?: {
+      /** `w:mailMerge/@w:viewMergedData`: show merged data in the main document. */
+      viewMergedData?: boolean;
+      /** `w:mailMerge/@w:mainDocumentType`: main document type. */
+      mainDocumentType?: string;
+      /** `w:mailMerge/@w:dataType`: data source type. */
+      dataType?: string;
+      /** `w:mailMerge/@w:checkErrors`: how to handle mail-merge errors. */
+      checkErrors?: string;
+      /** `w:mailMerge/@w:destination`: merge output destination. */
+      destination?: string;
+      /** `w:mailMerge/@w:sendMailMessage`: send as email message. */
+      sendMailMessage?: boolean;
+      /** `w:mailMerge/@w:mailSubject`: email subject line. */
+      mailSubject?: string;
+      /** `w:mailMerge/@w:mailAsAttachment`: send as email attachment. */
+      mailAsAttachment?: boolean;
+      /** `w:mailMerge/@w:doNotSuppressBlankLines`: don't suppress blank lines. */
+      doNotSuppressBlankLines?: boolean;
+      /** `w:mailMerge/@w:updateFields`: update fields before merge. */
+      updateFields?: boolean;
+      /** `w:headerSource/@w:val`: header source document path. */
+      headerSource?: string;
+      /** `w:dataSource/@w:val`: data source document path. */
+      dataSource?: string;
+    };
   };
   /**
    * Original OPC package snapshot for an imported DOCX. The object is shared

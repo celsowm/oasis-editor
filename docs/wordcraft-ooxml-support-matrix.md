@@ -32,13 +32,13 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 19 | 0 | 0 | 0 | 0 | 19 |
-| [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
+| [Links, fields and references](#links-fields-and-references) | 29 | 0 | 2 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 27 | 0 | 1 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 293 | 1 | 13 | 1 | 0 | **308** |
+| **Total** | 294 | 1 | 12 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -337,7 +337,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Citations | CITATION, ADDIN and Word bibliography records | Preserve only | Field text and source parts can survive. No equivalent citation source manager or refresh engine was found. |
 | Bibliography | BIBLIOGRAPHY and bibliography source lists | Preserve only | A bibliography source manager (`b:Sources`) now exists: sources are imported into a document-level registry, authored through add/remove/edit commands, and written back through canonical export; source-backed export preserves the original `b:Sources` part. The `BIBLIOGRAPHY` field generator and `CITATION` field rendering remain unimplemented. |
 | Mail merge fields | MERGEFIELD, NEXT, NEXTIF, SKIPIF and IF rules | Yes | Parses MERGEFIELD formatting/prefix/suffix/mapping switches and NEXT/NEXTIF/SKIPIF rules, projects records into merged documents, groups record breaks, skips documents and preserves source instructions. |
-| Mail merge settings | `w:mailMerge`, document type and data source relationships | Preserve only | Can retain the imported settings. No dedicated connection setup for these parts was found. |
+| Mail merge settings | `w:mailMerge`, document type and data source relationships | Yes | Parses `w:mailMerge` attributes (`viewMergedData`, `mainDocumentType`, `dataType`, `checkErrors`, `destination`, `sendMailMessage`, `mailSubject`, `mailAsAttachment`, `doNotSuppressBlankLines`, `updateFields`) plus `w:headerSource`/`w:dataSource` child elements from settings.xml, stores them on the document model, and re-emits them through canonical DOCX export. No mail-merge connection setup or field authoring workflow is provided. |
 | Legacy forms | `w:ffData`, FORMTEXT, FORMCHECKBOX and FORMDROPDOWN | Yes | Imports, validates, exports and round-trips text, checkbox and dropdown form definitions; supports transactional value changes and checkbox toggles with max-length, numeric, list-domain, enabled and protected-form checks while retaining entry/exit macros as non-executed text. |
 
 [WordCraft codec](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/read/story/fields.rs) · [ooxml-field-engine-execution.md](ooxml-field-engine-execution.md) · [fieldFamiliesRoundTrip.test.ts](../tests/vitest/__tests__/core/fieldFamiliesRoundTrip.test.ts)

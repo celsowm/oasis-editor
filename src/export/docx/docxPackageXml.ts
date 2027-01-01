@@ -381,6 +381,7 @@ export function buildSettingsXml(
   hyphenation?: HyphenationSettingsXml,
   documentVariables?: Readonly<Record<string, string>>,
   documentProtectionXml?: string,
+  mailMergeXml?: string,
   mirrorMargins?: boolean,
   adjustLineHeightInTable?: boolean,
   compatibilityMode?: number,
@@ -438,6 +439,7 @@ export function buildSettingsXml(
   if (doNotTrackMoves !== undefined)
     parts.push(`<w:doNotTrackMoves w:val="${Number(doNotTrackMoves)}"/>`);
   if (documentProtectionXml) parts.push(documentProtectionXml);
+  if (mailMergeXml) parts.push(mailMergeXml);
   const defaultTabStopTwips = pointsToTwips(defaultTabStop);
   if (
     defaultTabStopTwips !== null &&

@@ -63,6 +63,20 @@ export interface DocxSettings {
   footnoteSettings?: EditorFootnoteSettings;
   endnoteSettings?: EditorEndnoteSettings;
   math?: EditorMathSettings;
+  mailMerge?: {
+    viewMergedData?: boolean;
+    mainDocumentType?: string;
+    dataType?: string;
+    checkErrors?: string;
+    destination?: string;
+    sendMailMessage?: boolean;
+    mailSubject?: string;
+    mailAsAttachment?: boolean;
+    doNotSuppressBlankLines?: boolean;
+    updateFields?: boolean;
+    headerSource?: string;
+    dataSource?: string;
+  };
 }
 
 const NOTE_NUMBER_FORMATS: Record<string, EditorFootnoteNumberFormat> = {
@@ -323,6 +337,91 @@ export function parseSettings(
       ...(spinCount !== null ? { spinCount: Number(spinCount) } : {}),
       ...(algorithm !== null ? { algorithm } : {}),
       sourceXml: new XMLSerializer().serializeToString(protection),
+    };
+  }
+  const mailMerge = getFirstChildByTagNameNS(
+    doc.documentElement,
+    WORD_NS,
+    "mailMerge",
+  );
+  if (mailMerge) {
+    const headerSource = getFirstChildByTagNameNS(
+      mailMerge,
+      WORD_NS,
+      "headerSource",
+    );
+    const dataSource = getFirstChildByTagNameNS(
+      mailMerge,
+      WORD_NS,
+      "dataSource",
+    );
+    const viewMergedData = getAttributeValue(mailMerge, "viewMergedData");
+    const mainDocumentType = getAttributeValue(mailMerge, "mainDocumentType");
+    const dataType = getAttributeValue(mailMerge, "dataType");
+    const checkErrors = getAttributeValue(mailMerge, "checkErrors");
+    const destination = getAttributeValue(mailMerge, "destination");
+    const sendMailMessage = getAttributeValue(mailMerge, "sendMailMessage");
+    const mailSubject = getAttributeValue(mailMerge, "mailSubject");
+    const mailAsAttachment = getAttributeValue(mailMerge, "mailAsAttachment");
+    const doNotSuppressBlankLines = getAttributeValue(
+      mailMerge,
+      "doNotSuppressBlankLines",
+    );
+    const updateFields = getAttributeValue(mailMerge, "updateFields");
+    const headerSourceVal = headerSource
+      ? getAttributeValue(headerSource, "val")
+      : null;
+    const dataSourceVal = dataSource
+      ? getAttributeValue(dataSource, "val")
+      : null;
+    settings.mailMerge = {
+      ...(viewMergedData !== null
+        ? {
+            viewMergedData:
+              viewMergedData === "1" ||
+              viewMergedData === "true" ||
+              viewMergedData === "on",
+          }
+        : {}),
+      ...(mainDocumentType !== null ? { mainDocumentType } : {}),
+      ...(dataType !== null ? { dataType } : {}),
+      ...(checkErrors !== null ? { checkErrors } : {}),
+      ...(destination !== null ? { destination } : {}),
+      ...(sendMailMessage !== null
+        ? {
+            sendMailMessage:
+              sendMailMessage === "1" ||
+              sendMailMessage === "true" ||
+              sendMailMessage === "on",
+          }
+        : {}),
+      ...(mailSubject !== null ? { mailSubject } : {}),
+      ...(mailAsAttachment !== null
+        ? {
+            mailAsAttachment:
+              mailAsAttachment === "1" ||
+              mailAsAttachment === "true" ||
+              mailAsAttachment === "on",
+          }
+        : {}),
+      ...(doNotSuppressBlankLines !== null
+        ? {
+            doNotSuppressBlankLines:
+              doNotSuppressBlankLines === "1" ||
+              doNotSuppressBlankLines === "true" ||
+              doNotSuppressBlankLines === "on",
+          }
+        : {}),
+      ...(updateFields !== null
+        ? {
+            updateFields:
+              updateFields === "1" ||
+              updateFields === "true" ||
+              updateFields === "on",
+          }
+        : {}),
+      ...(headerSourceVal !== null ? { headerSource: headerSourceVal } : {}),
+      ...(dataSourceVal !== null ? { dataSource: dataSourceVal } : {}),
     };
   }
   const defaultTabStop = twipsToPoints(

@@ -937,6 +937,7 @@ export async function importDocxToEditorDocument(
       settingsPatch.removeDateAndTime = docSettings.removeDateAndTime;
     if (docSettings.documentProtection)
       settingsPatch.documentProtection = docSettings.documentProtection;
+    if (docSettings.mailMerge) settingsPatch.mailMerge = docSettings.mailMerge;
     if (docSettings.defaultTabStop !== undefined)
       settingsPatch.defaultTabStop = docSettings.defaultTabStop;
     if (docSettings.zoomPercent !== undefined)

@@ -420,6 +420,73 @@ function buildDocumentProtectionXml(
   return `<w:documentProtection ${attrs.join(" ")} />`;
 }
 
+function buildMailMergeXml(
+  mailMerge:
+    | {
+        viewMergedData?: boolean;
+        mainDocumentType?: string;
+        dataType?: string;
+        checkErrors?: string;
+        destination?: string;
+        sendMailMessage?: boolean;
+        mailSubject?: string;
+        mailAsAttachment?: boolean;
+        doNotSuppressBlankLines?: boolean;
+        updateFields?: boolean;
+        headerSource?: string;
+        dataSource?: string;
+      }
+    | undefined,
+): string | undefined {
+  if (!mailMerge) {
+    return undefined;
+  }
+  const attrs: string[] = [];
+  if (mailMerge.viewMergedData !== undefined) {
+    attrs.push(`w:viewMergedData="${Number(mailMerge.viewMergedData)}"`);
+  }
+  if (mailMerge.mainDocumentType) {
+    attrs.push(`w:mainDocumentType="${escapeXml(mailMerge.mainDocumentType)}"`);
+  }
+  if (mailMerge.dataType) {
+    attrs.push(`w:dataType="${escapeXml(mailMerge.dataType)}"`);
+  }
+  if (mailMerge.checkErrors) {
+    attrs.push(`w:checkErrors="${escapeXml(mailMerge.checkErrors)}"`);
+  }
+  if (mailMerge.destination) {
+    attrs.push(`w:destination="${escapeXml(mailMerge.destination)}"`);
+  }
+  if (mailMerge.sendMailMessage !== undefined) {
+    attrs.push(`w:sendMailMessage="${Number(mailMerge.sendMailMessage)}"`);
+  }
+  if (mailMerge.mailSubject) {
+    attrs.push(`w:mailSubject="${escapeXml(mailMerge.mailSubject)}"`);
+  }
+  if (mailMerge.mailAsAttachment !== undefined) {
+    attrs.push(`w:mailAsAttachment="${Number(mailMerge.mailAsAttachment)}"`);
+  }
+  if (mailMerge.doNotSuppressBlankLines !== undefined) {
+    attrs.push(
+      `w:doNotSuppressBlankLines="${Number(mailMerge.doNotSuppressBlankLines)}"`,
+    );
+  }
+  if (mailMerge.updateFields !== undefined) {
+    attrs.push(`w:updateFields="${Number(mailMerge.updateFields)}"`);
+  }
+  const childXml: string[] = [];
+  if (mailMerge.headerSource) {
+    childXml.push(
+      `<w:headerSource w:val="${escapeXml(mailMerge.headerSource)}"/>`,
+    );
+  }
+  if (mailMerge.dataSource) {
+    childXml.push(`<w:dataSource w:val="${escapeXml(mailMerge.dataSource)}"/>`);
+  }
+  const children = childXml.length > 0 ? childXml.join("") : "";
+  return `<w:mailMerge ${attrs.join(" ")}>${children}</w:mailMerge>`;
+}
+
 function pageBackgroundImageEntry(
   document: EditorDocument,
 ): DocContext["images"][number] | undefined {
@@ -966,6 +1033,7 @@ async function buildDocx(
         },
         document.documentVariables,
         buildDocumentProtectionXml(document.settings?.documentProtection),
+        buildMailMergeXml(document.settings?.mailMerge),
         document.settings?.mirrorMargins,
         document.settings?.adjustLineHeightInTable,
         document.settings?.compatibilityMode,
