@@ -330,6 +330,13 @@ export interface EditorNamedStyle {
   docDefaultTextKeys?: (keyof EditorTextStyle)[];
   basedOn?: string;
   nextStyle?: string;
+  /**
+   * `w:link/@w:val`: the style this style is linked to. Paragraph styles can be
+   * linked to a character style (and vice versa); Word applies the linked
+   * style's run properties to selected text and its paragraph properties to
+   * whole paragraphs. Oasis stores the link for faithful OOXML round-trip.
+   */
+  linkedStyle?: string;
   /** Word quick-style gallery metadata (`w:qFormat`). */
   qFormat?: boolean;
   /** Lower values appear earlier in Word's quick-style gallery. */

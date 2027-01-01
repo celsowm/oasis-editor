@@ -341,6 +341,7 @@ const STYLE_MODELED_CHILD_NAMES = new Set([
   "name",
   "basedOn",
   "next",
+  "link",
   "uiPriority",
   "qFormat",
   "semiHidden",

@@ -28,7 +28,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 1 | 1 | 0 | 0 | 23 |
 | [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 24 | 0 | 1 | 0 | 0 | 25 |
-| [Styles, fonts and themes](#styles-fonts-and-themes) | 12 | 0 | 2 | 0 | 0 | 14 |
+| [Styles, fonts and themes](#styles-fonts-and-themes) | 13 | 0 | 1 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Tables and cell layout](#tables-and-cell-layout) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 286 | 1 | 20 | 1 | 0 | **308** |
+| **Total** | 287 | 1 | 19 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -214,7 +214,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Document defaults | `w:docDefaults`, `w:pPrDefault` and `w:rPrDefault` | Yes | Applies paragraph and run defaults below the named-style cascade for all styles, normalizes omitted and explicitly empty defaults containers alike, and round-trips both `w:pPrDefault` and `w:rPrDefault` without duplicating defaults into Normal. |
 | Named styles | `w:style`, `w:styleId`, `w:name`, `w:type` and `w:default` | Yes | Models paragraph, character and table styles with default selection. |
 | Inheritance | `w:basedOn` and `w:next` | Yes | Resolves paragraph, character and table style chains with cycle protection, retains `w:next` metadata and merges inherited properties in the documented cascade order. |
-| Linked styles | `w:link` and linked paragraph and character styles | Preserve only | Source-backed export can retain the style link. Numbering links have a separate implementation. |
+| Linked styles | `w:link` and linked paragraph and character styles | Yes | Imports `w:link` on paragraph and character styles into the named-style registry, writes it back through canonical export, and retains it through source-backed export. Numbering style links (`w:numStyleLink`) remain a separate implementation. |
 | Style gallery metadata | `w:qFormat`, `w:uiPriority`, `w:semiHidden`, `w:unhideWhenUsed` and `w:customStyle` | Yes | Imports, models and exports all listed gallery and visibility metadata with explicit on/off values and round-trips it through DOCX. |
 | Latent styles | `w:latentStyles` and `w:lsdException` | Preserve only | Preserves source metadata without a latent-style editor. |
 | Style locks | `w:locked` | Yes | Imports and exports `w:style/w:locked` and enforces locked paragraph/character styles when document formatting restriction is enabled. |
@@ -485,8 +485,8 @@ unconfirmed by this run.
 
 **Comparison of preservation-only rows.** WordCraft implements citation and
 bibliography commands (`crates/engine/src/cmd/citations/`). WordCraft also
-offers linked-style management and a mail-merge workflow
-with recipient selection; Oasis supports mail merge with caller-supplied records.
+offers a mail-merge workflow with recipient selection; Oasis supports mail
+merge with caller-supplied records.
 WordCraft preserves imported mail-merge settings without automatically opening
 their external sources. Native InkML remains opaque in WordCraft, and its
 signature-line command inserts text rather than creating an OOXML signature

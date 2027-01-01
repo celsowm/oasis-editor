@@ -111,6 +111,11 @@ export function parseImportedStyles(
         getFirstChildByTagNameNS(styleElement, WORD_NS, "next"),
         "val",
       ) ?? undefined;
+    const linkedStyle =
+      getAttributeValue(
+        getFirstChildByTagNameNS(styleElement, WORD_NS, "link"),
+        "val",
+      ) ?? undefined;
     const qFormat = parseOnOffProperty(styleElement, "qFormat");
     const semiHidden = parseOnOffProperty(styleElement, "semiHidden");
     const unhideWhenUsed = parseOnOffProperty(styleElement, "unhideWhenUsed");
@@ -267,6 +272,7 @@ export function parseImportedStyles(
       isDefault: isWordTrue(getAttributeValue(styleElement, "default")),
       basedOn,
       nextStyle,
+      ...(linkedStyle !== undefined ? { linkedStyle } : {}),
       qFormat,
       uiPriority,
       semiHidden,

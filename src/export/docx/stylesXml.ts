@@ -159,6 +159,9 @@ function serializeNamedStyle(
   if (style.nextStyle) {
     parts.push(`<w:next w:val="${escapeXml(style.nextStyle)}"/>`);
   }
+  if (style.linkedStyle) {
+    parts.push(`<w:link w:val="${escapeXml(style.linkedStyle)}"/>`);
+  }
   if (style.uiPriority !== undefined) {
     parts.push(
       `<w:uiPriority w:val="${Math.max(0, Math.floor(style.uiPriority))}"/>`,
