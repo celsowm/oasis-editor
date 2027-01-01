@@ -608,8 +608,8 @@ export function parseParagraphStyle(
     style.conditionalStyle = conditionalStyle;
   }
 
-  // A non-drop-cap `w:framePr` (a positioned text frame) is not rendered; the
-  // verbatim XML is preserved so it round-trips losslessly. Drop-cap frames are
+  // Pagination reads the original positioned frame XML, which also survives
+  // export. Drop-cap frames are
   // owned by `parseDropCapFrame` (which discards the whole paragraph), so they
   // must not be captured here — only frames without an active `dropCap`.
   const framePrEl = getFirstChildByTagNameNS(

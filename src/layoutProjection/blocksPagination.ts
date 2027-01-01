@@ -6,6 +6,7 @@ import { getEffectiveParagraphStyle } from "./paragraphPagination.js";
 import type { ProjectBlocksLayoutContext } from "./blocksPaginationTypes.js";
 import { projectColumnedBlocksLayout } from "./columnFlow.js";
 import { PaginationTrack, type TrackLayoutParams } from "./paginationTrack.js";
+import { paginateParagraphFrame } from "./paragraphFrames.js";
 import { paginateParagraphBlock } from "./paragraphBlockPagination.js";
 import { paginateTableBlock } from "./tableBlockPagination.js";
 import type { FloatingExclusionRect } from "./floatingObjects.js";
@@ -99,9 +100,19 @@ function projectColumnTrackLayout(
       }
 
       switch (sourceBlock.type) {
-        case "paragraph":
-          paginateParagraphBlock(track, params, sourceBlock, blocks, index);
+        case "paragraph": {
+          const frame = getEffectiveParagraphStyle(
+            sourceBlock,
+            styles,
+          ).framePrXml;
+          const consumed = frame
+            ? paginateParagraphFrame(track, params, blocks, index, frame)
+            : 0;
+          if (consumed) index += consumed - 1;
+          else
+            paginateParagraphBlock(track, params, sourceBlock, blocks, index);
           break;
+        }
         case "table":
           paginateTableBlock(track, params, sourceBlock, index);
           break;

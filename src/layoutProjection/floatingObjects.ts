@@ -50,7 +50,7 @@ function clampFinite(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
 }
 
-function resolveAlignedOffset(
+export function resolveAlignedOffset(
   align: string | undefined,
   containerSize: number,
   boxSize: number,

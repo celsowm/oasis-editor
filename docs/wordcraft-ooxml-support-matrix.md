@@ -26,7 +26,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Document metadata, settings and protection](#document-metadata-settings-and-protection) | 19 | 0 | 8 | 0 | 0 | 27 |
 | [Document structure and alternative content](#document-structure-and-alternative-content) | 11 | 0 | 0 | 0 | 0 | 11 |
 | [Sections, pagination and page layout](#sections-pagination-and-page-layout) | 21 | 0 | 2 | 0 | 0 | 23 |
-| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 24 | 0 | 1 | 0 | 0 | 25 |
+| [Paragraph formatting and text flow](#paragraph-formatting-and-text-flow) | 25 | 0 | 0 | 0 | 0 | 25 |
 | [Run content and typography](#run-content-and-typography) | 24 | 0 | 1 | 0 | 0 | 25 |
 | [Styles, fonts and themes](#styles-fonts-and-themes) | 12 | 0 | 2 | 0 | 0 | 14 |
 | [Numbering and lists](#numbering-and-lists) | 11 | 0 | 0 | 0 | 0 | 11 |
@@ -38,7 +38,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 281 | 0 | 26 | 1 | 0 | **308** |
+| **Total** | 282 | 0 | 25 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -166,7 +166,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Paragraph shading | `w:shd`, fill and theme values | Yes | Imports and exports clear fills and pattern foregrounds (percentage stipples, horizontal, vertical and diagonal stripes and crosshatch), resolves theme fill and foreground tint/shade transforms, and paints matching pattern geometry on canvas and PDF. |
 | Outline levels | `w:outlineLvl`, `w:pStyle` and heading styles | Yes | Uses outline levels and heading styles for navigation and eligible TOC entries. |
 | Drop caps | `w:framePr` with dropCap and lines | Yes | Imports and exports drop and margin drop caps with lines and font styling, reserves exclusion geometry for wrapped body lines and paints caps in canvas and PDF. |
-| Positioned paragraph frames | `w:framePr` without dropCap | Preserve only | Stores the frame XML and writes it back. The positioned frame is not laid out. |
+| Positioned paragraph frames | `w:framePr` without dropCap | Yes | Preserves the XML and positions body paragraphs relative to the page, margins or text. Consecutive paragraphs with matching frame XML share a frame. Canvas, selection and PDF use the projected coordinates. Exact heights clip content. Wrapping uses rectangular bounds, with separate top-and-bottom and no-wrap modes. |
 | Paragraph text alignment | `w:textAlignment` | Yes | Imports and exports all values and applies baseline offsets for top, center and bottom alignment consistently in canvas and PDF layout. |
 | Bidirectional paragraphs | `w:bidi`, `w:dir` and `w:bdo` | Yes | Imports and exports `w:bidi` paragraph direction plus `w:dir`/`w:bdo` directional override wrappers, applies run direction metadata, bidi-aware alignment and start/end indents, right-to-left section columns, and bidi-aware caret movement and navigation. |
 | East Asian line breaking | `w:kinsoku`, `w:overflowPunct`, `w:topLinePunct` and `w:wordWrap` | Yes | Imports, exports, and applies `w:kinsoku` full no-start/no-end lists, `w:wordWrap`, hanging closing punctuation for `w:overflowPunct`, and half-advance leading punctuation compression for `w:topLinePunct`. |
@@ -480,8 +480,7 @@ the WordCraft hyphenation and paginated-cell navigation claims therefore remain
 unconfirmed by this run.
 
 **Comparison of preservation-only rows.** WordCraft implements vertical section
-layout (`crates/layout/src/vertical.rs`), positioned paragraph frames
-(`crates/layout/src/flow.rs`),
+layout (`crates/layout/src/vertical.rs`),
 manual math breaks (`crates/layout/src/math/rows.rs`), VML horizontal-rule
 painting (`crates/layout/src/display/objects.rs`), editable permission ranges
 (`crates/engine/src/cmd/protect.rs`), and citation and bibliography commands
@@ -497,5 +496,7 @@ functional differences. The remaining preservation-only rows need individual
 behavioral comparison before being counted as WordCraft advantages.
 
 The linked text box update after the Oasis snapshot is covered by the [DOCX and PDF tests](../tests/vitest/__tests__/export/docxExport.linkedTextBox.test.ts) and [canvas tests](../tests/vitest/__tests__/ui/textBoxVerticalAnchor.test.ts). The [link commands](../tests/vitest/__tests__/core/textBoxLinks.test.ts) and [Layout Options](../tests/vitest/__tests__/ui/textBoxLinks.test.tsx) cover creation and removal.
+
+The [paragraph frame tests](../tests/vitest/__tests__/ui/paragraphFrames.test.ts) cover page coordinates, selection, PDF placement, wrapping around grouped paragraphs and DOCX reopening.
 
 WordCraft's published format notes list 3D models, subdocuments and run-level `w:fitText` as unsupported. These are outside the comparison. Table-cell fitting uses a different property, `w:tcFitText`.

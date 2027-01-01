@@ -149,6 +149,14 @@ export interface EditorLayoutBlock {
   estimatedHeight: number;
   /** Actual paragraph gap after contextual spacing and page breaks. */
   appliedSpacingBefore?: number;
+  /** Positioned paragraph geometry in pixels relative to the column origin. */
+  paragraphFrame?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    clip: boolean;
+  };
   /** Measured visual height for a zero-flow-height floating table. */
   floatingTableHeight?: number;
   /** Runtime collision displacement for `w:tblOverlap="never"`. */

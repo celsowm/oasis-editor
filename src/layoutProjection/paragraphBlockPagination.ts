@@ -425,6 +425,7 @@ export function paginateParagraphBlock(
 
   const previousBlock = track.blocks.at(-1);
   const previousParagraph =
+    !previousBlock?.paragraphFrame &&
     previousBlock?.blockType === "paragraph" &&
     previousBlock.sourceBlock?.type === "paragraph"
       ? previousBlock.sourceBlock

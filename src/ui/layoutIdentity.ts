@@ -52,6 +52,11 @@ export function canReuseLayoutBlock(
     previous.sourceBlock === next.sourceBlock &&
     previous.estimatedHeight === next.estimatedHeight &&
     previous.appliedSpacingBefore === next.appliedSpacingBefore &&
+    previous.paragraphFrame?.x === next.paragraphFrame?.x &&
+    previous.paragraphFrame?.y === next.paragraphFrame?.y &&
+    previous.paragraphFrame?.width === next.paragraphFrame?.width &&
+    previous.paragraphFrame?.height === next.paragraphFrame?.height &&
+    previous.paragraphFrame?.clip === next.paragraphFrame?.clip &&
     previous.tableSegment?.startRowIndex === next.tableSegment?.startRowIndex &&
     previous.tableSegment?.endRowIndex === next.tableSegment?.endRowIndex &&
     previous.tableSegment?.repeatedHeaderRowCount ===

@@ -210,17 +210,12 @@ export function collectSnapshotParagraph(
     inlineTextBoxes,
     floatingTextBoxes,
   } = ctx;
-  const {
-    zone,
-    block,
-    blockContentLeft,
-    blockContentWidth,
-    cursorY,
-    startTop,
-    blockFootnoteId,
-  } = args;
+  const { zone, block, startTop, blockFootnoteId } = args;
   if (block.sourceBlock.type !== "paragraph" || !block.layout) return;
-
+  const frame = block.paragraphFrame;
+  const blockContentLeft = args.blockContentLeft + (frame?.x ?? 0);
+  const blockContentWidth = frame?.width ?? args.blockContentWidth;
+  const cursorY = frame ? startTop + frame.y : args.cursorY;
   const paragraphNode = block.sourceBlock;
   const paragraphId = paragraphNode.id;
   const paragraphIndex = paragraphIndexById.get(paragraphId) ?? 0;
@@ -234,7 +229,10 @@ export function collectSnapshotParagraph(
     (block.layout.startOffset === 0
       ? resolveParagraphSpacingBefore(paragraphStyle)
       : 0);
-  const lineTopOffset = cursorY + spacingBefore;
+  const lineTopOffset =
+    cursorY +
+    spacingBefore +
+    (frame ? getParagraphBorderInsets(paragraphStyle).top : 0);
   snapshotParagraphs.push({
     paragraph: paragraphNode,
     paragraphId,
@@ -251,9 +249,13 @@ export function collectSnapshotParagraph(
     left: blockContentLeft,
     top: cursorY,
     width: blockContentWidth,
-    height: Math.max(0, block.estimatedHeight),
+    height: Math.max(0, frame?.height ?? block.estimatedHeight),
     lines: toSnapshotLines(
-      block.layout.lines,
+      frame?.clip
+        ? block.layout.lines.filter(
+            (line) => lineTopOffset + line.top < cursorY + frame.height,
+          )
+        : block.layout.lines,
       blockContentLeft,
       lineTopOffset,
       block.layout.displayOffsetMap,
@@ -277,7 +279,9 @@ export function collectSnapshotParagraph(
         columnIndex: block.columnIndex,
         zone,
         originLeft: blockContentLeft,
-        originTop: lineTopOffset + getParagraphBorderInsets(paragraphStyle).top,
+        originTop:
+          lineTopOffset +
+          (frame ? 0 : getParagraphBorderInsets(paragraphStyle).top),
       }),
     );
   }
@@ -291,7 +295,9 @@ export function collectSnapshotParagraph(
         columnIndex: block.columnIndex,
         zone,
         originLeft: blockContentLeft,
-        originTop: lineTopOffset + getParagraphBorderInsets(paragraphStyle).top,
+        originTop:
+          lineTopOffset +
+          (frame ? 0 : getParagraphBorderInsets(paragraphStyle).top),
       }),
     );
   }

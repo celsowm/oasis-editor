@@ -76,6 +76,19 @@ export async function drawBlockList(
         if (!block.layout) {
           break;
         }
+        const frame = block.paragraphFrame;
+        const paragraphLeft = originX + (frame?.x ?? 0);
+        const paragraphWidth = frame?.width ?? contentWidth;
+        if (frame?.clip) {
+          writer.saveGraphicsState(pageIndex);
+          writer.clipRect(
+            pageIndex,
+            pxToPt(paragraphLeft),
+            pxToPt(originY + frame.y),
+            pxToPt(frame.width),
+            pxToPt(frame.height),
+          );
+        }
         const paragraphStyle = resolveParagraphStyleForPage(
           block.sourceBlock,
           document.styles,
@@ -88,7 +101,7 @@ export async function drawBlockList(
             block.layout.fragments.some((f) => f.floatingChart))
             ? (paragraphStyle.spacingBefore ?? 0)
             : 0);
-        const boxTop = cursorY + spacingBefore;
+        const boxTop = (frame ? originY + frame.y : cursorY) + spacingBefore;
         onParagraphDrawn?.(block.sourceBlock.id, boxTop);
         const textTop = boxTop + getParagraphBorderInsets(paragraphStyle).top;
         drawParagraphDecorations(
@@ -96,9 +109,9 @@ export async function drawBlockList(
           pageIndex,
           paragraphStyle,
           block.layout.lines,
-          originX,
+          paragraphLeft,
           boxTop,
-          contentWidth,
+          paragraphWidth,
         );
         if (pageSettings) {
           await drawFloatingObjectsForParagraph({
@@ -108,9 +121,9 @@ export async function drawBlockList(
             pageIndex,
             lines: block.layout.lines,
             pageSettings,
-            contentLeft: originX,
+            contentLeft: paragraphLeft,
             contentTop,
-            contentWidth,
+            contentWidth: paragraphWidth,
             paragraphTop: textTop,
             drawers: blockDrawers,
             layer: "behind",
@@ -122,7 +135,7 @@ export async function drawBlockList(
           block.sourceBlock,
           block.layout.lines,
           document,
-          originX,
+          paragraphLeft,
           textTop,
           fontRegistry,
           listOrdinals,
@@ -136,14 +149,15 @@ export async function drawBlockList(
             pageIndex,
             lines: block.layout.lines,
             pageSettings,
-            contentLeft: originX,
+            contentLeft: paragraphLeft,
             contentTop,
-            contentWidth,
+            contentWidth: paragraphWidth,
             paragraphTop: textTop,
             drawers: blockDrawers,
             layer: "front",
           });
         }
+        if (frame?.clip) writer.restoreGraphicsState(pageIndex);
         break;
       }
       case "table":
@@ -204,6 +218,8 @@ export async function drawBlockList(
     if (block.sourceBlock.type === "paragraph" && block.layout) {
       const nextBlock = blocks[blockIndex + 1];
       if (
+        !block.paragraphFrame &&
+        !nextBlock?.paragraphFrame &&
         nextBlock?.sourceBlock.type === "paragraph" &&
         nextBlock.layout &&
         nextBlock.sourceBlock.id !== block.sourceBlock.id

@@ -122,7 +122,7 @@ export interface EditorParagraphStyle {
    * `w:framePr` — opaque serialized XML preserved verbatim for round-trip when
    * the frame is not a drop cap. Drop-cap frames are owned by `dropCap`; every
    * other `w:framePr` (positioned text frame) is re-emitted so the property is
-   * never silently dropped. Not rendered on any surface.
+   * never silently dropped. Pagination reads this XML for frame geometry.
    */
   framePrXml?: string | null;
   /** Previous paragraph properties from `w:pPrChange`. */

@@ -199,6 +199,15 @@ export function renderBlockList(
   for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
     const block = blocks[blockIndex]!;
     if (block.sourceBlock.type === "paragraph" && block.layout) {
+      const frame = block.paragraphFrame;
+      const paragraphLeft = originX + (frame?.x ?? 0);
+      const paragraphWidth = frame?.width ?? contentWidth;
+      if (frame?.clip) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(paragraphLeft, originY + frame.y, frame.width, frame.height);
+        ctx.clip();
+      }
       const paragraphStyle = resolveParagraphStyleForPage(
         block.sourceBlock,
         state.document.styles,
@@ -209,15 +218,15 @@ export function renderBlockList(
         (block.layout.startOffset === 0
           ? resolveParagraphSpacingBefore(paragraphStyle)
           : 0);
-      const boxTop = cursorY + spacingBefore;
+      const boxTop = (frame ? originY + frame.y : cursorY) + spacingBefore;
       const textTop = boxTop + getParagraphBorderInsets(paragraphStyle).top;
       drawParagraphDecorations(
         ctx,
         paragraphStyle,
         block.layout.lines,
-        originX,
+        paragraphLeft,
         boxTop,
-        contentWidth,
+        paragraphWidth,
       );
 
       if (pageSettings) {
@@ -226,9 +235,9 @@ export function renderBlockList(
           paragraphLines: block.layout.lines,
           state,
           pageSettings,
-          contentLeft: originX,
+          contentLeft: paragraphLeft,
           contentTop: originY,
-          contentWidth,
+          contentWidth: paragraphWidth,
           paragraphTop: textTop,
           pageIndex,
           onUpdate,
@@ -243,7 +252,7 @@ export function renderBlockList(
         block.sourceBlock,
         block.layout.lines,
         state,
-        originX,
+        paragraphLeft,
         textTop,
         onUpdate,
         canvasBlockPainters,
@@ -256,7 +265,7 @@ export function renderBlockList(
           ctx,
           paragraph: block.sourceBlock,
           lines: block.layout.lines,
-          originX,
+          originX: paragraphLeft,
           paragraphTop: textTop,
         });
       }
@@ -267,9 +276,9 @@ export function renderBlockList(
           paragraphLines: block.layout.lines,
           state,
           pageSettings,
-          contentLeft: originX,
+          contentLeft: paragraphLeft,
           contentTop: originY,
-          contentWidth,
+          contentWidth: paragraphWidth,
           paragraphTop: textTop,
           pageIndex,
           onUpdate,
@@ -286,6 +295,8 @@ export function renderBlockList(
       // in this array.
       const nextBlock = blocks[blockIndex + 1];
       if (
+        !block.paragraphFrame &&
+        !nextBlock?.paragraphFrame &&
         nextBlock?.sourceBlock.type === "paragraph" &&
         nextBlock.layout &&
         nextBlock.sourceBlock.id !== block.sourceBlock.id
@@ -301,9 +312,9 @@ export function renderBlockList(
             linesHeight = Math.max(linesHeight, line.top + line.height);
           }
           const betweenY = textTop + linesHeight;
-          const barLeft = originX + (paragraphStyle.indentLeft ?? 0);
+          const barLeft = paragraphLeft + (paragraphStyle.indentLeft ?? 0);
           const barRight =
-            originX + contentWidth - (paragraphStyle.indentRight ?? 0);
+            paragraphLeft + paragraphWidth - (paragraphStyle.indentRight ?? 0);
           drawBorderBox(
             ctx,
             barLeft,
@@ -314,6 +325,7 @@ export function renderBlockList(
           );
         }
       }
+      if (frame?.clip) ctx.restore();
     } else if (block.sourceBlock.type === "table") {
       const floating = block.sourceBlock.style?.floating;
       if (floating && pageSettings) {
