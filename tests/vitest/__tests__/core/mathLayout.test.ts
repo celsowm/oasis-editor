@@ -40,7 +40,7 @@ describe("shared MathLayout", () => {
     expect(layout.height).toBeGreaterThan(20);
     const numerator = glyphs[0]!;
     const denominator = glyphs[1]!;
-    expect(numerator.kind === "glyph" && numerator.baseline).toBeLessThan(0);
+    expect(numerator.kind === "glyph" && numerator.baseline).toBeLessThan(rules[0]!.y);
     expect(
       denominator.kind === "glyph" && denominator.baseline,
     ).toBeGreaterThan(0);

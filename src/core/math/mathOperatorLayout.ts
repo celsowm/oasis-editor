@@ -32,24 +32,26 @@ export function fractionLayout(
     node.fractionType !== "noBar" &&
     node.fractionType !== "skew" &&
     node.fractionType !== "linear";
-  const thickness = Math.max(1, fontSize * constants.fractionBarThickness);
-  const height = numerator.height + denominator.height + gap + thickness;
+  const thickness = hasBar
+    ? Math.max(1, fontSize * constants.fractionBarThickness)
+    : 0;
+  const axis = -fontSize * constants.axisHeight;
+  const clearance = (gap + thickness) / 2;
+  const numeratorY = axis - clearance - numerator.descent;
+  const denominatorY = axis + clearance + denominator.ascent;
   const ops: MathLayoutOp[] = place(
     numerator,
     (width - numerator.width) / 2,
-    -gap / 2 - thickness,
+    numeratorY,
   );
   if (hasBar) {
-    ops.push(rule(0, width, -fontSize * constants.axisHeight, thickness));
+    ops.push(rule(0, width, axis, thickness));
   }
   ops.push(
-    ...place(
-      denominator,
-      (width - denominator.width) / 2,
-      gap / 2 + denominator.ascent,
-    ),
+    ...place(denominator, (width - denominator.width) / 2, denominatorY),
   );
-  return box(width, height, gap / 2 + thickness + numerator.ascent, ops);
+  const ascent = numerator.ascent - numeratorY;
+  return box(width, ascent + denominatorY + denominator.descent, ascent, ops);
 }
 
 export function radicalLayout(

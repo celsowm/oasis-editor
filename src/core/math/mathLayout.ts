@@ -44,15 +44,17 @@ export function layoutMathNodes(
 ): MathLayoutBox {
   const fontSize = options.fontSize;
   let x = 0;
-  let height = fontSize;
+  let ascent = fontSize * 0.8;
+  let descent = fontSize * 0.2;
   const ops: MathLayoutOp[] = [];
   for (const node of nodes) {
     const item = layoutNode(node, options);
     ops.push(...place(item, x, 0));
     x += item.width;
-    height = Math.max(height, item.height);
+    ascent = Math.max(ascent, item.ascent);
+    descent = Math.max(descent, item.descent);
   }
-  return box(x, height, height * 0.8, ops);
+  return box(x, ascent + descent, ascent, ops);
 }
 
 function layoutNode(
