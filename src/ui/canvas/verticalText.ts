@@ -261,6 +261,8 @@ export interface StackedGlyph {
 
 export interface StackedLayout {
   glyphs: StackedGlyph[];
+  /** First unplaced UTF-16 offset when a linked frame runs out of room. */
+  nextOffset?: number;
   readings: Array<{
     char: string;
     centerX: number;
@@ -288,6 +290,7 @@ export function layoutStackedGlyphs(
   box: VerticalBox,
   startColumn: number,
   columnsRtl = true,
+  stopAtEdge = false,
 ): StackedLayout {
   const startColumnRight = startColumn;
 
@@ -321,8 +324,20 @@ export function layoutStackedGlyphs(
   const glyphs: StackedGlyph[] = [];
   const readings: StackedLayout["readings"] = [];
   let offset = 0;
+  const fits = (height: number): boolean =>
+    !stopAtEdge ||
+    (columnRight + columnWidth <= box.x + box.width + 0.5 &&
+      y + height <= box.y + box.height + 0.5);
+  const overflow = (): StackedLayout => ({
+    glyphs,
+    readings,
+    endColumnRight: columnRight,
+    nextOffset: offset,
+  });
   for (const run of paragraph.runs) {
     if (isInlineObjectRun(run)) {
+      if (stopAtEdge) return overflow();
+      offset += run.text.length;
       continue;
     }
     const styles = resolveEffectiveTextStyleForParagraph(
@@ -367,6 +382,7 @@ export function layoutStackedGlyphs(
         segmentRubyReading(run.ruby.ruby).length * readingHeight,
       );
       if (y + groupHeight > box.y + box.height && y > box.y) newColumn();
+      if (!fits(groupHeight)) return overflow();
       const groupTop = y;
       let baseTop = groupTop + (groupHeight - baseHeight) / 2;
       if (!styles.hidden) {
@@ -451,6 +467,7 @@ export function layoutStackedGlyphs(
       if (y + glyphHeight > box.y + box.height && y > box.y) {
         newColumn();
       }
+      if (!fits(glyphHeight)) return overflow();
       if (!styles.hidden) {
         glyphs.push({
           char,
@@ -492,13 +509,17 @@ export function drawStackedParagraph(
   startColumn: number,
   columnsRtl = true,
 ): number {
-  const { glyphs, readings, endColumnRight } = layoutStackedGlyphs(
-    paragraph,
-    state,
-    box,
-    startColumn,
-    columnsRtl,
+  return paintStackedLayout(
+    ctx,
+    layoutStackedGlyphs(paragraph, state, box, startColumn, columnsRtl),
   );
+}
+
+export function paintStackedLayout(
+  ctx: CanvasRenderingContext2D,
+  layout: StackedLayout,
+): number {
+  const { glyphs, readings, endColumnRight } = layout;
 
   ctx.save();
   ctx.textAlign = "center";

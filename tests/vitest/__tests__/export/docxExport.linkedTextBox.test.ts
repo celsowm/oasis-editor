@@ -9,7 +9,10 @@ import {
 import { getDocumentParagraphs, type EditorTextBoxData } from "@/core/model.js";
 import { exportEditorDocumentToDocx } from "@/export/docx/exportEditorDocumentToDocx.js";
 import { importDocxToEditorDocument } from "@/import/docx/importDocxToEditorDocument.js";
-import { projectTextBoxContent } from "@/layoutProjection/textBoxFlow.js";
+import {
+  projectStackedTextBox,
+  projectTextBoxContent,
+} from "@/layoutProjection/textBoxFlow.js";
 
 function box(
   sequence: number,
@@ -38,6 +41,93 @@ function visibleText(
 }
 
 describe("Linked WordprocessingShape text boxes", () => {
+  it("moves a complete ruby annotation to the next stacked frame", () => {
+    const head = box(0, 30, 40);
+    head.body = { vert: "wordArtVert" };
+    head.blocks = [
+      createEditorParagraphFromRuns([
+        { text: "A", styles: { fontSize: 16 } },
+        {
+          text: "漢字",
+          styles: { fontSize: 16 },
+          ruby: {
+            ruby: "かんじ",
+            align: "center",
+            size: 6,
+            raise: 11,
+            baseSize: 12,
+            lang: "ja-JP",
+          },
+        },
+      ]),
+    ];
+    const tail = box(1, 100, 100);
+    tail.body = { vert: "wordArtVert" };
+    const doc = documentWith(head, tail);
+    const layout = (frame: EditorTextBoxData) =>
+      projectStackedTextBox(
+        doc,
+        frame,
+        { x: 0, y: 0, width: frame.width, height: frame.height },
+        0,
+      )[0]!;
+    expect(layout(head).glyphs.map((glyph) => glyph.char)).toEqual(["A"]);
+    expect(layout(head).readings).toHaveLength(0);
+    expect(
+      layout(tail)
+        .glyphs.map((glyph) => glyph.char)
+        .join(""),
+    ).toBe("漢字");
+    expect(
+      layout(tail)
+        .readings.map((glyph) => glyph.char)
+        .join(""),
+    ).toBe("かんじ");
+  });
+
+  it("flows stacked columns into a horizontal frame without splitting a surrogate pair", () => {
+    const head = box(0, 20, 40);
+    head.body = { vert: "wordArtVert" };
+    head.blocks = [
+      createEditorParagraphFromRuns([
+        { text: "A😀BCDE", styles: { fontSize: 16 } },
+      ]),
+    ];
+    const tail = box(1, 180, 100);
+    const doc = documentWith(head, tail);
+    const layouts = projectStackedTextBox(
+      doc,
+      head,
+      { x: 0, y: 0, width: 20, height: 40 },
+      0,
+    );
+    expect(layouts[0]!.glyphs.map((glyph) => glyph.char)).toEqual(["A", "😀"]);
+    expect(visibleText(doc, tail)).toBe("BCDE");
+  });
+
+  it("draws overflow in a stacked PDF frame exactly once", async () => {
+    const head = box(0, 20, 40);
+    head.body = { vert: "wordArtVert" };
+    head.blocks = [
+      createEditorParagraphFromRuns([
+        { text: "ABCDEF", styles: { fontSize: 16 } },
+      ]),
+    ];
+    const tail = box(1, 100, 100);
+    tail.body = { vert: "wordArtVert" };
+    const draw = vi.spyOn(OasisPdfWriter.prototype, "drawText");
+    try {
+      await exportEditorDocumentToPdf(documentWith(head, tail));
+      const glyphs = draw.mock.calls
+        .map(([, options]) => options)
+        .filter((item) => /^[A-F]$/.test(item.text));
+      expect(glyphs.map((item) => item.text).join("")).toBe("ABCDEF");
+      expect(glyphs[2]!.y).toBeGreaterThan(glyphs[1]!.y);
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
   it("draws the continuation in the second PDF frame, including after a text edit", async () => {
     const head = box(0, 200, 32);
     const tail = box(1, 200, 120);

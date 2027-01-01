@@ -34,11 +34,11 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Notes, comments and revisions](#notes-comments-and-revisions) | 18 | 0 | 1 | 0 | 0 | 19 |
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
-| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 26 | 1 | 1 | 0 | 0 | 28 |
+| [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 27 | 0 | 1 | 0 | 0 | 28 |
 | [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 13 | 0 | 1 | 0 | 0 | 14 |
-| **Total** | 280 | 1 | 26 | 1 | 0 | **308** |
+| **Total** | 281 | 0 | 26 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -392,7 +392,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | Warped text | `a:prstTxWarp` | Yes | Imports, exports, and renders all listed `a:prstTxWarp` presets, including arch, wave, slant, cascade, inflate/deflate, pour and per-glyph fade opacity, consistently in canvas and PDF. |
 | Text boxes | `wps:txbx`, `w:txbxContent` and nested stories | Yes | Imports and exports editable text-box content, including nested blocks. |
 | Text box body properties | `wps:bodyPr`, insets, alignment and autofit | Yes | Applies insets, vertical anchor, autofit and vertical text flow in canvas and PDF export. |
-| Linked text boxes | `wps:txbx/@id` and `wps:linkedTxbx` | Partial | Imports and exports the chain with a single text story. Canvas and PDF flow the remaining text into each successive box using its dimensions and insets. Layout Options links an empty destination in the active section or breaks the selected outgoing link. Linked boxes use fixed sizes. Stacked text still uses independent box layout. |
+| Linked text boxes | `wps:txbx/@id` and `wps:linkedTxbx` | Yes | Imports and exports one story per chain. Canvas and PDF flow text through horizontal, rotated and stacked boxes using each box's dimensions and insets. Layout Options links an empty destination in the active section or breaks the selected outgoing link. Linked boxes use fixed sizes. Stacked frames pass tables and inline objects to the next frame. |
 | Freeform paths | `a:custGeom`, `a:pathLst`, points and curves | Yes | Imports, exports, and renders `a:custGeom` paths with lines, Bézier curves, arcs, guides, open/closed paths and fill-none semantics across canvas and PDF, with editable point paths and freehand ink conversion. |
 | Grouped objects | `wpg:wgp` and `wpg:grpSpPr` | Yes | Imports and exports nested `wpg:wgp`/`wpg:grpSp` hierarchies with `wpg:grpSpPr` transforms (`off`/`ext`/`chOff`/`chExt`, rotation, flips), editable child shapes/text boxes and picture fills, renders group transforms across Canvas and PDF, clones group children during edits, and round-trips group XML. |
 | Drawing canvases | `wpc:wpc` and locked canvases | Preserve only | Unsupported drawings can remain opaque with their dependencies. No general canvas editor was found. |

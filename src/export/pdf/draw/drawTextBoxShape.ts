@@ -10,7 +10,10 @@ import {
   resolveEffectiveTextStyleForParagraph,
 } from "@/core/model.js";
 import { assertNever } from "@/core/assertNever.js";
-import { projectTextBoxContent } from "@/layoutProjection/textBoxFlow.js";
+import {
+  projectTextBoxContent,
+  projectStackedTextBox,
+} from "@/layoutProjection/textBoxFlow.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import { getPresetPathSegments } from "@/layoutProjection/presetGeometry.js";
@@ -23,7 +26,6 @@ import { resolveTextWarpPoint } from "@/core/geometry/textWarpGeometry.js";
 import { resolveOutlineDashPatternPt } from "@/core/lineDash.js";
 import { freeformPathSegments } from "@/core/geometry/freeformGeometry.js";
 import { DEFAULT_FONT_SIZE_PX, PX_PER_POINT } from "@/core/units.js";
-import { layoutStackedGlyphs } from "@/ui/canvas/verticalText.js";
 import { stackedTextDecorations } from "@/ui/textMeasurement/stackedDecorations.js";
 import { measureCharacterWidth } from "@/ui/textMeasurement/characterWidth.js";
 import { resolveTextBoxVerticalOffset } from "@/ui/canvas/textBoxRenderHeight.js";
@@ -468,16 +470,18 @@ async function drawTextBoxContent(
       pxToPt(innerWidth),
       pxToPt(innerHeight),
     );
-    let column = innerX;
-    for (const block of textBox.blocks) {
-      if (block.type !== "paragraph") continue;
-      const layout = layoutStackedGlyphs(
-        block,
-        { document: ctx.document },
-        { x: innerX, y: innerY, width: innerWidth, height: innerHeight },
-        column,
-        false,
-      );
+    const layouts = projectStackedTextBox(
+      ctx.document,
+      textBox,
+      {
+        x: innerX,
+        y: innerY,
+        width: innerWidth,
+        height: innerHeight,
+      },
+      ctx.pageIndex,
+    );
+    for (const layout of layouts) {
       for (const item of [...layout.glyphs, ...layout.readings]) {
         const size = item.styles.fontSize ?? DEFAULT_FONT_SIZE_PX;
         const face = ctx.fontRegistry.resolveFontFace({
@@ -530,7 +534,6 @@ async function drawTextBoxContent(
           }
         }
       }
-      column = layout.endColumnRight;
     }
     writer.restoreGraphicsState(ctx.pageIndex);
     return;

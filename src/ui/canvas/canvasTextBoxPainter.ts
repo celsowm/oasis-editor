@@ -4,7 +4,10 @@ import type {
   EditorState,
   EditorTextBoxData,
 } from "@/core/model.js";
-import { projectTextBoxContent } from "@/layoutProjection/textBoxFlow.js";
+import {
+  projectTextBoxContent,
+  projectStackedTextBox,
+} from "@/layoutProjection/textBoxFlow.js";
 import { PX_PER_POINT } from "@/core/units.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
@@ -36,7 +39,7 @@ import {
   resolveTextBoxVerticalOffset,
 } from "./textBoxRenderHeight.js";
 import {
-  drawStackedParagraph,
+  paintStackedLayout,
   resolveVerticalMode,
   withRotatedBox,
 } from "./verticalText.js";
@@ -360,20 +363,18 @@ export function renderTextBoxContent(
     ctx.beginPath();
     ctx.rect(innerX, innerY, innerWidth, innerHeight);
     ctx.clip();
-    let columnLeft = innerX;
-    for (const block of textBox.blocks) {
-      if (block.type !== "paragraph") {
-        continue;
-      }
-      columnLeft = drawStackedParagraph(
-        ctx,
-        block,
-        state,
-        { x: innerX, y: innerY, width: innerWidth, height: innerHeight },
-        columnLeft,
-        false,
-      );
-    }
+    const layouts = projectStackedTextBox(
+      state.document,
+      textBox,
+      {
+        x: innerX,
+        y: innerY,
+        width: innerWidth,
+        height: innerHeight,
+      },
+      pageIndex,
+    );
+    for (const layout of layouts) paintStackedLayout(ctx, layout);
     ctx.restore();
     return;
   }

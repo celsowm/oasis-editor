@@ -12,6 +12,11 @@ import {
   buildRowSliceFromPositions,
   normalizeCellStartPositions,
 } from "./tableRowSlicing.js";
+import {
+  layoutStackedGlyphs,
+  type StackedLayout,
+  type VerticalBox,
+} from "@/ui/canvas/verticalText.js";
 import { resolveDrawingDimensions } from "./drawingGeometry.js";
 
 type Chain = Map<number, EditorTextBoxData>;
@@ -90,6 +95,64 @@ function remainingBlocks(
   return remaining;
 }
 
+function projectStackedFrame(
+  document: EditorDocument,
+  blocks: EditorBlockNode[],
+  bounds: VerticalBox,
+  linked: boolean,
+): { layouts: StackedLayout[]; rest: EditorBlockNode[] } {
+  const layouts: StackedLayout[] = [];
+  let column = bounds.x;
+  for (const [index, block] of blocks.entries()) {
+    if (block.type !== "paragraph") {
+      if (linked) return { layouts, rest: blocks.slice(index) };
+      continue;
+    }
+    const layout = layoutStackedGlyphs(
+      block,
+      { document },
+      bounds,
+      column,
+      false,
+      linked,
+    );
+    layouts.push(layout);
+    if (layout.nextOffset !== undefined) {
+      const rest = blocks.slice(index);
+      if (layout.nextOffset > 0) {
+        rest[0] = {
+          ...block,
+          runs: sliceParagraphRunsFromOffset(block, layout.nextOffset),
+          continuesFromPreviousSegment: true,
+        };
+      }
+      return { layouts, rest };
+    }
+    column = layout.endColumnRight;
+  }
+  return { layouts, rest: [] };
+}
+
+function innerBounds(
+  box: EditorTextBoxData,
+  width: number,
+  height: number,
+): VerticalBox {
+  const body = box.body;
+  return {
+    x: 0,
+    y: 0,
+    width: Math.max(
+      1,
+      width - (body?.paddingLeft ?? 0) - (body?.paddingRight ?? 0),
+    ),
+    height: Math.max(
+      1,
+      height - (body?.paddingTop ?? 0) - (body?.paddingBottom ?? 0),
+    ),
+  };
+}
+
 function projectFrame(
   document: EditorDocument,
   box: EditorTextBoxData,
@@ -99,13 +162,10 @@ function projectFrame(
   pageIndex: number,
 ): { visible: EditorLayoutBlock[]; next: EditorLayoutBlock | undefined } {
   const body = box.body;
-  const innerWidth = Math.max(
-    1,
-    width - (body?.paddingLeft ?? 0) - (body?.paddingRight ?? 0),
-  );
-  const innerHeight = Math.max(
-    1,
-    height - (body?.paddingTop ?? 0) - (body?.paddingBottom ?? 0),
+  const { width: innerWidth, height: innerHeight } = innerBounds(
+    box,
+    width,
+    height,
   );
   const rotated = body?.vert === "vert" || body?.vert === "vert270";
   const flowHeight = rotated ? innerWidth : innerHeight;
@@ -168,17 +228,14 @@ function projectFrame(
 }
 
 /** Recompose the unpainted tail at each new width. Source runs stay in the head. */
-export function projectTextBoxContent(
+function resolveFrameBlocks(
   document: EditorDocument,
   box: EditorTextBoxData,
-  width: number,
-  height: number,
   pageIndex: number,
-): EditorLayoutBlock[] {
+): EditorBlockNode[] {
   const link = box.link;
   if (!link || link.sequence === 0 || box.blocks.length) {
-    return projectFrame(document, box, box.blocks, width, height, pageIndex)
-      .visible;
+    return box.blocks;
   }
   const chain = indexChains(document).get(link.id);
   if (!chain?.has(link.sequence)) return [];
@@ -203,6 +260,15 @@ export function projectTextBoxContent(
           }
         : undefined,
     );
+    if (previous.body?.vert === "wordArtVert") {
+      remaining = projectStackedFrame(
+        document,
+        remaining,
+        innerBounds(previous, size.width, size.height),
+        true,
+      ).rest;
+      continue;
+    }
     const pages = projectFrame(
       document,
       previous,
@@ -213,6 +279,26 @@ export function projectTextBoxContent(
     );
     remaining = remainingBlocks(remaining, pages.next);
   }
-  return projectFrame(document, box, remaining, width, height, pageIndex)
-    .visible;
+  return remaining;
+}
+
+export function projectTextBoxContent(
+  document: EditorDocument,
+  box: EditorTextBoxData,
+  width: number,
+  height: number,
+  pageIndex: number,
+): EditorLayoutBlock[] {
+  const blocks = resolveFrameBlocks(document, box, pageIndex);
+  return projectFrame(document, box, blocks, width, height, pageIndex).visible;
+}
+
+export function projectStackedTextBox(
+  document: EditorDocument,
+  box: EditorTextBoxData,
+  bounds: VerticalBox,
+  pageIndex: number,
+): StackedLayout[] {
+  const blocks = resolveFrameBlocks(document, box, pageIndex);
+  return projectStackedFrame(document, blocks, bounds, !!box.link).layouts;
 }
