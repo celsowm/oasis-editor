@@ -26,6 +26,7 @@ import { copyEditorRunOoxmlSource } from "@/ooxml/word/sourceFragments.js";
 export function cloneTextBox(textBox: EditorTextBoxData): EditorTextBoxData {
   return {
     ...textBox,
+    link: textBox.link ? { ...textBox.link } : undefined,
     floating: textBox.floating
       ? {
           ...textBox.floating,

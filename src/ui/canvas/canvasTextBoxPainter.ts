@@ -4,7 +4,7 @@ import type {
   EditorState,
   EditorTextBoxData,
 } from "@/core/model.js";
-import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
+import { projectTextBoxContent } from "@/layoutProjection/textBoxFlow.js";
 import { PX_PER_POINT } from "@/core/units.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
@@ -381,34 +381,14 @@ export function renderTextBoxContent(
   // For rotated text the content is laid out in a width/height-swapped box so
   // the long axis runs vertically once rotated.
   const rotated = mode === "rotate-cw" || mode === "rotate-ccw";
-  const layoutWidth = rotated ? innerHeight : innerWidth;
-  const layoutHeight = rotated ? innerWidth : innerHeight;
 
-  const fakePageSettings = {
-    width: layoutWidth,
-    height: layoutHeight,
-    orientation: "portrait" as const,
-    margins: {
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      header: 0,
-      footer: 0,
-      gutter: 0,
-    },
-  };
-
-  const pages = projectBlocksLayout({
-    blocks: textBox.blocks,
-    pageSettings: fakePageSettings,
-    maxPageHeight: layoutHeight,
-    styles: state.document.styles,
-    pageOffset: pageIndex,
-    totalPages: undefined,
-  });
-
-  const blocks = pages[0]?.blocks ?? [];
+  const blocks = projectTextBoxContent(
+    state.document,
+    textBox,
+    width,
+    height,
+    pageIndex,
+  );
   const contentHeight = blocks.reduce(
     (sum, block) => sum + Math.max(0, block.estimatedHeight),
     0,

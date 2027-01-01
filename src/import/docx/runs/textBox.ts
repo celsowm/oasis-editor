@@ -546,7 +546,23 @@ async function parseWspTextBoxData(
       ) => Promise<{ src?: string; linkedSrc?: string } | undefined>)
     | undefined,
 ): Promise<Partial<EditorTextBoxData>> {
-  const txbxContent = findElementDeep(wsp, "txbxContent");
+  const head = directElement(wsp, "txbx");
+  const continuation = head ? undefined : directElement(wsp, "linkedTxbx");
+  const id = (head ?? continuation)?.getAttribute("id")?.trim();
+  const sequence = continuation
+    ? continuation.getAttribute("seq")?.trim()
+    : "0";
+  const link =
+    id &&
+    /^\d+$/.test(id) &&
+    Number(id) <= 0xffffffff &&
+    sequence &&
+    /^\d+$/.test(sequence) &&
+    Number(sequence) <= 0xffff &&
+    (!continuation || Number(sequence) > 0)
+      ? { id: Number(id), sequence: Number(sequence) }
+      : undefined;
+  const txbxContent = head && directElement(head, "txbxContent");
   const blocks =
     txbxContent && parseNestedBlocks
       ? await parseNestedBlocks(txbxContent)
@@ -601,6 +617,7 @@ async function parseWspTextBoxData(
   const textWarp = parseTextBoxWarp(wsp);
   return {
     blocks,
+    ...(link ? { link } : {}),
     ...(shape ? { shape } : {}),
     ...(body ? { body } : {}),
     ...(rotation !== undefined ? { rotation } : {}),

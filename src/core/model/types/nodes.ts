@@ -235,6 +235,8 @@ export interface EditorTextBoxData {
   height: number;
   /** Block content of `w:txbxContent` (paragraphs and/or tables). */
   blocks: EditorBlockNode[];
+  /** A linked story lives in sequence zero. Later boxes carry only a reference. */
+  link?: { readonly id: number; readonly sequence: number };
   /** Floating/anchor layout when the drawing is a `wp:anchor`. */
   floating?: EditorImageFloatingLayout;
   /** Shape rotation in degrees (`wps:spPr/a:xfrm/@rot`, originally 1/60000°). */

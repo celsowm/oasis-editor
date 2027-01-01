@@ -124,7 +124,7 @@ function estimateTextBoxAutoFitHeight(
   totalPages: number | undefined,
   defaultTabStop: number | undefined,
 ): number {
-  if (!textBox.body?.autoFit) {
+  if (textBox.link || !textBox.body?.autoFit) {
     return textBox.height;
   }
 
@@ -260,7 +260,7 @@ function measureKeepChain(
 }
 
 /** Slice paragraph runs from an offset while preserving original run ids. */
-function sliceParagraphRunsFromOffset(
+export function sliceParagraphRunsFromOffset(
   paragraph: EditorParagraphNode,
   startOffset: number,
 ): EditorTextRun[] {

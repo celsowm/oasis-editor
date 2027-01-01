@@ -316,8 +316,10 @@ function buildWspXml(
       }</a:prstTxWarp>`
     : "";
 
-  const hasTextBoxContent = textBox.blocks.length > 0;
-  const innerXml = hasTextBoxContent
+  const link = textBox.link;
+  const continuation = link && link.sequence > 0 && !textBox.blocks.length;
+  const hasTextBoxContent = textBox.blocks.length > 0 || !!link;
+  const innerXml = textBox.blocks.length
     ? serializeBlocksXml(textBox.blocks, context, styles)
     : "";
   const cNvSpPrXml = shape?.connector
@@ -333,9 +335,11 @@ function buildWspXml(
     : hasTextBoxContent
       ? '<wps:cNvSpPr txBox="1"><a:spLocks noChangeArrowheads="1"/></wps:cNvSpPr>'
       : "<wps:cNvSpPr/>";
-  const txbxXml = hasTextBoxContent
-    ? `<wps:txbx><w:txbxContent>${innerXml}</w:txbxContent></wps:txbx>`
-    : "";
+  const txbxXml = continuation
+    ? `<wps:linkedTxbx id="${link.id}" seq="${link.sequence}"/>`
+    : hasTextBoxContent
+      ? `<wps:txbx${link?.sequence === 0 ? ` id="${link.id}"` : ""}><w:txbxContent>${innerXml || "<w:p/>"}</w:txbxContent></wps:txbx>`
+      : "";
 
   return (
     "<wps:wsp>" +

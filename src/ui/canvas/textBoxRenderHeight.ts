@@ -107,7 +107,7 @@ export function resolveTextBoxRenderHeight(
   pageIndex: number,
   widthOverride?: number,
 ): number {
-  if (!textBox.body?.autoFit) {
+  if (textBox.link || !textBox.body?.autoFit) {
     return textBox.height;
   }
 

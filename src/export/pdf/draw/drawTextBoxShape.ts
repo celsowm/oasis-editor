@@ -10,7 +10,7 @@ import {
   resolveEffectiveTextStyleForParagraph,
 } from "@/core/model.js";
 import { assertNever } from "@/core/assertNever.js";
-import { projectBlocksLayout } from "@/layoutProjection/blocksPagination.js";
+import { projectTextBoxContent } from "@/layoutProjection/textBoxFlow.js";
 import { resolveFloatingObjectRect } from "@/layoutProjection/floatingObjects.js";
 import { resolveDrawingDimensions } from "@/layoutProjection/drawingGeometry.js";
 import { getPresetPathSegments } from "@/layoutProjection/presetGeometry.js";
@@ -450,7 +450,7 @@ async function drawTextBoxContent(
   heightPx: number,
   drawers: BlockDrawers,
 ): Promise<void> {
-  if (textBox.blocks.length === 0) {
+  if (textBox.blocks.length === 0 && !textBox.link) {
     return;
   }
   const padding = getPadding(textBox);
@@ -543,30 +543,15 @@ async function drawTextBoxContent(
         ? -90
         : 0;
   const flowWidth = rotation ? innerHeight : innerWidth;
-  const flowHeight = rotation ? innerWidth : innerHeight;
   const flowX = rotation ? innerX + (innerWidth - innerHeight) / 2 : innerX;
   const flowY = rotation ? innerY + (innerHeight - innerWidth) / 2 : innerY;
-  const pages = projectBlocksLayout({
-    blocks: textBox.blocks,
-    pageSettings: {
-      width: flowWidth,
-      height: flowHeight,
-      orientation: "portrait",
-      margins: {
-        top: 0,
-        right: 0,
-        bottom: 0,
-        left: 0,
-        header: 0,
-        footer: 0,
-        gutter: 0,
-      },
-    },
-    maxPageHeight: flowHeight,
-    styles: ctx.document.styles,
-    pageOffset: ctx.pageIndex,
-  });
-  const blocks = pages[0]?.blocks ?? [];
+  const blocks = projectTextBoxContent(
+    ctx.document,
+    textBox,
+    widthPx,
+    heightPx,
+    ctx.pageIndex,
+  );
   if (blocks.length === 0) {
     return;
   }
@@ -925,7 +910,10 @@ export async function drawFloatingTextBoxFragmentForParagraph(options: {
   const rect = resolveFloatingObjectRect({
     object: {
       width: resolved.width,
-      height: textBox.body?.autoFit ? textBox.height : resolved.height,
+      height:
+        textBox.body?.autoFit && !textBox.link
+          ? textBox.height
+          : resolved.height,
       floating: textBox.floating,
     },
     pageSettings,

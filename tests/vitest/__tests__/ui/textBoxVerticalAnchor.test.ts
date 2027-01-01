@@ -27,6 +27,50 @@ function state() {
 }
 
 describe("text box bodyPr vertical anchor", () => {
+  it("paints only the overflow in a linked frame and redraws after resizing", () => {
+    const head: EditorTextBoxData = {
+      width: 200,
+      height: 32,
+      link: { id: 7, sequence: 0 },
+      blocks: ["First", "Second"].map((text) =>
+        createEditorParagraphFromRuns([{ text }]),
+      ),
+    };
+    const tail: EditorTextBoxData = {
+      width: 200,
+      height: 100,
+      link: { id: 7, sequence: 1 },
+      blocks: [],
+    };
+    const painted: string[] = [];
+    const painters = {
+      drawParagraph: (_ctx, _paragraph, lines) => {
+        for (const line of lines) {
+          painted.push(...line.fragments.map((fragment) => fragment.text));
+        }
+      },
+      drawTable: vi.fn(),
+    } satisfies CanvasBlockPainters;
+    const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      clip: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    const draw = (height: number): string[] => {
+      painted.length = 0;
+      const paragraph = createEditorParagraphFromRuns(
+        [{ ...head, height }, tail].map((textBox) => ({ text: "\uFFFC", textBox })),
+      );
+      const editor = createEditorStateFromDocument(createEditorDocument([paragraph]));
+      renderTextBoxContent(ctx, tail, editor, 0, 0, 200, 100, 0, vi.fn(), painters);
+      return painted;
+    };
+    expect(draw(32)).toEqual(["Second"]);
+    expect(draw(100)).toEqual([]);
+  });
+
   it("computes top, centered and bottom offsets", () => {
     const base = makeTextBox("t");
     expect(resolveTextBoxVerticalOffset(base, 30, 100)).toBe(0);
