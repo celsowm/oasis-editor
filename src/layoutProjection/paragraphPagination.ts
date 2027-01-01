@@ -17,6 +17,7 @@ import type {
 } from "@/core/model.js";
 import {
   getRunField,
+  getRunHorizontalRule,
   getRunImage,
   getRunMath,
   getRunNativeChart,
@@ -185,6 +186,9 @@ function sliceFragmentToRange(
     styles: fragment.styles ? { ...fragment.styles } : undefined,
     image: fragment.image ? { ...fragment.image } : undefined,
     textBox: fragment.textBox ? { ...fragment.textBox } : undefined,
+    horizontalRule: fragment.horizontalRule
+      ? { ...fragment.horizontalRule }
+      : undefined,
     math: fragment.math,
     ruby: fragment.ruby,
     nativeChart: fragment.nativeChart,
@@ -384,6 +388,7 @@ export function projectParagraphLayout(
 
           const runImage = getRunImage(run);
           const runTextBox = getRunTextBox(run);
+          const runHorizontalRule = getRunHorizontalRule(run);
           const runNativeChart = getRunNativeChart(run);
           const fragment: EditorLayoutFragment = {
             paragraphId: paragraph.id,
@@ -394,6 +399,9 @@ export function projectParagraphLayout(
             styles: run.styles ? { ...run.styles } : undefined,
             image: runImage ? { ...runImage } : undefined,
             textBox: runTextBox ? { ...runTextBox } : undefined,
+            horizontalRule: runHorizontalRule
+              ? { ...runHorizontalRule }
+              : undefined,
             nativeChart: runNativeChart ? { ...runNativeChart } : undefined,
             nativeSmartArt: getRunNativeSmartArt(run),
             math: getRunMath(run),

@@ -1,10 +1,12 @@
 import type JSZip from "jszip";
 import type { Element as XmlElement } from "@xmldom/xmldom";
 import type { EditorImageRunData, EditorTextBoxData } from "@/core/model.js";
+import type { EditorHorizontalRuleRunData } from "@/core/model.js";
 import type { AssetRegistry } from "../assetRegistry.js";
 import type { DocxImportTheme } from "../theme.js";
 import { WORD_NS, getAttributeValue } from "../xmlHelpers.js";
 import { parseDrawingImage } from "./drawingImage.js";
+import { parseVmlHorizontalRule } from "./vmlHorizontalRule.js";
 import { parseVmlImage } from "./vmlImage.js";
 import { loadEmbeddedImage } from "./relationships.js";
 import { resolveOpcRelationshipTarget } from "@/ooxml/opc/packageXml.js";
@@ -33,6 +35,7 @@ export async function parseRunElement(
   text: string;
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
+  horizontalRule?: EditorHorizontalRuleRunData;
   innerBookmarks?: Array<{ offset: number; marker: ImportedBookmarkMarker }>;
   innerComments?: Array<{ offset: number; marker: ImportedCommentMarker }>;
   sym?: { font: string; char: string };
@@ -55,6 +58,7 @@ export async function parseRunElement(
   const textParts: string[] = [];
   let image: EditorImageRunData | undefined;
   let textBox: EditorTextBoxData | undefined;
+  let horizontalRule: EditorHorizontalRuleRunData | undefined;
   let sym: { font: string; char: string } | undefined;
   let noteSeparator: "separator" | "continuationSeparator" | undefined;
   let textLength = 0;
@@ -141,6 +145,12 @@ export async function parseRunElement(
           if (vmlTextBox) {
             pushText("\uFFFC");
             textBox = vmlTextBox;
+          } else {
+            const vmlRule = parseVmlHorizontalRule(element);
+            if (vmlRule) {
+              pushText("\uFFFC");
+              horizontalRule = vmlRule;
+            }
           }
         }
       } else if (
@@ -181,6 +191,7 @@ export async function parseRunElement(
     text: textParts.join(""),
     image,
     ...(textBox ? { textBox } : {}),
+    ...(horizontalRule ? { horizontalRule } : {}),
     ...(innerBookmarks.length > 0 ? { innerBookmarks } : {}),
     ...(innerComments.length > 0 ? { innerComments } : {}),
     ...(sym ? { sym } : {}),

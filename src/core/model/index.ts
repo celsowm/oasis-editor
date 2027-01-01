@@ -93,6 +93,7 @@ export type {
 export type {
   EditorRunBase,
   EditorOpaqueRunData,
+  EditorHorizontalRuleRunData,
   EditorTextRun,
   EditorTextBoxShape,
   EditorLineArrowhead,
@@ -166,6 +167,7 @@ export {
   getRunNativeChart,
   getRunNativeSmartArt,
   getRunOpaque,
+  getRunHorizontalRule,
 } from "./runKind.js";
 
 export type { EditorFootnote } from "./types/documentFootnotes.js";

@@ -304,8 +304,38 @@ export interface EditorOpaqueRunData {
   placement?: "inline" | "anchor";
 }
 
+/**
+ * A VML horizontal rule (`w:pict` > `v:rect` with `o:hr="t"`, Word's Insert >
+ * Horizontal Line). It takes a whole line and draws across a percentage of it
+ * (`o:hrpct`, tenths of a percent) or its own width when the percentage is 0.
+ */
+export interface EditorHorizontalRuleRunData {
+  /** Own width in px when `widthPercent` is 0. */
+  width: number;
+  /** Rule box height in px. */
+  height: number;
+  /** Percentage of the line width (0..100); 0 uses `width`. */
+  widthPercent: number;
+  align: "left" | "center" | "right";
+  /** VML `o:hrstd`. */
+  standard?: boolean;
+  /** VML `o:hrnoshade`. */
+  noShade?: boolean;
+  /** Fill color; absent when VML `filled="f"`. */
+  color?: string;
+  /** Fill opacity from `v:fill/@opacity` (0..1). */
+  opacity?: number;
+  /** VML stroke color and width in points, when the rect is stroked. */
+  strokeColor?: string;
+  strokeWidth?: number;
+}
+
 export type EditorTextRun =
   | (EditorRunBase & { kind: "opaque"; opaque: EditorOpaqueRunData })
+  | (EditorRunBase & {
+      kind: "horizontalRule";
+      horizontalRule: EditorHorizontalRuleRunData;
+    })
   | (EditorRunBase & { kind: "text" })
   | (EditorRunBase & { kind: "image"; image: EditorImageRunData })
   | (EditorRunBase & { kind: "textBox"; textBox: EditorTextBoxData })

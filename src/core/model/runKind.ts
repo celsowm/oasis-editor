@@ -2,6 +2,7 @@ import type {
   EditorTextBoxData,
   EditorTextRun,
   EditorOpaqueRunData,
+  EditorHorizontalRuleRunData,
 } from "./types/nodes.js";
 import type { EditorRubyData } from "./types/primitives.js";
 import type { EditorNativeChartData } from "./types/nativeChart.js";
@@ -39,6 +40,7 @@ export function isInlineObjectRun(run: EditorTextRun): boolean {
     run.kind === "nativeChart" ||
     run.kind === "nativeSmartArt" ||
     run.kind === "math" ||
+    run.kind === "horizontalRule" ||
     run.kind === "opaque"
   );
 }
@@ -119,8 +121,15 @@ export function getRunOpaque(
   return run.kind === "opaque" ? run.opaque : undefined;
 }
 
+export function getRunHorizontalRule(
+  run: EditorTextRun,
+): EditorHorizontalRuleRunData | undefined {
+  return run.kind === "horizontalRule" ? run.horizontalRule : undefined;
+}
+
 export interface RunVisitor<R> {
   opaque(run: RunOfKind<"opaque">): R;
+  horizontalRule(run: RunOfKind<"horizontalRule">): R;
   text(run: RunOfKind<"text">): R;
   image(run: RunOfKind<"image">): R;
   textBox(run: RunOfKind<"textBox">): R;
@@ -145,6 +154,8 @@ export function visitRun<R>(run: EditorTextRun, visitor: RunVisitor<R>): R {
   switch (run.kind) {
     case "opaque":
       return visitor.opaque(run);
+    case "horizontalRule":
+      return visitor.horizontalRule(run);
     case "footnoteReference":
       return visitor.footnoteReference(run);
     case "endnoteReference":

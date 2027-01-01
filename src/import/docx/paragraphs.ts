@@ -186,6 +186,13 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
     editorRun = { ...base, kind: "textBox", textBox: run.textBox };
   } else if (run.image) {
     editorRun = { ...base, kind: "image", image: run.image };
+  } else if (run.horizontalRule) {
+    editorRun = {
+      ...base,
+      text: "\uFFFC",
+      kind: "horizontalRule",
+      horizontalRule: run.horizontalRule,
+    };
   } else if (run.sym) {
     editorRun = { ...base, kind: "sym", sym: { ...run.sym } };
   } else if (run.math) {
@@ -314,6 +321,7 @@ function splitRunsAtPageBreaks(runs: ImportedRun[]): {
     if (
       text.length === 0 &&
       !run.image &&
+      !run.horizontalRule &&
       !run.ruby &&
       !run.textBox &&
       !run.field &&
@@ -356,6 +364,7 @@ function paragraphHasVisibleContent(runs: ImportedRun[]): boolean {
   return runs.some(
     (run) =>
       run.image ||
+      run.horizontalRule ||
       run.ruby ||
       run.textBox ||
       run.field ||

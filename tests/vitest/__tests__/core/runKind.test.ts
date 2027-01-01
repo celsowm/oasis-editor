@@ -85,6 +85,7 @@ describe("visitRun", () => {
     const visitor: RunVisitor<string> = {
       text: () => "text",
       opaque: () => "opaque",
+      horizontalRule: () => "horizontalRule",
       image: () => "image",
       textBox: () => "textBox",
       nativeChart: () => "nativeChart",
@@ -112,6 +113,7 @@ describe("visitRun", () => {
     const width = visitRun<number>(r, {
       text: () => 0,
       opaque: () => 0,
+      horizontalRule: () => 0,
       image: (img) => img.image.width,
       textBox: (tb) => tb.textBox.width,
       nativeChart: () => 0,
@@ -143,8 +145,9 @@ describe("EditorTextRun discriminated union", () => {
       "sym",
       "math",
       "opaque",
+      "horizontalRule",
     ];
-    expect(new Set(kinds).size).toBe(12);
+    expect(new Set(kinds).size).toBe(13);
   });
 
   it("rejects invalid field combinations at compile time", () => {

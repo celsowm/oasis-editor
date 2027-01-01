@@ -5,6 +5,7 @@ import type {
   EditorTextStyle,
 } from "@/core/model.js";
 import {
+  getRunHorizontalRule,
   getRunImage,
   getRunTextBox,
   resolveEffectiveParagraphStyle,
@@ -85,6 +86,7 @@ export function measureParagraphMinContentWidthPx(
   const largestInlineObject = paragraph.runs.reduce((largest, run): number => {
     const image = getRunImage(run);
     const textBox = getRunTextBox(run);
+    const horizontalRule = getRunHorizontalRule(run);
     const imageWidth = image && !image.floating ? image.width : 0;
     const textBoxWidth = textBox && !textBox.floating ? textBox.width : 0;
 
@@ -92,6 +94,11 @@ export function measureParagraphMinContentWidthPx(
       largest,
       imageWidth,
       textBoxWidth,
+      horizontalRule
+        ? horizontalRule.widthPercent > 0
+          ? 1
+          : horizontalRule.width
+        : 0,
       run.kind === "nativeChart" && !run.nativeChart.floating
         ? run.nativeChart.width
         : 0,
@@ -140,10 +147,16 @@ export function measureParagraphMaxContentWidthPx(
   const inlineObject = paragraph.runs.reduce((largest, run): number => {
     const image = getRunImage(run);
     const textBox = getRunTextBox(run);
+    const horizontalRule = getRunHorizontalRule(run);
     return Math.max(
       largest,
       image && !image.floating ? image.width : 0,
       textBox && !textBox.floating ? textBox.width : 0,
+      horizontalRule
+        ? horizontalRule.widthPercent > 0
+          ? 1
+          : horizontalRule.width
+        : 0,
       run.kind === "nativeChart" && !run.nativeChart.floating
         ? run.nativeChart.width
         : 0,

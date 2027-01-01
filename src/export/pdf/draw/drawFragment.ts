@@ -43,6 +43,7 @@ import {
   getImageFloatingGeometry,
   resolveFloatingObjectRect,
 } from "@/layoutProjection/floatingObjects.js";
+import { resolveHorizontalRuleRect } from "@/layoutProjection/horizontalRule.js";
 import {
   resolveDecorationLineY,
   DOUBLE_STRIKE_OFFSET_PX,
@@ -391,6 +392,38 @@ export async function drawFragmentText(
   fontRegistry: PdfFontRegistry,
   drawers: BlockDrawers,
 ): Promise<void> {
+  if (fragment.horizontalRule) {
+    const slot =
+      line.slots.find((c): boolean => c.offset === fragment.startOffset) ??
+      line.slots.find((c): boolean => c.offset >= fragment.startOffset);
+    if (!slot) return;
+    const rule = fragment.horizontalRule;
+    const rect = resolveHorizontalRuleRect({
+      rule,
+      line,
+      slotLeft: slot.left,
+      originX,
+      originY,
+    });
+    const translucent = rule.opacity !== undefined && rule.opacity < 1;
+    if (translucent) writer.saveGraphicsState(pageIndex);
+    if (translucent) writer.setOpacity(pageIndex, rule.opacity!);
+    writer.drawRect(pageIndex, {
+      x: pxToPt(rect.left),
+      y: pxToPt(rect.top),
+      width: pxToPt(rect.width),
+      height: pxToPt(rect.height),
+      ...(rule.color ? { fill: rule.color } : {}),
+      ...(rule.strokeColor
+        ? {
+            stroke: rule.strokeColor,
+            lineWidth: rule.strokeWidth ?? 0.75,
+          }
+        : {}),
+    });
+    if (translucent) writer.restoreGraphicsState(pageIndex);
+    return;
+  }
   if (fragment.opaque) {
     if (fragment.floatingChart) return;
     const slot = line.slots.find((c) => c.offset === fragment.startOffset);

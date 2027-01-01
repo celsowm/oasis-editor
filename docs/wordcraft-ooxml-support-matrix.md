@@ -35,10 +35,10 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | [Links, fields and references](#links-fields-and-references) | 28 | 0 | 3 | 0 | 0 | 31 |
 | [Content controls, custom XML and building blocks](#content-controls-custom-xml-and-building-blocks) | 15 | 0 | 0 | 0 | 0 | 15 |
 | [Pictures, shapes and drawing placement](#pictures-shapes-and-drawing-placement) | 27 | 0 | 1 | 0 | 0 | 28 |
-| [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 3 | 0 | 6 | 0 | 0 | 9 |
+| [VML, ink and embedded objects](#vml-ink-and-embedded-objects) | 4 | 0 | 5 | 0 | 0 | 9 |
 | [Charts and SmartArt](#charts-and-smartart) | 17 | 0 | 0 | 0 | 0 | 17 |
 | [Office Math](#office-math) | 14 | 0 | 0 | 0 | 0 | 14 |
-| **Total** | 284 | 1 | 22 | 1 | 0 | **308** |
+| **Total** | 285 | 1 | 21 | 1 | 0 | **308** |
 
 ## Package, formats and relationships
 
@@ -407,7 +407,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 | VML shapes | `v:rect`, `v:oval`, `v:roundrect`, `v:fill` and `v:stroke` | Preserve only | Source-backed export can retain eligible legacy shapes. Native DrawingML shape support is separate. |
 | VML text boxes | `v:textbox`, `w:txbxContent` and frame properties | Yes | Imports independent VML text boxes as editable text-box runs with nested blocks, geometry, anchored positioning, fill/stroke, rotation, insets and auto-fit, and canonical export converts them to DrawingML shapes while preserving text-box fallback pairs. |
 | VML freeforms and groups | `v:group`, `v:path`, formulas and shape types | Preserve only | Source-backed export can preserve opaque VML. No complete path or group engine was found. |
-| VML horizontal rules | `o:hr`, `o:hralign` and `o:hrpct` | Preserve only | Legacy rule markup can survive. A dedicated horizontal-rule renderer was not established. |
+| VML horizontal rules | `o:hr`, `o:hralign` and `o:hrpct` | Yes | Imports inline VML rules with width percentage, own width, alignment, colour, opacity and stroke, lays them across the paragraph line in canvas and PDF, and writes the same VML markup back through canonical and source-backed export. Positioned, hidden, rotated or flipped rules remain opaque shapes. |
 | Signature lines | `o:signatureline` | Preserve only | Can retain the underlying source object. No signature-line workflow was found. |
 | OLE and ActiveX objects | `w:object`, OLE relationships, embedded files and preview pictures | Preserve only | Retains eligible opaque payloads and dependencies. The editor shows a placeholder and does not activate the object. |
 | Native ink | `w:contentPart`, `w14:contentPart` and InkML | Preserve only | Preserves eligible opaque ink objects. Native stroke editing and preview fidelity are limited. |
@@ -483,11 +483,10 @@ show whether the cause is an environment dependency or a behavior regression;
 the WordCraft hyphenation and paginated-cell navigation claims therefore remain
 unconfirmed by this run.
 
-**Comparison of preservation-only rows.** WordCraft implements VML horizontal-rule
-painting (`crates/layout/src/display/objects.rs`), editable permission ranges
-(`crates/engine/src/cmd/protect.rs`), and citation and bibliography commands
-(`crates/engine/src/cmd/citations/`). WordCraft also offers linked-style
-management and a mail-merge workflow
+**Comparison of preservation-only rows.** WordCraft implements editable
+permission ranges (`crates/engine/src/cmd/protect.rs`), and citation and
+bibliography commands (`crates/engine/src/cmd/citations/`). WordCraft also
+offers linked-style management and a mail-merge workflow
 with recipient selection; Oasis supports mail merge with caller-supplied records.
 WordCraft preserves imported mail-merge settings without automatically opening
 their external sources. Native InkML remains opaque in WordCraft, and its

@@ -5,6 +5,7 @@ import { type Element as XmlElement } from "@xmldom/xmldom";
 import type {
   EditorBlockNode,
   EditorOpaqueRunData,
+  EditorHorizontalRuleRunData,
   EditorTextStyle,
   EditorImageRunData,
   EditorTextBoxData,
@@ -49,6 +50,7 @@ export interface ImportedRun {
   text: string;
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
+  horizontalRule?: EditorHorizontalRuleRunData;
   styles?: EditorTextStyle;
   /** Tracked insertion/deletion, optionally paired as a Word move. */
   revision?: EditorRevision;

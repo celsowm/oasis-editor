@@ -180,6 +180,11 @@ export function cloneRun(run: EditorTextRun): EditorTextRun {
       kind: "opaque",
       opaque: { ...r.opaque, relationshipIds: [...r.opaque.relationshipIds] },
     }),
+    horizontalRule: (r) => ({
+      ...base,
+      kind: "horizontalRule",
+      horizontalRule: { ...r.horizontalRule },
+    }),
     image: (r) => ({
       ...base,
       kind: "image",

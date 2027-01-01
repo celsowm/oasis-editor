@@ -7,6 +7,7 @@ import type {
   EditorBlockNode,
   EditorTextBoxData,
   EditorOpaqueRunData,
+  EditorHorizontalRuleRunData,
 } from "./nodes.js";
 import type {
   EditorNativeChartData,
@@ -68,6 +69,7 @@ export interface EditorLayoutFragment {
   styles?: EditorTextStyle;
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
+  horizontalRule?: EditorHorizontalRuleRunData;
   nativeChart?: EditorNativeChartData;
   nativeSmartArt?: EditorNativeSmartArtData;
   math?: EditorMathExpression;

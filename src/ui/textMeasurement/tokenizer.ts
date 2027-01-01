@@ -9,6 +9,7 @@ import type {
 import {
   getRunImage,
   getRunTextBox,
+  getRunHorizontalRule,
   getRunNativeChart,
   getRunNativeSmartArt,
   getRunMath,
@@ -52,6 +53,7 @@ export function buildParagraphFragments(
     );
     const runImage = getRunImage(run);
     const runTextBox = getRunTextBox(run);
+    const runHorizontalRule = getRunHorizontalRule(run);
     const runNativeChart = getRunNativeChart(run);
     const fragment: EditorLayoutFragment = {
       paragraphId: paragraph.id,
@@ -62,6 +64,7 @@ export function buildParagraphFragments(
       styles: run.styles ? { ...run.styles } : undefined,
       image: runImage ? { ...runImage } : undefined,
       textBox: runTextBox ? { ...runTextBox } : undefined,
+      horizontalRule: runHorizontalRule ? { ...runHorizontalRule } : undefined,
       nativeChart: runNativeChart ? { ...runNativeChart } : undefined,
       nativeSmartArt: getRunNativeSmartArt(run),
       math: getRunMath(run),
@@ -154,6 +157,10 @@ export function buildMeasuredChars(
             ? undefined
             : fragment.textBox.height;
         }
+      } else if (char.char === "\uFFFC" && fragment.horizontalRule) {
+        const rule = fragment.horizontalRule;
+        width = rule.widthPercent > 0 ? 1 : Math.max(1, rule.width);
+        objectHeight = Math.max(1, rule.height);
       } else if (char.char === "\uFFFC" && fragment.nativeChart) {
         width = fragment.floatingChart ? 0 : fragment.nativeChart.width;
         objectHeight = fragment.floatingChart

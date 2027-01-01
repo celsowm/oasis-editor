@@ -21,6 +21,7 @@ import {
   serializeFootnoteRefMarker,
   serializeFootnoteReference,
 } from "./footnoteRunXml.js";
+import { serializeHorizontalRuleRun } from "./horizontalRuleRunXml.js";
 import {
   serializeEndnoteRefMarker,
   serializeEndnoteReference,
@@ -190,6 +191,8 @@ export function serializeRun(
     opaque: (): string => {
       throw new Error("Unexpected opaque serializer dispatch");
     },
+    horizontalRule: (r): string =>
+      serializeHorizontalRuleRun(r.horizontalRule!, runProps()),
     text: (): string => {
       if (run.noteSeparator) {
         return `<w:r>${runProps()}<w:${run.noteSeparator}/></w:r>`;

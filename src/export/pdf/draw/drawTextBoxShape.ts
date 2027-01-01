@@ -600,6 +600,7 @@ async function drawTextBoxContent(
             if (
               fragment.image ||
               fragment.textBox ||
+              fragment.horizontalRule ||
               fragment.math ||
               fragment.opaque ||
               fragment.nativeChart ||

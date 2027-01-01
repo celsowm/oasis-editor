@@ -32,6 +32,7 @@ import {
 } from "./canvasNativeChartPainter.js";
 import { resolveTextBoxRenderHeight } from "./textBoxRenderHeight.js";
 import { resolveInlineObjectRect } from "./canvasInlineReaders.js";
+import { resolveHorizontalRuleRect } from "@/layoutProjection/horizontalRule.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
 import { resolveMetricCompatibleFamily } from "@/export/pdf/fonts/officeFontAssets.js";
 import {
@@ -483,7 +484,34 @@ export function drawParagraph(
         );
       }
 
-      if (fragment.opaque) {
+      if (fragment.horizontalRule) {
+        const slot = slotByOffset.get(fragment.startOffset);
+        if (slot) {
+          const rule = fragment.horizontalRule;
+          const rect = resolveHorizontalRuleRect({
+            rule,
+            line,
+            slotLeft: slot.left,
+            originX,
+            originY,
+          });
+          ctx.save();
+          if (rule.opacity !== undefined) ctx.globalAlpha *= rule.opacity;
+          if (rule.color) {
+            ctx.fillStyle = rule.color;
+            ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
+          }
+          if (rule.strokeColor) {
+            ctx.strokeStyle = rule.strokeColor;
+            ctx.lineWidth = Math.max(
+              1,
+              (rule.strokeWidth ?? 0.75) * PX_PER_POINT,
+            );
+            ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
+          }
+          ctx.restore();
+        }
+      } else if (fragment.opaque) {
         if (fragment.floatingChart) continue;
         const slot = slotByOffset.get(fragment.startOffset);
         if (slot) {
