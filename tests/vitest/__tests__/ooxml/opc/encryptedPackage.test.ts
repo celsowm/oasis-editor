@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import {
   decryptEncryptedPackage,
   deriveKey,
+  encryptPackage,
   EncryptedPackageError,
   isEncryptedPackage,
   parseEncryptionInfo,
@@ -166,6 +167,35 @@ describe("encrypted package", () => {
 
       await expect(
         decryptEncryptedPackage(outerBuffer, "wrong-password"),
+      ).rejects.toThrow(EncryptedPackageError);
+    });
+
+    it("export encryptPackage produces a package decryptable by decryptEncryptedPackage", async () => {
+      const innerZip = new JSZip();
+      innerZip.file("word/document.xml", "<w:document/>");
+      const innerBuffer = await innerZip.generateAsync({ type: "arraybuffer" });
+
+      const encrypted = await encryptPackage(innerBuffer, "export-secret");
+      const decrypted = await decryptEncryptedPackage(
+        encrypted,
+        "export-secret",
+      );
+      const decryptedZip = await JSZip.loadAsync(decrypted);
+      const docXml = await decryptedZip.file("word/document.xml")!.async(
+        "string",
+      );
+      expect(docXml).toBe("<w:document/>");
+    });
+
+    it("export encryptPackage rejects wrong password on decryption", async () => {
+      const innerZip = new JSZip();
+      innerZip.file("word/document.xml", "<w:document/>");
+      const innerBuffer = await innerZip.generateAsync({ type: "arraybuffer" });
+
+      const encrypted = await encryptPackage(innerBuffer, "export-secret");
+
+      await expect(
+        decryptEncryptedPackage(encrypted, "wrong-secret"),
       ).rejects.toThrow(EncryptedPackageError);
     });
   });

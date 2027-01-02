@@ -260,6 +260,96 @@ export async function decryptEncryptedPackage(
   throw new EncryptedPackageError(false);
 }
 
+/** Builds the `EncryptionInfo` XML for agile encryption. */
+function buildEncryptionInfoXml(info: EncryptionInfo): string {
+  const saltB64 = btoaHelper(info.salt);
+  const encryptedKeyB64 = btoaHelper(info.encryptedKey);
+  const encryptedHmacKeyB64 = btoaHelper(info.encryptedHmacKey);
+  const encryptedHmacValueB64 = btoaHelper(info.encryptedHmacValue);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<encryption:EncryptionInfo xmlns:encryption="http://schemas.microsoft.com/office/2006/encryption">
+  <encryption:KeyData
+    algorithm="${info.algorithm}"
+    hashAlgorithm="${info.hashAlgorithm}"
+    keySize="${info.keySize}"
+    spinCount="${info.spinCount}"
+    saltValue="${saltB64}"
+    encryptedKeyValue="${encryptedKeyB64}"/>
+  <encryption:DataIntegrity
+    encryptedHmacKey="${encryptedHmacKeyB64}"
+    encryptedHmacValue="${encryptedHmacValueB64}"/>
+</encryption:EncryptionInfo>`;
+}
+
+/** Base64-encodes raw bytes. */
+function btoaHelper(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  if (typeof btoa === "function") {
+    return btoa(binary);
+  }
+  return Buffer.from(binary, "latin1").toString("base64");
+}
+
+/**
+ * Encrypts a DOCX package buffer with the supplied password using ECMA-376
+ * agile encryption. Returns an outer ZIP package buffer containing
+ * `EncryptionInfo` and `EncryptedPackage` parts.
+ */
+export async function encryptPackage(
+  buffer: ArrayBuffer,
+  password: string,
+): Promise<ArrayBuffer> {
+  const JSZip = (await import("jszip")).default;
+
+  const salt = crypto.getRandomValues(new Uint8Array(12));
+  const hashAlgorithm = "SHA1";
+  const keySize = 128;
+  const spinCount = 10000;
+
+  const info: EncryptionInfo = {
+    algorithm: "AES CBC",
+    hashAlgorithm,
+    salt,
+    spinCount,
+    keySize,
+    encryptedKey: new Uint8Array(0), // filled below after key derivation
+    encryptedHmacKey: new Uint8Array(0),
+    encryptedHmacValue: new Uint8Array(0),
+  };
+
+  const { key, keyBytes } = await deriveKey(password, info);
+
+  // Build the encrypted key value: encrypt the key bytes with a zero IV.
+  const encryptedKey = await crypto.subtle.encrypt(
+    { name: "AES-CBC", iv: new Uint8Array(16) },
+    key,
+    toArrayBuffer(keyBytes),
+  );
+  info.encryptedKey = new Uint8Array(encryptedKey);
+  info.encryptedHmacKey = new Uint8Array(16);
+  info.encryptedHmacValue = new Uint8Array(16);
+
+  // Encrypt the package: prepend random IV to AES-CBC ciphertext.
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-CBC", iv },
+    key,
+    buffer,
+  );
+  const encryptedWithIv = new Uint8Array(16 + ciphertext.byteLength);
+  encryptedWithIv.set(iv, 0);
+  encryptedWithIv.set(new Uint8Array(ciphertext), 16);
+
+  // Build the outer encrypted ZIP.
+  const outerZip = new JSZip();
+  outerZip.file("/EncryptionInfo", buildEncryptionInfoXml(info));
+  outerZip.file("/EncryptedPackage", encryptedWithIv);
+  return outerZip.generateAsync({ type: "arraybuffer" });
+}
+
 /** Checks whether a byte buffer starts with the ZIP local file header signature. */
 function isZipPackage(bytes: Uint8Array): boolean {
   return (

@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { applyPackageCoreTimestamps } from "@/ooxml/opc/coreProperties.js";
 import { writePackageApplicationProperties } from "@/ooxml/opc/applicationProperties.js";
 import { applyCanonicalDocumentProperties } from "@/ooxml/opc/documentProperties.js";
+import { encryptPackage } from "@/ooxml/opc/encryptedPackage.js";
 import type {
   EditorBlockNode,
   EditorDocument,
@@ -603,15 +604,20 @@ const BIBLIOGRAPHY_ITEM_PROPS = `<?xml version="1.0" encoding="UTF-8" standalone
 /** Canonical export never emits an unbound opaque XML fragment. */
 export async function exportEditorDocumentToDocx(
   document: EditorDocument,
+  password?: string,
 ): Promise<ArrayBuffer> {
-  const withProperties = await applyCanonicalDocumentProperties(
-    await buildDocx(document),
+  const withProperties = await applyDocxPrivacyRedaction(
+    await applyPackageCoreTimestamps(
+      await applyCanonicalDocumentProperties(
+        await buildDocx(document),
+        document,
+      ),
+      document,
+    ),
     document,
   );
-  return applyDocxPrivacyRedaction(
-    await applyPackageCoreTimestamps(withProperties, document),
-    document,
-  );
+  if (!password) return withProperties;
+  return encryptPackage(withProperties, password);
 }
 
 /** Internal incomplete package: usable ONLY for original-source overlay or
@@ -1241,8 +1247,9 @@ async function buildDocx(
 
 export async function exportEditorDocumentToDocxBlob(
   document: EditorDocument,
+  password?: string,
 ): Promise<Blob> {
-  const buffer = await exportEditorDocumentToDocx(document);
+  const buffer = await exportEditorDocumentToDocx(document, password);
   const flavor =
     document.packageFlavor ?? document.sourcePackage?.flavor ?? "docx";
   const mime =
