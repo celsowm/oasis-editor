@@ -16,6 +16,7 @@ describe("section text direction", () => {
     ["tbRl", "rotate-cw", 40, 30],
     ["btLr", "rotate-ccw", 60, 25],
     ["tbRlV", "rotate-cw", 40, 30],
+    ["tbLrV", "rotate-ccw", 60, 25],
   ] as const)(
     "paginates %s on the rotated body axes",
     (direction, mode, left, top) => {
