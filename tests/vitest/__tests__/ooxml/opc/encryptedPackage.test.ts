@@ -14,7 +14,7 @@ const ENCRYPTION_INFO_XML = `<?xml version="1.0" encoding="UTF-8" standalone="ye
     algorithm="AES CBC"
     hashAlgorithm="SHA1"
     keySize="128"
-    spinCount="100000"
+    spinCount="1"
     saltValue="AAAAAAAAAAAAAAAAAAAAAA=="
     encryptedKeyValue="AAAAAAAAAAAAAAAAAAAAAA=="/>
   <encryption:DataIntegrity
@@ -47,7 +47,7 @@ describe("encrypted package", () => {
       expect(info.algorithm).toBe("AES CBC");
       expect(info.hashAlgorithm).toBe("SHA1");
       expect(info.keySize).toBe(128);
-      expect(info.spinCount).toBe(100000);
+      expect(info.spinCount).toBe(1);
       expect(info.salt.length).toBeGreaterThan(0);
       expect(info.encryptedKey.length).toBeGreaterThan(0);
       expect(info.encryptedHmacKey.length).toBeGreaterThan(0);
