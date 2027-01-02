@@ -304,8 +304,17 @@ export async function parseDrawingImage(
   | { image: undefined; text: string; textBox?: undefined }
 > {
   // A `wpg:wgp`/`wpg:grpSp` owns its nested pictures as group children; it
-  // must not be flattened into a standalone picture run.
-  if (findElementDeep(drawing, "wgp") || findElementDeep(drawing, "grpSp")) {
+  // must not be flattened into a standalone picture run. A drawing canvas
+  // (`wpc:wpc`) or locked canvas (`lc:lockedCanvas`) likewise owns its content.
+  // A `wpg:wgp`/`wpg:grpSp` owns its nested pictures as group children; it
+  // must not be flattened into a standalone picture run. A drawing canvas
+  // (`wpc:wpc`) or locked canvas (`lc:lockedCanvas`) likewise owns its content.
+  if (
+    findElementDeep(drawing, "wgp") ||
+    findElementDeep(drawing, "grpSp") ||
+    findElementDeep(drawing, "wpc") ||
+    findElementDeep(drawing, "lockedCanvas")
+  ) {
     return { text: "", image: undefined };
   }
   const pic = findElementDeep(drawing, "pic");

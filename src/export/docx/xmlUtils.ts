@@ -21,6 +21,8 @@ export const DOCUMENT_XMLNS =
   'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ' +
   'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" ' +
   'xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" ' +
+  'xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" ' +
+  'xmlns:lc="http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas" ' +
   `xmlns:r="${OFFICE_REL_NS}" ` +
   `xmlns:wp14="${WP14_DRAWING_NS}"`;
 

@@ -37,6 +37,10 @@ const PICTURE = "http://schemas.openxmlformats.org/drawingml/2006/picture";
 const WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
 const GROUP =
   "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
+const CANVAS =
+  "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas";
+const LOCKED_CANVAS =
+  "http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas";
 const CHART = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const CHART_EX = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DIAGRAM = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
@@ -87,10 +91,18 @@ function kindOf(e: XmlElement): EditorDocxOpaqueObject["kind"] | undefined {
     if (uri === DIAGRAM || descendants(g, DIAGRAM, "relIds").length)
       return "diagram";
     if (uri && /ink/i.test(uri)) return "ink";
-    // Native pictures, WordprocessingShape and WordprocessingGroup are the
-    // supported projection paths. Other graphicData URIs and future payloads
-    // are opaque even when they contain a picture or text-box descendant.
-    if (uri !== PICTURE && uri !== WPS && uri !== GROUP) return "drawing";
+    // Native pictures, WordprocessingShape, WordprocessingGroup, drawing
+    // canvases and locked canvases are the supported projection paths. Other
+    // graphicData URIs and future payloads are opaque even when they contain
+    // a picture or text-box descendant.
+    if (
+      uri !== PICTURE &&
+      uri !== WPS &&
+      uri !== GROUP &&
+      uri !== CANVAS &&
+      uri !== LOCKED_CANVAS
+    )
+      return "drawing";
   }
   return undefined;
 }

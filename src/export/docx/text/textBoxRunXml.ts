@@ -1,6 +1,7 @@
 import type {
   EditorBlockNode,
   EditorNamedStyle,
+  EditorShapeCanvasStyle,
   EditorShapeEffects,
   EditorShapeFreeform,
   EditorTextBoxData,
@@ -431,6 +432,208 @@ function buildGroupElementXml(
   );
 }
 
+const CANVAS_URI =
+  "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas";
+const CANVAS_XFRM_URI = "urn:wordcraft:canvas-xfrm";
+
+/** Serialize a canvas background fill, reusing the shape-fill serializers. */
+function serializeCanvasFillXml(
+  canvas: EditorShapeCanvasStyle | undefined,
+  context: DocContext,
+  runId: string | undefined,
+): string {
+  if (!canvas) return "";
+  const pseudoShape: EditorTextBoxShape = {
+    fill: canvas.fill,
+    fillStyle: canvas.fillStyle,
+  };
+  return serializeShapeFillXml(pseudoShape, context, runId);
+}
+
+/** Serialize a picture group child as `pic:pic`. */
+function buildPicXml(
+  textBox: EditorTextBoxData,
+  cx: number,
+  cy: number,
+  offXEmu: number,
+  offYEmu: number,
+  context: DocContext,
+  runId?: string,
+): string {
+  const shape = textBox.shape;
+  const cNvPrAttrs: string[] = [];
+  if (textBox.name) cNvPrAttrs.push(`name="${escapeXml(textBox.name)}"`);
+  if (textBox.alt) cNvPrAttrs.push(`descr="${escapeXml(textBox.alt)}"`);
+  // Use a stable id based on the run/child index.
+  const id = runId ? runId.replace(/[^0-9]/g, "") || "0" : "0";
+  if (id) cNvPrAttrs.unshift(`id="${id}"`);
+
+  let blipFillXml = "";
+  if (shape?.fillStyle?.type === "picture" && runId) {
+    const rId = context.imageMap.get(runId);
+    if (rId) {
+      const entry = context.images.find((image) => image.rId === rId);
+      const attr = entry?.kind === "linked" ? "r:link" : "r:embed";
+      blipFillXml = `<a:blipFill><a:blip ${attr}="${escapeXml(rId)}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`;
+    }
+  }
+
+  const fillXml = serializeShapeFillXml(shape, context, runId);
+  const hasOutline =
+    Boolean(shape?.borderColor) ||
+    shape?.borderWidthPt !== undefined ||
+    shape?.borderCap !== undefined ||
+    shape?.borderJoin !== undefined ||
+    shape?.borderMiterLimit !== undefined ||
+    shape?.borderDash !== undefined ||
+    shape?.headEnd !== undefined ||
+    shape?.tailEnd !== undefined ||
+    (shape?.borderCustomDash?.length ?? 0) > 0;
+  let lnXml = "";
+  if (hasOutline) {
+    const colorXml = shape?.borderColor
+      ? `<a:solidFill><a:srgbClr val="${escapeXml(shape.borderColor.replace(/^#/, ""))}"/></a:solidFill>`
+      : "";
+    lnXml = buildOutlineLineXml({
+      widthPt: shape?.borderWidthPt,
+      fillXml: colorXml,
+      defaultMiterJoin: true,
+      style: {
+        cap: shape?.borderCap,
+        join: shape?.borderJoin,
+        miterLimit: shape?.borderMiterLimit,
+        dash: shape?.borderDash,
+        customDash: shape?.borderCustomDash,
+      },
+    });
+  }
+
+  const preset = escapeXml(shape?.preset ?? "rect");
+  const geometryXml = `<a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>`;
+
+  const rotValue = textBox.rotation
+    ? Math.round(textBox.rotation * OOXML_ROTATION_UNITS)
+    : 0;
+  const xfrmRotAttr = rotValue !== 0 ? ` rot="${rotValue}"` : "";
+
+  return (
+    `<pic:pic>` +
+    `<pic:nvPicPr><pic:cNvPr ${cNvPrAttrs.join(" ")}/></pic:nvPicPr>` +
+    blipFillXml +
+    `<pic:spPr>` +
+    `<a:xfrm${xfrmRotAttr}><a:off x="${offXEmu}" y="${offYEmu}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
+    geometryXml +
+    fillXml +
+    lnXml +
+    `</pic:spPr>` +
+    `</pic:pic>`
+  );
+}
+
+function buildCanvasXml(
+  textBox: EditorTextBoxData,
+  cx: number,
+  cy: number,
+  context: DocContext,
+  styles: Record<string, EditorNamedStyle> | undefined,
+  serializeBlocksXml: SerializeBlocksXml,
+  runId?: string,
+): string {
+  const group = textBox.group!;
+  const canvas = group.canvas;
+  const canvasRunId = runId ? `${runId}:canvas` : undefined;
+
+  const rotValue = textBox.rotation
+    ? Math.round(textBox.rotation * OOXML_ROTATION_UNITS)
+    : 0;
+
+  // wpc:bg — always present (<a:noFill/> when no fill).
+  const bgFillXml = serializeCanvasFillXml(canvas, context, canvasRunId);
+  const bgXml = `<wpc:bg>${bgFillXml || "<a:noFill/>"}</wpc:bg>`;
+
+  // wpc:whole/a:ln — always present (<a:noFill/> when no stroke).
+  const strokeColor = canvas?.stroke;
+  const strokeWidthPt = canvas?.strokeWidthPt;
+  const hasOutline = Boolean(strokeColor) || strokeWidthPt !== undefined;
+  let lnXml = "";
+  if (hasOutline) {
+    const colorXml = strokeColor
+      ? `<a:solidFill><a:srgbClr val="${escapeXml(strokeColor.replace(/^#/, ""))}"/></a:solidFill>`
+      : "";
+    const widthAttr =
+      strokeWidthPt !== undefined
+        ? ` w="${Math.round(strokeWidthPt * EMU_PER_PT)}"`
+        : "";
+    lnXml = `<a:ln${widthAttr}>${colorXml}</a:ln>`;
+  }
+  const wholeXml = `<wpc:whole>${lnXml || "<a:noFill/>"}</wpc:whole>`;
+
+  // Members: nested groups → wpg:grpSp, pictures → pic:pic, else → wps:wsp.
+  const memberXml = group.children
+    .map((child, index): string => {
+      const childCx = Math.round(child.data.width * EMU_PER_PX);
+      const childCy = Math.round(child.data.height * EMU_PER_PX);
+      const childOffX = Math.round(child.offsetX * EMU_PER_PX);
+      const childOffY = Math.round(child.offsetY * EMU_PER_PX);
+      const childRunId = runId ? `${runId}:${index}` : undefined;
+      if (child.data.group) {
+        return buildGroupElementXml(
+          child.data,
+          childCx,
+          childCy,
+          childOffX,
+          childOffY,
+          context,
+          styles,
+          serializeBlocksXml,
+          childRunId,
+          "grpSp",
+        );
+      }
+      if (
+        !child.data.blocks.length &&
+        (child.data.shape?.fillStyle?.type === "picture" ||
+          child.data.name !== undefined ||
+          child.data.alt !== undefined)
+      ) {
+        return buildPicXml(
+          child.data,
+          childCx,
+          childCy,
+          childOffX,
+          childOffY,
+          context,
+          childRunId,
+        );
+      }
+      return buildWspXml(
+        child.data,
+        childCx,
+        childCy,
+        context,
+        styles,
+        serializeBlocksXml,
+        childRunId,
+        childOffX,
+        childOffY,
+      );
+    })
+    .join("");
+
+  // wpc:extLst — only when rotation/flip differs from identity.
+  let extLstXml = "";
+  if (rotValue !== 0 || group.flipH || group.flipV) {
+    extLstXml =
+      `<wpc:extLst><a:ext uri="${CANVAS_XFRM_URI}"><a:xfrm` +
+      (rotValue !== 0 ? ` rot="${rotValue}"` : "") +
+      (group.flipH ? ' flipH="1"' : "") +
+      (group.flipV ? ' flipV="1"' : "") +
+      `/></a:ext></wpc:extLst>`;
+  }
+
+  return `<wpc:wpc>${bgXml}${wholeXml}${memberXml}${extLstXml}</wpc:wpc>`;
+}
+
 function buildTextBoxGraphicXml(
   textBox: EditorTextBoxData,
   cx: number,
@@ -442,6 +645,22 @@ function buildTextBoxGraphicXml(
 ): string {
   const graphicOpen =
     '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">';
+  if (textBox.group?.canvas) {
+    return (
+      graphicOpen +
+      `<a:graphicData uri="${CANVAS_URI}">` +
+      buildCanvasXml(
+        textBox,
+        cx,
+        cy,
+        context,
+        styles,
+        serializeBlocksXml,
+        runId,
+      ) +
+      "</a:graphicData></a:graphic>"
+    );
+  }
   if (textBox.group) {
     return (
       graphicOpen +
@@ -484,7 +703,11 @@ export function serializeTextBoxRun(
   const ink = textBox.shape?.freeform?.ink;
   const docPrName =
     textBox.name ??
-    (ink ? inkShapeName(ink.tool, docPrId, ink.order) : "Text Box");
+    (textBox.group?.canvas
+      ? `Canvas ${docPrId}`
+      : ink
+        ? inkShapeName(ink.tool, docPrId, ink.order)
+        : "Text Box");
   const altAttr = `${
     textBox.alt !== undefined ? ` descr="${escapeXml(textBox.alt)}"` : ""
   }${

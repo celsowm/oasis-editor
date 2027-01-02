@@ -17,6 +17,7 @@ const namespaces = new Map([
     "main",
     "picture",
     "wordprocessingDrawing",
+    "lockedCanvas",
     "chart",
     "diagram",
     "chartDrawing",

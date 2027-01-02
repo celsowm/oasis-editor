@@ -192,6 +192,21 @@ function buildPartContext(
           }
         };
         registerTextBoxFill(textBox, run.id);
+        // Canvas background picture fill: register under a stable non-colliding key
+        // that matches the writer's `${runId}:canvas` canvas run id.
+        if (
+          textBox.group?.canvas?.fillStyle?.type === "picture" &&
+          !imageMap.has(`${run.id}:canvas`)
+        ) {
+          const canvasBox: EditorTextBoxData = {
+            ...textBox,
+            shape: {
+              ...textBox.shape,
+              fillStyle: textBox.group.canvas.fillStyle,
+            },
+          };
+          registerTextBoxFill(canvasBox, `${run.id}:canvas`);
+        }
       }
 
       if (run.kind === "nativeChart" && !chartMap.has(run.id)) {

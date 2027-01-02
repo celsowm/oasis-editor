@@ -790,6 +790,38 @@ export async function paintTextBox(
         group.flipV ? -1 : 1,
       );
     }
+    if (group.canvas) {
+      const canvasBox = {
+        ...textBox,
+        group: undefined,
+        blocks: [],
+        shape: {
+          preset: "rect",
+          fill: group.canvas.fill,
+          fillStyle: group.canvas.fillStyle,
+          borderColor: group.canvas.stroke,
+          borderWidthPt: group.canvas.strokeWidthPt,
+        },
+      };
+      await drawShapeGeometry(
+        writer,
+        ctx.pageIndex,
+        canvasBox,
+        xPx,
+        yPx,
+        widthPx,
+        heightPx,
+        ctx.document,
+      );
+      writer.saveGraphicsState(ctx.pageIndex);
+      writer.clipRect(
+        ctx.pageIndex,
+        pxToPt(xPx),
+        pxToPt(yPx),
+        pxToPt(widthPx),
+        pxToPt(heightPx),
+      );
+    }
     for (const child of group.children) {
       const childX = xPx + (child.offsetX - group.childOffsetX) * sx;
       const childY = yPx + (child.offsetY - group.childOffsetY) * sy;
@@ -805,6 +837,9 @@ export async function paintTextBox(
         childHeight,
         drawers,
       );
+    }
+    if (group.canvas) {
+      writer.restoreGraphicsState(ctx.pageIndex);
     }
     if (group.flipH || group.flipV) {
       writer.restoreGraphicsState(ctx.pageIndex);

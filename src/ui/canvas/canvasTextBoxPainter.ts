@@ -632,6 +632,25 @@ function paintShapeGroup(
     ctx.scale(group.flipH ? -1 : 1, group.flipV ? -1 : 1);
     ctx.translate(-(x + width / 2), -(y + height / 2));
   }
+  if (group.canvas) {
+    const canvasBox = {
+      ...textBox,
+      group: undefined,
+      blocks: [],
+      shape: {
+        preset: "rect",
+        fill: group.canvas.fill,
+        fillStyle: group.canvas.fillStyle,
+        borderColor: group.canvas.stroke,
+        borderWidthPt: group.canvas.strokeWidthPt,
+      },
+    };
+    drawTextBoxShape(ctx, canvasBox, x, y, width, height, state, onUpdate);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, width, height);
+    ctx.clip();
+  }
   for (const child of group.children) {
     const childX = x + (child.offsetX - group.childOffsetX) * sx;
     const childY = y + (child.offsetY - group.childOffsetY) * sy;
@@ -649,6 +668,9 @@ function paintShapeGroup(
       onUpdate,
       painters,
     );
+  }
+  if (group.canvas) {
+    ctx.restore();
   }
   ctx.restore();
 }
