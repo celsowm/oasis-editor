@@ -3,6 +3,8 @@ import type {
   EditorParagraphListStyle,
   EditorParagraphNode,
   EditorRunBase,
+  EditorShapeCanvasStyle,
+  EditorShapeFill,
   EditorTextBoxData,
   EditorTextRun,
   EditorMathExpression,
@@ -65,12 +67,59 @@ export function cloneTextBox(textBox: EditorTextBoxData): EditorTextBoxData {
     group: textBox.group
       ? {
           ...textBox.group,
+          ...(textBox.group.canvas
+            ? {
+                canvas: cloneCanvasStyle(textBox.group.canvas),
+              }
+            : {}),
           children: textBox.group.children.map((child) => ({
             ...child,
             data: cloneTextBox(child.data),
           })),
         }
       : undefined,
+  };
+}
+
+function cloneCanvasStyle(
+  canvas: EditorShapeCanvasStyle,
+): EditorShapeCanvasStyle {
+  return {
+    ...canvas,
+    ...(canvas.fillStyle
+      ? { fillStyle: cloneShapeFill(canvas.fillStyle) }
+      : {}),
+  };
+}
+
+function cloneShapeFill(fill: EditorShapeFill): EditorShapeFill {
+  if (fill.type === "gradient") {
+    return {
+      type: "gradient",
+      stops: fill.stops.map((stop) => ({
+        position: stop.position,
+        color: stop.color,
+        ...(stop.alpha !== undefined ? { alpha: stop.alpha } : {}),
+      })),
+      ...(fill.angle !== undefined ? { angle: fill.angle } : {}),
+      ...(fill.scaled !== undefined ? { scaled: fill.scaled } : {}),
+    };
+  }
+  if (fill.type === "pattern") {
+    return {
+      type: "pattern",
+      preset: fill.preset,
+      fgColor: fill.fgColor,
+      ...(fill.bgColor !== undefined ? { bgColor: fill.bgColor } : {}),
+    };
+  }
+  return {
+    type: "picture",
+    src: fill.src,
+    ...(fill.linkedSrc !== undefined ? { linkedSrc: fill.linkedSrc } : {}),
+    ...(fill.fillMode !== undefined ? { fillMode: fill.fillMode } : {}),
+    ...(fill.fillRect ? { fillRect: { ...fill.fillRect } } : {}),
+    ...(fill.tile ? { tile: { ...fill.tile } } : {}),
   };
 }
 

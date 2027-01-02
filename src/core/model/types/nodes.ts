@@ -220,6 +220,20 @@ export interface EditorShapeGroup {
   flipH?: boolean;
   flipV?: boolean;
   children: EditorShapeGroupChild[];
+  /** Canvas style when this group is a drawing canvas (`wpc:wpc` / `lc:lockedCanvas`). */
+  canvas?: EditorShapeCanvasStyle;
+}
+
+/** Drawing canvas style (`wpc:bg` fill + `wpc:whole/a:ln` outline). */
+export interface EditorShapeCanvasStyle {
+  /** Solid fill color (`a:solidFill/a:srgbClr`) as `#RRGGBB`. */
+  fill?: string;
+  /** Non-solid fill (`a:gradFill`, `a:pattFill` or `a:blipFill`). */
+  fillStyle?: EditorShapeFill;
+  /** Outline color (`a:ln/a:solidFill/a:srgbClr`) as `#RRGGBB`. */
+  stroke?: string;
+  /** Outline width in points (`a:ln/@w`, originally EMU), clamped 0–100. */
+  strokeWidthPt?: number;
 }
 
 /**

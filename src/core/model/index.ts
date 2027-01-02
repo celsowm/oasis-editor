@@ -116,6 +116,7 @@ export type {
   EditorTextBoxData,
   EditorShapeGroup,
   EditorShapeGroupChild,
+  EditorShapeCanvasStyle,
   EditorDropCap,
   EditorSdtBlockWrapper,
   EditorCustomXmlWrapper,
