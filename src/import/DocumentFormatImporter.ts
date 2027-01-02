@@ -36,11 +36,14 @@ export interface DocumentFormatImporter {
    * Parse the raw bytes into an editor document.
    * @param buffer - The file contents as an ArrayBuffer.
    * @param onProgress - Optional progress reporter.
+   * @param password - Optional password used to open a password-encrypted
+   *   package (DOCX only; other formats ignore it).
    * @returns The parsed document.
    */
   import(
     buffer: ArrayBuffer,
     onProgress?: ImportProgressReporter,
+    password?: string,
   ): Promise<EditorDocument>;
 }
 

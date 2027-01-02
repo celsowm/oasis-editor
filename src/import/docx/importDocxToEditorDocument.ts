@@ -86,6 +86,8 @@ export type DocxImportStage =
 
 export interface ImportDocxToEditorDocumentOptions {
   onProgress?: (stage: DocxImportStage, progress?: number) => void;
+  /** Password used to open a password-encrypted DOCX package. */
+  password?: string;
 }
 
 export async function importDocxToEditorDocument(
@@ -94,7 +96,7 @@ export async function importDocxToEditorDocument(
   chunkDepth = 0,
 ): Promise<EditorDocument> {
   options.onProgress?.("opening-docx");
-  const zip = await loadDocxZip(buffer);
+  const zip = await loadDocxZip(buffer, options.password);
   await normalizeStrictPackage(zip);
   const coreTimestamps = await readPackageCoreTimestamps(zip);
   const documentProperties = await readPackageDocumentProperties(zip);

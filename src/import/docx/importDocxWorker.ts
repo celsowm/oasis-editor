@@ -12,6 +12,8 @@ type ImportWorkerRequest = {
   type: "import-docx";
   id: number;
   buffer: ArrayBuffer;
+  /** Password used to open a password-encrypted DOCX package. */
+  password?: string;
 };
 
 type ImportWorkerProgress = {
@@ -58,6 +60,7 @@ globalThis.addEventListener(
         onProgress: (stage, progress): void => {
           post({ type: "progress", id: message.id, stage, progress });
         },
+        password: message.password,
       });
       await attachCapturedDocxSourcePackage(document, sourcePackage);
       post({ type: "done", id: message.id, document });

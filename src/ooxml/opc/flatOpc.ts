@@ -10,6 +10,11 @@ import {
   OPC_CONTENT_TYPES_PATH,
 } from "./packageXml.js";
 import { assertDocxPackageLimits } from "./packageLimits.js";
+import {
+  decryptEncryptedPackage,
+  EncryptedPackageError,
+  isEncryptedPackage,
+} from "./encryptedPackage.js";
 
 /** Microsoft Flat OPC (MS-OPC) package namespace. */
 export const FLAT_OPC_PACKAGE_NS =
@@ -180,16 +185,45 @@ export function parseFlatOpcPackage(xml: string): JSZip {
  * Loads a DOCX ZIP package or expands a Flat OPC XML package to the same
  * in-memory ZIP representation. Every DOCX consumer uses this so Flat OPC
  * support is not limited to a single import entry point.
+ *
+ * When the package is password-encrypted (`EncryptionInfo` part present),
+ * `password` is required to decrypt the inner package before it can be read.
+ * Throws `EncryptedPackageError` when the package is encrypted and no
+ * password (or a wrong password) is supplied.
  */
-export async function loadDocxZip(buffer: ArrayBuffer): Promise<JSZip> {
+export async function loadDocxZip(
+  buffer: ArrayBuffer,
+  password?: string,
+): Promise<JSZip> {
   if (isFlatOpcBuffer(buffer)) {
     const xml = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
     const zip = parseFlatOpcPackage(xml);
     assertDocxPackageLimits(zip);
     return zip;
   }
-  const zip = await JSZip.loadAsync(buffer);
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(buffer);
+  } catch {
+    // Not a valid ZIP container. A password-encrypted package where the
+    // entire file is encrypted (not a ZIP wrapper) cannot be inspected
+    // without decryption; try decrypting directly if a password is given.
+    if (!password) {
+      throw new EncryptedPackageError();
+    }
+    const decrypted = await decryptEncryptedPackage(buffer, password);
+    return JSZip.loadAsync(decrypted);
+  }
   assertDocxPackageLimits(zip);
+
+  if (isEncryptedPackage(zip)) {
+    if (!password) {
+      throw new EncryptedPackageError();
+    }
+    const decrypted = await decryptEncryptedPackage(buffer, password);
+    return JSZip.loadAsync(decrypted);
+  }
+
   return zip;
 }
 

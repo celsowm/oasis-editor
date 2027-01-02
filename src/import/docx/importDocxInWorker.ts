@@ -11,6 +11,8 @@ import { prepareDocxForCurrentImporter } from "./opc/legacyCompatibilityPackage.
 
 interface ImportDocxInWorkerOptions {
   onProgress?: (stage: DocxImportStage, progress?: number) => void;
+  /** Password used to open a password-encrypted DOCX package. */
+  password?: string;
 }
 
 type WorkerResponse =
@@ -47,7 +49,10 @@ export async function importDocxInWorker(
       buffer,
       sourcePackage,
     );
-    const document = await importDocxToEditorDocument(importerBuffer, options);
+    const document = await importDocxToEditorDocument(importerBuffer, {
+      onProgress: options.onProgress,
+      password: options.password,
+    });
     await attachCapturedDocxSourcePackage(document, sourcePackage);
     return document;
   }
@@ -97,8 +102,14 @@ export async function importDocxInWorker(
 
     worker.addEventListener("message", handleMessage);
     worker.addEventListener("error", handleError);
-    worker.postMessage({ type: "import-docx", id: requestId, buffer }, [
-      buffer,
-    ]);
+    worker.postMessage(
+      {
+        type: "import-docx",
+        id: requestId,
+        buffer,
+        password: options.password,
+      },
+      [buffer],
+    );
   });
 }
