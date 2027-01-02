@@ -16,6 +16,7 @@ import type {
   EditorDocxSourcePackage,
 } from "@/core/model/types/docxSourcePackage.js";
 import { findVmlHorizontalRuleRect } from "./vmlHorizontalRule.js";
+import { findVmlSignatureLineShape } from "./vmlSignatureLine.js";
 import {
   findVmlFreeform,
   findVmlGroup,
@@ -55,6 +56,7 @@ function kindOf(e: XmlElement): EditorDocxOpaqueObject["kind"] | undefined {
   if (is(e, W, "object")) return "embedded";
   if (is(e, W, "pict")) {
     if (descendants(e, OFFICE, "OLEObject").length) return "embedded";
+    if (findVmlSignatureLineShape(e)) return undefined;
     if (descendants(e, VML, "imagedata").length) return undefined;
     if (
       descendants(e, VML, "textbox").length > 0 &&

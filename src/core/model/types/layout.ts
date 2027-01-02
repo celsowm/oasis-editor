@@ -8,6 +8,7 @@ import type {
   EditorTextBoxData,
   EditorOpaqueRunData,
   EditorHorizontalRuleRunData,
+  EditorSignatureLineRunData,
 } from "./nodes.js";
 import type {
   EditorNativeChartData,
@@ -70,6 +71,7 @@ export interface EditorLayoutFragment {
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
   horizontalRule?: EditorHorizontalRuleRunData;
+  signatureLine?: EditorSignatureLineRunData;
   nativeChart?: EditorNativeChartData;
   nativeSmartArt?: EditorNativeSmartArtData;
   math?: EditorMathExpression;

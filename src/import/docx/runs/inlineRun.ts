@@ -43,6 +43,7 @@ function appendNative(
     image,
     textBox,
     horizontalRule,
+    signatureLine,
     innerBookmarks,
     innerComments,
     innerPermissions,
@@ -72,7 +73,13 @@ function appendNative(
       run: { text: "", permission: marker },
     })),
   ];
-  if (markers.length && !image && !textBox && !horizontalRule) {
+  if (
+    markers.length &&
+    !image &&
+    !textBox &&
+    !horizontalRule &&
+    !signatureLine
+  ) {
     markers.sort((a, b) => a.offset - b.offset);
     let cursor = 0;
     for (const { offset, run } of markers) {
@@ -85,12 +92,21 @@ function appendNative(
     if (tail) runs.push({ text: tail, ...(styles ? { styles } : {}) });
     return;
   }
-  if (!text && !image && !textBox && !horizontalRule && !noteSeparator) return;
+  if (
+    !text &&
+    !image &&
+    !textBox &&
+    !horizontalRule &&
+    !signatureLine &&
+    !noteSeparator
+  )
+    return;
   runs.push({
     text,
     ...(image ? { image } : {}),
     ...(textBox ? { textBox } : {}),
     ...(horizontalRule ? { horizontalRule } : {}),
+    ...(signatureLine ? { signatureLine } : {}),
     ...(sym ? { sym } : {}),
     ...(noteSeparator ? { noteSeparator } : {}),
     ...(styles ? { styles } : {}),

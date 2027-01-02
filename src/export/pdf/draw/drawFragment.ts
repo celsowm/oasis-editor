@@ -41,8 +41,11 @@ import {
 import { PX_PER_POINT } from "@/layoutProjection/constants.js";
 import {
   getImageFloatingGeometry,
+  getSignatureLineFloatingGeometry,
   resolveFloatingObjectRect,
 } from "@/layoutProjection/floatingObjects.js";
+import { resolveInlineSignatureLineRect } from "@/layoutProjection/signatureLine.js";
+import { drawSignatureLineObject } from "./drawSignatureLine.js";
 import { resolveHorizontalRuleRect } from "@/layoutProjection/horizontalRule.js";
 import {
   resolveDecorationLineY,
@@ -138,6 +141,42 @@ export async function drawFloatingImageFragmentForParagraph(options: {
     pxToPt(rect.y),
     pxToPt(rect.width),
     pxToPt(rect.height),
+  );
+}
+
+export async function drawFloatingSignatureLineFragmentForParagraph(options: {
+  context: PdfFloatingImageParagraphContext;
+  line: EditorLayoutLine;
+  fragment: EditorLayoutFragment;
+  layer: "behind" | "front";
+}): Promise<void> {
+  const { context, line, fragment } = options;
+  const data = fragment.signatureLine;
+  if (!data?.floating) return;
+  const isBehind = Boolean(data.floating.behindDoc);
+  if ((options.layer === "behind") !== isBehind) return;
+  const slot = line.slots.find(
+    (candidate) => candidate.offset === fragment.startOffset,
+  );
+  const rect = resolveFloatingObjectRect({
+    object: getSignatureLineFloatingGeometry(data),
+    pageSettings: context.pageSettings,
+    contentLeft: context.contentLeft,
+    contentTop: context.contentTop,
+    contentWidth: context.contentWidth,
+    paragraphTop: context.paragraphTop,
+    lineTop: context.paragraphTop + line.top,
+    anchorLeft: context.contentLeft + (slot?.left ?? 0),
+    pageIndex: context.pageIndex,
+    mirrorMargins: context.document.settings?.mirrorMargins,
+    cellBounds: context.cellBounds,
+  });
+  await drawSignatureLineObject(
+    context.writer,
+    context.pageIndex,
+    context.document,
+    data,
+    { left: rect.x, top: rect.y, width: rect.width, height: rect.height },
   );
 }
 
@@ -422,6 +461,29 @@ export async function drawFragmentText(
         : {}),
     });
     if (translucent) writer.restoreGraphicsState(pageIndex);
+    return;
+  }
+  if (fragment.signatureLine) {
+    if (fragment.signatureLine.floating) return;
+    const slot =
+      line.slots.find((c): boolean => c.offset === fragment.startOffset) ??
+      line.slots.find((c): boolean => c.offset >= fragment.startOffset);
+    if (!slot) return;
+    const data = fragment.signatureLine;
+    await drawSignatureLineObject(
+      writer,
+      pageIndex,
+      document,
+      data,
+      resolveInlineSignatureLineRect({
+        line,
+        slotLeft: slot.left,
+        originX,
+        originY,
+        width: data.width,
+        height: data.height,
+      }),
+    );
     return;
   }
   if (fragment.opaque) {

@@ -217,6 +217,7 @@ function pageHasExclusions(blocks: readonly EditorLayoutBlock[]): boolean {
         (r) =>
           (r.kind === "image" && !!r.image.floating) ||
           (r.kind === "textBox" && !!r.textBox.floating) ||
+          (r.kind === "signatureLine" && !!r.signatureLine.floating) ||
           r.kind === "opaque",
       ),
   );

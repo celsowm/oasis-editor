@@ -330,11 +330,64 @@ export interface EditorHorizontalRuleRunData {
   strokeWidth?: number;
 }
 
+/**
+ * A VML signature line (`w:pict` > `v:shape` with `o:signatureline`). The
+ * visible box is either Word's stored preview image (`v:imagedata`) or a
+ * deterministic placeholder line. Signing itself stays outside the editor;
+ * the full Office signature-line metadata is retained for round-trip.
+ */
+export interface EditorSignatureLinePreview {
+  /** Resolved embedded preview image (`asset:<id>` or data URL). */
+  src?: string;
+  /** External preview target when the VML relationship is linked. */
+  linkedSrc?: string;
+}
+
+export interface EditorSignatureLineRunData {
+  /** `o:signatureline/@id` GUID. */
+  id?: string;
+  /** `o:signatureline/@provid` GUID. */
+  providerId: string;
+  /** `o:suggestedsigner`. */
+  suggestedSigner?: string;
+  /** `o:suggestedsigner2` (suggested signer title). */
+  suggestedSignerTitle?: string;
+  /** `o:suggestedsigneremail`. */
+  suggestedSignerEmail?: string;
+  /** `o:signinginstructions`. */
+  signingInstructions?: string;
+  /** `o:signinginstructionsset`. */
+  signingInstructionsSet?: boolean;
+  /** `o:allowcomments`. */
+  allowComments?: boolean;
+  /** `o:showsigndate`. */
+  showSignDate?: boolean;
+  /** `o:addlxml`. */
+  additionalXml?: string;
+  /** `o:sigprovurl`. */
+  signatureProviderUrl?: string;
+  /** `v:shape/@alt` accessibility description. */
+  alt?: string;
+  /** Displayed box dimensions in px. */
+  width: number;
+  height: number;
+  /** Preview image from `v:imagedata`, when present and resolvable. */
+  preview?: EditorSignatureLinePreview;
+  /** VML style rotation in degrees. */
+  rotation?: number;
+  /** Floating layout when the VML shape is absolutely positioned. */
+  floating?: EditorImageFloatingLayout;
+}
+
 export type EditorTextRun =
   | (EditorRunBase & { kind: "opaque"; opaque: EditorOpaqueRunData })
   | (EditorRunBase & {
       kind: "horizontalRule";
       horizontalRule: EditorHorizontalRuleRunData;
+    })
+  | (EditorRunBase & {
+      kind: "signatureLine";
+      signatureLine: EditorSignatureLineRunData;
     })
   | (EditorRunBase & { kind: "text" })
   | (EditorRunBase & { kind: "image"; image: EditorImageRunData })

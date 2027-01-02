@@ -86,6 +86,7 @@ describe("visitRun", () => {
       text: () => "text",
       opaque: () => "opaque",
       horizontalRule: () => "horizontalRule",
+      signatureLine: () => "signatureLine",
       image: () => "image",
       textBox: () => "textBox",
       nativeChart: () => "nativeChart",
@@ -114,6 +115,7 @@ describe("visitRun", () => {
       text: () => 0,
       opaque: () => 0,
       horizontalRule: () => 0,
+      signatureLine: () => 0,
       image: (img) => img.image.width,
       textBox: (tb) => tb.textBox.width,
       nativeChart: () => 0,
@@ -146,8 +148,9 @@ describe("EditorTextRun discriminated union", () => {
       "math",
       "opaque",
       "horizontalRule",
+      "signatureLine",
     ];
-    expect(new Set(kinds).size).toBe(13);
+    expect(new Set(kinds).size).toBe(14);
   });
 
   it("rejects invalid field combinations at compile time", () => {

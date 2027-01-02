@@ -2,6 +2,7 @@ import type {
   EditorDrawingRelativeSize,
   EditorImageFloatingLayout,
   EditorImageRunData,
+  EditorSignatureLineRunData,
   EditorLayoutFragment,
   EditorLayoutLine,
   EditorPageSettings,
@@ -155,6 +156,16 @@ export function getImageFloatingGeometry(
     floating: image.floating!,
     relativeWidth: image.relativeWidth,
     relativeHeight: image.relativeHeight,
+  };
+}
+
+export function getSignatureLineFloatingGeometry(
+  signatureLine: EditorSignatureLineRunData,
+): FloatingObjectGeometry {
+  return {
+    width: signatureLine.width,
+    height: signatureLine.height,
+    floating: signatureLine.floating!,
   };
 }
 
@@ -405,7 +416,9 @@ export function collectParagraphFloatingExclusions(options: {
     }
     const textBox = fragment.textBox;
     const image = fragment.image;
-    const floating = textBox?.floating ?? image?.floating;
+    const signatureLine = fragment.signatureLine;
+    const floating =
+      textBox?.floating ?? image?.floating ?? signatureLine?.floating;
 
     if (!floating || !shouldExclude(floating)) {
       continue;
@@ -435,8 +448,10 @@ export function collectParagraphFloatingExclusions(options: {
         height: fittedHeight ?? resolved.height,
         floating: textBox.floating!,
       };
+    } else if (image) {
+      geom = getImageFloatingGeometry(image);
     } else {
-      geom = getImageFloatingGeometry(image!);
+      geom = getSignatureLineFloatingGeometry(signatureLine!);
     }
 
     const anchorSlot = slotByOffset.get(fragment.startOffset);
@@ -467,7 +482,8 @@ export function collectParagraphFloatingExclusions(options: {
       },
       width: rawRect.width,
       height: rawRect.height,
-      rotationDeg: textBox?.rotation ?? image?.rotation ?? 0,
+      rotationDeg:
+        textBox?.rotation ?? image?.rotation ?? signatureLine?.rotation ?? 0,
       flipX: image?.flipH ?? false,
       flipY: image?.flipV ?? false,
     };

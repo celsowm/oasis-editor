@@ -33,6 +33,7 @@ import {
 import { resolveTextBoxRenderHeight } from "./textBoxRenderHeight.js";
 import { resolveInlineObjectRect } from "./canvasInlineReaders.js";
 import { resolveHorizontalRuleRect } from "@/layoutProjection/horizontalRule.js";
+import { drawInlineSignatureLineFragment } from "./paragraph/canvasSignatureLine.js";
 import type { CanvasBlockPainters } from "./canvasBlockPainters.js";
 import { resolveMetricCompatibleFamily } from "@/export/pdf/fonts/officeFontAssets.js";
 import {
@@ -511,6 +512,16 @@ export function drawParagraph(
           }
           ctx.restore();
         }
+      } else if (fragment.signatureLine && !fragment.signatureLine.floating) {
+        drawInlineSignatureLineFragment({
+          ctx,
+          line,
+          fragment,
+          state,
+          originX,
+          originY,
+          onUpdate,
+        });
       } else if (fragment.opaque) {
         if (fragment.floatingChart) continue;
         const slot = slotByOffset.get(fragment.startOffset);

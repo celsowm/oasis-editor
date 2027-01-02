@@ -22,6 +22,7 @@ import {
   serializeFootnoteReference,
 } from "./footnoteRunXml.js";
 import { serializeHorizontalRuleRun } from "./horizontalRuleRunXml.js";
+import { serializeSignatureLineRun } from "./signatureLineRunXml.js";
 import {
   serializeEndnoteRefMarker,
   serializeEndnoteReference,
@@ -193,6 +194,13 @@ export function serializeRun(
     },
     horizontalRule: (r): string =>
       serializeHorizontalRuleRun(r.horizontalRule!, runProps()),
+    signatureLine: (r): string =>
+      serializeSignatureLineRun(
+        r.id,
+        r.signatureLine!,
+        runProps(),
+        context.imageMap.get(r.id),
+      ),
     text: (): string => {
       if (run.noteSeparator) {
         return `<w:r>${runProps()}<w:${run.noteSeparator}/></w:r>`;

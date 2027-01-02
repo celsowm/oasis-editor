@@ -185,6 +185,27 @@ export function cloneRun(run: EditorTextRun): EditorTextRun {
       kind: "horizontalRule",
       horizontalRule: { ...r.horizontalRule },
     }),
+    signatureLine: (r) => ({
+      ...base,
+      kind: "signatureLine",
+      signatureLine: {
+        ...r.signatureLine,
+        preview: r.signatureLine.preview
+          ? { ...r.signatureLine.preview }
+          : undefined,
+        floating: r.signatureLine.floating
+          ? {
+              ...r.signatureLine.floating,
+              positionH: r.signatureLine.floating.positionH
+                ? { ...r.signatureLine.floating.positionH }
+                : undefined,
+              positionV: r.signatureLine.floating.positionV
+                ? { ...r.signatureLine.floating.positionV }
+                : undefined,
+            }
+          : undefined,
+      },
+    }),
     image: (r) => ({
       ...base,
       kind: "image",

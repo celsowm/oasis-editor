@@ -412,6 +412,7 @@ export function serializeRunFromOoxmlSource(
     !source ||
     hasRelationshipReference(source.xml) ||
     (run.kind !== "horizontalRule" &&
+      run.kind !== "signatureLine" &&
       ooxmlSourceNeedsCanonicalRunSerialization(source.xml)) ||
     (run.kind === "textBox" && /<w:pict\b/.test(source.xml))
   ) {

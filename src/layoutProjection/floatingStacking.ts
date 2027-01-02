@@ -46,7 +46,8 @@ export function orderByFloatingStack<T extends { relativeHeight?: number }>(
     .map(({ item }) => item);
 }
 
-export type FloatingParagraphFragmentKind = "image" | "textBox";
+export type FloatingParagraphFragmentKind =
+  "image" | "textBox" | "signatureLine";
 
 export interface OrderedFloatingParagraphFragment {
   kind: FloatingParagraphFragmentKind;
@@ -70,6 +71,7 @@ export function orderFloatingParagraphFragments(
     for (const fragment of line.fragments) {
       const textBox = fragment.textBox;
       const image = fragment.image;
+      const signatureLine = fragment.signatureLine;
       if (textBox?.floating && !textBox.hidden) {
         if (Boolean(textBox.floating.behindDoc) === (layer === "behind")) {
           entries.push({
@@ -89,6 +91,21 @@ export function orderFloatingParagraphFragments(
             line,
             fragment,
             relativeHeight: image.floating.relativeHeight,
+            order: order++,
+          });
+        } else {
+          order++;
+        }
+      } else if (signatureLine?.floating) {
+        if (
+          Boolean(signatureLine.floating.behindDoc) ===
+          (layer === "behind")
+        ) {
+          entries.push({
+            kind: "signatureLine",
+            line,
+            fragment,
+            relativeHeight: signatureLine.floating.relativeHeight,
             order: order++,
           });
         } else {

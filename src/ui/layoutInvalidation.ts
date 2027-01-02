@@ -3,6 +3,7 @@ import {
   getDocumentSectionsCanonical,
   getParagraphs,
   getRunImage,
+  getRunSignatureLine,
 } from "@/core/model.js";
 import type { LayoutInvalidation } from "@/app/controllers/useEditorLayout.js";
 
@@ -109,6 +110,20 @@ export function computeLayoutInvalidationFromTransaction(
           Boolean(bImage?.floating?.behindDoc) ||
         (aImage?.wrapPolygon?.length ?? -1) !==
           (bImage?.wrapPolygon?.length ?? -1)
+      ) {
+        changed = true;
+        break;
+      }
+      const aSignatureLine = getRunSignatureLine(a);
+      const bSignatureLine = getRunSignatureLine(b);
+      if (
+        Boolean(aSignatureLine) !== Boolean(bSignatureLine) ||
+        (aSignatureLine?.width ?? -1) !== (bSignatureLine?.width ?? -1) ||
+        (aSignatureLine?.height ?? -1) !== (bSignatureLine?.height ?? -1) ||
+        (aSignatureLine?.floating?.wrap ?? "") !==
+          (bSignatureLine?.floating?.wrap ?? "") ||
+        Boolean(aSignatureLine?.floating?.behindDoc) !==
+          Boolean(bSignatureLine?.floating?.behindDoc)
       ) {
         changed = true;
         break;

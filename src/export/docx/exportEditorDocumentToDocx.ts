@@ -265,6 +265,46 @@ function buildPartContext(
         });
       }
 
+      if (run.kind === "signatureLine") {
+        const preview = run.signatureLine.preview;
+        if (!preview) continue;
+        const imageNumber = state.nextImageId;
+        const rId = `rIdImg${imageNumber}`;
+        const cx = Math.round(run.signatureLine.width * EMU_PER_PX);
+        const cy = Math.round(run.signatureLine.height * EMU_PER_PX);
+        if (preview.linkedSrc) {
+          images.push({
+            rId,
+            runId: run.id,
+            kind: "linked",
+            target: preview.linkedSrc,
+            cx,
+            cy,
+          });
+          imageMap.set(run.id, rId);
+          state.nextImageId += 1;
+          continue;
+        }
+        if (!preview.src) continue;
+        const resolvedSrc = resolveImageSrc(document, preview.src);
+        const match = resolvedSrc.match(/^data:([^;,]+);base64,(.*)$/);
+        if (!match) continue;
+        const ext = imageExtensionFromMime(match[1]!);
+        if (!ext) continue;
+        images.push({
+          rId,
+          runId: run.id,
+          kind: "embedded",
+          target: `media/image${imageNumber}.${ext}`,
+          base64: match[2],
+          cx,
+          cy,
+        });
+        imageMap.set(run.id, rId);
+        state.nextImageId += 1;
+        continue;
+      }
+
       if (run.kind !== "image") {
         continue;
       }

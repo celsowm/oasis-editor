@@ -1,12 +1,16 @@
 import type JSZip from "jszip";
 import type { Element as XmlElement } from "@xmldom/xmldom";
 import type { EditorImageRunData, EditorTextBoxData } from "@/core/model.js";
-import type { EditorHorizontalRuleRunData } from "@/core/model.js";
+import type {
+  EditorHorizontalRuleRunData,
+  EditorSignatureLineRunData,
+} from "@/core/model.js";
 import type { AssetRegistry } from "../assetRegistry.js";
 import type { DocxImportTheme } from "../theme.js";
 import { WORD_NS, getAttributeValue } from "../xmlHelpers.js";
 import { parseDrawingImage } from "./drawingImage.js";
 import { parseVmlHorizontalRule } from "./vmlHorizontalRule.js";
+import { parseVmlSignatureLine } from "./vmlSignatureLine.js";
 import { parseVmlShape } from "./vmlShape.js";
 import { parseVmlImage } from "./vmlImage.js";
 import { loadEmbeddedImage } from "./relationships.js";
@@ -42,6 +46,7 @@ export async function parseRunElement(
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
   horizontalRule?: EditorHorizontalRuleRunData;
+  signatureLine?: EditorSignatureLineRunData;
   innerBookmarks?: Array<{ offset: number; marker: ImportedBookmarkMarker }>;
   innerComments?: Array<{ offset: number; marker: ImportedCommentMarker }>;
   innerPermissions?: Array<{
@@ -69,6 +74,7 @@ export async function parseRunElement(
   let image: EditorImageRunData | undefined;
   let textBox: EditorTextBoxData | undefined;
   let horizontalRule: EditorHorizontalRuleRunData | undefined;
+  let signatureLine: EditorSignatureLineRunData | undefined;
   let sym: { font: string; char: string } | undefined;
   let noteSeparator: "separator" | "continuationSeparator" | undefined;
   let textLength = 0;
@@ -157,25 +163,39 @@ export async function parseRunElement(
           }
         }
       } else if (element.localName === "pict") {
-        const vmlResult = await parseVmlImage(element, zip, relsMap, assets);
-        if (vmlResult) {
+        const vmlSignatureLine = await parseVmlSignatureLine(
+          element,
+          zip,
+          relsMap,
+          assets,
+        );
+        if (vmlSignatureLine) {
           pushText("\uFFFC");
-          image = vmlResult;
+          signatureLine = vmlSignatureLine;
         } else {
-          const vmlTextBox = await parseVmlTextBox(element, parseNestedBlocks);
-          if (vmlTextBox) {
+          const vmlResult = await parseVmlImage(element, zip, relsMap, assets);
+          if (vmlResult) {
             pushText("\uFFFC");
-            textBox = vmlTextBox;
+            image = vmlResult;
           } else {
-            const vmlRule = parseVmlHorizontalRule(element);
-            if (vmlRule) {
+            const vmlTextBox = await parseVmlTextBox(
+              element,
+              parseNestedBlocks,
+            );
+            if (vmlTextBox) {
               pushText("\uFFFC");
-              horizontalRule = vmlRule;
+              textBox = vmlTextBox;
             } else {
-              const vmlShape = parseVmlShape(element);
-              if (vmlShape) {
+              const vmlRule = parseVmlHorizontalRule(element);
+              if (vmlRule) {
                 pushText("\uFFFC");
-                textBox = vmlShape;
+                horizontalRule = vmlRule;
+              } else {
+                const vmlShape = parseVmlShape(element);
+                if (vmlShape) {
+                  pushText("\uFFFC");
+                  textBox = vmlShape;
+                }
               }
             }
           }
@@ -219,6 +239,7 @@ export async function parseRunElement(
     image,
     ...(textBox ? { textBox } : {}),
     ...(horizontalRule ? { horizontalRule } : {}),
+    ...(signatureLine ? { signatureLine } : {}),
     ...(innerBookmarks.length > 0 ? { innerBookmarks } : {}),
     ...(innerComments.length > 0 ? { innerComments } : {}),
     ...(innerPermissions.length > 0 ? { innerPermissions } : {}),

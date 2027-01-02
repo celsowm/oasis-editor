@@ -194,6 +194,13 @@ function importedRunToEditorRun(run: ImportedRun): EditorTextRun {
       kind: "horizontalRule",
       horizontalRule: run.horizontalRule,
     };
+  } else if (run.signatureLine) {
+    editorRun = {
+      ...base,
+      text: "\uFFFC",
+      kind: "signatureLine",
+      signatureLine: run.signatureLine,
+    };
   } else if (run.sym) {
     editorRun = { ...base, kind: "sym", sym: { ...run.sym } };
   } else if (run.math) {
@@ -327,6 +334,7 @@ function splitRunsAtPageBreaks(runs: ImportedRun[]): {
       text.length === 0 &&
       !run.image &&
       !run.horizontalRule &&
+      !run.signatureLine &&
       !run.ruby &&
       !run.textBox &&
       !run.field &&
@@ -371,6 +379,7 @@ function paragraphHasVisibleContent(runs: ImportedRun[]): boolean {
     (run) =>
       run.image ||
       run.horizontalRule ||
+      run.signatureLine ||
       run.ruby ||
       run.textBox ||
       run.field ||

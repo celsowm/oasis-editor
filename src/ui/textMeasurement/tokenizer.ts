@@ -10,6 +10,7 @@ import {
   getRunImage,
   getRunTextBox,
   getRunHorizontalRule,
+  getRunSignatureLine,
   getRunNativeChart,
   getRunNativeSmartArt,
   getRunMath,
@@ -54,6 +55,7 @@ export function buildParagraphFragments(
     const runImage = getRunImage(run);
     const runTextBox = getRunTextBox(run);
     const runHorizontalRule = getRunHorizontalRule(run);
+    const runSignatureLine = getRunSignatureLine(run);
     const runNativeChart = getRunNativeChart(run);
     const fragment: EditorLayoutFragment = {
       paragraphId: paragraph.id,
@@ -65,6 +67,7 @@ export function buildParagraphFragments(
       image: runImage ? { ...runImage } : undefined,
       textBox: runTextBox ? { ...runTextBox } : undefined,
       horizontalRule: runHorizontalRule ? { ...runHorizontalRule } : undefined,
+      signatureLine: runSignatureLine ? { ...runSignatureLine } : undefined,
       nativeChart: runNativeChart ? { ...runNativeChart } : undefined,
       nativeSmartArt: getRunNativeSmartArt(run),
       math: getRunMath(run),
@@ -161,6 +164,15 @@ export function buildMeasuredChars(
         const rule = fragment.horizontalRule;
         width = rule.widthPercent > 0 ? 1 : Math.max(1, rule.width);
         objectHeight = Math.max(1, rule.height);
+      } else if (char.char === "\uFFFC" && fragment.signatureLine) {
+        const line = fragment.signatureLine;
+        if (line.floating) {
+          width = 0;
+          objectHeight = undefined;
+        } else {
+          width = Math.max(1, line.width);
+          objectHeight = Math.max(1, line.height);
+        }
       } else if (char.char === "\uFFFC" && fragment.nativeChart) {
         width = fragment.floatingChart ? 0 : fragment.nativeChart.width;
         objectHeight = fragment.floatingChart

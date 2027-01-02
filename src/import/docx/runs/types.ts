@@ -6,6 +6,7 @@ import type {
   EditorBlockNode,
   EditorOpaqueRunData,
   EditorHorizontalRuleRunData,
+  EditorSignatureLineRunData,
   EditorTextStyle,
   EditorImageRunData,
   EditorTextBoxData,
@@ -66,6 +67,7 @@ export interface ImportedRun {
   image?: EditorImageRunData;
   textBox?: EditorTextBoxData;
   horizontalRule?: EditorHorizontalRuleRunData;
+  signatureLine?: EditorSignatureLineRunData;
   styles?: EditorTextStyle;
   /** Tracked insertion/deletion, optionally paired as a Word move. */
   revision?: EditorRevision;

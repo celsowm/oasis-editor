@@ -9,6 +9,7 @@ import { orderFloatingParagraphFragments } from "@/layoutProjection/floatingStac
 import type { BlockDrawers } from "./blockDrawers.js";
 import {
   drawFloatingImageFragmentForParagraph,
+  drawFloatingSignatureLineFragmentForParagraph,
   type PdfFloatingImageParagraphContext,
 } from "./drawFragment.js";
 import {
@@ -66,6 +67,13 @@ export async function drawFloatingObjectsForParagraph(
   )) {
     if (entry.kind === "image") {
       await drawFloatingImageFragmentForParagraph({
+        context: imageContext,
+        line: entry.line,
+        fragment: entry.fragment,
+        layer: options.layer,
+      });
+    } else if (entry.kind === "signatureLine") {
+      await drawFloatingSignatureLineFragmentForParagraph({
         context: imageContext,
         line: entry.line,
         fragment: entry.fragment,

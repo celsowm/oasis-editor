@@ -6,7 +6,12 @@ import type {
 import { getPageBodyTop, getPageColumnRects } from "@/core/model.js";
 import { EMU_PER_PX } from "@/core/units.js";
 import { frameBounds } from "@/core/geometry/objectTransform.js";
-import { resolveFloatingObjectRect } from "./floatingObjects.js";
+import {
+  getImageFloatingGeometry,
+  getSignatureLineFloatingGeometry,
+  getTextBoxFloatingGeometry,
+  resolveFloatingObjectRect,
+} from "./floatingObjects.js";
 import type { FloatingExclusionRect } from "./floatingObjectTypes.js";
 
 interface FixedPageFloatEntry {
@@ -32,6 +37,7 @@ function isQualifiedFixedPageSquare(
 function hasQualifiedFragment(fragment: {
   image?: { floating?: EditorImageFloatingLayout; hidden?: boolean };
   textBox?: { floating?: EditorImageFloatingLayout; hidden?: boolean };
+  signatureLine?: { floating?: EditorImageFloatingLayout };
 }): boolean {
   if (
     fragment.image &&
@@ -40,11 +46,14 @@ function hasQualifiedFragment(fragment: {
   ) {
     return true;
   }
-  return Boolean(
+  if (
     fragment.textBox &&
     !fragment.textBox.hidden &&
-    isQualifiedFixedPageSquare(fragment.textBox.floating),
-  );
+    isQualifiedFixedPageSquare(fragment.textBox.floating)
+  ) {
+    return true;
+  }
+  return isQualifiedFixedPageSquare(fragment.signatureLine?.floating);
 }
 
 /** True when a column track carries a page-anchored square image/text-box float. */
@@ -89,24 +98,22 @@ export function buildCrossColumnFloatingSeeds(
             ? fragment.image.floating
             : fragment.textBox && !fragment.textBox.hidden
               ? fragment.textBox.floating
-              : undefined;
+              : fragment.signatureLine?.floating;
         if (!isQualifiedFixedPageSquare(floating)) continue;
         const identity = fragment.paragraphId + ":" + fragment.runId;
         if (identities.has(identity)) return undefined;
         identities.add(identity);
-        const object =
+        const geometry =
           fragment.image && !fragment.image.hidden
-            ? fragment.image
-            : fragment.textBox;
-        if (!object) continue;
+            ? getImageFloatingGeometry(fragment.image)
+            : fragment.textBox && !fragment.textBox.hidden
+              ? getTextBoxFloatingGeometry(fragment.textBox)
+              : fragment.signatureLine
+                ? getSignatureLineFloatingGeometry(fragment.signatureLine)
+                : undefined;
+        if (!geometry) continue;
         const rect = resolveFloatingObjectRect({
-          object: {
-            width: object.width,
-            height: object.height,
-            floating,
-            relativeWidth: object.relativeWidth,
-            relativeHeight: object.relativeHeight,
-          },
+          object: geometry,
           pageSettings: settings,
           contentLeft: 0,
           contentTop: bodyTop,
@@ -117,7 +124,10 @@ export function buildCrossColumnFloatingSeeds(
           pageIndex: 0,
         });
         const rotation =
-          fragment.image?.rotation ?? fragment.textBox?.rotation ?? 0;
+          fragment.image?.rotation ??
+          fragment.textBox?.rotation ??
+          fragment.signatureLine?.rotation ??
+          0;
         const bounds = frameBounds({
           center: {
             x: rect.x + rect.width / 2,

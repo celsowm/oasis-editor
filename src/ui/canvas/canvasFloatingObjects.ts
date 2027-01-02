@@ -14,6 +14,10 @@ import {
   drawFloatingTextBoxFragmentForParagraph,
   type FloatingTextBoxParagraphContext,
 } from "./canvasTextBoxPainter.js";
+import {
+  drawFloatingSignatureLineFragmentForParagraph,
+  type FloatingSignatureLineParagraphContext,
+} from "./paragraph/canvasSignatureLine.js";
 
 export interface CanvasFloatingParagraphOptions {
   ctx: CanvasRenderingContext2D;
@@ -64,6 +68,19 @@ export function drawFloatingObjectsForParagraph(
     dragPreviewStore: options.dragPreviewStore,
     cellBounds: options.cellBounds,
   };
+  const signatureLineContext: FloatingSignatureLineParagraphContext = {
+    ctx: options.ctx,
+    state: options.state,
+    pageSettings: options.pageSettings,
+    contentLeft: options.contentLeft,
+    contentTop: options.contentTop,
+    contentWidth: options.contentWidth,
+    paragraphTop: options.paragraphTop,
+    pageIndex: options.pageIndex,
+    onUpdate: options.onUpdate,
+    mirrorMargins: options.state.document.settings?.mirrorMargins,
+    cellBounds: options.cellBounds,
+  };
   for (const entry of orderFloatingParagraphFragments(
     options.paragraphLines,
     options.layer,
@@ -71,6 +88,13 @@ export function drawFloatingObjectsForParagraph(
     if (entry.kind === "image") {
       drawFloatingImageFragmentForParagraph({
         context: imageContext,
+        line: entry.line,
+        fragment: entry.fragment,
+        layer: options.layer,
+      });
+    } else if (entry.kind === "signatureLine") {
+      drawFloatingSignatureLineFragmentForParagraph({
+        context: signatureLineContext,
         line: entry.line,
         fragment: entry.fragment,
         layer: options.layer,

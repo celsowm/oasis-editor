@@ -601,6 +601,7 @@ async function drawTextBoxContent(
               fragment.image ||
               fragment.textBox ||
               fragment.horizontalRule ||
+              fragment.signatureLine ||
               fragment.math ||
               fragment.opaque ||
               fragment.nativeChart ||

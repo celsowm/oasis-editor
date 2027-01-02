@@ -3,6 +3,7 @@ import type {
   EditorTextRun,
   EditorOpaqueRunData,
   EditorHorizontalRuleRunData,
+  EditorSignatureLineRunData,
 } from "./types/nodes.js";
 import type { EditorRubyData } from "./types/primitives.js";
 import type { EditorNativeChartData } from "./types/nativeChart.js";
@@ -32,7 +33,7 @@ export function getRunKind(run: EditorTextRun): RunKind {
   return run.kind;
 }
 
-/** True for runs that carry an inline object replacement (image or text box). */
+/** True for runs that carry an inline object replacement. */
 export function isInlineObjectRun(run: EditorTextRun): boolean {
   return (
     run.kind === "image" ||
@@ -41,6 +42,7 @@ export function isInlineObjectRun(run: EditorTextRun): boolean {
     run.kind === "nativeSmartArt" ||
     run.kind === "math" ||
     run.kind === "horizontalRule" ||
+    run.kind === "signatureLine" ||
     run.kind === "opaque"
   );
 }
@@ -127,9 +129,16 @@ export function getRunHorizontalRule(
   return run.kind === "horizontalRule" ? run.horizontalRule : undefined;
 }
 
+export function getRunSignatureLine(
+  run: EditorTextRun,
+): EditorSignatureLineRunData | undefined {
+  return run.kind === "signatureLine" ? run.signatureLine : undefined;
+}
+
 export interface RunVisitor<R> {
   opaque(run: RunOfKind<"opaque">): R;
   horizontalRule(run: RunOfKind<"horizontalRule">): R;
+  signatureLine(run: RunOfKind<"signatureLine">): R;
   text(run: RunOfKind<"text">): R;
   image(run: RunOfKind<"image">): R;
   textBox(run: RunOfKind<"textBox">): R;
@@ -156,6 +165,8 @@ export function visitRun<R>(run: EditorTextRun, visitor: RunVisitor<R>): R {
       return visitor.opaque(run);
     case "horizontalRule":
       return visitor.horizontalRule(run);
+    case "signatureLine":
+      return visitor.signatureLine(run);
     case "footnoteReference":
       return visitor.footnoteReference(run);
     case "endnoteReference":

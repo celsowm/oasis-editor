@@ -18,6 +18,7 @@ import type {
 import {
   getRunField,
   getRunHorizontalRule,
+  getRunSignatureLine,
   getRunImage,
   getRunMath,
   getRunNativeChart,
@@ -188,6 +189,9 @@ function sliceFragmentToRange(
     textBox: fragment.textBox ? { ...fragment.textBox } : undefined,
     horizontalRule: fragment.horizontalRule
       ? { ...fragment.horizontalRule }
+      : undefined,
+    signatureLine: fragment.signatureLine
+      ? { ...fragment.signatureLine }
       : undefined,
     math: fragment.math,
     ruby: fragment.ruby,
@@ -389,6 +393,7 @@ export function projectParagraphLayout(
           const runImage = getRunImage(run);
           const runTextBox = getRunTextBox(run);
           const runHorizontalRule = getRunHorizontalRule(run);
+          const runSignatureLine = getRunSignatureLine(run);
           const runNativeChart = getRunNativeChart(run);
           const fragment: EditorLayoutFragment = {
             paragraphId: paragraph.id,
@@ -401,6 +406,9 @@ export function projectParagraphLayout(
             textBox: runTextBox ? { ...runTextBox } : undefined,
             horizontalRule: runHorizontalRule
               ? { ...runHorizontalRule }
+              : undefined,
+            signatureLine: runSignatureLine
+              ? { ...runSignatureLine }
               : undefined,
             nativeChart: runNativeChart ? { ...runNativeChart } : undefined,
             nativeSmartArt: getRunNativeSmartArt(run),
@@ -493,7 +501,12 @@ export function projectParagraphLayoutWithExclusions(
   }
 
   const hasFloatingObject = preliminary.fragments.some((f): boolean =>
-    Boolean(f.floatingChart || f.textBox?.floating || f.image?.floating),
+    Boolean(
+      f.floatingChart ||
+      f.textBox?.floating ||
+      f.image?.floating ||
+      f.signatureLine?.floating,
+    ),
   );
   if (
     !hasFloatingObject &&

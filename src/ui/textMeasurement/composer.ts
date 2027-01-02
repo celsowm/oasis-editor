@@ -6,6 +6,7 @@ import type {
 } from "@/core/model.js";
 import {
   getRunHorizontalRule,
+  getRunSignatureLine,
   getRunImage,
   getRunTextBox,
   resolveEffectiveParagraphStyle,
@@ -87,6 +88,7 @@ export function measureParagraphMinContentWidthPx(
     const image = getRunImage(run);
     const textBox = getRunTextBox(run);
     const horizontalRule = getRunHorizontalRule(run);
+    const signatureLine = getRunSignatureLine(run);
     const imageWidth = image && !image.floating ? image.width : 0;
     const textBoxWidth = textBox && !textBox.floating ? textBox.width : 0;
 
@@ -99,6 +101,7 @@ export function measureParagraphMinContentWidthPx(
           ? 1
           : horizontalRule.width
         : 0,
+      signatureLine && !signatureLine.floating ? signatureLine.width : 0,
       run.kind === "nativeChart" && !run.nativeChart.floating
         ? run.nativeChart.width
         : 0,
@@ -148,6 +151,7 @@ export function measureParagraphMaxContentWidthPx(
     const image = getRunImage(run);
     const textBox = getRunTextBox(run);
     const horizontalRule = getRunHorizontalRule(run);
+    const signatureLine = getRunSignatureLine(run);
     return Math.max(
       largest,
       image && !image.floating ? image.width : 0,
@@ -157,6 +161,7 @@ export function measureParagraphMaxContentWidthPx(
           ? 1
           : horizontalRule.width
         : 0,
+      signatureLine && !signatureLine.floating ? signatureLine.width : 0,
       run.kind === "nativeChart" && !run.nativeChart.floating
         ? run.nativeChart.width
         : 0,
