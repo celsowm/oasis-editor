@@ -2,11 +2,11 @@
 
 This comparison covers 308 WordCraft features across 16 areas of Word document handling. It includes DOCX package formats, WordprocessingML, DrawingML, Office Math and related Office extensions. Each row describes a feature or a group of related properties. Standalone spreadsheet, presentation and legacy binary formats are outside the scope.
 
-**Source snapshot** — December 31, 2026. WordCraft [`d4c90251f`](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/docs/file-format-parity.md#docx-in-depth) delegates DOCX handling to [`craft-docx` at `c09cc99`](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/lib.rs). Oasis Editor was reviewed at `e544b975`.
+**Source snapshot** — January 2, 2027. WordCraft [`d8f85bca0`](https://github.com/storytold/wordcraft/blob/d8f85bca0f5fb39554e26543af1ec9ecd366b28f/docs/file-format-parity.md#docx-in-depth) delegates DOCX handling to [`craft-docx` at `c09cc99`](https://github.com/storytold/craft-libs/blob/c09cc994ba803972cbf7ae7f0c911035a6f43ce4/crates/docx/src/lib.rs). Oasis Editor was reviewed at `e544b975`.
 
 WordCraft's linked parity document was last updated December 15, 2026. This
-review uses the December 31 source tree; its only later table-layout change in
-the inspected range was the December 28 legacy-column continuation fix.
+review uses the January 2 source tree; craft-docx (`c09cc99`) is unchanged
+since the previous snapshot, so the DOCX drawing comparisons are unchanged.
 
 ## Reading the matrix
 
@@ -462,7 +462,7 @@ The WordCraft column includes features it reads, writes, preserves or recognizes
 
 ## Evidence and limitations
 
-The review used WordCraft's [format notes](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/docs/file-format-parity.md), [application bridge](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/docx/src/lib.rs), [DOCX tests](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/docx/tests/it), [field evaluation](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/engine/src/cmd/references/fields.rs) and [alternative-format import](https://github.com/storytold/wordcraft/blob/d4c90251fa5c8527aa1af6ac7669b636eee48914/crates/engine/src/io.rs). Where the format notes repeat or conflict, the pinned codec and application code take precedence.
+The review used WordCraft's [format notes](https://github.com/storytold/wordcraft/blob/d8f85bca0f5fb39554e26543af1ec9ecd366b28f/docs/file-format-parity.md), [application bridge](https://github.com/storytold/wordcraft/blob/d8f85bca0f5fb39554e26543af1ec9ecd366b28f/crates/docx/src/lib.rs), [DOCX tests](https://github.com/storytold/wordcraft/blob/d8f85bca0f5fb39554e26543af1ec9ecd366b28f/crates/docx/tests/it), [field evaluation](https://github.com/storytold/wordcraft/blob/d8f85bca0f5fb39554e26543af1ec9ecd366b28f/crates/engine/src/cmd/references/fields.rs) and [alternative-format import](https://github.com/storytold/wordcraft/blob/d8f85bca0f5fb39554e26543af1ec9ecd366b28f/crates/engine/src/io.rs). Where the format notes repeat or conflict, the pinned codec and application code take precedence.
 
 The Oasis comparison used the current importer, model, layout, export paths and focused tests. The [capability registry](../src/ooxml/capabilities/seed.json) supplies evidence for individual cases. The [registry methodology](ooxml-capability-tooling.md) explains why these cases do not establish full schema coverage. The [historical checklist](ooxml-coverage-matrix-2026-06.md) helped identify features, but its original ratings were not reused.
 
