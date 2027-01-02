@@ -58,6 +58,16 @@ export interface EditorDialogsState {
   }>;
   revisionBulkDialog: Accessor<RevisionBulkDialogState>;
   setRevisionBulkDialog: Setter<RevisionBulkDialogState>;
+  passwordDialog: Accessor<{
+    isOpen: boolean;
+    purpose: "import" | "export";
+    error?: string;
+  }>;
+  setPasswordDialog: Setter<{
+    isOpen: boolean;
+    purpose: "import" | "export";
+    error?: string;
+  }>;
 }
 
 export interface RevisionBulkDialogState {
@@ -180,6 +190,11 @@ export function createEditorDialogs(): EditorDialogsState {
       action: "accept",
       count: 0,
     });
+  const [passwordDialog, setPasswordDialog] = createSignal<{
+    isOpen: boolean;
+    purpose: "import" | "export";
+    error?: string;
+  }>({ isOpen: false, purpose: "import" });
   const [tablePropertiesDialog, setTablePropertiesDialog] = createSignal<{
     isOpen: boolean;
     initial: TablePropertiesDialogInitialValues;
@@ -262,5 +277,7 @@ export function createEditorDialogs(): EditorDialogsState {
     setTablePropertiesDialog,
     revisionBulkDialog,
     setRevisionBulkDialog,
+    passwordDialog,
+    setPasswordDialog,
   };
 }

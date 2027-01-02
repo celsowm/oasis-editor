@@ -11,6 +11,7 @@ import { createEditorStateFromDocument } from "@/core/editorState.js";
 import { resolveImporterForFile } from "@/import/documentImporterRegistry.js";
 import type { ImportStage } from "@/import/DocumentFormatImporter.js";
 import { readFileBuffer } from "@/ui/clipboardImage.js";
+import { EncryptedPackageError } from "@/ooxml/opc/encryptedPackage.js";
 import type { EditorLogger } from "@/utils/logger.js";
 import { roundTo } from "@/utils/round.js";
 import type { ImportProgressPhase } from "./importProgress.js";
@@ -114,9 +115,12 @@ export interface DocumentImporterDeps {
  * @returns An object with the `handleImportFile` method.
  */
 export function createDocumentImporter(deps: DocumentImporterDeps): {
-  handleImportFile: (file: File | null) => Promise<void>;
+  handleImportFile: (file: File | null, password?: string) => Promise<void>;
 } {
-  const handleImportFile = async (file: File | null): Promise<void> => {
+  const handleImportFile = async (
+    file: File | null,
+    password?: string,
+  ): Promise<void> => {
     if (!file) return;
 
     const importer = resolveImporterForFile(file);
@@ -181,6 +185,7 @@ export function createDocumentImporter(deps: DocumentImporterDeps): {
             deps.logger.debug("import:phase", payload);
           }
         },
+        password,
       );
       deps.logger.debug(
         "import:document-diagnostics",
@@ -228,6 +233,9 @@ export function createDocumentImporter(deps: DocumentImporterDeps): {
       });
       deps.focusInput();
     } catch (error) {
+      if (error instanceof EncryptedPackageError) {
+        throw error;
+      }
       deps.setImportPhase("error");
       deps.logger.error("import:error", error);
     } finally {

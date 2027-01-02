@@ -16,6 +16,7 @@ import {
   planOpaqueDependencyPruning,
   applyOpaqueDependencyPruning,
 } from "./opc/opaqueDependencyPruning.js";
+import { encryptPackage } from "@/ooxml/opc/encryptedPackage.js";
 import {
   applyNativeChartResize,
   expectedNativeChartResize,
@@ -101,6 +102,8 @@ export interface DocxSourcePreservationOptions {
   requireOpaquePreservation?: boolean;
   /** Default true. Prune only proven exclusive dependencies of explicit deletions. */
   pruneDeletedOpaqueDependencies?: boolean;
+  /** Optional password used to encrypt the exported package (password-to-open). */
+  password?: string;
 }
 
 export async function exportEditorDocumentToDocxPreservingSource(
@@ -265,11 +268,26 @@ export async function exportEditorDocumentToDocxPreservingSource(
         );
         if (finalDiagnostics.length)
           throw new OpaqueObjectPreservationError(finalDiagnostics);
-        return finalizePreservedOutput(pruned, document);
+        return applyExportPassword(
+          await finalizePreservedOutput(pruned, document),
+          options.password,
+        );
       }
     }
   }
-  return finalizePreservedOutput(output, document);
+  return applyExportPassword(
+    await finalizePreservedOutput(output, document),
+    options.password,
+  );
+}
+
+/** Encrypts the exported package when a password is supplied. */
+async function applyExportPassword(
+  buffer: ArrayBuffer,
+  password?: string,
+): Promise<ArrayBuffer> {
+  if (!password) return buffer;
+  return encryptPackage(buffer, password);
 }
 
 export async function exportEditorDocumentToDocxBlobPreservingSource(
@@ -285,7 +303,7 @@ export async function exportEditorDocumentToDocxBlobPreservingSource(
       throw Error("Chart mutation source missing");
     if (document.nativeSmartArtTextIntent)
       throw Error("SmartArt mutation source missing");
-    return exportEditorDocumentToDocxBlob(document);
+    return exportEditorDocumentToDocxBlob(document, options.password);
   }
   const buffer = await exportEditorDocumentToDocxPreservingSource(
     document,

@@ -19,7 +19,7 @@ export interface DocumentExporterDeps {
  * @returns An object with export/print methods.
  */
 export function createDocumentExporter(deps: DocumentExporterDeps): {
-  handleExportDocx: () => Promise<Blob>;
+  handleExportDocx: (password?: string) => Promise<Blob>;
   handleExportPdf: () => Promise<Blob>;
   handlePrint: () => Promise<Blob>;
   exportDocxBlob: () => Promise<Blob>;
@@ -29,9 +29,10 @@ export function createDocumentExporter(deps: DocumentExporterDeps): {
   const print = deps.print ?? printBlob;
   let printInFlight = false;
 
-  const handleExportDocx = async (): Promise<Blob> => {
+  const handleExportDocx = async (password?: string): Promise<Blob> => {
     const blob = await exportEditorDocumentToDocxBlobPreservingSource(
       deps.document(),
+      { password },
     );
     download(blob, "oasis-editor.docx");
     deps.focusInput();

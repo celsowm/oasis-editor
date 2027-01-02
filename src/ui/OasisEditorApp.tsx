@@ -231,6 +231,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     setEquationDialog,
     nativeChartDataDialog,
     setNativeChartDataDialog,
+    passwordDialog,
+    setPasswordDialog,
   } = createEditorDialogs();
 
   const openNativeChartData = (): void => {
@@ -247,6 +249,30 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
         createNativeChartDataDraft(selected.model),
       sourceBacked: selected.sourceBacked,
     });
+  };
+
+  let passwordResolver: ((password: string | null) => void) | null = null;
+
+  const requestPassword = (
+    purpose: "import" | "export",
+  ): Promise<string | null> =>
+    new Promise((resolve): void => {
+      passwordResolver = resolve;
+      setPasswordDialog({ isOpen: true, purpose, error: undefined });
+    });
+
+  const confirmPassword = (password: string): void => {
+    const resolve = passwordResolver;
+    passwordResolver = null;
+    setPasswordDialog({ isOpen: false, purpose: "import", error: undefined });
+    resolve?.(password);
+  };
+
+  const cancelPassword = (): void => {
+    const resolve = passwordResolver;
+    passwordResolver = null;
+    setPasswordDialog({ isOpen: false, purpose: "import", error: undefined });
+    resolve?.(null);
   };
 
   // First-use precise-fonts welcome overlay (rendered inside the editor shell).
@@ -278,6 +304,7 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
     getImageOps: () => interaction.imageOps,
     dragPreviewStore,
     interactionCoordinator,
+    requestPassword,
   });
   const {
     docIO,
@@ -901,6 +928,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
             setEquationDialog,
             nativeChartDataDialog,
             setNativeChartDataDialog,
+            passwordDialog,
+            setPasswordDialog,
           }}
           findReplace={fr}
           fontFamilyOptions={computeFontFamilyOptions}
@@ -914,6 +943,8 @@ export function OasisEditorApp(props: OasisEditorAppProps = {}): JSX.Element {
           applyParagraphDialogValues={applyParagraphDialogValues}
           setParagraphDialogDefault={setParagraphDialogDefault}
           applyTablePropertiesDialogValues={applyTablePropertiesDialogValues}
+          confirmPassword={confirmPassword}
+          cancelPassword={cancelPassword}
           confirmNewDocument={(): void => runtimeClient.resetDocument()}
           applyBulkRevisions={(action): void => {
             runtimeEditor().commands.execute(

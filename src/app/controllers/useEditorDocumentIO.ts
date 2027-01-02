@@ -9,6 +9,7 @@ import type { EditorLogger } from "@/utils/logger.js";
 import { createDocumentExporter } from "./documentIO/DocumentExporter.js";
 import { createDocumentImporter } from "./documentIO/DocumentImporter.js";
 import { createImageInsertionService } from "./documentIO/ImageInsertionService.js";
+import { EncryptedPackageError } from "@/ooxml/opc/encryptedPackage.js";
 import type {
   ImportProgressPhase,
   ImportProgressState,
@@ -46,6 +47,14 @@ export interface UseEditorDocumentIOProps {
   requestLocalFontAccess: () => Promise<boolean>;
   prepareDocumentFonts: (document: EditorDocument) => Promise<void>;
   logger: EditorLogger;
+  /**
+   * Prompts the user for the password used to open/protect an encrypted
+   * DOCX package. Resolves to the password, or `null` when cancelled.
+   */
+  requestPassword?: (
+    purpose: "import" | "export",
+    error?: string,
+  ) => Promise<string | null>;
 }
 
 export function createEditorDocumentIO(
@@ -122,7 +131,27 @@ function createEditorDocumentIOImpl(deps: UseEditorDocumentIOProps) {
 
   const handleImportFile = async (file: File | null): Promise<void> => {
     if (deps.isReadOnly()) return;
-    await importer.handleImportFile(file);
+    if (!file) return;
+    if (!deps.requestPassword) {
+      await importer.handleImportFile(file);
+      return;
+    }
+    let password: string | undefined;
+    let lastError: string | undefined;
+    for (;;) {
+      try {
+        await importer.handleImportFile(file, password);
+        return;
+      } catch (error) {
+        if (!(error instanceof EncryptedPackageError)) throw error;
+        if (!error.passwordRequired) {
+          lastError = "Incorrect password. Try again.";
+        }
+        const next = await deps.requestPassword("import", lastError);
+        if (next === null) return;
+        password = next;
+      }
+    }
   };
 
   const insertImageFromFile = async (
@@ -141,7 +170,10 @@ function createEditorDocumentIOImpl(deps: UseEditorDocumentIOProps) {
   };
 
   const handleExportDocx = async (): Promise<Blob> => {
-    return exporter.handleExportDocx();
+    if (!deps.requestPassword) return exporter.handleExportDocx();
+    const password = await deps.requestPassword("export");
+    if (password === null) return new Blob([]);
+    return exporter.handleExportDocx(password);
   };
 
   const handleExportPdf = async (): Promise<Blob> => {

@@ -12,6 +12,7 @@ import { RevisionBulkDialog } from "@/ui/components/Dialogs/RevisionBulkDialog.j
 import { SymbolDialog } from "@/ui/components/Dialogs/SymbolDialog.js";
 import { EquationDialog } from "@/ui/components/Dialogs/EquationDialog.js";
 import { NativeChartDataDialog } from "@/ui/components/Dialogs/NativeChartDataDialog.js";
+import { PasswordDialog } from "@/ui/components/Dialogs/PasswordDialog.js";
 import type { EditorMathExpression } from "@/core/model.js";
 import type { NativeChartDataDraft } from "@/core/commands/nativeChartData.js";
 import { FindReplaceDialog } from "@/ui/components/FindReplace/FindReplaceDialog.js";
@@ -48,6 +49,8 @@ export interface EditorDialogsLayerProps {
     targetRunId?: string,
   ) => void;
   applyNativeChartData: (draft: NativeChartDataDraft) => void;
+  confirmPassword: (password: string) => void;
+  cancelPassword: () => void;
   closeContextMenu: () => void;
 }
 
@@ -83,6 +86,8 @@ export function EditorDialogsLayer(
     setEquationDialog,
     nativeChartDataDialog,
     setNativeChartDataDialog,
+    passwordDialog,
+    setPasswordDialog,
   } = props.dialogs;
 
   return (
@@ -151,6 +156,35 @@ export function EditorDialogsLayer(
         onApply={(draft): void => {
           setNativeChartDataDialog({ isOpen: false });
           props.applyNativeChartData(draft);
+        }}
+      />
+
+      <PasswordDialog
+        isOpen={passwordDialog().isOpen}
+        purpose={passwordDialog().purpose}
+        error={passwordDialog().error}
+        onClose={(): void => {
+          setPasswordDialog({
+            isOpen: false,
+            purpose: "import",
+            error: undefined,
+          });
+          props.focusInput();
+          props.cancelPassword();
+        }}
+        onConfirm={(password): void => {
+          setPasswordDialog({
+            isOpen: false,
+            purpose: "import",
+            error: undefined,
+          });
+          props.focusInput();
+          props.confirmPassword(password);
+        }}
+        testIds={{
+          input: "editor-password-input",
+          cancel: "editor-password-cancel",
+          confirm: "editor-password-confirm",
         }}
       />
 

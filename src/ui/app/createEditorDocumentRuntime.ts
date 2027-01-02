@@ -38,6 +38,8 @@ export interface EditorDocumentRuntimeDeps {
   surfaceRef: () => HTMLDivElement | undefined;
   viewportRef: () => HTMLDivElement | undefined;
   zoomFactor: () => number;
+  /** Requests the user-entered password for import/export encryption. */
+  requestPassword?: (purpose: "import" | "export") => Promise<string | null>;
   /** Host caret preferences; undefined keeps defaults + OS reduced motion. */
   caretPreferences?: () => CaretMotionPreferences | undefined;
   /**
@@ -85,6 +87,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
     cloneState,
     isReadOnly,
     focusInput,
+    requestPassword,
     surfaceRef,
     viewportRef,
     zoomFactor,
@@ -110,6 +113,7 @@ function createEditorDocumentRuntimeImpl(deps: EditorDocumentRuntimeDeps) {
       });
     },
     logger,
+    requestPassword,
   });
   const isImportInProgress = (): boolean =>
     docIO.importProgress()?.phase !== "done" &&

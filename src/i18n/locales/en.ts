@@ -647,6 +647,13 @@ export const en = {
   "generic.apply": "Apply",
   "generic.ok": "OK",
 
+  // Password-to-open dialog
+  "dialog.password.label": "Password",
+  "dialog.password.placeholder": "Enter password",
+  "dialog.password.error": "Incorrect password. Try again.",
+  "dialog.password.importTitle": "Enter password to open document",
+  "dialog.password.exportTitle": "Set password to protect document",
+
   "dialog.symbol.title": "Symbol",
   "dialog.symbol.insert": "Insert",
   "dialog.symbol.font": "Font",

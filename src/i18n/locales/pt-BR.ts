@@ -652,6 +652,13 @@ export const ptBR = {
   "generic.apply": "Aplicar",
   "generic.ok": "OK",
 
+  // Password-to-open dialog
+  "dialog.password.label": "Senha",
+  "dialog.password.placeholder": "Digite a senha",
+  "dialog.password.error": "Senha incorreta. Tente novamente.",
+  "dialog.password.importTitle": "Informe a senha para abrir o documento",
+  "dialog.password.exportTitle": "Defina senha para proteger o documento",
+
   "dialog.symbol.title": "Símbolo",
   "dialog.symbol.insert": "Inserir",
   "dialog.symbol.font": "Fonte",
