@@ -8,7 +8,8 @@ import { getPageBodyTop, getPageContentWidth } from "@/core/model.js";
 export function sectionBodyMode(
   section: EditorSection,
 ): NonNullable<EditorLayoutPage["bodyFlow"]>["mode"] | undefined {
-  if (section.textDirection === "btLr") return "rotate-ccw";
+  if (section.textDirection === "btLr" || section.textDirection === "tbLrV")
+    return "rotate-ccw";
   if (section.textDirection === "tbRl" || section.textDirection === "tbRlV")
     return "rotate-cw";
   return undefined;
